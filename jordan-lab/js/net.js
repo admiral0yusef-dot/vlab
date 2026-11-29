@@ -69,6 +69,7 @@
       case 'board': NET.board = m.board; NET.ally = m.ally; NET.round = m.round; NET.teamPts = m.teams; hud(); if (U.open && U.open.mpBoard) U.open.repaint && U.open.repaint(); break;
       case 'end': NET.board = m.board; NET.ally = m.ally; NET.teamPts = m.teams; NET.phase = 'done'; results(); break;
       case 'bye': delete NET.peers[m.from]; if (NET.host) { delete NET.board[m.from]; pushBoard(); } refresh(); break;
+      case 'snap': case 'sx': case 'need': case 'ev': if (JG.SYNC) JG.SYNC.onMsg(m, p); break;
       case 'kick': if (m.to === NET.me.id) { NET.leave(); U.toast('أخرجك المضيف من الغرفة'); } break;
     }
   }
@@ -87,7 +88,7 @@
     NET.link = new Link(code, onMsg, onStatus); startBeat(); setTimeout(function () { NET.send('join', {}); hello(); }, 300); return true;
   };
   NET.leave = function (silent) {
-    if (NET.link) { NET.send('bye', {}); NET.link.close(); } NET.link = null; NET.room = null; NET.peers = {}; NET.host = false; NET.phase = 'idle'; NET.q = null;
+    var was = !!NET.room; if (NET.link) { NET.send('bye', {}); NET.link.close(); } NET.link = null; if (was && JG.SYNC && !silent) JG.SYNC.leave(); NET.room = null; NET.peers = {}; NET.host = false; NET.phase = 'idle'; NET.q = null;
     clearInterval(NET._beat); clearInterval(NET._rt); NET.status = 'off'; hud(); if (!silent) refresh();
   };
   function startBeat() {
@@ -96,7 +97,7 @@
       if (!NET.room) return; hello();
       var now = Date.now(); Object.keys(NET.peers).forEach(function (id) { var p = NET.peers[id]; if (now - (p.seen || 0) > 9000) { delete NET.peers[id]; if (NET.host) { delete NET.board[id]; pushBoard(); } } });
       if (!NET.host && NET.hostId && !NET.peers[NET.hostId] && NET.phase !== 'idle') { // انتقال الاستضافة عند مغادرة المضيف
-        var ids = Object.keys(NET.peers).concat([NET.me.id]).sort(); if (ids[0] === NET.me.id) { NET.host = true; NET.hostId = NET.me.id; U.toast('أصبحتَ مضيف الغرفة'); if (NET.phase === 'play') hostLoop(); }
+        var ids = Object.keys(NET.peers).concat([NET.me.id]).sort(); if (ids[0] === NET.me.id) { NET.host = true; NET.hostId = NET.me.id; U.toast('أصبحتَ مضيف الغرفة — تقدّم الفريق محفوظ'); if (NET.phase === 'play') { hostLoop(); if (JG.SYNC) { if (JG.SYNC.st) NET.send('snap', { st: JG.SYNC.st }); else NET.send('need', {}); } } hello(); }
       }
       refresh();
     }, 2000);
@@ -127,7 +128,7 @@
   }
   /* كل سؤال يُجاب داخل الغرفة يُحسب للاعب، وكل بلورة مهمة منجزة */
   (function () { var Z = JG.Puz, om = Z.mcq; Z.mcq = function (Gm, o, cb) { if (cb && cb._w) return om.call(Z, Gm, o, cb); var w = function (ok) { if (NET.room && NET.phase === 'play') NET.report({ ans: 1, correct: ok ? 1 : 0 }); cb && cb.apply(this, arguments); }; w._w = 1; return om.call(Z, Gm, o, w); };
-    var ot = G.takeCrystal; if (ot) G.takeCrystal = function (z) { ot.apply(G, arguments); if (NET.room) NET.report({ mission: 1 }); }; })();
+    var ot = G.takeCrystal; if (ot) G.takeCrystal = function (z) { ot.apply(G, arguments); if (NET.room && !(JG.SYNC && JG.SYNC.applying)) NET.report({ mission: 1 }); }; })();
   NET.report = function (o) { if (!NET.room || NET.phase !== 'play') return; if (NET.host) hostReport(NET.me.id, o); else NET.send('report', o); };
   function pickQ() {
     var DB = JG.DB, q = DB.pick({ avoid: (NET._used || []) }); if (!q) return null; (NET._used = NET._used || []).push(q.id);
@@ -146,12 +147,14 @@
   NET.start = function () {
     if (!NET.host) return; NET.phase = 'play'; NET.round = 0; NET._used = [];
     Object.keys(NET.board).forEach(function (id) { var b = NET.board[id]; b.pts = b.ok = b.n = b.kills = b.arena = b.ms = 0; });
-    NET.send('start', { mode: NET.mode, rounds: NET.rounds }); startLocal(); hostLoop(); pushBoard();
+    if (JG.SYNC) JG.SYNC.newEpoch();
+    NET.send('start', { mode: NET.mode, rounds: NET.rounds }); if (JG.SYNC) NET.send('snap', { st: JG.SYNC.st }); startLocal(); hostLoop(); pushBoard();
   };
 
   /* ---------- اللاعب: بدء اللعب وجولات الأسئلة ---------- */
   function startLocal() {
     NET.phase = 'play';
+    if (JG.SYNC) { if (JG.SYNC.entered && G.mode === 'play') { U.screen(null); G.paused = false; hud(); return; } JG.SYNC.enter(function () { hud(); }); return; }
     var go = function () { if (G.mode !== 'play') { G.save.name = G.save.name || NET.me.name; G.start(!G.hasSave()); } U.screen(null); G.paused = false; U.banner('غرفة ' + NET.room, MODES[NET.mode] + ' · افتحوا البوابات وأنجزوا المهام', '#a855f7'); hud(); };
     if (JG.GRADE && JG.GRADE.g) JG.GRADE.ensure(go); else go();
   }

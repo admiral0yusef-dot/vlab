@@ -571,7 +571,7 @@
     var r = W.roomAt(P.pos[0], P.pos[2]); G.roomId = r ? r.id : 'hub';
     for (var z = 1; z <= 6; z++) if (G.zoneReady(z) && !S.crystals[z] && !E.picks.some(function (p) { return p.kind === 'crystal' && p.z0 === z; })) { /* الزعيم يظهر عند العودة لمنطقته */ }
     if (fresh) { setTimeout(function () { AT.say(G.INTRO.hub, 'info'); }, 900); U.banner('مختبر الأردن الذكي', 'الردهة المركزية', '#38bdf8'); }
-    else U.toast('أهلاً بعودتك يا ' + (S.name || 'بطل الكيمياء') + '! تم استرجاع تقدمك.');
+    else U.toast('أهلاً بعودتك يا ' + (S.name || 'بطل العلوم') + '! تم استرجاع تقدمك.');
     G.persist();
   };
   /* إعادة ظهور الزعيم عند العودة إلى منطقة جاهزة */

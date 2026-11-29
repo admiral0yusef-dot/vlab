@@ -87,7 +87,7 @@
     if (GR.g < 9) { box.innerHTML = ''; info.textContent = GR.g ? 'الأسئلة من اختبارات ' + GR.label() + ' (العلوم) في موقع VLab' : info.textContent; return; }
     box.innerHTML = '<small>جارٍ تحميل المباحث…</small>';
     GR.load(GR.g, function (ok) {
-      var subs = ok ? GR.subjects(GR.g) : []; if (GR.s !== 'all' && subs.indexOf(GR.s) < 0) { GR.s = GR.g === 12 && subs.indexOf('chem') >= 0 ? 'chem' : 'all'; ls('jg_subj', GR.s); }
+      var subs = ok ? GR.subjects(GR.g) : []; if (GR.s !== 'all' && subs.indexOf(GR.s) < 0) { GR.s = 'all'; ls('jg_subj', GR.s); }
       box.innerHTML = ['all'].concat(subs).map(function (s) { return '<button type="button" data-s="' + s + '" class="' + (GR.s === s ? 'on' : '') + '">' + SUBN[s] + '</button>'; }).join('');
       box.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { GR.s = b.dataset.s; ls('jg_subj', GR.s); paintSub(root); JG.Audio.play('ui'); }; });
       info.textContent = GR.isTawjihiChem() ? 'وضع التوجيهي: بنك كيمياء التوجيهي وكل ألغاز الكيمياء التفاعلية' : 'الأسئلة من اختبارات ' + GR.label() + ' في موقع VLab';
@@ -96,7 +96,7 @@
   var origMount = U.SCmount.title;
   U.SCmount.title = function (s, Gm) {
     if (origMount) origMount(s, Gm);
-    s.querySelectorAll('#gPick [data-g]').forEach(function (b) { b.onclick = function () { GR.g = +b.dataset.g; ls('jg_grade', GR.g); GR.s = GR.g === 12 ? 'chem' : 'all'; ls('jg_subj', GR.s); s.querySelectorAll('#gPick [data-g]').forEach(function (x) { x.classList.toggle('on', x === b); }); s.querySelector('#gPick').classList.remove('need'); paintSub(s); JG.Audio.play('ui'); }; });
+    s.querySelectorAll('#gPick [data-g]').forEach(function (b) { b.onclick = function () { GR.g = +b.dataset.g; ls('jg_grade', GR.g); GR.s = 'all'; ls('jg_subj', GR.s); s.querySelectorAll('#gPick [data-g]').forEach(function (x) { x.classList.toggle('on', x === b); }); s.querySelector('#gPick').classList.remove('need'); paintSub(s); JG.Audio.play('ui'); }; });
     paintSub(s);
   };
 
