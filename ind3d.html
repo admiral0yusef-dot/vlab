@@ -1,0 +1,369 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="robots" content="noindex,nofollow">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>مختبر الكواشف ثلاثي الأبعاد — VLab</title>
+<style>
+:root{--bg:#0b1a2b;--ink:#eaf2fb;--mu:#9fb4cc;--card:rgba(9,22,38,.86);--bd:rgba(148,190,230,.28);--ac:#38bdf8;--ok:#4ade80}
+*{box-sizing:border-box}
+html,body{-webkit-user-select:none;user-select:none;margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.6 "IBM Plex Sans Arabic",Tahoma,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.top{position:absolute;top:8px;right:8px;left:8px;display:flex;gap:6px;flex-wrap:wrap;align-items:center;pointer-events:none;z-index:3}
+.top>*{pointer-events:auto}
+.chip{background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:5px 11px;font-size:12.5px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+.chip b{color:#7dd3fc}
+.tb{background:var(--card);border:1px solid var(--bd);border-radius:10px;padding:5px 10px;font-size:12.5px;min-height:34px}
+.tb:hover,.tb:focus-visible{border-color:var(--ac)}
+.sp{flex:1}
+#hint{position:absolute;top:50px;left:50%;transform:translateX(-50%);max-width:min(92vw,560px);text-align:center;background:rgba(14,165,233,.16);border:1px solid rgba(56,189,248,.5);border-radius:12px;padding:6px 12px;font-size:13px;z-index:2;pointer-events:none;transition:opacity .3s}
+#info{position:absolute;bottom:8px;right:8px;width:min(340px,calc(100vw - 16px));background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:10px 12px;z-index:3;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#info h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+#info .x{margin-inline-start:auto;background:none;border:0;color:var(--mu);font-size:16px;padding:0 4px}
+.sw{display:inline-block;width:16px;height:16px;border-radius:5px;border:1px solid rgba(255,255,255,.45);vertical-align:-3px}
+.rowc{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:6px;text-align:center;font-size:12px}
+.rowc div{background:rgba(255,255,255,.05);border-radius:9px;padding:5px 2px}
+.rowc .sw{display:block;margin:0 auto 3px;width:100%;height:18px}
+.mu{color:var(--mu);font-size:12px}
+#info.min .body{display:none}
+#mis{position:absolute;bottom:8px;left:8px;width:min(330px,calc(100vw - 16px));background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:9px 12px;z-index:3;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#mis h4{margin:0;font-size:13px;color:#fde68a;display:flex;gap:6px;align-items:center}
+#mis .q{margin:4px 0;font-size:13px}
+#mis .pred{display:flex;gap:6px;flex-wrap:wrap;margin-top:4px}
+#mis .pred button{background:rgba(255,255,255,.06);border:1px solid var(--bd);border-radius:9px;padding:3px 8px;font-size:12px;display:flex;align-items:center;gap:5px}
+#mis .pred button.on{border-color:#fde68a;background:rgba(253,230,138,.14)}
+#mis .ins{margin-top:6px;padding:6px 8px;border-radius:9px;background:rgba(74,222,128,.12);border:1px solid rgba(74,222,128,.4);font-size:12.5px}
+#mis.min .body{display:none}
+#mis .x{margin-inline-start:auto;background:none;border:0;color:var(--mu);font-size:16px;padding:0 4px}
+.panel{position:absolute;inset:50px 8px 8px 8px;background:rgba(7,18,32,.96);border:1px solid var(--bd);border-radius:16px;z-index:5;overflow:auto;padding:12px 14px}
+.panel h2{margin:0 0 8px;font-size:16px;display:flex;align-items:center}
+.panel h2 button{margin-inline-start:auto}
+.panel table{border-collapse:collapse;width:100%;min-width:560px;font-size:12px}
+.panel th,.panel td{border:1px solid rgba(148,190,230,.18);padding:5px 4px;text-align:center}
+.panel th{background:rgba(56,189,248,.1);font-weight:600}
+.panel td.n{text-align:right;white-space:nowrap}
+.tw{overflow-x:auto}
+.panel ul{margin:4px 0 10px;padding-inline-start:20px}
+.panel li{margin:3px 0}
+.lk{background:none;border:0;color:#7dd3fc;text-decoration:underline;padding:0;font-size:13px}
+#pop{position:absolute;z-index:4;background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:8px 10px;font-size:12.5px;width:230px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+#pop .tb{margin-top:6px;width:100%}
+#fail{position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:20px;z-index:9}
+.note{font-size:11px;color:var(--mu)}
+[hidden]{display:none!important}
+@media (max-width:640px),(max-aspect-ratio:1/1){
+ .top{top:6px}.chip.t{display:none}.tb{padding:4px 8px;font-size:12px}
+ #hint{top:46px;font-size:12px}
+ #mis{bottom:auto;top:auto;left:6px;right:6px;bottom:6px;width:auto;padding:7px 9px}
+ #info{right:6px;left:6px;width:auto;bottom:var(--mh,120px);padding:7px 9px}
+ #info .body>p{display:none}
+ #info h3{font-size:13px}#info .rowc{font-size:11px}
+ #mis .q{font-size:12px}
+}
+</style>
+</head>
+<body>
+<canvas id="cv" tabindex="0" aria-label="مختبر الكواشف ثلاثي الأبعاد: اسحب القطارة أو ورقة تباع الشمس أو مجس جهاز pH إلى أحد الكؤوس"></canvas>
+<div class="top">
+ <span class="chip t">🧪 <b>مختبر الكواشف 3D</b></span>
+ <span class="sp"></span>
+ <button class="tb" id="bNote" type="button">📒 دفتر الملاحظات <span id="nCnt">0</span></button>
+ <button class="tb" id="bGoal" type="button">🎯 الأهداف والمنهاج</button>
+ <button class="tb" id="bReset" type="button">↺ مختبر جديد</button>
+</div>
+<div id="hint">اسحب قطارة أحد الكواشف إلى أي كأس، ثم اتركها لتسقط قطرة.</div>
+<div id="info" hidden></div>
+<div id="mis" hidden></div>
+<div id="pop" hidden></div>
+<div class="panel" id="pNote" hidden></div>
+<div class="panel" id="pGoal" hidden></div>
+<div id="fail" hidden></div>
+<script type="module">
+let THREE;
+try{THREE=await import('/offroad/lib/three.module.min.js')}catch(e){fail('تعذّر تحميل محرك الرسم ثلاثي الأبعاد.');throw e}
+const $=id=>document.getElementById(id);
+const Q=new URLSearchParams(location.search);
+const G=+(Q.get('g')||7), FOCUS=Q.get('i')||'';
+function fail(m){const f=document.getElementById('fail');f.hidden=false;f.innerHTML='<div><div style="font-size:42px">🧪</div><p>'+m+'</p><p class="note">جرّب متصفحًا حديثًا (Chrome أو Safari) أو فعّل تسريع الرسوميات. ما زال بإمكانك استعمال «دفتر الملاحظات» ومعلومات الكواشف.</p></div>'}
+
+/* ===== البيانات العلمية (محاليل تعليمية 0.10 M عند 25 °C؛ Ka(CH₃COOH)=Kb(NH₃)=1.8×10⁻⁵) ===== */
+const SOL=[
+ {id:'sa',n:'حمض قوي',f:'HCl',ph:1.00,why:'يتأين تأينًا تامًا: [H₃O⁺] = 0.10 M.',eq:'HCl + H₂O → H₃O⁺ + Cl⁻'},
+ {id:'wa',n:'حمض ضعيف',f:'CH₃COOH',ph:2.87,why:'يتأين جزئيًا فقط، لذا [H₃O⁺] أقل بكثير من 0.10 M.',eq:'CH₃COOH + H₂O ⇌ CH₃COO⁻ + H₃O⁺'},
+ {id:'as',n:'ملح حمضي',f:'NH₄Cl',ph:5.13,why:'أيون NH₄⁺ (حمض مرافق لقاعدة ضعيفة) يتميّه فيُنتج H₃O⁺، أما Cl⁻ فلا يتميّه.',eq:'NH₄⁺ + H₂O ⇌ NH₃ + H₃O⁺'},
+ {id:'ns',n:'ملح متعادل',f:'NaCl',ph:7.00,why:'أيونا Na⁺ وCl⁻ لا يتميّهان، فيبقى [H₃O⁺] = [OH⁻].',eq:'لا يحدث تميّه'},
+ {id:'bs',n:'ملح قاعدي',f:'CH₃COONa',ph:8.87,why:'أيون CH₃COO⁻ (قاعدة مرافقة لحمض ضعيف) يتميّه فيُنتج OH⁻، أما Na⁺ فلا يتميّه.',eq:'CH₃COO⁻ + H₂O ⇌ CH₃COOH + OH⁻'},
+ {id:'wb',n:'قاعدة ضعيفة',f:'NH₃',ph:11.13,why:'تتأين جزئيًا فقط، لذا [OH⁻] أقل من 0.10 M.',eq:'NH₃ + H₂O ⇌ NH₄⁺ + OH⁻'},
+ {id:'sb',n:'قاعدة قوية',f:'NaOH',ph:13.00,why:'تتفكك تفككًا تامًا: [OH⁻] = 0.10 M.',eq:'NaOH → Na⁺ + OH⁻'}];
+const hx=h=>{h=h.replace('#','');return[parseInt(h.slice(0,2),16)/255,parseInt(h.slice(2,4),16)/255,parseInt(h.slice(4,6),16)/255,h.length>6?parseInt(h.slice(6,8),16)/255:1]};
+const mix=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f);
+const syn=(d,p)=>{const f=1/(1+Math.pow(10,(d.pk-p)/d.w*.9));return f<.5?mix(d.c[0],d.c[1],f*2):mix(d.c[1],d.c[2],(f-.5)*2)};
+const stops=(st,p)=>{if(p<=st[0][0])return st[0][1];for(let i=1;i<st.length;i++)if(p<=st[i][0]){const a=st[i-1],b=st[i];return mix(a[1],b[1],(p-a[0])/(b[0]-a[0]))}return st[st.length-1][1]};
+/* الألوان والمعاملات مأخوذة من جدول كواشف المنصة نفسه (تجربة الكواشف الطبيعية والصناعية) */
+const LIT={pk:6.4,c:[hx('#D32F2F'),hx('#7B3F99'),hx('#1F5FBF')],w:1.9};
+const UNI=[[0,'#C1121F'],[2,'#E8202A'],[3,'#EF4A24'],[4,'#F47B20'],[5,'#F9A61A'],[6,'#F5E31A'],[7,'#4CB848'],[8,'#1E9F6E'],[9,'#1F76B8'],[10,'#2E3192'],[11,'#4B2C8F'],[12,'#662D91'],[13,'#5E1F86'],[14,'#4A1468']].map(s=>[s[0],hx(s[1])]);
+const IND=[
+ {id:'btb',n:'البروموثايمول الأزرق',sh:'بروموثايمول',stock:hx('#2F6FB8'),stockN:'أزرق',range:'6.0 – 7.6',d:{pk:6.8,c:[hx('#F2D21B'),hx('#4CA64C'),hx('#1F4FA8')],w:.8},
+  name:p=>p<6?'أصفر':p<=7.6?'أخضر':'أزرق',note:'مناسب للتمييز حول pH = 7: يميّز الملح الحمضي (أصفر) من المتعادل (أخضر) من القاعدي (أزرق).'},
+ {id:'php',n:'الفينولفثالين',sh:'فينولفثالين',stock:hx('#F4F7FBFF'),stockN:'عديم اللون',range:'8.2 – 10.0',d:{pk:9.1,c:[hx('#FFFFFF1F'),hx('#F7A8D0D0'),hx('#D6247FF2')],w:.9},
+  name:p=>p<8.2?'عديم اللون':p<=10?'زهري فاتح':'زهري',note:'يبقى عديم اللون في الوسط الحمضي والمتعادل وفي الوسط القاعدي الضعيف جدًا، ويصبح زهريًا عندما pH > 8.2 تقريبًا.'},
+ {id:'mo',n:'الميثيل البرتقالي',sh:'ميثيل برتقالي',stock:hx('#F08A24'),stockN:'برتقالي',range:'2.9 – 4.0',d:{pk:3.45,c:[hx('#E8302B'),hx('#F58220'),hx('#F9C51C')],w:.6},
+  name:p=>p<2.9?'أحمر':p<=4.0?'برتقالي':'أصفر',note:'يتغيّر لونه في الوسط الحمضي فقط؛ لذلك يظهر أصفر في الملح الحمضي (pH ≈ 5) والمتعادل والقاعدي، فلا يكفي وحده للتمييز بينها.'},
+ {id:'uni',n:'الكاشف العام',sh:'الكاشف العام',stock:hx('#5FB548'),stockN:'أخضر',range:'1 – 14 (تدرّج لوني)',st:UNI,
+  name:p=>p<2.5?'أحمر':p<4.5?'برتقالي':p<6.5?'أصفر':p<7.5?'أخضر':p<8.5?'أخضر مزرق':p<10.5?'أزرق':'بنفسجي',note:'مزيج من عدة كواشف، فيعطي لونًا مختلفًا لكل مدى من pH، ويُقدَّر الرقم الهيدروجيني بمقارنة اللون بلوحة الألوان.'}];
+const indCol=(k,p)=>{const I=IND[k];return I.st?stops(I.st,p):syn(I.d,p)};
+const litCol=(blue,p)=>blue?(p<7?syn(LIT,p):hx('#6FA8DC')):(p>7?syn(LIT,p):hx('#E57373'));
+const litName=(blue,p)=>blue?(p<7?'تحوّلت إلى الأحمر':'بقيت زرقاء'):(p>7?'تحوّلت إلى الأزرق':'بقيت حمراء');
+const css=c=>'rgb('+c.slice(0,3).map(v=>Math.round(v*255)).join(',')+')';
+const solLabel=s=>G>=9?s.n+' ('+s.f+')':s.n;
+
+/* ===== الحالة ===== */
+const st={b:SOL.map(()=>({drops:[0,0,0,0],shown:null,target:null,t0:0,from:null,strips:{},ph:false})),note:{},last:'',lastInd:-1,mis:0,pred:null,done:{}};
+const noteKey=(i,c)=>i+':'+c;
+function record(i,c,txt,color){st.note[noteKey(i,c)]={t:txt,c:color};$('nCnt').textContent=Object.keys(st.note).length;checkMis();post()}
+
+/* ===== الرسم ===== */
+const cv=$('cv');let R;
+try{R=new THREE.WebGLRenderer({canvas:cv,antialias:devicePixelRatio<2,alpha:false,powerPreference:'high-performance'})}catch(e){fail('جهازك أو متصفحك لا يدعم WebGL اللازم للمختبر ثلاثي الأبعاد.');throw e}
+R.setPixelRatio(Math.min(devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.5:2));
+R.outputColorSpace=THREE.SRGBColorSpace;R.toneMapping=THREE.ACESFilmicToneMapping;R.toneMappingExposure=1.05;
+const scene=new THREE.Scene();scene.background=new THREE.Color('#0e2236');scene.fog=new THREE.Fog('#0e2236',16,30);
+const cam=new THREE.PerspectiveCamera(40,1,.1,60);
+scene.add(new THREE.HemisphereLight('#dbeafe','#2a2016',1.15));
+const sun=new THREE.DirectionalLight('#ffffff',1.6);sun.position.set(-4,9,6);scene.add(sun);
+const fill=new THREE.DirectionalLight('#9cc8ff',.5);fill.position.set(5,3,-4);scene.add(fill);
+const C=(h)=>new THREE.Color(h);
+const setC=(col,c)=>col.setRGB(c[0],c[1],c[2],THREE.SRGBColorSpace);
+/* الطاولة والجدار */
+const bench=new THREE.Mesh(new THREE.BoxGeometry(14,.3,7),new THREE.MeshStandardMaterial({color:'#e8e2d6',roughness:.85}));bench.position.set(0,-.15,.4);scene.add(bench);
+const edge=new THREE.Mesh(new THREE.BoxGeometry(14,.12,.12),new THREE.MeshStandardMaterial({color:'#5b6b7d',roughness:.6}));edge.position.set(0,-.05,3.9);scene.add(edge);
+const wall=new THREE.Mesh(new THREE.PlaneGeometry(30,12),new THREE.MeshStandardMaterial({color:'#1d3550',roughness:1}));wall.position.set(0,5,-3.2);scene.add(wall);
+/* بلاط الجدار */(()=>{const g=new THREE.PlaneGeometry(.96,.46),m=new THREE.MeshStandardMaterial({color:'#24425f',roughness:.9});for(let y=0;y<6;y++)for(let x=-8;x<=8;x++){const t=new THREE.Mesh(g,m);t.position.set(x+(y%2)*.5,.3+y*.5,-3.19);scene.add(t)}})();
+/* نسيج دائري ناعم */
+function softTex(){const c=document.createElement('canvas');c.width=c.height=64;const x=c.getContext('2d'),g=x.createRadialGradient(32,32,2,32,32,31);g.addColorStop(0,'rgba(255,255,255,1)');g.addColorStop(.5,'rgba(255,255,255,.55)');g.addColorStop(1,'rgba(255,255,255,0)');x.fillStyle=g;x.fillRect(0,0,64,64);const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t}
+const SOFT=softTex();
+function textSprite(lines,opt={}){const w=opt.w||320,h=opt.h||(lines.length>1?120:72),c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d');x.fillStyle=opt.bg||'rgba(255,255,255,.93)';const r=18;x.beginPath();x.roundRect?x.roundRect(4,4,w-8,h-8,r):x.rect(4,4,w-8,h-8);x.fill();x.strokeStyle=opt.bd||'rgba(30,64,105,.5)';x.lineWidth=3;x.stroke();x.direction='rtl';x.textAlign='center';x.textBaseline='middle';x.fillStyle=opt.fg||'#0f2a44';x.font='700 '+(opt.fs||34)+'px "IBM Plex Sans Arabic",Tahoma,sans-serif';x.fillText(lines[0],w/2,lines.length>1?h*.36:h/2);if(lines[1]){x.font='600 '+(opt.fs2||26)+'px Tahoma,sans-serif';x.fillStyle=opt.fg2||'#475569';x.direction='ltr';x.fillText(lines[1],w/2,h*.72)}const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=4;const s=new THREE.Sprite(new THREE.SpriteMaterial({map:t,depthWrite:false}));s.scale.set(opt.sx||1,(opt.sx||1)*h/w,1);s.renderOrder=20;return s}
+const hitMat=new THREE.MeshBasicMaterial({visible:false});
+const pick=[];
+/* ===== الكؤوس ===== */
+const BR=.42,BH=1.02,LH=.62;
+const glassM=new THREE.MeshStandardMaterial({color:'#dff3ff',transparent:true,opacity:.2,roughness:.05,metalness:0,depthWrite:false,side:THREE.DoubleSide});
+const rimM=new THREE.MeshStandardMaterial({color:'#ffffff',transparent:true,opacity:.55,roughness:.1});
+const beakers=SOL.map((s,i)=>{const g=new THREE.Group();
+ const glass=new THREE.Mesh(new THREE.CylinderGeometry(BR,BR*.96,BH,40,1,true),glassM);glass.position.y=BH/2;glass.renderOrder=12;g.add(glass);
+ const bot=new THREE.Mesh(new THREE.CircleGeometry(BR*.96,40),glassM);bot.rotation.x=-Math.PI/2;bot.position.y=.01;g.add(bot);
+ const rim=new THREE.Mesh(new THREE.TorusGeometry(BR,.016,8,48),rimM);rim.rotation.x=Math.PI/2;rim.position.y=BH;g.add(rim);
+ /* تدريج */for(let k=1;k<=4;k++){const m=new THREE.Mesh(new THREE.BoxGeometry(.12,.008,.004),rimM);m.position.set(-.12,k*.18,BR*.97);g.add(m)}
+ const lm=new THREE.MeshStandardMaterial({color:'#eaf6ff',transparent:true,opacity:.32,roughness:.18,depthWrite:false});
+ const liq=new THREE.Mesh(new THREE.CylinderGeometry(BR*.93,BR*.9,LH,40),lm);liq.position.y=LH/2+.012;liq.renderOrder=8;g.add(liq);
+ const sh=new THREE.Mesh(new THREE.CircleGeometry(BR*1.35,32),new THREE.MeshBasicMaterial({map:SOFT,color:'#000',transparent:true,opacity:.28,depthWrite:false}));sh.rotation.x=-Math.PI/2;sh.position.y=.004;g.add(sh);
+ const lab=textSprite([s.n,G>=9?s.f+'  0.10 M':''].filter(Boolean),{sx:.95});lab.position.set(0,.16,BR+.36);g.add(lab);
+ const hit=new THREE.Mesh(new THREE.CylinderGeometry(BR*1.25,BR*1.25,BH*1.9,12),hitMat);hit.position.y=BH*.8;hit.userData={k:'beaker',i};g.add(hit);pick.push(hit);
+ const glow=new THREE.Mesh(new THREE.TorusGeometry(BR+.06,.03,8,48),new THREE.MeshBasicMaterial({color:'#fde047',transparent:true,opacity:0}));glow.rotation.x=Math.PI/2;glow.position.y=.02;g.add(glow);
+ scene.add(g);return{g,liq,lm,glow,lab}});
+/* ===== قوارير الكواشف والقطّارات ===== */
+function makeDropper(k){const g=new THREE.Group();const I=IND[k];
+ const tube=new THREE.Mesh(new THREE.CylinderGeometry(.035,.016,.62,14),new THREE.MeshStandardMaterial({color:'#e8f6ff',transparent:true,opacity:.45,roughness:.05,depthWrite:false}));tube.position.y=.31;g.add(tube);
+ const fl=new THREE.Mesh(new THREE.CylinderGeometry(.026,.012,.3,12),new THREE.MeshStandardMaterial({color:C('#fff'),transparent:true,opacity:I.id==='php'?.25:.9}));setC(fl.material.color,I.stock);fl.position.y=.17;g.add(fl);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.085,16,12),new THREE.MeshStandardMaterial({color:'#2b2b33',roughness:.55}));bulb.scale.set(1,1.5,1);bulb.position.y=.72;g.add(bulb);
+ const col=new THREE.Mesh(new THREE.CylinderGeometry(.06,.06,.06,16),new THREE.MeshStandardMaterial({color:'#2b2b33',roughness:.6}));col.position.y=.6;g.add(col);
+ g.userData={bulb};return g}
+const bottles=IND.map((I,k)=>{const g=new THREE.Group();
+ const glass=new THREE.Mesh(new THREE.CylinderGeometry(.2,.22,.5,24),new THREE.MeshStandardMaterial({color:'#cfe8f5',transparent:true,opacity:.35,roughness:.08,depthWrite:false}));glass.position.y=.25;glass.renderOrder=11;g.add(glass);
+ const neck=new THREE.Mesh(new THREE.CylinderGeometry(.09,.18,.12,20),glass.material);neck.position.y=.56;g.add(neck);
+ const liq=new THREE.Mesh(new THREE.CylinderGeometry(.185,.205,.34,24),new THREE.MeshStandardMaterial({color:'#fff',transparent:true,opacity:I.id==='php'?.28:.9,roughness:.2}));setC(liq.material.color,I.stock);liq.position.y=.18;g.add(liq);
+ const lbl=new THREE.Mesh(new THREE.CylinderGeometry(.212,.222,.16,24,1,true),new THREE.MeshStandardMaterial({color:'#fffdf5',roughness:.9}));lbl.position.y=.27;g.add(lbl);
+ const dr=makeDropper(k);dr.position.y=.42;g.add(dr);
+ const lab=textSprite([I.sh],{sx:.74,fs:38,h:64,bg:'rgba(255,253,245,.95)'});lab.position.set(0,-.02,.42);lab.center.set(.5,1);g.add(lab);
+ const hit=new THREE.Mesh(new THREE.CylinderGeometry(.34,.34,1.5,10),hitMat);hit.position.y=.7;hit.userData={k:'bottle',ind:k};g.add(hit);pick.push(hit);
+ scene.add(g);return{g,dr,lab,hit}});
+/* ===== علبة ورق تباع الشمس ===== */
+const litBox=new THREE.Group();(()=>{const tray=new THREE.Mesh(new THREE.BoxGeometry(.9,.08,.55),new THREE.MeshStandardMaterial({color:'#f5efe4',roughness:.9}));tray.position.y=.04;litBox.add(tray);
+ [['b','#6FA8DC',-.2],['r','#E57373',.2]].forEach(([c,h,x])=>{for(let j=0;j<5;j++){const s=new THREE.Mesh(new THREE.BoxGeometry(.11,.012,.42),new THREE.MeshStandardMaterial({color:h,roughness:.95}));s.position.set(x,.09+j*.013,0);litBox.add(s)}
+  const hit=new THREE.Mesh(new THREE.BoxGeometry(.4,.6,.7),hitMat);hit.position.set(x,.3,0);hit.userData={k:'litmus',c};litBox.add(hit);pick.push(hit)});
+ const lab=textSprite(['ورق تباع الشمس','أزرق | أحمر'],{sx:.95,fs:30,fs2:24});lab.position.set(0,.85,0);litBox.add(lab);scene.add(litBox)})();
+function makeStrip(c){const g=new THREE.Group();const base=c==='b'?'#6FA8DC':'#E57373';
+ const s=new THREE.Mesh(new THREE.BoxGeometry(.1,.74,.012),new THREE.MeshStandardMaterial({color:base,roughness:.95}));s.position.y=.37;g.add(s);
+ const wet=new THREE.Mesh(new THREE.BoxGeometry(.104,1,.016),new THREE.MeshStandardMaterial({color:base,roughness:.7}));wet.scale.y=.001;wet.position.y=0;g.add(wet);
+ g.userData={wet,c};return g}
+/* ===== جهاز pH ===== */
+const meter=new THREE.Group();const scr=document.createElement('canvas');scr.width=256;scr.height=150;const sx=scr.getContext('2d');const scrT=new THREE.CanvasTexture(scr);scrT.colorSpace=THREE.SRGBColorSpace;
+(()=>{const body=new THREE.Mesh(new THREE.BoxGeometry(.78,1.0,.26),new THREE.MeshStandardMaterial({color:'#e9eef4',roughness:.5}));body.position.y=.5;body.rotation.x=-.18;meter.add(body);
+ const s=new THREE.Mesh(new THREE.PlaneGeometry(.62,.36),new THREE.MeshBasicMaterial({map:scrT,toneMapped:false}));s.position.set(0,.68,.135);s.rotation.x=-.18;body.add(s);s.position.set(0,.18,.131);s.rotation.x=0;
+ for(let i=0;i<3;i++){const b=new THREE.Mesh(new THREE.CylinderGeometry(.05,.05,.03,16),new THREE.MeshStandardMaterial({color:['#22c55e','#64748b','#ef4444'][i]}));b.rotation.x=Math.PI/2;b.position.set(-.2+i*.2,-.22,.14);body.add(b)}
+ /* كأس حفظ المجس (ماء مقطر) */const cup=new THREE.Mesh(new THREE.CylinderGeometry(.13,.12,.32,20,1,true),glassM);cup.position.set(.62,.16,.15);meter.add(cup);
+ scene.add(meter)})();
+const probe=new THREE.Group();(()=>{const rod=new THREE.Mesh(new THREE.CylinderGeometry(.035,.035,.8,14),new THREE.MeshStandardMaterial({color:'#1f2937',roughness:.4}));rod.position.y=.48;probe.add(rod);
+ const tip=new THREE.Mesh(new THREE.CylinderGeometry(.03,.03,.1,14),new THREE.MeshStandardMaterial({color:'#d9f1ff',transparent:true,opacity:.7}));tip.position.y=.05;probe.add(tip);
+ const bulb=new THREE.Mesh(new THREE.SphereGeometry(.033,14,10),new THREE.MeshStandardMaterial({color:'#bfe6ff',transparent:true,opacity:.8}));probe.add(bulb);
+ const hit=new THREE.Mesh(new THREE.CylinderGeometry(.18,.18,1.1,8),hitMat);hit.position.y=.5;hit.userData={k:'probe'};probe.add(hit);pick.push(hit);scene.add(probe)})();
+let cable=null;const cableM=new THREE.MeshStandardMaterial({color:'#111827',roughness:.6});
+function drawCable(){const a=new THREE.Vector3(0,.95,0).applyMatrix4(meter.matrixWorld),b=new THREE.Vector3(0,.88,0).applyMatrix4(probe.matrixWorld);const mid=a.clone().lerp(b,.5);mid.y=Math.max(a.y,b.y)+.25;const cur=new THREE.CatmullRomCurve3([a,a.clone().lerp(mid,.5).add(new THREE.Vector3(0,.15,0)),mid,b.clone().add(new THREE.Vector3(0,.3,0)),b]);if(cable){cable.geometry.dispose();scene.remove(cable)}cable=new THREE.Mesh(new THREE.TubeGeometry(cur,24,.014,6,false),cableM);scene.add(cable)}
+let mRead=null,mTarget=null,mSettled=false,mBeaker=-1;
+function drawScreen(){sx.fillStyle='#062a1c';sx.fillRect(0,0,256,150);sx.fillStyle='#4ade80';sx.textAlign='center';sx.font='700 64px monospace';sx.shadowColor='#4ade80';sx.shadowBlur=8;sx.fillText(mRead==null?'--.--':mRead.toFixed(2),128,82);sx.shadowBlur=0;sx.font='600 20px Tahoma,sans-serif';sx.fillStyle='#a7f3d0';sx.direction='rtl';sx.fillText(mRead==null?'اغمس المجس في محلول':(mSettled?'pH ✓ قراءة مستقرة':'pH … تستقر القراءة'),128,122);sx.font='500 13px Tahoma';sx.fillStyle='#6ee7b7';sx.fillText('قيمة تعليمية محسوبة · 25 °C',128,142);scrT.needsUpdate=true}
+drawScreen();
+
+/* ===== التخطيط حسب اتجاه الشاشة ===== */
+let narrow=false;const BP=[];const rest={};
+function layout(){const w=innerWidth,h=innerHeight;R.setSize(w,h,false);cam.aspect=w/h;narrow=w/h<.95;BP.length=0;
+ if(!narrow){SOL.forEach((s,i)=>BP.push([-3.6+i*1.2,0,-.3]));
+  IND.forEach((I,k)=>{bottles[k].g.position.set(-3.7+k*.85,0,2.15)});litBox.position.set(.3,0,2.2);meter.position.set(2.9,0,1.95);
+  cam.fov=w/h>1.6?36:42;cam.position.set(0,6.2,8.6);cam.lookAt(0,.45,.55);cam.clearViewOffset()}
+ else{[[-1.8,-1.2],[-.6,-1.2],[.6,-1.2],[1.8,-1.2],[-1.2,.25],[0,.25],[1.2,.25]].forEach(p=>BP.push([p[0],0,p[1]]));
+  IND.forEach((I,k)=>{bottles[k].g.position.set(-2.05+k*.62,0,1.8)});litBox.position.set(.85,0,1.9);meter.position.set(1.95,0,1.6);
+  const a=w/h;cam.fov=Math.min(70,2*Math.atan(2.95/11/a)*180/Math.PI);cam.position.set(0,8.5,7.5);cam.lookAt(0,.2,.3);cam.setViewOffset(w,h,0,h*.13,w,h)}
+ beakers.forEach((b,i)=>b.g.position.set(...BP[i]));
+ rest.probe=new THREE.Vector3(meter.position.x+.62,.2,meter.position.z+.15);
+ cam.updateProjectionMatrix();scene.updateMatrixWorld(true);
+ if(!held||held.k!=='probe'){if(mBeaker>=0)placeProbe(mBeaker,true);else probe.position.copy(rest.probe)}
+ if(park>=0&&held)held.obj.position.copy(overBeaker(park,.25));
+ Object.values(strips).forEach(s=>s.place());
+ scene.updateMatrixWorld(true);drawCable();dirty=true}
+
+/* ===== التفاعل ===== */
+const ray=new THREE.Raycaster(),ptr=new THREE.Vector2(),plane=new THREE.Plane(new THREE.Vector3(0,1,0),-1.7),tmp=new THREE.Vector3();
+window.__dbg=()=>({held:held&&held.k,hover,park,dragging});let held=null,dragging=false,park=-1,downAt=null,moved=false,dirty=true,hover=-1;
+const strips={};
+function hitTest(e){const r=cv.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,cam);return ray.intersectObjects(pick,false)}
+function planePoint(e,y){const r=cv.getBoundingClientRect();ptr.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(ptr,cam);plane.constant=-y;return ray.ray.intersectPlane(plane,tmp)?tmp.clone():null}
+function beakerNear(p){let best=-1,bd=.62;BP.forEach((b,i)=>{const d=Math.hypot(p.x-b[0],p.z-b[2]);if(d<bd){bd=d;best=i}});return best}
+function overBeaker(i,dy){return new THREE.Vector3(BP[i][0],BH+dy,BP[i][2])}
+function setGlow(i){beakers.forEach((b,j)=>b.glow.material.opacity=j===i?.85:0);hover=i;dirty=true}
+function grab(spec){if(held&&held.k==='dropper')returnDropper();
+ if(spec.k==='bottle'){const b=bottles[spec.ind];const d=b.dr;b.g.remove(d);scene.add(d);d.position.set(b.g.position.x,1.1,b.g.position.z);held={k:'dropper',ind:spec.ind,obj:d};st.lastInd=spec.ind;showInfo(spec.ind);hint('اسحب القطارة فوق أحد الكؤوس ثم اتركها: تسقط قطرة. اضغط على الكأس نفسه لإضافة قطرات أخرى.')}
+ else if(spec.k==='litmus'){const s=makeStrip(spec.c);scene.add(s);s.position.copy(litBox.position).add(new THREE.Vector3(spec.c==='b'?-.2:.2,1.1,0));held={k:'litmus',c:spec.c,obj:s};showInfo(spec.c==='b'?'litB':'litR');hint('اسحب الورقة فوق كأس واتركها لتنغمس في المحلول.')}
+ else if(spec.k==='probe'){mBeaker=-1;mRead=null;drawScreen();held={k:'probe',obj:probe};hint('اسحب المجس فوق كأس واتركه لينغمس ويقيس pH.')}
+ park=-1;dirty=true}
+function returnDropper(){if(!held||held.k!=='dropper')return;const b=bottles[held.ind];scene.remove(held.obj);b.g.add(held.obj);held.obj.position.set(0,.42,0);held=null;park=-1;setGlow(-1)}
+cv.addEventListener('pointerdown',e=>{closePop();cv.setPointerCapture(e.pointerId);downAt=[e.clientX,e.clientY];moved=false;
+ const hits=hitTest(e);const u=hits[0]&&hits[0].object.userData;
+ if(held&&held.k==='dropper'&&park>=0){/* القطارة متوقفة فوق كأس: لمسة على الكأس أو القطارة = قطرة */
+  if(u&&u.k==='beaker'&&u.i===park){dragging=false;held.tap=true;return}
+}
+ if(u&&(u.k==='bottle'||u.k==='litmus'||u.k==='probe')){if(u.k==='probe'&&held&&held.k==='probe'){}else grab(u);dragging=true;return}
+ if(held&&held.k==='dropper'&&park>=0){dragging=true;return}
+ if(u&&u.k==='beaker'){held=held||null;dragging=false;showPop(u.i,e);return}
+ dragging=false});
+cv.addEventListener('pointermove',e=>{if(downAt&&Math.hypot(e.clientX-downAt[0],e.clientY-downAt[1])>6)moved=true;
+ if(!dragging||!held){if(!held&&e.pointerType==='mouse'){const h=hitTest(e);cv.style.cursor=h[0]&&h[0].object.userData.k!=='beaker'?'grab':'default'}return}
+ if(!moved)return;const p=planePoint(e,BH*.85);if(!p)return;const bi=beakerNear(p);park=-1;
+ if(bi>=0){held.obj.position.copy(overBeaker(bi,held.k==='dropper'?.25:.18));setGlow(bi)}else{held.obj.position.set(p.x,1.45,p.z);setGlow(-1)}
+ if(held.k==='probe')drawCable();dirty=true});
+function endDrag(e){if(!downAt)return;downAt=null;
+ if(!held){dragging=false;return}
+ if(held.tap){held.tap=false;if(!moved)dropOne(park);dragging=false;return}
+ const bi=hover;dragging=false;
+ if(held.k==='dropper'){if(bi>=0){park=bi;held.obj.position.copy(overBeaker(bi,.25));dropOne(bi)}else if(moved){returnDropper();hint('أعِد المحاولة: اترك القطارة فوق أحد الكؤوس.')}else{hint('اسحب القطارة (لا تكتفِ باللمس) إلى أحد الكؤوس.')}}
+ else if(held.k==='litmus'){if(bi>=0)dipStrip(bi,held);else{scene.remove(held.obj);held=null;hint(moved?'سقطت الورقة خارج الكؤوس — خذ ورقة جديدة واسحبها فوق كأس.':'اسحب الورقة إلى أحد الكؤوس.')}setGlow(-1)}
+ else if(held.k==='probe'){if(bi>=0){placeProbe(bi);held=null}else{held=null;mBeaker=-1;anim(probe.position,rest.probe,.35,()=>{drawCable()});mRead=null;drawScreen()}setGlow(-1)}
+ dirty=true}
+cv.addEventListener('pointerup',endDrag);cv.addEventListener('pointercancel',endDrag);
+addEventListener('keydown',e=>{if(e.key==='Escape'){closePop();['pNote','pGoal'].forEach(id=>$(id).hidden=true)}});
+
+/* ===== الأحداث المخبرية ===== */
+const live=[];/* رسوم متحركة جارية */
+function anim(vec,to,dur,done){const from=vec.clone();const t0=performance.now();live.push(now=>{const f=Math.min(1,(now-t0)/(dur*1000)),e=f<.5?2*f*f:1-Math.pow(-2*f+2,2)/2;vec.lerpVectors(from,to,e);if(done&&f>=1)done();return f<1})}
+function dropOne(i){if(!held||held.k!=='dropper'||i<0)return;const k=held.ind,I=IND[k],bulb=held.obj.userData.bulb;const t0=performance.now();
+ live.push(now=>{const f=(now-t0)/260;bulb.scale.set(1+.25*Math.sin(Math.min(f,1)*Math.PI),1.5-.45*Math.sin(Math.min(f,1)*Math.PI),1+.25*Math.sin(Math.min(f,1)*Math.PI));return f<1});
+ const d=new THREE.Mesh(new THREE.SphereGeometry(.03,10,8),new THREE.MeshStandardMaterial({color:'#fff',transparent:true,opacity:I.id==='php'?.5:.95,roughness:.1}));setC(d.material.color,I.stock);
+ const top=new THREE.Vector3(BP[i][0],BH+.25,BP[i][2]);d.position.copy(top);scene.add(d);const surf=LH+.02;
+ live.push(now=>{const t=(now-t0-120)/1000;if(t<0)return true;d.position.y=top.y-4.9*t*t;if(d.position.y<=surf){scene.remove(d);d.geometry.dispose();arrive(i,k);return false}return true})}
+function targetColor(b,ph){/* امتصاص الضوء يتراكم: نضرب نفاذية كل كاشف */let c=[.93,.97,1],dens=0;b.drops.forEach((n,k)=>{if(!n)return;const ic=indCol(k,ph),a=ic[3]==null?1:ic[3],s=(1-Math.exp(-n*.85))*a*.92;dens=Math.max(dens,s);c=c.map((v,j)=>v*(1-s+s*ic[j]))});return{c,dens}}
+function arrive(i,k){const b=st.b[i],s=SOL[i];b.drops[k]++;const T=targetColor(b,s.ph);b.from=b.shown||{c:[.93,.97,1],dens:0};b.target=T;b.t0=performance.now();
+ const ic=indCol(k,s.ph);const base=beakers[i].g.position;
+ /* موجة على السطح */const ring=new THREE.Mesh(new THREE.RingGeometry(.02,.04,32),new THREE.MeshBasicMaterial({color:'#ffffff',transparent:true,opacity:.7,side:THREE.DoubleSide,depthWrite:false}));ring.rotation.x=-Math.PI/2;ring.position.set(base.x,LH+.03,base.z);scene.add(ring);
+ /* سحابة الكاشف تنتشر وتغوص */const pl=[];for(let j=0;j<9;j++){const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:SOFT,transparent:true,depthWrite:false,opacity:.9}));setC(sp.material.color,ic);const a=Math.random()*6.28,r=Math.random()*.06;sp.position.set(base.x+Math.cos(a)*r,LH-.02,base.z+Math.sin(a)*r);sp.userData={vx:Math.cos(a)*(.05+Math.random()*.09),vz:Math.sin(a)*(.05+Math.random()*.09),vy:-(.12+Math.random()*.22)};sp.scale.setScalar(.05);sp.renderOrder=9;scene.add(sp);pl.push(sp)}
+ const t0=performance.now();live.push(now=>{const f=(now-t0)/2600;ring.scale.setScalar(1+f*16);ring.material.opacity=Math.max(0,.7*(1-f*2.2));
+  pl.forEach(sp=>{const u=sp.userData;sp.position.x+=u.vx*.016;sp.position.z+=u.vz*.016;sp.position.y=Math.max(.08,sp.position.y+u.vy*.016*(1-f));const dx=sp.position.x-base.x,dz=sp.position.z-base.z,dd=Math.hypot(dx,dz);if(dd>BR*.75){u.vx*=-.5;u.vz*=-.5}sp.scale.setScalar(.05+f*.42);sp.material.opacity=Math.max(0,.9*(1-f))});
+  if(f>=1){scene.remove(ring);ring.geometry.dispose();pl.forEach(sp=>{scene.remove(sp);sp.material.dispose()});return false}return true});
+ const multi=b.drops.filter(n=>n>0).length>1;
+ if(!multi){const nm=IND[k].name(s.ph);record(i,IND[k].id,nm,css(ic));say(`${IND[k].n} في ${solLabel(s)}: ${nm}`);st.last=`أضاف الطالب ${IND[k].n} إلى ${s.n} (${s.f}، pH = ${s.ph.toFixed(2)}) فأصبح اللون ${nm}.`}
+ else{say('في هذا الكأس أكثر من كاشف — ألوانها تختلط. اضغط على الكأس واختر «اغسل الكأس» لنتيجة واضحة.');st.last=`خلط الطالب أكثر من كاشف في ${s.n}.`}
+ if(b.drops[k]===1&&IND[k].id==='php'&&s.ph<8.2)setTimeout(()=>say('لا تغيّر في اللون؟ هذه نتيجة صحيحة: الفينولفثالين عديم اللون عندما pH < 8.2.'),1400);
+ post()}
+function dipStrip(i,h){const s=h.obj,c=h.c,blue=c==='b',ph=SOL[i].ph,col=litCol(blue,ph);held=null;const p0=overBeaker(i,.18),p1=new THREE.Vector3(BP[i][0]+(blue?-.12:.12),LH-.28,BP[i][2]);s.position.copy(p0);
+ anim(s.position,p1,.45,()=>{const t0=performance.now();setC(s.userData.wet.material.color,col);live.push(now=>{const f=Math.min(1,(now-t0)/1300);s.userData.wet.scale.y=.001+.36*f;s.userData.wet.position.y=.18*f;if(f>=1){
+   const key=i+c;if(strips[key]){scene.remove(strips[key].obj)}const out={obj:s,place(){s.rotation.set(-Math.PI/2,0,Math.PI/2);s.position.set(BP[i][0]+.37,.02,BP[i][2]+BR+.5+(blue?0:.13))}};strips[key]=out;
+   anim(s.position,new THREE.Vector3(s.position.x,BH+.4,s.position.z),.4,()=>{out.place();dirty=true});
+   const nm=litName(blue,ph);record(i,blue?'litB':'litR',nm,css(col));say(`ورقة تباع الشمس ${blue?'الزرقاء':'الحمراء'} في ${solLabel(SOL[i])}: ${nm}`);st.last=`غمس الطالب ورقة تباع الشمس ${blue?'الزرقاء':'الحمراء'} في ${SOL[i].n} فـ${nm}.`;post();return false}return true})})}
+function placeProbe(i,instant){mBeaker=i;const p=new THREE.Vector3(BP[i][0]+.18,LH-.42,BP[i][2]-.08);if(instant){probe.position.copy(p);drawCable();return}
+ anim(probe.position,new THREE.Vector3(p.x,BH+.25,p.z),.25,()=>anim(probe.position,p,.45,()=>{drawCable();mTarget=SOL[i].ph;mRead=mRead==null?7:mRead;mSettled=false;const t0=performance.now();
+  live.push(now=>{if(mBeaker!==i)return false;const f=(now-t0)/1000;mRead+= (mTarget-mRead)*.12;if(f>1.6){mRead=mTarget;mSettled=true;drawScreen();st.b[i].ph=true;record(i,'ph',mTarget.toFixed(2),'');say(`جهاز pH: ${solLabel(SOL[i])} → pH = ${mTarget.toFixed(2)} (${mTarget<7?'حمضي':mTarget>7?'قاعدي':'متعادل'})`);st.last=`قاس الطالب pH لـ${SOL[i].n} فكانت ${mTarget.toFixed(2)}.`;post();return false}drawScreen();return true})}));hint('انتظر حتى تستقر القراءة على الشاشة.')}
+function wash(i){const b=st.b[i];b.drops=[0,0,0,0];b.from=b.shown;b.target={c:[.93,.97,1],dens:0};b.t0=performance.now();['b','r'].forEach(c=>{const k=i+c;if(strips[k]){scene.remove(strips[k].obj);delete strips[k]}});say(`غُسل كأس «${SOL[i].n}» ومُلئ بمحلول جديد.`);dirty=true}
+function resetAll(){if(held&&held.k==='dropper')returnDropper();if(held&&held.k==='litmus')scene.remove(held.obj);held=null;park=-1;SOL.forEach((s,i)=>wash(i));mBeaker=-1;mRead=null;probe.position.copy(rest.probe);drawCable();drawScreen();st.note={};$('nCnt').textContent=0;st.done={};st.mis=0;st.pred=null;renderMis();setGlow(-1);hint('مختبر جديد: اسحب قطارة أحد الكواشف إلى أي كأس.');post()}
+
+/* ===== واجهة المعلومات ===== */
+let sayT=0;function say(t){const h=$('hint');h.textContent=t;h.style.opacity=1;clearTimeout(sayT);sayT=setTimeout(()=>h.style.opacity=.55,5000)}
+function hint(t){say(t)}
+function sw(c){return '<span class="sw" style="background:'+css(c)+'"></span>'}
+function showInfo(k){const el=$('info');el.hidden=false;el.classList.remove('min');let h;
+ if(k==='litB'||k==='litR'){const blue=k==='litB';h=`<h3>${sw(hx(blue?'#6FA8DC':'#E57373'))} ورقة تباع الشمس ${blue?'الزرقاء':'الحمراء'}<button class="x" type="button" aria-label="تصغير">▾</button></h3><div class="body"><div class="mu">لونها الأصلي: ${blue?'أزرق':'أحمر'} · مدى تحوّل تباع الشمس ≈ 4.5 – 8.3</div>
+ <div class="rowc"><div>${sw(litCol(blue,2))}حمضي<br><b>${blue?'تحمرّ':'تبقى حمراء'}</b></div><div>${sw(litCol(blue,7))}متعادل<br><b>لا تتغير</b></div><div>${sw(litCol(blue,12))}قاعدي<br><b>${blue?'تبقى زرقاء':'تزرقّ'}</b></div></div>
+ <p class="mu" style="margin:6px 0 0">${blue?'تكشف الوسط الحمضي: تتحول إلى الأحمر.':'تكشف الوسط القاعدي: تتحول إلى الأزرق.'} استعمل الورقتين معًا لتمييز المتعادل (لا تتغير أيٌّ منهما).</p></div>`}
+ else{const I=IND[k];h=`<h3>${sw(I.stock)} ${I.n}<button class="x" type="button" aria-label="تصغير">▾</button></h3><div class="body"><div class="mu">لونه الأصلي: ${I.stockN} · مدى تغيّر اللون: pH ${I.range}</div>
+ <div class="rowc"><div>${sw(indCol(k,2))}حمضي (pH 2)<br><b>${I.name(2)}</b></div><div>${sw(indCol(k,7))}متعادل (pH 7)<br><b>${I.name(7)}</b></div><div>${sw(indCol(k,12))}قاعدي (pH 12)<br><b>${I.name(12)}</b></div></div>
+ <p class="mu" style="margin:6px 0 0">${I.note}</p></div>`}
+ el.innerHTML=h;el.querySelector('.x').onclick=()=>el.classList.toggle('min');clearTimeout(showInfo.t);if(narrow)showInfo.t=setTimeout(()=>el.classList.add('min'),7000)}
+function closePop(){$('pop').hidden=true}
+function showPop(i,e){const s=SOL[i],b=st.b[i],p=$('pop');const used=b.drops.map((n,k)=>n?IND[k].sh+' ×'+n:'').filter(Boolean).join('، ');
+ p.innerHTML=`<b>${s.n}</b>${G>=9?' — '+s.f+' (0.10 M)':''}<div class="mu">${used?'الكواشف المضافة: '+used:'لم يُضف إليه كاشف بعد.'}</div>${G>=9&&(b.ph||Object.keys(st.note).some(x=>x.startsWith(i+':')))?'<div class="mu" style="margin-top:4px">'+s.why+(G>=12?'<br><span dir="ltr">'+s.eq+'</span>':'')+'</div>':''}<button class="tb" type="button" id="wB">🧽 اغسل الكأس واملأه من جديد</button>`;
+ p.hidden=false;const W=innerWidth,H=innerHeight;p.style.left=Math.min(W-240,Math.max(6,e.clientX-115))+'px';p.style.top=Math.min(H-170,Math.max(56,e.clientY-150))+'px';$('wB').onclick=()=>{wash(i);closePop()}}
+/* دفتر الملاحظات */
+const COLS=[['btb','بروموثايمول'],['php','فينولفثالين'],['mo','ميثيل برتقالي'],['uni','الكاشف العام'],['litB','تباع أزرق'],['litR','تباع أحمر'],['ph','جهاز pH']];
+function renderNote(){const p=$('pNote');let h='<h2>📒 دفتر الملاحظات <button class="tb" type="button" data-c>✕ إغلاق</button></h2><p class="mu" style="margin:0 0 8px">تُسجَّل كل ملاحظة تلقائيًا عندما تجرّبها بنفسك. الخانات الفارغة: جرّبها!</p><div class="tw"><table><tr><th>المحلول</th>'+COLS.map(c=>'<th>'+c[1]+'</th>').join('')+'<th>النوع</th></tr>';
+ SOL.forEach((s,i)=>{h+='<tr><td class="n">'+solLabel(s)+'</td>'+COLS.map(c=>{const n=st.note[noteKey(i,c[0])];return '<td>'+(n?(n.c?'<span class="sw" style="background:'+n.c+'"></span> ':'')+n.t:'<span class="mu">—</span>')+'</td>'}).join('')+'<td>'+(st.note[noteKey(i,'ph')]||Object.keys(st.note).filter(x=>x.startsWith(i+':')).length>=2?(s.ph<7?'حمضي':s.ph>7?'قاعدي':'متعادل'):'<span class="mu">؟</span>')+'</td></tr>'});
+ h+='</table></div><p class="note">قيم pH هنا قيم تعليمية محسوبة لمحاليل تركيزها 0.10 M عند 25 °C (Ka لحمض الإيثانويك = Kb للأمونيا = 1.8×10⁻⁵)، وليست قياسات مخبرية حقيقية. ألوان الكواشف تقريبية وقد تختلف قليلًا باختلاف التركيز والإضاءة.</p>';p.innerHTML=h;p.querySelector('[data-c]').onclick=()=>p.hidden=true}
+function renderGoal(){const p=$('pGoal');p.innerHTML=`<h2>🎯 الأهداف والمنهاج <button class="tb" type="button" data-c>✕ إغلاق</button></h2>
+<b>بعد هذه التجربة أستطيع أن:</b><ul><li>أستعمل الكواشف لتصنيف المحاليل إلى حمضية ومتعادلة وقاعدية.</li><li>أربط لون الكاشف بمدى تغيّر لونه (مجال pH).</li><li>أفسّر لماذا لا يكفي كاشف واحد أحيانًا (الميثيل البرتقالي لا يميّز الملح الحمضي من المتعادل).</li><li>أكشف عن نوع الملح (حمضي، متعادل، قاعدي)${G>=9?' وأربطه بتميّه أيوناته':''}.</li><li>أقيس pH بالجهاز وأقارن الحمض القوي بالضعيف عند التركيز نفسه.</li></ul>
+<b>الارتباط بالمنهاج الأردني:</b><ul><li><b>الصف التاسع — الكيمياء، وحدة الحموض والقواعد والأملاح:</b> الخصائص الحمضية والقاعدية للمواد، الكواشف، والرقم الهيدروجيني لمحاليل الأملاح. <button class="lk" type="button" data-o="9|قياس الرقم الهيدروجيني لمحاليل بعض الأملاح">افتح: قياس pH لمحاليل الأملاح</button></li>
+<li><b>التوجيهي — الكيمياء، الوحدة الرابعة: الحموض والقواعد وتطبيقاتها:</b> الدرس الثاني «الكواشف»، والدرس الثالث «الكشف عن الأملاح». <button class="lk" type="button" data-o="12|تميّه الأملاح">افتح: تميّه الأملاح</button> · <button class="lk" type="button" data-o="12|محاليل الحموض والقواعد الضعيفة">افتح: الحموض والقواعد الضعيفة</button></li></ul>
+<b>كيف أستعمل المختبر:</b><ul><li>اسحب قطارة كاشف من قارورتها إلى كأس واتركها: تسقط قطرة وتنتشر في المحلول. المس الكأس نفسه لإضافة قطرات أخرى.</li><li>اسحب ورقة تباع الشمس (زرقاء أو حمراء) إلى كأس لتنغمس، ثم تُوضع أمامه لتقارن.</li><li>اسحب مجس جهاز pH إلى كأس واقرأ الشاشة بعد أن تستقر القراءة.</li><li>المس أي كأس لترى محتواه أو لتغسله وتملأه من جديد.</li></ul>
+<p class="note">القيم تعليمية تقريبية: pH محسوبة لمحاليل 0.10 M عند 25 °C، وليست قياسات تجريبية.</p>`;
+ p.querySelector('[data-c]').onclick=()=>p.hidden=true;p.querySelectorAll('[data-o]').forEach(b=>b.onclick=()=>{const [g,t]=b.dataset.o.split('|');try{parent.postMessage({type:'ind3d-open',g:+g,t},location.origin)}catch(e){}})}
+$('bNote').onclick=()=>{renderNote();$('pGoal').hidden=true;$('pNote').hidden=!$('pNote').hidden};
+$('bGoal').onclick=()=>{renderGoal();$('pNote').hidden=true;$('pGoal').hidden=!$('pGoal').hidden};
+$('bReset').onclick=resetAll;
+
+/* ===== تحديات استكشافية قصيرة (توقّع ثم جرّب) ===== */
+const has=(i,c)=>!!st.note[noteKey(i,c)];
+const MIS=[
+ {q:'أضف الفينولفثالين إلى «القاعدة القوية».',pi:6,pk:1,ok:()=>has(6,'php'),ins:'تحوّل إلى الزهري لأن pH = 13 أكبر من 8.2. جرّبه أيضًا في الحمض: يبقى عديم اللون.'},
+ {q:'هل يميّز الميثيل البرتقالي «الملح الحمضي» من «الملح المتعادل»؟ جرّبه على الاثنين.',pi:2,pk:2,ok:()=>has(2,'mo')&&has(3,'mo'),ins:'لا! كلاهما أصفر لأن الميثيل البرتقالي يتغيّر فقط بين pH 2.9 و 4.0، والملح الحمضي pH ≈ 5.13.'},
+ {q:'جرّب البروموثايمول الأزرق على الأملاح الثلاثة: الحمضي والمتعادل والقاعدي.',pi:4,pk:0,ok:()=>has(2,'btb')&&has(3,'btb')&&has(4,'btb'),ins:'أصفر، أخضر، أزرق: مداه (6.0 – 7.6) حول pH 7، فهو الأنسب للكشف عن نوع الملح.'},
+ {q:'اكشف نوع «الملح القاعدي» بورقتي تباع الشمس الزرقاء والحمراء.',lit:4,ok:()=>has(4,'litB')&&has(4,'litR'),ins:'الحمراء تحوّلت إلى الأزرق والزرقاء بقيت زرقاء: المحلول قاعدي، لأن أيون الإيثانوات يتميّه فيُنتج OH⁻.'},
+ {q:'قِس pH «الحمض القوي» ثم «الحمض الضعيف» بالجهاز.',ok:()=>has(0,'ph')&&has(1,'ph'),ins:'التركيز نفسه (0.10 M) لكن pH = 1.00 مقابل 2.87، لأن الحمض الضعيف يتأين جزئيًا فقط.'},
+ {q:'رتّب المحاليل السبعة بالكاشف العام: أضفه إلى كل الكؤوس.',ok:()=>SOL.every((s,i)=>has(i,'uni')),ins:'من الأحمر إلى البنفسجي: كلما زاد pH تغيّر لون الكاشف العام تدريجيًا. قارن ذلك بقراءات جهاز pH.'}];
+if(G<9)MIS[3].ins='الحمراء تحوّلت إلى الأزرق والزرقاء بقيت زرقاء: إذن المحلول قاعدي.';
+function predOpts(m){if(m.lit!=null)return[['تحمرّ الزرقاء',0],['تزرقّ الحمراء',1],['لا تتغير أيٌّ منهما',2]];if(m.pk==null)return null;const I=IND[m.pk],names=[...new Set([I.name(1),I.name(7),I.name(13),I.name(3.8)])];return names.slice(0,3).map(n=>[n,n])}
+function predAnswer(m){if(m.lit!=null)return 1;return IND[m.pk].name(SOL[m.pi].ph)}
+function syncMH(){requestAnimationFrame(()=>document.documentElement.style.setProperty('--mh',($('mis').offsetHeight+12)+'px'))}
+function renderMis(){syncMH();const el=$('mis');el.hidden=false;const m=MIS[st.mis];
+ if(!m){el.innerHTML='<h4>🏆 أنهيت التحديات كلها<button class="x" type="button">▾</button></h4><div class="body"><div class="q">رائع! جرّب الآن تركيبات أخرى، وراجع دفتر الملاحظات.</div></div>';el.querySelector('.x').onclick=()=>el.classList.toggle('min');return}
+ const po=predOpts(m);el.innerHTML=`<h4>🔍 تحدٍّ ${st.mis+1}/${MIS.length}<button class="x" type="button" aria-label="تصغير">▾</button></h4><div class="body"><div class="q">${m.q}</div>${po?'<div class="mu">توقّع أولًا (اختياري):</div><div class="pred">'+po.map(o=>'<button type="button" data-v="'+o[1]+'" class="'+(String(st.pred)===String(o[1])?'on':'')+'">'+o[0]+'</button>').join('')+'</div>':''}<div id="insB"></div></div>`;
+ el.querySelector('.x').onclick=()=>{el.classList.toggle('min');syncMH()};syncMH();el.querySelectorAll('.pred button').forEach(b=>b.onclick=()=>{st.pred=b.dataset.v;renderMis();say('سجّلنا توقعك — الآن جرّب بنفسك!')})}
+function checkMis(){const m=MIS[st.mis];if(!m||!m.ok())return;const el=$('insB');let t='';if(st.pred!=null){const a=predAnswer(m);t=String(st.pred)===String(a)?'👏 توقعك كان صحيحًا. ':'💡 النتيجة مختلفة عن توقعك — وهذا هو الاكتشاف! '}
+ if(el)el.innerHTML='<div class="ins">'+t+m.ins+'</div><button class="tb" type="button" id="nxM" style="margin-top:6px">التحدي التالي ◀</button>';$('mis').classList.remove('min');st.done[st.mis]=1;const b=$('nxM');if(b)b.onclick=()=>{st.mis++;st.pred=null;renderMis()}}
+renderMis();
+
+/* ===== التواصل مع صفحة التجربة ===== */
+function post(){const n=Object.keys(st.note).length;const txt='مختبر الكواشف ثلاثي الأبعاد: 7 محاليل تعليمية (0.10 M) وأربعة كواشف وورقتا تباع الشمس وجهاز pH. '+(st.last||'اسحب قطارة كاشف إلى كأس لتبدأ.')+' عدد الملاحظات المسجّلة: '+n+'.';try{parent.postMessage({type:'ind3d-state',text:txt,n},location.origin)}catch(e){}}
+
+/* ===== الحلقة ===== */
+let lastT=performance.now();
+function frame(now){requestAnimationFrame(frame);if(document.hidden)return;let busy=live.length>0;
+ for(let j=live.length-1;j>=0;j--){if(!live[j](now))live.splice(j,1)}
+ st.b.forEach((b,i)=>{if(!b.target)return;const f=Math.min(1,(now-b.t0)/2600),e=1-Math.pow(1-f,2);const fr=b.from||{c:[.93,.97,1],dens:0};const c=mix(fr.c,b.target.c,e),dn=fr.dens+(b.target.dens-fr.dens)*e;setC(beakers[i].lm.color,c);beakers[i].lm.opacity=.32+.56*dn;b.cur={c,dens:dn};if(f>=1){b.shown=b.target;b.target=null}busy=true});
+ st.b.forEach(b=>{if(b.target)b.shown=b.cur||b.shown});
+ if(held&&held.k==='probe'||live.length)drawCable();
+ if(busy||dirty){R.render(scene,cam);dirty=false}lastT=now}
+addEventListener('resize',layout);layout();
+if(FOCUS==='litB'||FOCUS==='litR'){showInfo(FOCUS);hint('اسحب ورقة تباع الشمس '+(FOCUS==='litB'?'الزرقاء':'الحمراء')+' من العلبة إلى أحد الكؤوس.')}
+else if(FOCUS==='uni'){showInfo(3);hint('اسحب قطارة الكاشف العام إلى الكؤوس، ثم قارن اللون بقراءة جهاز pH.')}
+requestAnimationFrame(frame);post();
+window.__ind3d={SOL,IND,indCol,litCol,litName,st,grab,dropOne,arrive,placeProbe,dipStrip:(i,c)=>{grab({k:'litmus',c});dipStrip(i,held)},BP,cam,beakers,bottles,litBox,probe,THREE,scr(v){const p=v.clone().project(cam);return[(p.x+1)/2*innerWidth,(1-p.y)/2*innerHeight]},get read(){return mRead},get settled(){return mSettled},targetColor};
+</script>
+</body>
+</html>
