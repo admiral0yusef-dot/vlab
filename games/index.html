@@ -1988,7 +1988,11 @@ agt.addEventListener('click',e=>{e.stopPropagation();closeMenu();exitFocus();
  if(g){try{V.mem().grade=g;localStorage.setItem('yq_ai_grade',String(g));const sel=$('yqAIgrade');if(sel&&sel.value!==String(g)){sel.value=String(g);sel.dispatchEvent(new Event('change',{bubbles:true}))}}catch(x){}}
  const ch=$('chat');if(ch&&!ch.classList.contains('open')){if(typeof window.tg==='function')window.tg();else ch.classList.add('open')}
  try{window.vlTrack&&vlTrack('agent',{label:'exp_button',sig:n})}catch(x){}
- setTimeout(()=>V.turn('حضّرني لاختبار على درس «'+n+'» وعلّمني اللي ما فهمته'),250)});
+ let en=false;try{if(/[?&]lang=en\b/.test(location.search))sessionStorage.setItem('yq_en','1');en=sessionStorage.getItem('yq_en')==='1'}catch(x){}
+ try{if(en){const m=V.mem();if(m&&!m.showSteps){m.showSteps=true;const cb=document.querySelector('#chat .va-tog input');if(cb&&!cb.checked)cb.click()}}}catch(x){}
+ setTimeout(()=>V.turn(en?'Prepare me for a test on the lesson «'+n+'» and teach me what I missed. Please reply in English.':'حضّرني لاختبار على درس «'+n+'» وعلّمني اللي ما فهمته'),250)});
+/* رابط الحكام (lang=en): زر الوكيل يعرض تسمية إنجليزية أيضاً */
+try{if(/[?&]lang=en\b/.test(location.search))sessionStorage.setItem('yq_en','1');if(sessionStorage.getItem('yq_en')==='1'){agt.title='Help me understand — the AI agent quizzes you on this lesson, explains, and opens an experiment';agt.innerHTML='🎯<span class="yqAgtL">Help me understand · ساعدني أفهم</span><span class="yqAgtS">Help</span>'}}catch(x){}
 /* تلميح أول مرة: تعريف الطالب بالزر */
 try{if(!localStorage.getItem('yq_agt_tip')){const tip=document.createElement('div');tip.className='yqAgtTip';tip.textContent='🎯 جديد: اضغط «ساعدني أفهم» والوكيل بيختبر فهمك لهالدرس، بيشرحلك اللي غلطت فيه، وبيعطيك تجربة تطبيقية';bar.appendChild(tip);
  const hide=()=>{tip.style.opacity='0';setTimeout(()=>tip.remove(),500);try{localStorage.setItem('yq_agt_tip','1')}catch(x){}};
@@ -3517,7 +3521,8 @@ function build(){
 }
 function syncGrade(g){try{localStorage.setItem('yq_ai_grade',String(g))}catch(e){}var s=document.getElementById('yqAIgrade');if(s&&s.value!==String(g)){s.value=String(g);try{s.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}}}
 var PLAN=/(شخص|خطه|حضرني|جهزني|راجعني|ذاكر معي|اختبرني|قيس مستواي|قيم مستواي|مستواي|نقاط ضعفي|ضعفي|تابعني|تابع معي|علمني درس|درس بتجربه|علمني بتجربه|قويني|اقوي|امتحان قريب|اختبار قريب|عندي امتحان|عندي اختبار|تقرير للمعلم|تقرير لمعلمي|ساعدني اتقن|اتقن|بدي اتحسن|اتحسن)/;
-function isPlan(t){return PLAN.test(nz(t))}
+var PLAN_EN=/\b(prepare me|get me ready|quiz me|test me|diagnose|my weak|weak (points|spots|areas)|teach me|help me (understand|learn|study|improve)|study plan|review with me|i have an? (test|exam|quiz)|assess (me|my level)|track my progress|report (for|to) (my )?teacher)\b/i;
+function isPlan(t){return PLAN.test(nz(t))||PLAN_EN.test(String(t||''))}
 function installRouter(){var orig=window.send;if(typeof orig!=='function'){setTimeout(installRouter,300);return}if(orig.__va)return;
   var w=function(){var qi=document.getElementById('q');if(!qi)return orig.apply(this,arguments);var v=qi.value.trim();if(!v)return;
     var G=guard(v),plan=isPlan(v);

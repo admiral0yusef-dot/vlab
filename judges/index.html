@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline' blob: https://gc.zgo.at; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://uxjsbkopkizixvlzqmpk.supabase.co wss://uxjsbkopkizixvlzqmpk.supabase.co https://yousef-alqaq.goatcounter.com; frame-src 'self' blob: data: https://phet.colorado.edu https://www.youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; upgrade-insecure-requests"><meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>VLab — Guide for Judges</title>
+<meta name="description" content="How to try VLab's AI learning agent in 3 minutes, even without reading Arabic.">
+<style>
+:root{--bg:#f7f6fb;--card:#fff;--ink:#1d2340;--mu:#5b6180;--ac:#7c2fc0;--ac2:#0ea5e9;--bd:#e3e1ee;--ok:#15803d;--warn:#b45309}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif}
+.wrap{max-width:980px;margin:0 auto;padding:24px max(16px,env(safe-area-inset-left))}
+header{background:linear-gradient(135deg,#2b1257,#4c1d95 55%,#0c4a6e);color:#fff}
+header .wrap{padding-block:36px}
+.kick{font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#c4b5fd;font-weight:700}
+h1{font-size:clamp(26px,4vw,38px);line-height:1.2;margin:6px 0 10px}
+header p{max-width:720px;color:#e9e5ff;margin:0 0 18px}
+.btn{display:inline-block;background:#f59e0b;color:#1d1300;font-weight:800;padding:12px 18px;border-radius:12px;text-decoration:none;margin:4px 8px 4px 0}
+.btn.alt{background:#fff;color:#4c1d95}
+h2{font-size:22px;margin:34px 0 10px}
+.note{background:#fff7ed;border:1px solid #fed7aa;border-radius:12px;padding:12px 14px;color:#7c2d12}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:14px}
+.step{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.step img{width:100%;border-radius:10px;border:1px solid var(--bd)}
+.step b{color:var(--ac)}
+.n{display:inline-grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--ac);color:#fff;font-weight:800;font-size:14px;margin-right:6px}
+table{border-collapse:collapse;width:100%;background:var(--card);border-radius:12px;overflow:hidden}
+td,th{border:1px solid var(--bd);padding:8px 10px;text-align:left;vertical-align:top}
+th{background:#f1ecfb}
+td[dir=rtl]{text-align:right;font-weight:700;white-space:nowrap}
+.tw{overflow-x:auto}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:14px;padding:14px 16px;min-width:0}
+.card h3{margin:0 0 6px;font-size:17px}
+ul{padding-left:20px;margin:6px 0}
+li{margin:4px 0}
+code{background:#eef2ff;padding:1px 6px;border-radius:6px;font-size:14px}
+.flow{display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.flow span{background:#ede9fe;border-radius:999px;padding:4px 10px}
+.flow i{color:var(--mu);font-style:normal}
+footer{color:var(--mu);font-size:13px;padding:30px 0}
+.copy{cursor:pointer;border:1px solid var(--bd);background:#fff;border-radius:8px;padding:2px 8px;font-size:13px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+ <div class="kick">Create AI Agents Championship · Guide for judges</div>
+ <h1>VLab — a free virtual science lab with an AI learning agent</h1>
+ <p>For science students in Jordan (Grades 1–12) and their teachers. The agent quizzes a student on a lesson, explains what they got wrong, opens a matching interactive experiment, schedules a review and drafts a report for the teacher, which is sent only after a person approves it.</p>
+ <a class="btn" href="/?lang=en&amp;exp=7%7C%D8%A7%D9%84%D9%83%D8%B4%D9%81%20%D8%B9%D9%86%20%D8%A7%D9%84%D8%AD%D9%85%D9%88%D8%B6%20%D9%88%D8%A7%D9%84%D9%82%D9%88%D8%A7%D8%B9%D8%AF%20%D8%A8%D8%A7%D9%84%D9%83%D9%88%D8%A7%D8%B4%D9%81">▶ Try the agent now (3 minutes)</a>
+ <a class="btn alt" href="/">Open the full site</a>
+</div></header>
+
+<main class="wrap">
+ <p class="note"><b>The site is in Arabic</b>, the language of the Jordanian curriculum. This page tells you exactly what to tap. <b>The agent answers in English</b> when you open it from the button above or write to it in English. Quiz questions and experiment labels stay in Arabic; your browser's <i>Translate to English</i> option (Chrome or Edge) translates the panels and quizzes too.</p>
+
+ <h2>Try it in 4 steps</h2>
+ <div class="steps">
+  <div class="step"><div><span class="n">1</span><b>Open the experiment</b></div><img src="1_goal.jpg" alt="3D indicators lab with a pH colour bar" loading="lazy"><div>The button above opens <i>"Acids and bases with indicators"</i>, a 3D lab: drag the dropper, litmus paper or pH probe onto a beaker. Colours follow each indicator's real pH transition range.</div></div>
+  <div class="step"><div><span class="n">2</span><b>Tap the orange button</b></div><img src="2_quiz.jpg" alt="Agent quiz in the assistant panel" loading="lazy"><div>At the top of the lab, tap <b>🎯 Help me understand</b> (<span dir="rtl">ساعدني أفهم</span>). The agent sets the goal "prepare me for a test on this lesson" and gives a short quiz.</div></div>
+  <div class="step"><div><span class="n">3</span><b>Watch it plan</b></div><img src="3_live_model.jpg" alt="Agent steps showing the live model and tools" loading="lazy"><div>"Show agent steps" is on, so you see each step: the model it planned with, the quiz score, the knowledge-base lookup and the experiment search.</div></div>
+  <div class="step"><div><span class="n">4</span><b>A person approves</b></div><img src="4_report.jpg" alt="Teacher report waiting for approval" loading="lazy"><div>At the end the agent drafts a teacher report. It leaves only if you press <span dir="rtl">«موافق، احفظ وانسخ للمعلم»</span> (approve); <span dir="rtl">«لا ترسل»</span> means don't send.</div></div>
+ </div>
+ <p>Prefer typing? Open the assistant (🤖) and write: <code id="p1">Prepare me for a test on acids and bases and teach me what I miss</code> <button class="copy" data-c="p1">copy</button></p>
+
+ <h2>Arabic labels you will see</h2>
+ <div class="tw"><table>
+  <tr><th>Arabic</th><th>Meaning</th></tr>
+  <tr><td dir="rtl">ساعدني أفهم / افهم</td><td>Help me understand: starts the agent on the open lesson</td></tr>
+  <tr><td dir="rtl">إظهار خطوات الوكيل</td><td>Show agent steps (plan, tools, results)</td></tr>
+  <tr><td dir="rtl">طالب · معلم · ولي أمر</td><td>Student · Teacher · Parent (who is using the agent)</td></tr>
+  <tr><td dir="rtl">اختبار تفاعلي · النتيجة</td><td>Interactive quiz · Score</td></tr>
+  <tr><td dir="rtl">جلب الشرح من قاعدة المعرفة</td><td>Fetching the explanation from the curriculum knowledge base</td></tr>
+  <tr><td dir="rtl">البحث في تجارب المختبر · فتح تجربة بمهمة</td><td>Searching the lab's experiments · Opening an experiment with a task</td></tr>
+  <tr><td dir="rtl">جدولة مراجعة · تقرير للمعلم</td><td>Scheduling a review · Report for the teacher</td></tr>
+  <tr><td dir="rtl">حمض قوي · حمض ضعيف · ملح حمضي · ملح متعادل · ملح قاعدي · قاعدة ضعيفة · قاعدة قوية</td><td>Strong acid · weak acid · acidic salt · neutral salt · basic salt · weak base · strong base (all 0.10 M)</td></tr>
+  <tr><td dir="rtl">دفتر الملاحظات · مختبر جديد</td><td>Notebook (results recorded automatically) · New lab (reset)</td></tr>
+ </table></div>
+
+ <h2>How it works</h2>
+ <div class="flow"><span>Student goal</span><i>→</i><span>Read profile</span><i>→</i><span>Quiz</span><i>→</i><span>Explain the missed idea</span><i>→</i><span>Find &amp; open experiment</span><i>→</i><span>Schedule review</span><i>→</i><span>Teacher report (needs approval)</span></div>
+ <div class="grid2" style="margin-top:14px">
+  <div class="card"><h3>Agent</h3><ul><li>A tool-calling loop: the model chooses the next tool; tools run in the student's page.</li><li>7 tools: student profile, experiment search (629 real experiments), open experiment, curriculum explanation, quiz from the site's question bank, spaced review, teacher report.</li><li>Facts come from the knowledge base and experiments only from the search tool; the agent is told not to invent names, links or numbers.</li></ul></div>
+  <div class="card"><h3>Stack</h3><ul><li>Static site on GitHub Pages; serverless function on Supabase Edge.</li><li>Model: Google Gemini (free tier), with automatic fallback between models.</li><li>The API key stays on the server and never reaches the browser.</li></ul></div>
+  <div class="card"><h3>Safety &amp; human oversight</h3><ul><li><b>It acts, a person approves:</b> nothing is sent to a teacher without a click.</li><li>Allowed-origin check, per-IP and daily limits, strict input cleaning; tool results are treated as data, not instructions.</li><li>No accounts needed; the student's progress is kept in their own browser. Simulations run in an isolated sandbox.</li><li>Refuses dangerous procedures and medical advice; does not hand out ready answers to homework or exams.</li></ul></div>
+  <div class="card"><h3>Evidence so far</h3><ul><li>30 Nov 2026: a full live run on a real phone (screens above): the model was <code>gemini-3.5-flash-lite</code>, quiz 2/3, experiment opened, review scheduled, report approved by a person.</li><li>Internal evaluation: 100/100 scenarios (retrieval, unit choice, explanations, safety, full trajectories).</li><li>First two days of anonymous analytics (27–28 Nov 2026): 189 visitors, 150 experiment opens.</li></ul></div>
+ </div>
+
+ <h2>Honest limits today</h2>
+ <div class="card"><ul>
+  <li><b>Language:</b> the interface, quizzes and experiment labels are Arabic. The agent replies in English when asked in English; a full English mode is in progress.</li>
+  <li><b>Learning gains are not measured yet.</b> Live use started at the end of November 2026; we have runs, not outcome data.</li>
+  <li><b>Free model tier:</b> there are daily limits (1,500 agent runs a day, 150 per device). If the model is unavailable, a simpler fixed plan runs instead, and its answers are less tailored.</li>
+  <li><b>The teacher report is copied, not delivered automatically:</b> there is no school system integration yet.</li>
+  <li><b>Simulated values are educational approximations</b> (e.g. pH of 0.10 M solutions at 25 °C), not lab measurements. The 3D labs need WebGL.</li>
+ </ul></div>
+
+ <footer>VLab · www.vlabjo.com · Founder: Yousef Al-Qaaq, chemistry teacher (Jordan). Last updated 30 Nov 2026.</footer>
+</main>
+<script>
+document.querySelectorAll('.copy').forEach(b=>b.addEventListener('click',()=>{const t=document.getElementById(b.dataset.c).textContent;try{navigator.clipboard.writeText(t).then(()=>{b.textContent='copied'},()=>{})}catch(e){}}));
+</script>
+<script src="/vstat.js" defer></script><script data-goatcounter="https://yousef-alqaq.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></body>
+</html>
