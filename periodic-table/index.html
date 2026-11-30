@@ -3640,6 +3640,7 @@ window.open_=function(i){o.apply(this,arguments);try{
  const lab=document.getElementById('lab'),rw=document.getElementById('rw');if(!lab||!rw)return;lab.classList.add('ph');
  const st=document.createElement('div');st.id='phstage';st.className='phstage';
  const q=new URLSearchParams({g:String(cur[0]),i:(cur[4]&&cur[4].i)||''});
+ let en=false;try{en=sessionStorage.getItem('yq_en')==='1'||localStorage.getItem('yq_lang')==='en'}catch(x){}if(en)q.set('lang','en');
  st.innerHTML='<div class="phbar"><span>🧪 '+cur[2]+'</span><span class="phtools"><button class="btn g" id="phfs" type="button">⛶ ملء الشاشة</button></span></div><div class="phwrap" id="phwrap"><iframe id="phf" title="مختبر الكواشف ثلاثي الأبعاد" allow="fullscreen" style="background:#0b1a2b"></iframe></div>';
  rw.insertBefore(st,rw.firstChild);
  document.getElementById('phf').src='/ind3d.html?'+q.toString();
