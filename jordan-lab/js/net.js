@@ -71,6 +71,7 @@
       case 'bye': delete NET.peers[m.from]; if (NET.host) { delete NET.board[m.from]; pushBoard(); } refresh(); break;
       case 'snap': case 'sx': case 'need': case 'ev': if (JG.SYNC) JG.SYNC.onMsg(m, p); break;
       case 'kick': if (m.to === NET.me.id) { NET.leave(); U.toast('أخرجك المضيف من الغرفة'); } break;
+      default: if (NET.ext && NET.ext[m.t]) try { NET.ext[m.t](m, p); } catch (e) {}
     }
   }
   function onStatus(s) { NET.status = s; refresh(); hud(); }
