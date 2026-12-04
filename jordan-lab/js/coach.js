@@ -64,11 +64,18 @@
     ['المواجهة الأخيرة: اهزم الخيميائي المظلم بكل ما تعلمته!', 'اهزم الخيميائي المظلم.', 'الخيميائي يستعمل كل أفكار المختبرات، فراجع ما تعلمته.', ['بلورة']]
   ];
 
+  /* في كل الصفوف غير «توجيهي كيمياء» تصبح الألغاز التخصصية بوابات أسئلة من بنك الصف (grades.js) */
+  var GATE = { 0: 'باب المختبر', 2: 'خزانة الأسئلة', 5: 'شاشة الطاقة', 7: 'مفاعل الاتزان', 8: 'حاسوب المختبر', 10: 'آلة الجزيئات', 13: 'محطة الكهرباء', 14: 'فرن المصاهير' };
+  var gateOn = function (i) { return !!(JG.GRADE && JG.GRADE.active) && GATE[i] != null; };
+  var gateGoal = function (i) { return i === 10 ? 'أجب في «آلة الجزيئات» مرتين: كل مرة سؤال من أسئلة صفّك.' : 'افتح «' + GATE[i] + '»: أجب عن سؤال من أسئلة صفّك.'; };
+  var GATE_WHY = 'هذه بوابة أسئلة: كل سؤال من دروس صفّك في موقع VLab. أجب لتفتح الطريق وتجمع نقاطاً.';
+
   /* ---------- الخطوة التالية بالضبط (حسب حالة اللعبة) ---------- */
   function nextStep(i) {
     var P = G.player || {}, c = P.carry, near = G.curInter;
     if (G.boss && G.boss.alive) return G.boss.shield ? 'درع الزعيم مرفوع: اذهب لمحطة الإضعاف المضيئة (اتبع السهم) واضغط ' + KEY('E') + ' وأجب.' : 'الدرع انكسر! اضربه بـ ' + KEY('J') + '. بدّل نوع الطلقة بـ ' + KEY('SW') + ' إذا لم تؤثر.';
     if (near) return 'أنت قريب من: «' + esc(stripTags(near.name())) + '» — اضغط ' + KEY('E') + '.';
+    if (gateOn(i)) return 'اذهب إلى «' + GATE[i] + '» (اتبع السهم الذهبي) واضغط ' + KEY('E') + '، ثم اقرأ السؤال واختر إجابة.';
     if (i === 0) return c && c.ind ? 'معك قارورة ' + esc(c.name || '') + '. اذهب إلى الباب (اتبع السهم) واضغط ' + KEY('E') + ' لتضعها في محلول الباب.' : 'اذهب إلى رف القوارير الملوّنة (اتبع السهم) واضغط ' + KEY('E') + ' لتأخذ قارورة.';
     if (i === 1) return c && c.kind === 'barrel' ? 'معك ' + esc(c.name || 'برميل') + '. اذهب إلى صمام الحوض واضغط ' + KEY('E') + ' لتسكبه.' : 'اذهب إلى البراميل (اتبع السهم) واضغط ' + KEY('E') + ' لتحمل برميل قاعدة.';
     if (i === 10) return 'اجمع الكرات الملوّنة على الأرض بالمشي فوقها، ثم اذهب إلى الآلة واضغط ' + KEY('E') + '.';
@@ -102,6 +109,7 @@
     box.hidden = false; document.body.classList.add('jgCoachOn');
     var b = band(), done = ci.i >= ci.n, m = M[ci.i] || null, goal, terms = [];
     if (done) goal = 'أنهيتَ كل المهام! 🎉 استكشف المختبر، واجمع النقاط، وتحدَّ زملاءك.';
+    else if (gateOn(ci.i)) goal = esc(gateGoal(ci.i));
     else if (m) { goal = b === 'top' ? esc(ci.t) : esc(b === 'kid' ? m[0] : m[1]); terms = m[3] || []; }
     else goal = esc(ci.t || '');
     var now = done ? 'افتح 🏆 لترى ترتيبك، أو العب مع زملائك من «اللعب الجماعي».' : nextStep(ci.i);
@@ -127,7 +135,7 @@
     if (t) { meet('❔', t.getAttribute('data-t'), TERMS[t.getAttribute('data-t')] || ''); return; }
     if (!a) return; var k = a.getAttribute('data-a');
     if (k === 'min') { open = false; ls('jg_coach_min', '1'); render(); }
-    else if (k === 'why') { var ci = curIdx(), m = ci && M[ci.i]; if (m) meet('📖', 'ليش نفعل هذا؟', m[2] + (m[3] && m[3].length ? '<br><br>' + m[3].map(function (w) { return '<b>' + esc(w) + ':</b> ' + esc(TERMS[w] || ''); }).join('<br>') : '')); }
+    else if (k === 'why') { var ci = curIdx(), m = ci && M[ci.i]; if (ci && gateOn(ci.i)) { meet('📖', 'ليش نفعل هذا؟', esc(GATE_WHY)); return; } if (m) meet('📖', 'ليش نفعل هذا؟', m[2] + (m[3] && m[3].length ? '<br><br>' + m[3].map(function (w) { return '<b>' + esc(w) + ':</b> ' + esc(TERMS[w] || ''); }).join('<br>') : '')); }
   }
   function hide(keepMini) { if (box) box.hidden = true; document.body.classList.remove('jgCoachOn'); if (!keepMini) mini(false); }
   function mini(show) {
@@ -177,6 +185,34 @@
 
   /* تلميح زر التفاعل يناسب الجهاز (اللمس: ✋ بدل E) */
   if (U && U.prompt && !U.__coachPrompt) { U.__coachPrompt = 1; var bp = U.prompt; U.prompt = function (t, x, y) { bp.apply(this, arguments); if (t && touch()) { var p = document.getElementById('prompt'); if (p) { var k = p.querySelector('kbd'); if (k) k.textContent = '✋'; } } }; }
+
+  /* ---------- «كيف أستعمل هذه الشاشة؟» فوق كل لغز (طريقة الاستعمال فقط، بلا إجابات) ---------- */
+  var HOW = [
+    [/باب الدليل|محطة الحموض والقواعد/, 'كل كاشف جرّبته يظهر لونه هنا. إذا لم يكفِك كاشف واحد ارجع إلى الرف وجرّب آخر، ثم اختر: حمضي أو قاعدي أو متعادل.'],
+    [/الأملاح/, 'لكل ملح ثلاثة أزرار: حمضي، قاعدي، متعادل. اختر لكل ملح ثم اضغط «تحقق». الخطأ يرجع وحده لتعيد اختياره.'],
+    [/منحنى الطاقة/, 'اقرأ الرسم من اليسار إلى اليمين: البداية المتفاعلات، والقمة في الوسط، والنهاية النواتج. ثم اختر الإجابة.'],
+    [/لوتشاتلييه|بوابة الاتزان/, 'كل زر مؤثر واحد (تركيز أو ضغط أو حرارة). تحتاج مؤثرين صحيحين حتى يمتلئ خزان النواتج وتفتح البوابة.'],
+    [/ثابت الاتزان|Kc/, 'استعمل المعادلة والتراكيز المعروضة لحساب Kc، ثم أدخل جوابك وتحقق.'],
+    [/آلة الجزيئات/, 'الآلة تطلب جزيئاً. عدّ الذرات المطلوبة (C وH وO) وقارنها بما في حقيبتك. إذا نقصك شيء اخرج واجمع الكرات.'],
+    [/الجلفانية/, 'اختر فلزاً للمصعد (−) وآخر للمهبط (+)، فيظهر الجهد في الوسط. يجب أن يصل إلى الرقم المطلوب، ثم اضغط «شغّل الخلية».'],
+    [/التحليل الكهربائي|خلية التحليل/, 'اقرأ ما يطلبه الجهاز عن كل قطب، واختر جوابك، ثم تحقق. الخطأ يعطيك تلميحاً وتعيد المحاولة.'],
+    [/محطة الإضعاف/, 'أجب إجابة صحيحة لتكسر جزءاً من درع الزعيم. بعد كسر الدرع كله، أطلق عليه.'],
+    [/مفتاح المفاعل/, 'كل مفتاح سؤال من مختبر سابق. الإجابة الصحيحة تشعل المفتاح.'],
+    [/محطة|مراجعة|مكتبة/, 'اقرأ السؤال واختر إجابة واحدة. إذا أخطأت تساعدك «ذرّة» بتلميح، وتقدر تحاول مرة أخرى.']
+  ];
+  if (U && U.modal && !U.__coachModal) { U.__coachModal = 1; var bm = U.modal; U.modal = function (o) {
+    var r = bm.apply(this, arguments);
+    try { var m = document.getElementById('modal'), old = document.getElementById('jgHow'); if (old) old.remove();
+      var t = String(o && o.title || ''), h = null; for (var k = 0; k < HOW.length; k++) if (HOW[k][0].test(t)) { h = HOW[k][1]; break; }
+      if (h && m) { var d = document.createElement('div'); d.id = 'jgHow'; d.setAttribute('style', 'direction:rtl;margin:6px 12px 0;background:rgba(34,211,238,.12);border:1px dashed #22d3ee;border-radius:10px;padding:5px 10px;font-size:13px;line-height:1.7;color:inherit'); d.innerHTML = '<b style="color:#22d3ee">🛈 كيف أستعمل هذه الشاشة؟</b> ' + esc(h);
+        var b = m.querySelector('.mbody'); if (b && b.parentNode) b.parentNode.insertBefore(d, b); } } catch (e) {}
+    return r; }; }
+
+  /* في وضع بوابات الأسئلة لا حاجة لقارورة الكاشف: السهم يشير إلى الباب مباشرة */
+  if (G.updObjective && !G.__coachObj) { G.__coachObj = 1; var bo = G.updObjective; G.updObjective = function () { var r = bo.apply(this, arguments); try { var ci = curIdx(); if (ci && ci.i === 0 && gateOn(0) && G.d1) G.target = [G.d1.x + 2.3, G.d1.z]; } catch (e) {} return r; }; }
+  if (JG.Atom && JG.Atom.say && !JG.Atom.__coach) { JG.Atom.__coach = 1; var bs = JG.Atom.say; JG.Atom.say = function (txt, kind) {
+    if (gateOn(0) && /خذ كاشف/.test(String(txt || '')) && /مهمتك الأولى/.test(String(txt))) txt = 'مرحباً! أنا ذرّة، مساعدتك في المختبر. ' + (touch() ? 'تحرّك بالعصا، واقفز بزر القفز.' : 'تحرّك بـ WASD، واقفز بالمسافة.') + ' مهمتك الأولى: اتبع السهم الذهبي إلى باب المختبر، واضغط ' + (touch() ? 'زر ✋' : 'E') + '، وأجب عن السؤال ليفتح.';
+    return bs.call(this, txt, kind); }; }
 
   /* ---------- الحلقة ---------- */
   (function tick() { try { render(); if (G.mode === 'play') playT++; else playT = 0; if (G.mode === 'play' && !(U && U.open)) scanMeet(); } catch (e) {} setTimeout(tick, 300); })();
