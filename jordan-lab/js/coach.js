@@ -97,6 +97,7 @@
       '#jgCoach .terms{display:flex;flex-wrap:wrap;gap:5px;margin-top:6px}#jgCoach .terms span{background:rgba(250,204,21,.18);border:1px solid rgba(250,204,21,.5);border-radius:999px;padding:0 8px;font-size:12.5px;cursor:pointer}' +
       '#jgCoachMini{position:fixed;z-index:29;left:max(10px,env(safe-area-inset-left));bottom:84px;background:#fde047;color:#111;border:0;border-radius:999px;padding:7px 12px;font-weight:700;cursor:pointer;box-shadow:0 6px 20px rgba(0,0,0,.4)}' +
       '.jgMeet{position:fixed;z-index:41;left:50%;top:24%;transform:translateX(-50%);width:min(420px,92vw);direction:rtl;background:#0f172a;color:#fff;border:2px solid #fde047;border-radius:16px;padding:14px 16px;text-align:center;box-shadow:0 12px 40px rgba(0,0,0,.6);font-size:15.5px;line-height:1.8}.jgMeet .ic{font-size:40px}.jgMeet button{margin-top:8px;background:#fde047;color:#111;border:0;border-radius:10px;padding:6px 18px;font-weight:700;cursor:pointer}' +
+      'body.touch-on #jgCoach,body.touch-on #jgCoachMini{top:190px;bottom:auto}' +
       '@media (max-width:640px){#jgCoach{top:max(84px,calc(env(safe-area-inset-top) + 74px));bottom:auto;left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));width:auto;font-size:13px;padding:7px 10px;line-height:1.6}#jgCoach .goal{font-size:13.5px}#jgCoach .bar{margin:3px 0 4px}#jgCoach .now{margin-top:4px;padding:4px 7px}#jgCoach .dir{margin-top:4px}#jgCoach .terms{margin-top:4px}body.jgCoachOn #obj{display:none}body.jgCoachOn.touch-on #atom{top:auto;bottom:250px}#jgCoachMini{top:max(84px,calc(env(safe-area-inset-top) + 74px));bottom:auto}.jgMeet{top:auto;bottom:250px}}';
     document.head.appendChild(s);
   }
@@ -213,6 +214,28 @@
   if (JG.Atom && JG.Atom.say && !JG.Atom.__coach) { JG.Atom.__coach = 1; var bs = JG.Atom.say; JG.Atom.say = function (txt, kind) {
     if (gateOn(0) && /خذ كاشف/.test(String(txt || '')) && /مهمتك الأولى/.test(String(txt))) txt = 'مرحباً! أنا ذرّة، مساعدتك في المختبر. ' + (touch() ? 'تحرّك بالعصا، واقفز بزر القفز.' : 'تحرّك بـ WASD، واقفز بالمسافة.') + ' مهمتك الأولى: اتبع السهم الذهبي إلى باب المختبر، واضغط ' + (touch() ? 'زر ✋' : 'E') + '، وأجب عن السؤال ليفتح.';
     return bs.call(this, txt, kind); }; }
+
+  /* عصا التحرك ظاهرة دائماً على شاشات اللمس (كانت تظهر فقط بعد اللمس، فلا يعرف الطالب كيف يتحرك) */
+  (function () {
+    var st = document.createElement('style'); st.id = 'jgJoyHint';
+    st.textContent = 'body.touch-on #joyB:not(.on){display:block;left:26px!important;left:max(26px,env(safe-area-inset-left))!important;top:auto!important;bottom:60px;bottom:max(60px,env(safe-area-inset-bottom));opacity:.6}' +
+      'body.touch-on #joyB:not(.on)::after{content:"اسحب هنا للتحرك";position:absolute;left:50%;top:-26px;transform:translateX(-50%);white-space:nowrap;font:700 13px system-ui,sans-serif;color:#fff;text-shadow:0 1px 3px #000;direction:rtl}' +
+      'body.touch-on.jgMoved #joyB:not(.on)::after{display:none}';
+    document.head.appendChild(st);
+    var z = document.getElementById('joyZ'); if (z) z.addEventListener(window.PointerEvent ? 'pointerdown' : 'touchstart', function () { document.body.classList.add('jgMoved'); }, { passive: true });
+  })();
+  /* متصفحات قديمة (شاشات السيارات وأجهزة قديمة) بلا Pointer Events: نحوّل اللمس إلى pointer */
+  if (!window.PointerEvent) {
+    var mk = function (type, t, target) { var ev; try { ev = new Event(type, { bubbles: true, cancelable: true }); } catch (e) { ev = document.createEvent('Event'); ev.initEvent(type, true, true); }
+      ev.pointerId = t.identifier; ev.clientX = t.clientX; ev.clientY = t.clientY; ev.pointerType = 'touch'; ev.button = 0; ev.isPrimary = true; target.dispatchEvent(ev); return ev; };
+    ['joyZ', 'tbJump', 'tbAct', 'tbFire', 'tbSwap', 'tbRun', 'tbBoost', 'tbShield', 'cv'].forEach(function (id) {
+      var el = document.getElementById(id) || (id === 'cv' ? document.querySelector('canvas') : null); if (!el) return;
+      el.addEventListener('touchstart', function (e) { for (var i = 0; i < e.changedTouches.length; i++) mk('pointerdown', e.changedTouches[i], el); e.preventDefault(); }, { passive: false });
+      el.addEventListener('touchmove', function (e) { for (var i = 0; i < e.changedTouches.length; i++) mk('pointermove', e.changedTouches[i], el); e.preventDefault(); }, { passive: false });
+      var end = function (e) { for (var i = 0; i < e.changedTouches.length; i++) mk('pointerup', e.changedTouches[i], el); };
+      el.addEventListener('touchend', end); el.addEventListener('touchcancel', end);
+    });
+  }
 
   /* ---------- الحلقة ---------- */
   (function tick() { try { render(); if (G.mode === 'play') playT++; else playT = 0; if (G.mode === 'play' && !(U && U.open)) scanMeet(); } catch (e) {} setTimeout(tick, 300); })();

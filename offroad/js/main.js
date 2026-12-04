@@ -394,7 +394,7 @@ function frame(now) {
 }
 if (/\/offroad\//.test(location.pathname)) $('bHome').hidden = false;
 setDemo(); demo.vid = S.sel; demo.wid = S.selWorld;
-$('loading').hidden = true; requestAnimationFrame(frame);
+window.__orOK = 1; $('loading').hidden = true; $('loading').style.display = 'none'; requestAnimationFrame(frame);
 
 // ============================================================
 // test / debug API (used by automated browser tests)
