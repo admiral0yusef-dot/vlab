@@ -146,8 +146,17 @@ new ResizeObserver(need).observe($('stage'));
 window.cell={build,select,view,need,get parts(){return parts},get quiz(){return quiz}};
 const home=()=>$('stage').clientWidth>$('stage').clientHeight*1.15?Math.PI/2:0;
 build(false);view.th=home();need();
+const MICRO=/[?&]micro=1/.test(location.search);
 if(EMB){$('panel').lastElementChild.prepend($('ta'),$('tp'));let prev=null;
- addEventListener('message',e=>{const m=e.data;if(e.origin!==location.origin||e.source!==parent||!m||m.yq3d!==1||!m.v)return;const[t,o,,l]=m.v;
+ let badge=null;if(MICRO){view.ph=.08;view.z=1.17;need();badge=document.createElement('div');badge.id='mbadge';badge.style.cssText='position:absolute;top:6px;right:8px;background:#061220d9;border:1px solid #ffffff44;border-radius:8px;padding:1px 9px;font-size:11.5px;pointer-events:none;z-index:3';$('stage').appendChild(badge)}
+ /* وضع المجهر: [النوع، الشيئية، التركيز، الإضاءة، التباين، دوران الشريحة] */
+ function micro(v){const[t,ob,f,li,co,rot]=v;if(!!t!==plant)build(!!t);
+  if(!prev||prev[1]!==ob)view.z=1.45-.95*Math.log(Math.max(4,ob)/4)/Math.log(25);
+  if(!prev||prev[5]!==rot)view.th=home()+rot*Math.PI/180;
+  const blur=Math.max(0,65-f)/65*7,fl='blur('+blur.toFixed(1)+'px) brightness('+Math.max(.15,li/68).toFixed(2)+') contrast('+(co/110).toFixed(2)+')';
+  $('cv').style.filter=fl;$('labels').style.filter=blur?'blur('+(blur/2).toFixed(1)+'px)':'';
+  badge.textContent='الشيئية ×'+ob+' · '+(f<35?'الصورة خارج البؤرة':f<65?'التركيز متوسط':'الصورة في بؤرة جيدة');prev=v;need()}
+ addEventListener('message',e=>{const m=e.data;if(e.origin!==location.origin||e.source!==parent||!m||m.yq3d!==1||!m.v)return;if(MICRO){micro(m.v);return}const[t,o,,l]=m.v;
   if(!!t!==plant)build(!!t);
   if(labels!==!!l){labels=!!l;$('bl').setAttribute('aria-pressed',labels);need()}
   if(prev&&prev[1]!==o){if(quiz)stopQuiz();if(parts.at[o])select(o);else{select(null);info(D[o][0],D[o][1])}}
