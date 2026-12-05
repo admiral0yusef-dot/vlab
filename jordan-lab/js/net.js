@@ -192,15 +192,30 @@
       : NET.mode === 'teams' ? (T.r === T.b ? '🤝 تعادل الفريقان (' + T.r + ')' : (T.r > T.b ? '🔴 فاز الفريق الأحمر ' : '🔵 فاز الفريق الأزرق ') + Math.max(T.r, T.b) + ' مقابل ' + Math.min(T.r, T.b))
       : (R[0] ? '🥇 الفائز: ' + esc(R[0].name) + ' (' + R[0].pts + ' نقطة)' : '');
     U.modal({ title: 'نتائج غرفة ' + NET.room, icon: '🏁', render: function (el, close) {
-      el.innerHTML = '<div class="pz-q">' + head + '</div>' + boardHTML(R) + (me >= 0 ? '<p style="text-align:center">ترتيبك: <b>' + (me + 1) + '</b> من ' + R.length + '</p>' : '') +
+      el.innerHTML = '<div class="pz-q">' + head + '</div>' + verdict(R, T) + boardHTML(R) + (me >= 0 ? '<p style="text-align:center">ترتيبك: <b>' + (me + 1) + '</b> من ' + R.length + '</p>' : '') +
         '<div class="pz-foot">' + (NET.host ? '<button class="pz-go" id="mpAgain">↻ تحدٍّ جديد بنفس الغرفة</button>' : '') + '<button class="pz-go" id="mpClose">متابعة اللعب</button></div>';
       var a = el.querySelector('#mpAgain'); if (a) a.onclick = function () { close(); NET.phase = 'lobby'; NET.start(); };
       el.querySelector('#mpClose').onclick = close;
     } });
   }
+  /* إعلان الفائز والأخير بوضوح، مع رسالة شخصية لكل لاعب */
+  function verdict(R, T) {
+    if (NET.mode === 'ally' || R.length < 2) return '';
+    var box = function (bg, h) { return '<div style="margin:6px 0;padding:10px;border-radius:12px;text-align:center;font-weight:800;background:' + bg + '">' + h + '</div>'; };
+    if (NET.mode === 'teams') {
+      if (T.r === T.b) return box('#334155', '🤝 تعادل — لا فائز ولا خاسر');
+      var w = T.r > T.b ? 'r' : 'b';
+      return box('#166534', '🏆 الفائز: الفريق ' + (w === 'r' ? 'الأحمر' : 'الأزرق')) + box('#7f1d1d', 'الخاسر هذه الجولة: الفريق ' + (w === 'r' ? 'الأزرق' : 'الأحمر')) + box('#1e293b', NET.me.team === w ? '🎉 فريقك فاز!' : '💪 فريقك لم يفز هذه المرة');
+    }
+    var top = R[0].pts, low = R[R.length - 1].pts;
+    if (top === low) return box('#334155', '🤝 تعادل — لا فائز ولا خاسر');
+    var names = function (v) { return R.filter(function (x) { return x.pts === v; }).map(function (x) { return esc(x.name); }).join('، '); };
+    var mine = R.filter(function (x) { return x.id === NET.me.id; })[0];
+    return box('#166534', '🏆 الفائز: ' + names(top)) + box('#7f1d1d', 'المركز الأخير: ' + names(low)) + (mine ? box('#1e293b', mine.pts === top ? '🎉 أنت الفائز!' : mine.pts === low ? '💪 أنت الأخير هذه المرة — الجولة القادمة فرصتك' : '👏 أداء جيد — اقتربت من الصدارة') : '');
+  }
   function boardHTML(R) {
     return '<table class="mpT"><tr><th>#</th><th>اللاعب</th><th>نقاط</th><th>صحيح</th><th>أعداء</th><th>مرحلة</th></tr>' + R.map(function (r, i) {
-      return '<tr class="' + (r.id === NET.me.id ? 'me' : '') + '"><td>' + ['🥇', '🥈', '🥉'][i] || (i + 1) + '</td><td><i style="background:' + TEAMC[r.team] + '"></i>' + esc(r.name) + '</td><td><b>' + r.pts + '</b></td><td>' + r.ok + '/' + r.n + '</td><td>' + r.kills + '</td><td>' + (r.arena || '—') + '</td></tr>'; }).join('') + '</table>';
+      return '<tr class="' + (r.id === NET.me.id ? 'me' : '') + '"><td>' + (['🥇', '🥈', '🥉'][i] || (i + 1)) + '</td><td><i style="background:' + TEAMC[r.team] + '"></i>' + esc(r.name) + '</td><td><b>' + r.pts + '</b></td><td>' + r.ok + '/' + r.n + '</td><td>' + r.kills + '</td><td>' + (r.arena || '—') + '</td></tr>'; }).join('') + '</table>';
   }
 
   /* ---------- مزامنة المواقع ورسم اللاعبين الآخرين ---------- */
@@ -221,7 +236,7 @@
       if (!p.pl) { p.pl = new JG.Player(R); p.phase = 0; }
       p.x += (p.tx - p.x) * .25; p.z += (p.tz - p.z) * .25; p.y += ((p.ty || 0) - p.y) * .3; var dh = ((p.th - p.h + Math.PI * 3) % (Math.PI * 2)) - Math.PI; p.h += dh * .3;
       var pl = p.pl; pl.pos = [p.x, p.y, p.z]; pl.h = p.h; pl.speed = p.sp || 0; pl.phase = (pl.phase || 0) + (p.sp || 0) * .016 * 2.2; pl.ground = p.y < .05; pl.hurtT = 0; pl.inv = 0; pl.carry = null; pl.emote = null;
-      pl.mode = p.team === 'b' ? 'base' : 'acid'; pl.remote = true;
+      pl.mode = p.team === 'b' ? 'base' : 'acid'; pl.remote = true; pl.look = p.look || null; pl.weapon = p.weapon || 'w0';
       pl.coatC = p.team === 'r' ? [1, .3, .35] : p.team === 'b' ? [.3, .6, 1] : [.75, .4, 1];   // اللاعبون الآخرون: بنفسجي (أو لون الفريق)
       try { pl.draw(R, t, false); } catch (e) {}
       var lab = (p.name || 'لاعب') + (p.team === 'r' ? ' 🔴' : p.team === 'b' ? ' 🔵' : '');

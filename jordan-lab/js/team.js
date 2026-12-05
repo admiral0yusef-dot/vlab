@@ -112,6 +112,7 @@
     if (drops[m.did]) return; var o = { id: m.did, x: m.x, z: m.z, taken: false, dropped: 1 };
     if (m.kind === 'atom') Object.assign(o, { kind: 'atom', el: m.el }, atomLook(m.el));
     else if (m.kind === 'energy') Object.assign(o, { kind: 'energy', mesh: 'flask', col: '#22c55e', y: .45 });
+    else if (TEAM.giveKinds[m.kind] && TEAM.giveKinds[m.kind].pick) Object.assign(o, TEAM.giveKinds[m.kind].pick(m));
     else return; drops[m.did] = E.pick(o);
   }
   function drop(it) {

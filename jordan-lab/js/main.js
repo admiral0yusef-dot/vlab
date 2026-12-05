@@ -423,6 +423,7 @@
   };
   G.collect = function (p) {
     var S = G.save, P = G.player; if (p.kind === 'atom') { var cnt = G.inv[p.el] || 0; G.inv[p.el] = cnt + 1; p.taken = true; A.play('pick'); G.float(p.el + ' +1', p.x, 1.6, p.z, '#fde047'); return; }
+    if (p.kind === 'gear') { if (JG.SHOP) JG.SHOP.collect(p); return; }
     p.taken = true; S.taken[p.id] = 1;
     if (p.kind === 'coin') { S.coins++; G.addScore(10, 2); A.play('coin'); E.burst(p.x, .8, p.z, '#fde047', 8, 2, .4, .2); if (S.coins >= 100) G.award('coins'); }
     else if (p.kind === 'energy') { P.energy = Math.min(P.maxE, P.energy + 25); A.play('pick'); G.float('+25 طاقة', p.x, 1.4, p.z, '#86efac'); }

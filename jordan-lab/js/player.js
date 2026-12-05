@@ -74,6 +74,7 @@
     if (this.energy > 0) { this.emote = 'hurt'; this.emoteT = .45; } return true;
   };
   Player.prototype.draw = function (R, t, reflect) {
+    if (JG.STYLE) JG.STYLE.prep(this, R);
     var p = this.pos, s = this.speed, sw = Math.sin(this.phase) * Math.min(.85, s / 5.5), air = !this.ground;
     var bob = this.ground ? Math.abs(Math.cos(this.phase)) * Math.min(.06, s * .012) + Math.sin(t * 2) * .01 : 0;
     var y0 = reflect ? -p[1] : p[1], sy = reflect ? -1 : 1;
@@ -82,13 +83,16 @@
     var modeC = this.coatC || (this.mode === 'acid' ? [1, .3, .35] : [.3, .6, 1]);
     // المعطف يتلوّن بلون الوضع (حمض أحمر / قاعدة أزرق) ليظهر التبديل على الشخصية نفسها
     var coat = tint ? o : { tint: [.3 + modeC[0] * .8, .3 + modeC[1] * .8, .3 + modeC[2] * .8], spec: .25 };
+    if (this.coatTint && !tint) coat = { tint: this.coatTint, spec: .25 };
     if (!reflect) R.draw(this.m.halo, M4.trs(p[0], p[1] + .03, p[2], 0, 0, 0), { tint: modeC, em: 1, emc: [modeC[0] * .6, modeC[1] * .6, modeC[2] * .6], a: this.remote ? .28 : .5 + Math.sin(t * 4) * .12 });
     var root = M4.trs(p[0], y0 + (.92 + bob) * sy, p[2], 0, this.h, 0, 1, sy, 1);
     var lean = air ? -.15 : Math.min(.18, s * .025);
     var torso = M4.mul(root, M4.trs(0, 0, 0, lean, 0, 0)); R.draw(this.m.torso, torso, coat);
     R.draw(this.m.tank, M4.mul(torso, M4.trs(0, .14, -.29, 0, 0, 0, 1, 1, 1)), { tint: modeC, em: .7, emc: [modeC[0] * .3, modeC[1] * .3, modeC[2] * .3] });
     var hy = .8 + .27; var look = this.emote === 'win' ? -.3 : 0;
-    R.draw(this.m.head, M4.mul(torso, M4.trs(0, hy, 0, look + Math.sin(t * 1.3) * .03, Math.sin(t * .7) * .08, 0)), o);
+    var headM = M4.mul(torso, M4.trs(0, hy, 0, look + Math.sin(t * 1.3) * .03, Math.sin(t * .7) * .08, 0));
+    R.draw(this.m.head, headM, o);
+    if (JG.STYLE) JG.STYLE.hat(this, R, headM);
     var la = sw, ra = -sw, lz = 0, rz = 0;
     if (air) { la = -1.2; ra = -1.2; lz = .4; rz = -.4; }
     if (this.emote === 'win') { var wv = Math.sin(t * 12) * .35; la = -2.8 + wv; ra = -2.8 - wv; lz = .3; rz = -.3; }
@@ -96,7 +100,9 @@
     if (this.emote === 'shoot') { ra = -1.45; }
     if (this.carry) { la = -1.1; ra = -1.1; lz = .1; rz = -.1; }
     R.draw(this.m.arm, M4.mul(torso, M4.trs(-.41, .72, 0, la, 0, lz)), coat);
-    R.draw(this.m.arm, M4.mul(torso, M4.trs(.41, .72, 0, ra, 0, rz)), coat);
+    var armM = M4.mul(torso, M4.trs(.41, .72, 0, ra, 0, rz));
+    R.draw(this.m.arm, armM, coat);
+    if (JG.SHOP && !this.carry) JG.SHOP.gun(this, R, armM);
     var ll = air ? -.9 : sw, rl = air ? .2 : -sw;
     R.draw(this.m.leg, M4.mul(root, M4.trs(-.16, -.02, 0, -ll, 0, 0)), o);
     R.draw(this.m.leg, M4.mul(root, M4.trs(.16, -.02, 0, -rl, 0, 0)), o);

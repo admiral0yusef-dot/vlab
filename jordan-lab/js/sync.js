@@ -14,7 +14,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var ZN = new Proxy({}, { get: function (o, z) { var r = W.rooms && W.rooms['z' + z]; return r && r.name ? r.name : 'المختبر ' + z; } });
   var SY = JG.SYNC = { st: null, applying: false, entered: false, waitT: 0 };
-  var PERSONAL = ['xp', 'level', 'score', 'ach', 'coins', 'cards', 'kills', 'deaths', 'time', 'log', 'name', 'vis', 'subj'];
+  var PERSONAL = ['xp', 'level', 'score', 'ach', 'coins', 'cards', 'kills', 'deaths', 'time', 'log', 'name', 'vis', 'subj', 'gear', 'daily'];
 
   function blank(ep) { return { ep: ep, seq: 0, g: GR.g, s: GR.s, flags: {}, cr: {}, sec: 0, who: {} }; }
   /* دمج أحادي: الأعداد تأخذ الأكبر، والقيم المنطقية تبقى صحيحة متى صارت صحيحة */
