@@ -145,7 +145,7 @@ function build(){
   document.addEventListener('click',function(e){var b=e.target&&e.target.closest&&e.target.closest('[data-va-goal]');if(!b)return;e.preventDefault();e.stopPropagation();if(busy)return;var c=b.closest('.va-chips');if(c)c.remove();turn(b.getAttribute('data-va-goal'))},true);
   installRouter();badge();
   var due=mem.reviews.filter(function(r){return r.due<=Date.now()&&!r.done});
-  if(due.length){var shown=0;try{shown=sessionStorage.getItem('va_due_shown')}catch(e){}if(!shown){try{sessionStorage.setItem('va_due_shown','1')}catch(e){}msg('🔁 عندك مراجعة مستحقة اليوم: '+due.map(function(r){return r.topic}).join('، ')+'. نبدأ فيها؟');chips([['🔁 ابدأ المراجعة','راجعني في: '+due[0].topic]])}}
+  if(due.length){var shown=0;try{shown=sessionStorage.getItem('va_due_shown')}catch(e){}if(!shown){try{sessionStorage.setItem('va_due_shown','1')}catch(e){}if(EN()){enQ(due.map(function(r){return{q:r.topic,o:[]}})).then(function(R){msg('🔁 You have a review due today: '+R.map(function(x){return x.q}).join(', ')+'. Shall we start?');chips([['🔁 Start the review','راجعني في: '+due[0].topic]])})}else{msg('🔁 عندك مراجعة مستحقة اليوم: '+due.map(function(r){return r.topic}).join('، ')+'. نبدأ فيها؟');chips([['🔁 ابدأ المراجعة','راجعني في: '+due[0].topic]])}}}
 }
 function syncGrade(g){try{localStorage.setItem('yq_ai_grade',String(g))}catch(e){}var s=document.getElementById('yqAIgrade');if(s&&s.value!==String(g)){s.value=String(g);try{s.dispatchEvent(new Event('change',{bubbles:true}))}catch(e){}}}
 var PLAN=/(شخص|خطه|حضرني|جهزني|راجعني|ذاكر معي|اختبرني|قيس مستواي|قيم مستواي|مستواي|نقاط ضعفي|ضعفي|تابعني|تابع معي|علمني درس|درس بتجربه|علمني بتجربه|قويني|اقوي|امتحان قريب|اختبار قريب|عندي امتحان|عندي اختبار|تقرير للمعلم|تقرير لمعلمي|ساعدني اتقن|اتقن|بدي اتحسن|اتحسن)/;
@@ -172,6 +172,7 @@ function typing(on){var t=B.querySelector('.va-typing');if(on&&!t){t=document.cr
 function chips(list){var c=document.createElement('div');c.className='yqai-b va-chips va-plan';list.forEach(function(x){var b=document.createElement('button');b.className='g';b.type='button';b.textContent=x[0];b.setAttribute('data-va-goal',x[1]);c.appendChild(b)});B.appendChild(c);scrollDown()}
 function greet(){
   var due=mem.reviews.filter(function(r){return r.due<=Date.now()&&!r.done});
+  if(due.length&&EN()){var dm=msg('Welcome back 👋 You have a review due today.');enQ(due.map(function(r){return{q:r.topic,o:[]}})).then(function(R){dm.textContent='Welcome back 👋 You have a review due today: '+R.map(function(x){return x.q}).join(', ')+'. Shall we start?'})}else
   msg(due.length?('أهلاً من جديد 👋 عندك مراجعة مستحقة اليوم: '+due.map(function(r){return r.topic}).join('، ')+'. نبدأ فيها؟'):'أهلاً 👋 أنا وكيل المختبر. أعطيني هدف، وأنا بخطط وبنفّذ معك: بقيس مستواك، بفتحلك التجربة المناسبة، بختبرك، وبتابعك. اختار صفك من فوق ثم ابدأ:');
   var L=[['🩺 شخّص نقاط ضعفي','شخّص نقاط ضعفي وساعدني أقويها'],['📝 حضّرني لاختبار','حضّرني لاختبار قريب في مادتي'],['📘 علّمني درساً بتجربة','علّمني درساً بتجربة عملية']];
   if(due.length)L.unshift(['🔁 ابدأ المراجعة','راجعني في: '+due[0].topic]);chips(L);
