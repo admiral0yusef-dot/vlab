@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<link rel="icon" href="data:,">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>جسم الإنسان ثلاثي الأبعاد — VLab</title>
+<style>
+:root{--bg:#0b1a2b;--ink:#eaf2fb;--mu:#9fb4cc;--card:#12263d;--bd:#2b4766;--ac:#38bdf8}
+*{box-sizing:border-box}html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.65 "IBM Plex Sans Arabic",Tahoma,system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#app{display:flex;flex-direction:column;height:100%}
+header{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:7px 10px}h1{font-size:15px;margin:0}header small{color:var(--mu);font-size:11px}
+button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--bd);border-radius:999px;padding:3px 11px;cursor:pointer;white-space:nowrap}
+button[aria-pressed=true]{background:var(--ac);border-color:var(--ac);color:#04121f;font-weight:700}
+button:disabled{opacity:.4}
+#stage{position:relative;flex:1;min-height:0}canvas,#ov{position:absolute;inset:0;width:100%;height:100%;display:block}canvas{touch-action:none}#ov{pointer-events:none;overflow:hidden}
+#ov line{stroke:#ffffff70;stroke-width:1}#ov line.on{stroke:#fde047;stroke-width:2}
+.lb{position:absolute;transform:translateY(-50%);background:#061220e0;border:1px solid #ffffff55;border-radius:7px;padding:0 6px;font-size:11px;white-space:nowrap}
+.lb.on{background:#fde047;color:#1c1300;border-color:#fde047;font-weight:800;font-size:12.5px}
+#panel{padding:6px 10px 10px;background:#0f2136;border-top:1px solid var(--bd)}
+#info{height:104px;overflow:auto}#info b{display:block;color:#fde047;font-size:15px}#info span{display:block}#info small{color:var(--mu)}
+.row{display:flex;gap:6px;overflow-x:auto;padding-top:5px;scrollbar-width:none}
+#fail{position:absolute;inset:0;display:none;place-content:center;padding:24px;text-align:center}
+.emb header,.emb #chips{display:none}.emb #panel{padding:4px 8px 6px}.emb #info{height:52px;font-size:12.5px;line-height:1.5}.emb #info b{display:inline;font-size:13.5px;margin-inline-end:6px}.emb #info span{display:inline}.emb #info small{display:block}.emb .row{padding-top:4px}.emb button{padding:2px 10px;font-size:12.5px}.emb .lb{font-size:10.5px}@media (max-height:320px){.emb #info{height:24px;overflow:auto}.emb #sys{display:none}}
+</style>
+</head>
+<body>
+<div id="app">
+<header><h1>جسم الإنسان ثلاثي الأبعاد</h1><small>يمين الجسم على يسارك في العرض الأمامي</small></header>
+<div id="stage"><canvas id="cv" aria-label="نموذج جسم الإنسان ثلاثي الأبعاد"></canvas><div id="ov"></div><div id="fail">تعذّر تشغيل الرسم ثلاثي الأبعاد على هذا الجهاز.</div></div>
+<div id="panel"><div id="info" aria-live="polite"></div><div class="row" id="sys"></div><div class="row" id="chips"></div><div class="row"><button id="bi" aria-pressed="false" disabled>🔍 عزل العضو</button><button id="bl" aria-pressed="true">الأسماء</button><button id="bq" aria-pressed="false">🎯 اختبرني</button><button id="bk">⟲ الظهر</button><button id="br">↺ البداية</button></div></div>
+</div>
+<script type="module">
+const EMB=/[?&]embed=1/.test(location.search),post=m=>{if(EMB)parent.postMessage(Object.assign({yq3d:1},m),location.origin)};if(EMB)document.documentElement.className='emb';const $=id=>document.getElementById(id),fail=()=>{$('fail').style.display='grid';post({fail:1})};
+let THREE,O,R;try{[THREE,O]=await Promise.all([import('/offroad/lib/three.module.min.js'),fetch('/assets/data/organs3d.d4df96fb49.json').then(r=>r.json())]);R=new THREE.WebGLRenderer({canvas:$('cv'),antialias:true})}catch(e){fail();throw e}
+R.setPixelRatio(Math.min(devicePixelRatio,2));
+const scene=new THREE.Scene();scene.background=new THREE.Color('#0b1a2b');
+const cam=new THREE.PerspectiveCamera(30,1,1,2000);
+scene.add(new THREE.HemisphereLight('#ffffff','#3a4663',1.6));const sun=new THREE.DirectionalLight('#fff2e2',1.7);scene.add(cam);cam.add(sun);sun.position.set(-3,4,5);
+const V=(x,y,z)=>new THREE.Vector3(x,y,z);
+const SHORT=['الدماغ','الرئة اليمنى','الرئة اليسرى','القلب','الكبد','المعدة','الكلية اليمنى','الكلية اليسرى','الأمعاء'];
+const Z=[0,0,0,2.5,1.5,2,-4.5,-4.5,2.5],LEFT=[1,4,6,8],ORDER=[0,1,2,3,4,5,6,7,8];
+const SYS=[['الكل',ORDER,'اضغط على أي عضو لمعرفة وظيفته وحجمه، أو اختر جهازاً.'],['العصبي',[0],'يستقبل المعلومات ويعالجها ويضبط استجابات الجسم.'],['التنفسي',[1,2],'يُدخل الأكسجين ويطرح ثاني أكسيد الكربون عبر القصبة الهوائية والرئتين.'],['الدوراني',[3],'ينقل الأكسجين والغذاء والفضلات بوساطة القلب والأوعية الدموية.'],['الهضمي',[4,5,8],'يحلل الغذاء ويمتصه: المريء ثم المعدة فالأمعاء، ويساعده الكبد.'],['البولي',[6,7],'يصفّي الدم من الفضلات: الكليتان ثم الحالبان فالمثانة.']];
+const organs=O.map((o,i)=>{const n=o.v.length/4,pos=new Float32Array(n*3),col=new Float32Array(n*3),C=o.cols.map(c=>new THREE.Color(c));for(let k=0;k<n;k++){pos.set(o.v.slice(k*4,k*4+3),k*3);const c=C[o.v[k*4+3]];col.set([c.r,c.g,c.b],k*3)}
+ const g=new THREE.BufferGeometry();g.setAttribute('position',new THREE.BufferAttribute(pos,3));g.setAttribute('color',new THREE.BufferAttribute(col,3));g.setIndex(o.t);g.computeVertexNormals();g.computeBoundingSphere();
+ const m=new THREE.Mesh(g,new THREE.MeshStandardMaterial({vertexColors:true,side:THREE.DoubleSide,roughness:.55,transparent:true}));m.position.set(o.p[0],o.p[1],Z[i]);m.userData.i=i;scene.add(m);return m});
+/* context ducts, grouped by system */
+const ducts=[];function duct(sys,pts,r,color){const m=new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(p=>V(...p))),50,r,10),new THREE.MeshStandardMaterial({color,roughness:.6,transparent:true}));m.userData.sys=sys;scene.add(m);ducts.push(m)}
+duct(2,[[0,7,2],[0,-2,1],[0,-9,0]],1.1,'#cbd5e1');duct(2,[[0,-9,0],[-3,-12,0],[-6,-14,0]],.65,'#cbd5e1');duct(2,[[0,-9,0],[3,-12,0],[6,-14,0]],.65,'#cbd5e1');
+duct(4,[[0,6,0],[0,-6,-3],[2,-20,-2],[6,-24,1]],.8,'#d98c80');
+duct(3,[[2,-9,2],[1,-5,1],[-1,-7,-2],[0,-18,-5],[0,-40,-5],[0,-49,-4]],1,'#dc2626');duct(3,[[-2.3,0,0],[-2,-9,0],[-1.8,-14,-1],[-1.8,-30,-5],[-1.6,-49,-4]],.9,'#2563eb');
+duct(5,[[-5,-36,-4],[-3,-45,-3],[-1.2,-56,0]],.4,'#eab308');duct(5,[[5,-35,-4],[3,-45,-3],[1.2,-56,0]],.4,'#eab308');
+const bladder=new THREE.Mesh(new THREE.SphereGeometry(3.2,24,16),new THREE.MeshStandardMaterial({color:'#facc15',transparent:true}));bladder.position.set(0,-58,1.5);bladder.scale.y=.85;bladder.userData.sys=5;scene.add(bladder);ducts.push(bladder);
+/* translucent body shell */
+const skin=new THREE.MeshStandardMaterial({color:'#e8c4a8',transparent:true,opacity:.13,depthWrite:false});
+const head=new THREE.Mesh(new THREE.SphereGeometry(1,40,28),skin);head.scale.set(9,12,11.2);head.position.set(0,18.5,0);
+const rings=[[9,4.4,4.4],[3,4.3,4.5],[0,6,5],[-2,18,7],[-6,19,9],[-12,17.5,10],[-20,16,10],[-30,15,9],[-40,14.5,9],[-50,16,10],[-58,17,10],[-63,16,9],[-65,9,6]],N=48,pv=[],ti=[];
+rings.forEach(([y,a,b])=>{for(let k=0;k<N;k++){const t=k/N*6.2832;pv.push(a*Math.cos(t),y,b*Math.sin(t))}});for(let r=0;r<rings.length-1;r++)for(let k=0;k<N;k++){const a=r*N+k,b=r*N+(k+1)%N;ti.push(a,b,a+N,b,b+N,a+N)}
+const tg=new THREE.BufferGeometry();tg.setAttribute('position',new THREE.Float32BufferAttribute(pv,3));tg.setIndex(ti);tg.computeVertexNormals();
+const body=new THREE.Group();body.add(head,new THREE.Mesh(tg,skin));
+[-1,1].forEach(s=>{[[[17,-4,0],[22,-16,0],[24,-34,0],[26,-52,1]],[[8,-62,0],[9,-72,0],[9.5,-80,0]]].forEach((p,j)=>body.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(p.map(([x,y,z])=>V(s*x,y,z))),30,j?6:3.2,16),skin)))});
+scene.add(body);
+let sel=null,sys=0,iso=false,labels=true,quiz=null;
+const view={th:0,ph:1.54,z:1};
+function info(t,s,x){const i=$('info');i.textContent='';[['b',t],['span',s],['small',x||'']].forEach(([k,v])=>{const e=document.createElement(k);e.textContent=v;i.appendChild(e)})}
+function paint(){organs.forEach((m,i)=>{const on=sel===i,inS=SYS[sys][1].includes(i);let op=sel!==null?(on?1:.13):(inS?1:.07);m.material.opacity=op;m.material.depthWrite=op>.5;m.material.emissive.set(on?'#5a3b00':'#000000');m.visible=!iso||on;m.renderOrder=op>.5?0:1});
+ ducts.forEach(m=>{const op=sel!==null?.15:(sys===0?.95:m.userData.sys===sys?1:.07);m.material.opacity=op;m.material.depthWrite=op>.5;m.visible=!iso});body.visible=!iso;
+ [...$('chips').children].forEach((b,i)=>b.setAttribute('aria-pressed',sel===i));[...$('sys').children].forEach((b,i)=>b.setAttribute('aria-pressed',sys===i));
+ $('bi').disabled=sel===null||!!quiz;$('bi').setAttribute('aria-pressed',iso);need()}
+function select(i){sel=i;if(i===null){iso=false;info(sys?'الجهاز '+SYS[sys][0]:'استكشف الأعضاء',SYS[sys][2])}else{const o=O[i];info(o.n,o.d,'الحجم: '+o.s+' · الكتلة: '+o.m)}view.z=iso?1:view.z;paint()}
+SHORT.forEach((n,i)=>{const b=document.createElement('button');b.textContent=n;b.onclick=()=>{if(quiz)stopQuiz();sys=0;select(sel===i?null:i);if(sel!==null)post({o:sel})};$('chips').appendChild(b)});
+SYS.forEach(([n],i)=>{const b=document.createElement('button');b.textContent=i?'الجهاز '+n:'كل الأجهزة';b.onclick=()=>{if(quiz)stopQuiz();sys=i;iso=false;select(null)};$('sys').appendChild(b)});
+function ask(){let t;do t=Math.random()*9|0;while(quiz.t===t);quiz.t=t;quiz.wait=false;sel=null;info('أين: '+O[t].n+'؟','اضغط عليه في النموذج'+(t===6||t===7?' (دوّر الجسم لترى الظهر)':'')+'.','النتيجة '+quiz.ok+' من '+quiz.n);paint()}
+function answer(i){if(quiz.wait)return;quiz.wait=true;quiz.n++;const good=i===quiz.t;if(good)quiz.ok++;sel=quiz.t;info(good?'✅ صحيح: '+O[sel].n:'❌ اخترت: '+O[i].n+' · الإجابة مضاءة',O[sel].d,'النتيجة '+quiz.ok+' من '+quiz.n);paint();const q=quiz;setTimeout(()=>{if(quiz===q)ask()},2800)}
+function stopQuiz(){quiz=null;sel=null;$('bq').setAttribute('aria-pressed',false);$('chips').style.display=''}
+const els=SHORT.map(n=>{const e=document.createElement('div');e.className='lb';e.textContent=n;$('ov').appendChild(e);return e});
+const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('width','100%');svg.setAttribute('height','100%');$('ov').prepend(svg);
+let dirty=false;function need(){if(!dirty){dirty=true;requestAnimationFrame(draw)}}
+function draw(){dirty=false;const w=$('stage').clientWidth,h=$('stage').clientHeight;if(!w||!h)return;const c=R.domElement,pr=R.getPixelRatio();if(c.width!==Math.floor(w*pr)||c.height!==Math.floor(h*pr))R.setSize(w,h,false);
+ cam.aspect=w/h;const t=Math.tan(Math.PI/12);let tgt=V(0,-20,0),d=Math.max(54/t,29/(t*cam.aspect));if(iso&&sel!==null){const m=organs[sel],s=m.geometry.boundingSphere;tgt=s.center.clone().add(m.position);d=s.radius*1.15/(t*Math.min(1,cam.aspect))}d*=view.z;
+ cam.position.set(d*Math.sin(view.ph)*Math.sin(view.th),d*Math.cos(view.ph),d*Math.sin(view.ph)*Math.cos(view.th)).add(tgt);cam.lookAt(tgt);cam.updateProjectionMatrix();R.render(scene,cam);
+ svg.textContent='';const items=[];organs.forEach((m,i)=>{const show=!iso&&(quiz?quiz.wait&&sel===i:sel!==null?sel===i:labels&&SYS[sys][1].includes(i));els[i].hidden=!show;if(!show)return;const p=m.geometry.boundingSphere.center.clone().add(m.position).project(cam);const x=(p.x+1)/2*w,y=(1-p.y)/2*h;let left=LEFT.includes(i);if(Math.cos(view.th)<0)left=!left;items.push({i,x,y,left,ly:y})});
+ [true,false].forEach(side=>{let last=-99;items.filter(a=>a.left===side).sort((a,b)=>a.y-b.y).forEach(a=>{a.ly=Math.max(a.y,last+22,12);last=a.ly})});
+ items.forEach(a=>{const e=els[a.i];e.className='lb'+(sel===a.i?' on':'');e.style.top=a.ly+'px';const bw=e.offsetWidth,lx=a.left?6:w-6-bw;e.style.left=lx+'px';const l=document.createElementNS(svg.namespaceURI,'line');l.setAttribute('x1',a.left?lx+bw:lx);l.setAttribute('y1',a.ly);l.setAttribute('x2',a.x);l.setAttribute('y2',a.y);if(sel===a.i)l.setAttribute('class','on');svg.appendChild(l)})}
+const cv=$('cv'),ray=new THREE.Raycaster(),pts=new Map();let moved=0,pinch=0;const zoom=f=>view.z=Math.min(1.6,Math.max(.35,view.z*f));
+cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size===1)moved=0;else{moved=99;pinch=0}};
+cv.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;const dx=e.clientX-p[0],dy=e.clientY-p[1];pts.set(e.pointerId,[e.clientX,e.clientY]);moved+=Math.abs(dx)+Math.abs(dy);if(pts.size===1){view.th-=dx*.01;view.ph=Math.min(2.6,Math.max(.5,view.ph-dy*.006))}else{const[a,b]=[...pts.values()],d=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)zoom(pinch/d);pinch=d}need()};
+cv.onpointercancel=e=>{pts.delete(e.pointerId);pinch=0};
+cv.onpointerup=e=>{pts.delete(e.pointerId);pinch=0;if(moved>9||pts.size||iso)return;const r=cv.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*2-1,y=1-(e.clientY-r.top)/r.height*2;let hit;
+ for(const[dx,dy]of[[0,0],[14,0],[-14,0],[0,14],[0,-14]]){ray.setFromCamera(new THREE.Vector2(x+dx*2/r.width,y+dy*2/r.height),cam);const hs=ray.intersectObjects(organs.filter(m=>quiz||sys===0||SYS[sys][1].includes(m.userData.i)),false);if(hs.length){hit=hs[0].object.userData.i;break}}
+ if(hit===undefined){if(!quiz)select(null)}else if(quiz)answer(hit);else{select(hit);post({o:hit})}};
+cv.onwheel=e=>{e.preventDefault();zoom(1+e.deltaY*.001);need()};
+$('bi').onclick=()=>{iso=!iso;view.z=1;paint();post({sk:iso?0:1})};
+$('bl').onclick=()=>{labels=!labels;$('bl').setAttribute('aria-pressed',labels);need()};
+$('bk').onclick=()=>{view.th=Math.cos(view.th)>0?Math.PI:0;need()};
+$('br').onclick=()=>{if(quiz)stopQuiz();Object.assign(view,{th:0,ph:1.54,z:1});sys=0;iso=false;select(null)};
+$('bq').onclick=()=>{if(quiz){stopQuiz();select(null)}else{quiz={n:0,ok:0};sys=0;iso=false;$('bq').setAttribute('aria-pressed',true);$('chips').style.display='none';ask()}};
+new ResizeObserver(need).observe($('stage'));
+select(null);
+if(EMB){let prev=null,auto=false;const spin=()=>{if(!auto)return;view.th+=.008;need();requestAnimationFrame(spin)};
+ addEventListener('message',e=>{const m=e.data;if(e.origin!==location.origin||e.source!==parent||!m||m.yq3d!==1||!m.v)return;const[o,a,z,sk,au]=m.v,p=prev;prev=m.v;
+  if(p&&p[0]!==o){if(quiz)stopQuiz();sys=0;select(o)}
+  if(p&&p[1]!==a)view.th=a*Math.PI/180;
+  if(p&&p[2]!==z)view.z=1/z;
+  if(p?p[3]!==sk:!sk){if(quiz)stopQuiz();if(!sk&&sel===null)select(o);const w=!sk;if(iso!==w){iso=w;view.z=1;paint()}}
+  if(!!au!==auto){auto=!!au;spin()}
+  need()});
+ post({ready:1})}
+</script>
+</body>
+</html>
