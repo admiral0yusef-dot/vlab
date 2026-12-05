@@ -5,7 +5,7 @@
 (function () {
   'use strict';
   var JG = window.JG = window.JG || {}, GB = JG.GB, C = JG.C;
-  var T = 2, MW = 64, MH = 58;
+  var T = 2, MW = 64, MH = 72;
   var W = JG.World = { T: T, MW: MW, MH: MH, grid: null, rooms: {}, doors: [], colliders: [], lights: [], props: [], screens: [], labels: [] };
 
   /* المناطق (إحداثيات بلاطات) — zone: رقم المختبر */
@@ -21,7 +21,13 @@
     { id: 'sec', x: 49, y: 5, w: 9, h: 8, zone: 7, name: 'المختبر السري', theme: '#ec4899', fl: ['#2b1626', '#341b2e'] },
     /* ساحات الاستكشاف المفتوحة (بلا أبواب ولا أعداء) شمال الردهة */
     { id: 'garden', x: 21, y: 34, w: 9, h: 5, zone: 0, name: 'حديقة الاكتشاف', theme: '#22c55e', fl: ['#14271b', '#1a3022'] },
-    { id: 'space', x: 35, y: 34, w: 9, h: 5, zone: 0, name: 'قبة الفضاء', theme: '#818cf8', fl: ['#161633', '#1d1d40'] }
+    { id: 'space', x: 35, y: 34, w: 9, h: 5, zone: 0, name: 'قبة الفضاء', theme: '#818cf8', fl: ['#161633', '#1d1d40'] },
+    /* جناح المختبرات جنوب الردهة: أجهزة لوحية للتجارب وأجهزة ألغاز على البوابات */
+    { id: 'labs', x: 27, y: 55, w: 10, h: 16, zone: 0, name: 'جناح المختبرات', theme: '#14b8a6', fl: ['#10272a', '#153033'], nocoin: 1 },
+    { id: 'lphys', x: 12, y: 55, w: 14, h: 7, zone: 0, name: 'مختبر الفيزياء', theme: '#3b82f6', fl: ['#121d33', '#172441'], nocoin: 1, lab: 'phys' },
+    { id: 'lchem', x: 12, y: 64, w: 14, h: 7, zone: 0, name: 'مختبر الكيمياء', theme: '#a855f7', fl: ['#221633', '#2a1c40'], nocoin: 1, lab: 'chem' },
+    { id: 'lbio', x: 38, y: 55, w: 14, h: 7, zone: 0, name: 'مختبر الأحياء', theme: '#22c55e', fl: ['#122a1b', '#173422'], nocoin: 1, lab: 'bio' },
+    { id: 'learth', x: 38, y: 64, w: 14, h: 7, zone: 0, name: 'مختبر علوم الأرض', theme: '#f59e0b', fl: ['#2b2012', '#352817'], nocoin: 1, lab: 'earth' }
   ];
   var OPEN = [{ x: 26, y: 39, w: 3, h: 1 }, { x: 36, y: 39, w: 3, h: 1 }];   // مداخل مفتوحة من الردهة
   /* الممرات: d = موقع الباب (عمود x أو صف y) */
@@ -33,7 +39,12 @@
     { id: 'd4', x: 44, y: 27, w: 4, h: 3, axis: 'x', d: 46, from: 'hall', to: 'z4' },
     { id: 'd5', x: 9, y: 16, w: 3, h: 6, axis: 'y', d: 18, from: 'z3', to: 'z5' },
     { id: 'd6', x: 31, y: 17, w: 3, h: 7, axis: 'y', d: 20, from: 'hall', to: 'z6' },
-    { id: 'ds', x: 52, y: 13, w: 3, h: 9, axis: 'y', d: 21, from: 'z4', to: 'sec', secret: true }
+    { id: 'ds', x: 52, y: 13, w: 3, h: 9, axis: 'y', d: 21, from: 'z4', to: 'sec', secret: true },
+    { id: 'dl', x: 31, y: 53, w: 3, h: 2, axis: 'y', d: 54, from: 'hub', to: 'labs' },
+    { id: 'dp', x: 26, y: 57, w: 1, h: 3, axis: 'x', d: 26, from: 'labs', to: 'lphys' },
+    { id: 'dc', x: 26, y: 66, w: 1, h: 3, axis: 'x', d: 26, from: 'labs', to: 'lchem' },
+    { id: 'db', x: 37, y: 57, w: 1, h: 3, axis: 'x', d: 37, from: 'labs', to: 'lbio' },
+    { id: 'de', x: 37, y: 66, w: 1, h: 3, axis: 'x', d: 37, from: 'labs', to: 'learth' }
   ];
   W.ROOMS = ROOMS; W.CORR = CORR;
   W.cx = function (tx) { return tx * T + T / 2; };
@@ -180,6 +191,11 @@
         [[2, 2], [RW - 2, 2], [2, RH - 2], [RW - 2, RH - 2]].forEach(function (p) { var px = X0 + p[0], pz = Z0 + p[1]; g.cyl(px, 0, pz, .55, .45, '#78350f', 12); g.cyl(px, .45, pz, .12, 1, '#92400e', 8); g.sphere(px, 1.75, pz, .62, '#22c55e', 12); g.sphere(px + .35, 1.45, pz, .38, '#16a34a', 10); put([px - .6, pz - .6, px + .6, pz + .6, 2]); });
       } else if (r.id === 'space') {
         [[2, 2, .8, '#facc15'], [RW - 2, 2, .5, '#38bdf8'], [2, RH - 2, .35, '#cbd5e1'], [RW - 2, RH - 2, .55, '#f97316']].forEach(function (p) { var px = X0 + p[0], pz = Z0 + p[1]; g.cyl(px, 0, pz, .35, .3, '#334155', 12); g.cyl(px, .3, pz, .05, 1.1, '#94a3b8', 6); g.sphere(px, 1.5 + p[2] * .5, pz, p[2], p[3], 16); put([px - .45, pz - .45, px + .45, pz + .45, 2]); });
+      } else if (r.lab) {
+        put(bench(g, X0 + 7, Z0 + RH - 1.6, 6)); glassware(g, X0 + 7, Z0 + RH - 1.6, 8, gw, rng);
+        put(bench(g, X0 + RW - 7, Z0 + RH - 1.6, 6)); glassware(g, X0 + RW - 7, Z0 + RH - 1.6, 8, gw, rng);
+      } else if (r.id === 'labs') {
+        put(tank(g, X0 + 2.2, Z0 + RH - 2.5, .8, 2.2, '#14b8a6')); put(tank(g, X0 + RW - 2.2, Z0 + RH - 2.5, .8, 2.2, '#f472b6'));
       } else if (r.id === 'sec') {
         put(bench(g, X0 + RW / 2, Z0 + 2.2, 6)); glassware(g, X0 + RW / 2, Z0 + 2.2, 8, ['#ec4899', '#fde047', '#22d3ee'], rng);
         put(cabinet(g, X0 + 2.4, Z0 + RH - 4, 1, '#fce7f3', rng)); put(cabinet(g, X0 + RW - 2.4, Z0 + RH - 4, 1, '#fce7f3', rng));

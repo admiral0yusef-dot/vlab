@@ -54,8 +54,9 @@
   U.minimap = function (G, big) {
     var cv = $('mini'), W = JG.World, S = G.save, s = big ? Math.min(innerWidth, innerHeight) * .82 : Math.max(78, Math.round(150 * (window.JG_HS || 1))), dpr = Math.min(2, devicePixelRatio || 1);
     if (cv._s !== s * dpr) { cv._s = s * dpr; cv.width = cv.height = s * dpr; cv.style.width = cv.style.height = s + 'px'; }
-    var x = cv.getContext('2d'), k = cv.width / W.MW; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.fillStyle = 'rgba(7,10,22,.82)'; x.fillRect(0, 0, cv.width, cv.height);
+    var x = cv.getContext('2d'), k = cv.width / Math.max(W.MW, W.MH), ox = (cv.width - W.MW * k) / 2; x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, cv.width, cv.height); x.fillStyle = 'rgba(7,10,22,.82)'; x.fillRect(0, 0, cv.width, cv.height);
     var oy = (cv.height - W.MH * k) / 2;
+    x.translate(ox, 0);
     W.ROOMS.forEach(function (r) { if (!S.seen[r.id] && !big) return; if (r.id === 'sec' && !S.seen.sec) return; x.fillStyle = S.seen[r.id] ? r.theme + (r.id === G.roomId ? 'aa' : '55') : 'rgba(100,116,139,.18)'; x.fillRect(r.x * k, oy + r.y * k, r.w * k, r.h * k);
       if (big) { x.fillStyle = '#e2e8f0'; x.font = '700 ' + Math.max(10, k * 1.25) + 'px ' + JG.FONT; x.textAlign = 'center'; x.direction = 'rtl'; x.fillText(r.name, (r.x + r.w / 2) * k, oy + (r.y + r.h / 2) * k); } });
     W.CORR.forEach(function (c) { if (c.secret && !W.secretOpen) return; x.fillStyle = 'rgba(148,163,184,.35)'; x.fillRect(c.x * k, oy + c.y * k, c.w * k, c.h * k); });

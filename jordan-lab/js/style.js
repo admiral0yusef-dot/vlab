@@ -69,7 +69,7 @@
       if (!bar) return setTimeout(put, 400);
       if (Math.min(innerWidth, innerHeight) < 600) {   /* الهاتف: أزرار الإضافات في عمود جانبي كي لا تزدحم الشريط العلوي */
         var main = bar; bar = document.getElementById('jgSideBar');
-        if (!bar) { bar = document.createElement('div'); bar.id = 'jgSideBar'; bar.style.cssText = 'position:fixed;z-index:30;left:6px;top:45%;display:flex;flex-direction:column;gap:6px'; document.body.appendChild(bar);
+        if (!bar) { bar = document.createElement('div'); bar.id = 'jgSideBar'; bar.style.cssText = 'position:fixed;z-index:25;left:6px;top:45%;display:flex;flex-direction:column;gap:6px'; document.body.appendChild(bar);
           setInterval(function () { bar.style.display = main.style.display === 'none' ? 'none' : 'flex'; }, 300); }
       }
       if (document.getElementById(id)) return;

@@ -112,7 +112,7 @@
   function addButtons() {
     if (document.getElementById('jgPlusBar')) return;
     var bar = document.createElement('div'); bar.id = 'jgPlusBar';
-    bar.style.cssText = 'position:fixed;z-index:30;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:6px;direction:rtl';
+    bar.style.cssText = 'position:fixed;z-index:25;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);display:flex;gap:6px;direction:rtl';
     [['jgCamBtn', '🎥', 'زاوية الكاميرا (V)', nextCam], ['jgBoardBtn', '🏆', 'ترتيب اللاعبين (Tab)', showBoard], ['jgHelpBtn', '❓', 'كيف ألعب؟ (H)', showHelp]].forEach(function (b) {
       var x = document.createElement('button'); x.id = b[0]; x.type = 'button'; x.textContent = b[1]; x.title = b[2]; x.setAttribute('aria-label', b[2]);
       x.style.cssText = 'width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.25);background:rgba(15,23,42,.7);color:#fff;font-size:19px;cursor:pointer;backdrop-filter:blur(4px)';
