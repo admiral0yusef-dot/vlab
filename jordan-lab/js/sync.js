@@ -14,7 +14,7 @@
   var esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"]/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]; }); };
   var ZN = new Proxy({}, { get: function (o, z) { var r = W.rooms && W.rooms['z' + z]; return r && r.name ? r.name : 'المختبر ' + z; } });
   var SY = JG.SYNC = { st: null, applying: false, entered: false, waitT: 0 };
-  var PERSONAL = ['xp', 'level', 'score', 'ach', 'coins', 'cards', 'kills', 'deaths', 'time', 'log', 'name', 'vis', 'subj', 'gear', 'daily'];
+  var PERSONAL = ['xp', 'level', 'score', 'ach', 'coins', 'cards', 'kills', 'deaths', 'time', 'log', 'name', 'vis', 'subj', 'gear', 'daily', 'exdone'];
 
   function blank(ep) { return { ep: ep, seq: 0, g: GR.g, s: GR.s, flags: {}, cr: {}, sec: 0, who: {} }; }
   /* دمج أحادي: الأعداد تأخذ الأكبر، والقيم المنطقية تبقى صحيحة متى صارت صحيحة */
@@ -29,7 +29,7 @@
     return ch;
   }
   function inPlay() { return !!NET.room && NET.phase === 'play'; }
-  function broadcast() { if (!SY.st) return; NET.send('snap', { st: SY.st }); }
+  function broadcast() { if (!SY.st) return; if (!SY.st.ep) { if (!NET.host) return; SY.st.ep = Date.now(); } NET.send('snap', { st: SY.st }); }
   SY.newEpoch = function () { SY.st = blank(Date.now()); SY.entered = false; saveTeam(); };
 
   /* ---------- رسائل الغرفة ---------- */
@@ -99,7 +99,7 @@
   SY.enter = function (cb) {
     if (!SY.st) { NET.send('need', {}); clearTimeout(SY.waitT); var tries = (SY._tries = (SY._tries || 0) + 1);
       if (tries < 12) { SY.waitT = setTimeout(function () { SY.enter(cb); }, 500); return; }
-      SY.st = blank(Date.now()); }   // لم تصل لقطة (اتصال ضعيف): ابدأ بعالم فارغ وسيُدمج لاحقاً
+      SY.st = blank(NET.host ? Date.now() : 0); }   // لم تصل لقطة (اتصال ضعيف): عالم مؤقت (حقبة 0) تحلّ محلّه أول لقطة حقيقية
     SY._tries = 0;
     var st = SY.st, go = function () {
       backupSolo();

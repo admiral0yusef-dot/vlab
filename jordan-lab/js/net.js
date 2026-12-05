@@ -68,7 +68,7 @@
       case 'report': if (NET.host) hostReport(m.from, m); break;
       case 'board': NET.board = m.board; NET.ally = m.ally; NET.round = m.round; NET.teamPts = m.teams; hud(); if (U.open && U.open.mpBoard) U.open.repaint && U.open.repaint(); break;
       case 'end': NET.board = m.board; NET.ally = m.ally; NET.teamPts = m.teams; NET.phase = 'done'; results(); break;
-      case 'bye': delete NET.peers[m.from]; if (NET.host) { delete NET.board[m.from]; pushBoard(); } refresh(); break;
+      case 'bye': delete NET.peers[m.from]; if (NET.host) { drop(m.from); pushBoard(); } refresh(); break;
       case 'snap': case 'sx': case 'need': case 'ev': if (JG.SYNC) JG.SYNC.onMsg(m, p); break;
       case 'kick': if (m.to === NET.me.id) { NET.leave(); U.toast('أخرجك المضيف من الغرفة'); } break;
       default: if (NET.ext && NET.ext[m.t]) try { NET.ext[m.t](m, p); } catch (e) {}
@@ -78,14 +78,14 @@
 
   /* ---------- الغرفة ---------- */
   NET.create = function (mode, rounds) {
-    NET.leave(true); NET.room = rid(6); NET.host = true; NET.hostId = NET.me.id; NET.mode = mode || 'ally'; NET.rounds = rounds || 5; NET.phase = 'lobby'; NET.board = {}; NET.round = 0;
+    NET.leave(true); gone = {}; NET.room = rid(6); NET.host = true; NET.hostId = NET.me.id; NET.mode = mode || 'ally'; NET.rounds = rounds || 5; NET.phase = 'lobby'; NET.board = {}; NET.round = 0;
     NET.me.team = NET.mode === 'teams' ? 'r' : 'a';
     NET.link = new Link(NET.room, onMsg, onStatus); ensureBoard(NET.me.id, { name: NET.me.name, team: NET.me.team });
     startBeat(); setTimeout(hello, 300);
   };
   NET.join = function (code) {
     code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 6) { U.toast('رمز الغرفة 6 خانات'); return false; }
-    NET.leave(true); NET.room = code; NET.host = false; NET.phase = 'lobby'; NET.board = {}; NET.me.team = 'a';
+    NET.leave(true); gone = {}; NET.room = code; NET.host = false; NET.phase = 'lobby'; NET.board = {}; NET.me.team = 'a';
     NET.link = new Link(code, onMsg, onStatus); startBeat(); setTimeout(function () { NET.send('join', {}); hello(); }, 300); return true;
   };
   NET.leave = function (silent) {
@@ -96,7 +96,7 @@
     clearInterval(NET._beat);
     NET._beat = setInterval(function () {
       if (!NET.room) return; hello();
-      var now = Date.now(); Object.keys(NET.peers).forEach(function (id) { var p = NET.peers[id]; if (now - (p.seen || 0) > 9000) { delete NET.peers[id]; if (NET.host) { delete NET.board[id]; pushBoard(); } } });
+      var now = Date.now(); Object.keys(NET.peers).forEach(function (id) { var p = NET.peers[id]; if (now - (p.seen || 0) > 9000) { delete NET.peers[id]; if (NET.host) { drop(id); pushBoard(); } } });
       if (!NET.host && NET.hostId && !NET.peers[NET.hostId] && NET.phase !== 'idle') { // انتقال الاستضافة عند مغادرة المضيف
         var ids = Object.keys(NET.peers).concat([NET.me.id]).sort(); if (ids[0] === NET.me.id) { NET.host = true; NET.hostId = NET.me.id; U.toast('أصبحتَ مضيف الغرفة — تقدّم الفريق محفوظ'); if (NET.phase === 'play') { hostLoop(); if (JG.SYNC) { if (JG.SYNC.st) NET.send('snap', { st: JG.SYNC.st }); else NET.send('need', {}); } } hello(); }
       }
@@ -105,7 +105,10 @@
   }
 
   /* ---------- المضيف: النقاط والجولات ---------- */
-  function ensureBoard(id, p) { var b = NET.board[id] || (NET.board[id] = { name: p.name || 'لاعب', team: p.team || 'a', pts: 0, ok: 0, n: 0, kills: 0, arena: 0, ms: 0 }); b.name = p.name || b.name; b.team = p.team || b.team; return b; }
+  /* من ينقطع ثم يعود يستعيد نقاطه */
+  var gone = {};
+  function drop(id) { if (NET.board[id]) { gone[id] = NET.board[id]; delete NET.board[id]; } }
+  function ensureBoard(id, p) { if (!NET.board[id] && gone[id]) { NET.board[id] = gone[id]; delete gone[id]; } var b = NET.board[id] || (NET.board[id] = { name: p.name || 'لاعب', team: p.team || 'a', pts: 0, ok: 0, n: 0, kills: 0, arena: 0, ms: 0 }); b.name = p.name || b.name; b.team = p.team || b.team; return b; }
   function teamTotals() { var t = { r: 0, b: 0, a: 0 }; Object.keys(NET.board).forEach(function (id) { var b = NET.board[id]; t[b.team] = (t[b.team] || 0) + b.pts; }); return t; }
   function pushBoard() {
     if (!NET.host) return; var n = Math.max(1, Object.keys(NET.board).length); NET.ally.goal = n * NET.rounds; NET.ally.pts = Object.keys(NET.board).reduce(function (s, id) { return s + (NET.board[id].ms || 0); }, 0);
@@ -146,7 +149,7 @@
   }
   function hostLoop() { clearTimeout(NET._first); }   // لم تعد هناك أسئلة دورية
   NET.start = function () {
-    if (!NET.host) return; NET.phase = 'play'; NET.round = 0; NET._used = [];
+    if (!NET.host) return; NET.phase = 'play'; NET.round = 0; NET._used = []; gone = {};
     Object.keys(NET.board).forEach(function (id) { var b = NET.board[id]; b.pts = b.ok = b.n = b.kills = b.arena = b.ms = 0; });
     if (JG.SYNC) JG.SYNC.newEpoch();
     NET.send('start', { mode: NET.mode, rounds: NET.rounds }); if (JG.SYNC) NET.send('snap', { st: JG.SYNC.st }); startLocal(); hostLoop(); pushBoard();

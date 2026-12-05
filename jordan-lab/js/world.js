@@ -18,8 +18,12 @@
     { id: 'z4', x: 48, y: 22, w: 14, h: 13, zone: 4, name: 'مختبر الكيمياء العضوية', theme: '#eab308', fl: ['#2a2612', '#332e16'] },
     { id: 'z5', x: 3, y: 3, w: 16, h: 13, zone: 5, name: 'مختبر الخلايا الكهروكيميائية', theme: '#3b82f6', fl: ['#141d33', '#19243f'] },
     { id: 'z6', x: 24, y: 2, w: 17, h: 15, zone: 6, name: 'المختبر المركزي النهائي', theme: '#ef4444', fl: ['#2b1416', '#35191c'] },
-    { id: 'sec', x: 49, y: 5, w: 9, h: 8, zone: 7, name: 'المختبر السري', theme: '#ec4899', fl: ['#2b1626', '#341b2e'] }
+    { id: 'sec', x: 49, y: 5, w: 9, h: 8, zone: 7, name: 'المختبر السري', theme: '#ec4899', fl: ['#2b1626', '#341b2e'] },
+    /* ساحات الاستكشاف المفتوحة (بلا أبواب ولا أعداء) شمال الردهة */
+    { id: 'garden', x: 21, y: 34, w: 9, h: 5, zone: 0, name: 'حديقة الاكتشاف', theme: '#22c55e', fl: ['#14271b', '#1a3022'] },
+    { id: 'space', x: 35, y: 34, w: 9, h: 5, zone: 0, name: 'قبة الفضاء', theme: '#818cf8', fl: ['#161633', '#1d1d40'] }
   ];
+  var OPEN = [{ x: 26, y: 39, w: 3, h: 1 }, { x: 36, y: 39, w: 3, h: 1 }];   // مداخل مفتوحة من الردهة
   /* الممرات: d = موقع الباب (عمود x أو صف y) */
   var CORR = [
     { id: 'd1', x: 19, y: 45, w: 6, h: 3, axis: 'x', d: 21, from: 'hub', to: 'z1' },
@@ -86,6 +90,7 @@
     var grid = W.grid = new Uint8Array(MW * MH);
     ROOMS.forEach(function (r) { W.rooms[r.id] = r; for (y = r.y; y < r.y + r.h; y++) for (x = r.x; x < r.x + r.w; x++) grid[y * MW + x] = 1; });
     CORR.forEach(function (c) { for (y = c.y; y < c.y + c.h; y++) for (x = c.x; x < c.x + c.w; x++) grid[y * MW + x] = c.secret ? 2 : 1; });
+    OPEN.forEach(function (c) { for (y = c.y; y < c.y + c.h; y++) for (x = c.x; x < c.x + c.w; x++) grid[y * MW + x] = 1; });
     // الأرضيات
     var flc = function (tx, ty) {
       var r = W.roomAt(tx * T + 1, ty * T + 1); if (!r || r.corr) return (tx + ty) % 2 ? C('#1a202c') : C('#202736');
@@ -171,6 +176,10 @@
         for (i = 0; i < 6; i++) { var a = i / 6 * 6.283; g.cyl(mx + Math.cos(a) * 2.6, .5, mz + Math.sin(a) * 2.6, .14, 3.2, '#64748b', 8); }
         put([mx - 3, mz - 3, mx + 3, mz + 3, 4]);
         put(cabinet(g, X0 + 2.4, Z0 + 4, 1, '#fee2e2', rng)); put(cabinet(g, X0 + RW - 2.4, Z0 + 4, 1, '#fee2e2', rng));
+      } else if (r.id === 'garden') {
+        [[2, 2], [RW - 2, 2], [2, RH - 2], [RW - 2, RH - 2]].forEach(function (p) { var px = X0 + p[0], pz = Z0 + p[1]; g.cyl(px, 0, pz, .55, .45, '#78350f', 12); g.cyl(px, .45, pz, .12, 1, '#92400e', 8); g.sphere(px, 1.75, pz, .62, '#22c55e', 12); g.sphere(px + .35, 1.45, pz, .38, '#16a34a', 10); put([px - .6, pz - .6, px + .6, pz + .6, 2]); });
+      } else if (r.id === 'space') {
+        [[2, 2, .8, '#facc15'], [RW - 2, 2, .5, '#38bdf8'], [2, RH - 2, .35, '#cbd5e1'], [RW - 2, RH - 2, .55, '#f97316']].forEach(function (p) { var px = X0 + p[0], pz = Z0 + p[1]; g.cyl(px, 0, pz, .35, .3, '#334155', 12); g.cyl(px, .3, pz, .05, 1.1, '#94a3b8', 6); g.sphere(px, 1.5 + p[2] * .5, pz, p[2], p[3], 16); put([px - .45, pz - .45, px + .45, pz + .45, 2]); });
       } else if (r.id === 'sec') {
         put(bench(g, X0 + RW / 2, Z0 + 2.2, 6)); glassware(g, X0 + RW / 2, Z0 + 2.2, 8, ['#ec4899', '#fde047', '#22d3ee'], rng);
         put(cabinet(g, X0 + 2.4, Z0 + RH - 4, 1, '#fce7f3', rng)); put(cabinet(g, X0 + RW - 2.4, Z0 + RH - 4, 1, '#fce7f3', rng));

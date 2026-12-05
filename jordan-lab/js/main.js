@@ -10,7 +10,7 @@
   var CFG = JG.CONFIG || {};
   var ZL = { 0: ['u1l1', 'u1l2', 'u1l3', 'u2l1', 'u2l2'], 1: ['u4l1', 'u4l2', 'u4l3', 'u4l4'], 2: ['u5l1', 'u5l2', 'u5l3'], 3: ['u3l1', 'u3l2'], 4: ['u7l1'], 5: ['u6l1', 'u6l2', 'u6l3'], 6: null, 7: ['u7l1', 'u6l2', 'u4l3'] };
   if (CFG.zoneLessons) Object.keys(CFG.zoneLessons).forEach(function (k) { ZL[k] = CFG.zoneLessons[k]; });
-  var ROOMZ = { hub: 0, hall: 0, z1: 1, z2: 2, z3: 3, z4: 4, z5: 5, z6: 6, sec: 7 };
+  var ROOMZ = { hub: 0, hall: 0, garden: 0, space: 0, z1: 1, z2: 2, z3: 3, z4: 4, z5: 5, z6: 6, sec: 7 };
   var G = JG.G = {
     mode: 'boot', paused: false, t: 0, ZC: { 1: '#a855f7', 2: '#f97316', 3: '#06b6d4', 4: '#eab308', 5: '#3b82f6', 6: '#ef4444' },
     session: { asked: [] }, inv: {}, inter: [], floats: [], movers: [], boss: null, roomId: 'hub', target: null, diffK: 1, diffHP: 1, streak: 0, nohint: 0,
