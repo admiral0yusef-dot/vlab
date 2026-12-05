@@ -120,6 +120,7 @@
       bar.appendChild(x);
     });
     document.body.appendChild(bar);
+    var css = document.createElement('style'); css.textContent = '@media (max-width:600px) and (orientation:portrait){#jgPlusBar{top:calc(138px + env(safe-area-inset-top))!important}}'; document.head.appendChild(css);
   }
   function syncBar() { var bar = document.getElementById('jgPlusBar'); if (bar) bar.style.display = (G.mode === 'play') ? 'flex' : 'none'; }
 

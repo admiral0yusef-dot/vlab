@@ -75,6 +75,7 @@
     var P = G.player || {}, c = P.carry, near = G.curInter;
     if (G.boss && G.boss.alive) return G.boss.shield ? 'درع الزعيم مرفوع: اذهب لمحطة الإضعاف المضيئة (اتبع السهم) واضغط ' + KEY('E') + ' وأجب.' : 'الدرع انكسر! اضربه بـ ' + KEY('J') + '. بدّل نوع الطلقة بـ ' + KEY('SW') + ' إذا لم تؤثر.';
     if (near) return 'أنت قريب من: «' + esc(stripTags(near.name())) + '» — اضغط ' + KEY('E') + '.';
+    var pz = JG.LABS && JG.LABS.pending && JG.LABS.pending(); if (pz) return 'اذهب إلى جهاز لغز بوابة «' + pz.n + '» (اتبع السهم الذهبي) واضغط ' + KEY('E') + ' وحلّ اللغز.';
     if (gateOn(i)) return 'اذهب إلى «' + GATE[i] + '» (اتبع السهم الذهبي) واضغط ' + KEY('E') + '، ثم اقرأ السؤال واختر إجابة.';
     if (i === 0) return c && c.ind ? 'معك قارورة ' + esc(c.name || '') + '. اذهب إلى الباب (اتبع السهم) واضغط ' + KEY('E') + ' لتضعها في محلول الباب.' : 'اذهب إلى رف القوارير الملوّنة (اتبع السهم) واضغط ' + KEY('E') + ' لتأخذ قارورة.';
     if (i === 1) return c && c.kind === 'barrel' ? 'معك ' + esc(c.name || 'برميل') + '. اذهب إلى صمام الحوض واضغط ' + KEY('E') + ' لتسكبه.' : 'اذهب إلى البراميل (اتبع السهم) واضغط ' + KEY('E') + ' لتحمل برميل قاعدة.';
@@ -210,7 +211,7 @@
     return r; }; }
 
   /* في وضع بوابات الأسئلة لا حاجة لقارورة الكاشف: السهم يشير إلى الباب مباشرة */
-  if (G.updObjective && !G.__coachObj) { G.__coachObj = 1; var bo = G.updObjective; G.updObjective = function () { var r = bo.apply(this, arguments); try { var ci = curIdx(); if (ci && ci.i === 0 && gateOn(0) && G.d1) G.target = [G.d1.x + 2.3, G.d1.z]; } catch (e) {} return r; }; }
+  if (G.updObjective && !G.__coachObj) { G.__coachObj = 1; var bo = G.updObjective; G.updObjective = function () { var r = bo.apply(this, arguments); try { var ci = curIdx(); if (ci && ci.i === 0 && gateOn(0) && G.d1 && G.save.flags.pg_d1) G.target = [G.d1.x + 2.3, G.d1.z]; } catch (e) {} return r; }; }
   if (JG.Atom && JG.Atom.say && !JG.Atom.__coach) { JG.Atom.__coach = 1; var bs = JG.Atom.say; JG.Atom.say = function (txt, kind) {
     if (gateOn(0) && /خذ كاشف/.test(String(txt || '')) && /مهمتك الأولى/.test(String(txt))) txt = 'مرحباً! أنا ذرّة، مساعدتك في المختبر. ' + (touch() ? 'تحرّك بالعصا، واقفز بزر القفز.' : 'تحرّك بـ WASD، واقفز بالمسافة.') + ' مهمتك الأولى: اتبع السهم الذهبي إلى باب المختبر، واضغط ' + (touch() ? 'زر ✋' : 'E') + '، وأجب عن السؤال ليفتح.';
     return bs.call(this, txt, kind); }; }

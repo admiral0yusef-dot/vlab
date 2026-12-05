@@ -89,14 +89,16 @@
     GR.load(GR.g, function (ok) {
       var subs = ok ? GR.subjects(GR.g) : []; if (GR.s !== 'all' && subs.indexOf(GR.s) < 0) { GR.s = 'all'; ls('jg_subj', GR.s); }
       box.innerHTML = ['all'].concat(subs).map(function (s) { return '<button type="button" data-s="' + s + '" class="' + (GR.s === s ? 'on' : '') + '">' + SUBN[s] + '</button>'; }).join('');
-      box.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { GR.s = b.dataset.s; ls('jg_subj', GR.s); paintSub(root); JG.Audio.play('ui'); }; });
+      box.querySelectorAll('[data-s]').forEach(function (b) { b.onclick = function () { if (locked()) return; GR.s = b.dataset.s; ls('jg_subj', GR.s); paintSub(root); JG.Audio.play('ui'); }; });
       info.textContent = GR.isTawjihiChem() ? 'وضع التوجيهي: بنك كيمياء التوجيهي وكل ألغاز الكيمياء التفاعلية' : 'الأسئلة من اختبارات ' + GR.label() + ' في موقع VLab';
     });
   }
+  /* صف الغرفة ثابت أثناء اللعب الجماعي حتى تبقى المهمة والأسئلة واحدة للجميع */
+  function locked() { var N = JG.NET; if (!N || !N.room || (N.host && N.phase === 'lobby')) return false; U.toast('صف الغرفة ثابت أثناء اللعب الجماعي. غادر الغرفة لتغييره.'); return true; }
   var origMount = U.SCmount.title;
   U.SCmount.title = function (s, Gm) {
     if (origMount) origMount(s, Gm);
-    s.querySelectorAll('#gPick [data-g]').forEach(function (b) { b.onclick = function () { GR.g = +b.dataset.g; ls('jg_grade', GR.g); GR.s = 'all'; ls('jg_subj', GR.s); s.querySelectorAll('#gPick [data-g]').forEach(function (x) { x.classList.toggle('on', x === b); }); s.querySelector('#gPick').classList.remove('need'); paintSub(s); JG.Audio.play('ui'); }; });
+    s.querySelectorAll('#gPick [data-g]').forEach(function (b) { b.onclick = function () { if (locked()) return; GR.g = +b.dataset.g; ls('jg_grade', GR.g); GR.s = 'all'; ls('jg_subj', GR.s); s.querySelectorAll('#gPick [data-g]').forEach(function (x) { x.classList.toggle('on', x === b); }); s.querySelector('#gPick').classList.remove('need'); paintSub(s); JG.Audio.play('ui'); }; });
     paintSub(s);
   };
 

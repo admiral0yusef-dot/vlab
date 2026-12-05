@@ -98,7 +98,7 @@
       if (!NET.room) return; hello();
       var now = Date.now(); Object.keys(NET.peers).forEach(function (id) { var p = NET.peers[id]; if (now - (p.seen || 0) > 9000) { delete NET.peers[id]; if (NET.host) { drop(id); pushBoard(); } } });
       if (!NET.host && NET.hostId && !NET.peers[NET.hostId] && NET.phase !== 'idle') { // انتقال الاستضافة عند مغادرة المضيف
-        var ids = Object.keys(NET.peers).concat([NET.me.id]).sort(); if (ids[0] === NET.me.id) { NET.host = true; NET.hostId = NET.me.id; U.toast('أصبحتَ مضيف الغرفة — تقدّم الفريق محفوظ'); if (NET.phase === 'play') { hostLoop(); if (JG.SYNC) { if (JG.SYNC.st) NET.send('snap', { st: JG.SYNC.st }); else NET.send('need', {}); } } hello(); }
+        var ids = Object.keys(NET.peers).concat([NET.me.id]).sort(); if (ids[0] === NET.me.id) { NET.host = true; NET.hostId = NET.me.id; Object.keys(NET.board).forEach(function (k) { if (k !== NET.me.id && !NET.peers[k]) drop(k); }); U.toast('أصبحتَ مضيف الغرفة — تقدّم الفريق محفوظ'); if (NET.phase === 'play') { pushBoard(); hostLoop(); if (JG.SYNC) { if (JG.SYNC.st) NET.send('snap', { st: JG.SYNC.st }); else NET.send('need', {}); } } hello(); }
       }
       refresh();
     }, 2000);
