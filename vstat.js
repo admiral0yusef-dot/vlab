@@ -12,6 +12,9 @@
   try { if (window.YQ_CLOUD && YQ_CLOUD.url && YQ_CLOUD.key) { URL_ = YQ_CLOUD.url.replace(/\/$/, '') + '/rest/v1/rpc/vl_track'; KEY = YQ_CLOUD.key; } } catch (e) {}
 
   function ls(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  // المختبر المضمّن داخل صفحات /exp/ : الصفحة الأم تسجّل الزيارة، فلا نكررها هنا
+  var EMBED = /[?&]embed=1\b/.test(location.search), touched = !EMBED;
+
   var sid = ls('vl_sid');
   if (!sid || sid.length < 6) { sid = 'v' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); ls('vl_sid', sid); }
 
@@ -31,7 +34,7 @@
 
   var Q = [], T = null;
   function track(ev, o) {
-    o = o || {}; var e = { sid: sid, ev: ev, page: o.page || path(), grade: grade() };
+    o = o || {}; var e = { sid: sid, ev: ev, page: o.page || path(), grade: o.grade || grade() };
     if (o.sig) e.sig = String(o.sig).slice(0, 80);
     if (o.label) e.label = String(o.label).slice(0, 120);
     if (o.val != null && isFinite(o.val)) e.val = Math.round(o.val * 10) / 10;
@@ -47,28 +50,36 @@
   document.addEventListener('visibilitychange', function () { if (document.visibilityState === 'hidden') flush(); });
   window.vlTrack = track;
 
-  // 1) زيارة الصفحة
-  track('visit');
+  // 1) زيارة الصفحة (لا تُسجَّل داخل الإطار المضمّن)
+  if (!EMBED) track('visit');
 
   // 2) صفحات الألعاب المستقلة
   var P = location.pathname;
   if (/^\/(bridge-game|offroad|games)\//.test(P)) track('game', { label: (document.title || P).split(/[|—-]/)[0].trim() });
 
-  // 3) فتح تجربة داخل المختبر (بطاقة، بحث، وكيل، رابط)
-  var inLab = false, lastExp = '';
-  function expCheck() {
-    var on = document.body && document.body.classList.contains('yqInLab');
-    if (on && !inLab) setTimeout(function () {
-      var p = location.pathname, m = p.match(/^\/exp\/(\d+)/), t = (document.title || '').split(' — ')[0].trim();
-      var key = (m ? m[1] : '') + '|' + t; if (key === lastExp) return; lastExp = key;
-      track('exp_open', { sig: m ? m[1] : '', label: t, page: path() });
-    }, 350);
-    if (!on) lastExp = '';
-    inLab = on;
+  // 3) فتح تجربة داخل المختبر: تُقرأ من التجربة الحالية (cur) لا من عنوان الصفحة
+  var lastExp = '';
+  function curExp() {
+    try {
+      if (typeof cur === 'undefined' || !cur) return null;
+      var key = cur[0] + '|' + cur[2], slug = (window.YQ_EXPSLUG || {})[key] || '', m = slug.match(/^(\d+)/);
+      return { key: key, sig: m ? m[1] : '', label: String(cur[2]), grade: +cur[0] || undefined, page: slug ? ('/exp/' + slug + '/').slice(0, 160) : path() };
+    } catch (e) { return null; }
   }
+  function expCheck() {
+    if (!(document.body && document.body.classList.contains('yqInLab'))) { lastExp = ''; return; }
+    var x = curExp();
+    // داخل الإطار المضمّن لا يُحتسب الفتح التلقائي، بل بعد أول تفاعل
+    if (!x || !touched || x.key === lastExp) return;
+    lastExp = x.key;
+    track('exp_open', x);
+  }
+  function onTouch(e) { if (touched || !e.isTrusted) return; touched = true; expCheck(); }
+  if (EMBED) { addEventListener('pointerdown', onTouch, true); addEventListener('keydown', onTouch, true); }
   function boot() {
     if (!document.body) return setTimeout(boot, 200);
-    new MutationObserver(expCheck).observe(document.body, { attributes: true, attributeFilter: ['class'] }); expCheck();
+    new MutationObserver(expCheck).observe(document.body, { attributes: true, attributeFilter: ['class'] });
+    setInterval(expCheck, 500); expCheck();
     // 4) أسئلة المساعد الذكي (العدد فقط، بلا نص)
     var hooked = false;
     function hookMsgs() {
