@@ -3335,7 +3335,7 @@ add();setTimeout(add,1500);setTimeout(add,4000)})();
   /* الترحيب: أول لمسة (تفعيل حقيقي للصوت) على الصفحة الرئيسية في الجلسة (WEL-01..04).
      المتصفح يمنع الصوت عند pointerdown على الهاتف، لذا نستخدم pointerup/touchend/click،
      ولا نسجّل «تم الترحيب» إلا بعد أن يبدأ الصوت فعلاً، وإلا نعيد المحاولة في اللمسة التالية. */
-  var welcomed = false, welTry = 0;
+  var welcomed = false, welTry = 0, welWasHome = false, welBtn = null;
   function welHomeVisible() {
     try {
       var home = document.getElementById('home');
@@ -3344,20 +3344,28 @@ add();setTimeout(add,1500);setTimeout(add,4000)})();
       return cs.display !== 'none' && cs.visibility !== 'hidden' && home.getClientRects().length > 0;
     } catch (e) { return false; }
   }
+  function welHideBtn() { try { if (welBtn && welBtn.parentNode) welBtn.parentNode.removeChild(welBtn); welBtn = null; } catch (e) {} }
+  function welShowBtn() {
+    try {
+      if (welBtn || isMuted() || !document.body) return;
+      welBtn = document.createElement('button');
+      welBtn.type = 'button'; welBtn.id = 'vlWelBtn';
+      welBtn.textContent = '🔊 اضغط هنا لسماع الترحيب';
+      welBtn.setAttribute('style', 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:99999;padding:12px 20px;border-radius:999px;border:2px solid #fff;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font:800 15px/1.2 Tahoma,Arial,sans-serif;box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer');
+      welBtn.addEventListener('click', function () { welcomeTry(); });
+      document.body.appendChild(welBtn);
+    } catch (e) {}
+  }
+  /* يُشغَّل الترحيب كل مرة تُفتح فيها القائمة الرئيسية (أول لمسة بعد الفتح) */
   function welcomeTry() {
     try {
-      if (welcomed || welTry >= 6) return;
-      var seen = null; try { seen = window.sessionStorage.getItem('vl_welcomed'); } catch (e) {}
-      if (seen) { welcomed = true; return; }
+      if (welcomed || welTry >= 8) return;
       if (isMuted() || !welHomeVisible() || busy()) return;
       welTry++; unlock();
       playSequence(['WEL-01', 'WEL-02', 'WEL-03', 'WEL-04'], { gap: 250 });
       setTimeout(function () {
         try {
-          if (cur && cur.id && cur.id.indexOf('WEL-') === 0) {
-            welcomed = true;
-            try { window.sessionStorage.setItem('vl_welcomed', '1'); } catch (e) {}
-          }
+          if (cur && cur.id && cur.id.indexOf('WEL-') === 0) { welcomed = true; welTry = 0; welHideBtn(); }
         } catch (e) {}
       }, 700);
     } catch (e) {}
@@ -3365,6 +3373,13 @@ add();setTimeout(add,1500);setTimeout(add,4000)})();
   ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (t) {
     window.addEventListener(t, welcomeTry, { capture: true, passive: true });
   });
+  /* مراقبة دخول القائمة الرئيسية: عند كل دخول جديد نعيد تفعيل الترحيب ونُظهر الزر */
+  setInterval(function () {
+    var h = welHomeVisible();
+    if (h && !welWasHome) { welcomed = false; welTry = 0; if (!isMuted()) welShowBtn(); }
+    if (!h && welWasHome) { welHideBtn(); }
+    welWasHome = h;
+  }, 800);
 
   /* «عن الأستاذ»: WEL-05..11 عند ظهور اللوحة #ab */
   function watchAbout() {
