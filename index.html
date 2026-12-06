@@ -3209,15 +3209,16 @@ add();setTimeout(add,1500);setTimeout(add,4000)})();
     try {
       if (!canPlay() || !ids || !ids.length) return Promise.resolve(false);
       var gap = opts && typeof opts.gap === 'number' ? opts.gap : GAP;
-      var tok = ++seqTok;
+      var tok = ++seqTok; activeTok = tok;
       stopCurrent(); stopOthers();
       var i = 0, okAll = true;
       function step() {
-        if (tok !== seqTok || i >= ids.length || isMuted()) return Promise.resolve(okAll && tok === seqTok);
+        if (tok !== seqTok || i >= ids.length || isMuted()) { if (activeTok === tok) activeTok = 0; return Promise.resolve(okAll && tok === seqTok); }
         var id = ids[i++];
         return runOne(id).then(function (ok) {
           if (!ok) okAll = false;
           if (tok !== seqTok) return false;
+          if (i >= ids.length && activeTok === tok) activeTok = 0;
           return i < ids.length ? delay(gap).then(step) : okAll;
         });
       }
@@ -3400,13 +3401,91 @@ add();setTimeout(add,1500);setTimeout(add,4000)})();
     } catch (e) {}
   }
 
-  /* تحذيرات السلامة: عند فتح تجربة فيها حمض أو حرارة أو لهب أو فلز نشط (SAF) */
+  /* ---------- توجيه التجارب (EXP) والسلامة (SAF) ----------
+     طبقة عامة تعمل على كل التجارب الـ629 لأنها تشترك في صفحة واحدة:
+     #ctls (المتغيرات) و#out (القراءات) و#yqSaveMeasure (حفظ قراءة) و↺ و«ورقة النتائج».
+     لا يُقرأ شيء قبل لمسة المستخدم؛ التلميحات لا تقاطع صوتًا يعمل، ومرة واحدة لكل تجربة في الجلسة. */
   var SAFE_RULES = [
-    [/حمض|HCl|H₂SO₄|HNO₃|مخفف|تعادل/, 'SAF-08'],
-    [/لهب|احتراق|اشتعال|غاز|ميثان|هيدروجين/, 'SAF-09'],
-    [/تسخين|حرارة|غليان|انصهار|بنزن|ساخن/, 'SAF-06'],
-    [/فلز|صوديوم|بوتاسيوم|ليثيوم|كالسيوم|مغنيسيوم/, 'SAF-03']
+    [/حمض|HCl|H₂SO₄|HNO₃|تعادل|معايرة/, 'SAF-08'],
+    [/لهب|احتراق|اشتعال|ميثان|بروبان|هيدروجين|وقود/, 'SAF-09'],
+    [/تسخين|غليان|انصهار|بنزن|ساخن|لهب/, 'SAF-06'],
+    [/فلز|صوديوم|بوتاسيوم|ليثيوم|كالسيوم|مغنيسيوم|كيميائي/, 'SAF-03']
   ];
+  var G = { key: '', n: 0, saves: 0, said: {}, ended: false, tm: null, last: 0, intro: false, prev: {} };
+  var activeTok = 0;
+  function busy() { return !!cur || (activeTok !== 0 && activeTok === seqTok); }
+  function seenGet() { try { return JSON.parse(window.sessionStorage.getItem('vl_exp_seen') || '{}'); } catch (e) { return {}; } }
+  function seenSet(k) { try { var o = seenGet(); o[k] = 1; window.sessionStorage.setItem('vl_exp_seen', JSON.stringify(o)); } catch (e) {} }
+  function expKey() { var t = document.getElementById('lt'); return t ? t.innerText.replace(/\s+/g, ' ').replace(/^[^\u0600-\u06FFA-Za-z0-9]+/, '').replace(/\s+$/, '') : ''; }
+  function expText() { var c = document.getElementById('ctls'); return expKey() + ' ' + (c ? c.innerText.slice(0, 400) : ''); }
+  function resetG(k) { G = { key: k, n: 0, saves: 0, said: {}, ended: false, tm: null, last: 0, intro: false, prev: {} }; }
+  function ensure() { var k = expKey(); if (k !== G.key) resetG(k); }
+  function say(id, force) {                   /* تلميح: لا يقاطع صوتًا يعمل إلا إن كان فعلًا من المستخدم */
+    if (!canPlay() || !has(id)) return false;
+    if (!force && busy()) return false;
+    if (!force && Date.now() - G.last < 2000) return false;
+    G.last = Date.now(); play(id); return true;
+  }
+  function startExp() {
+    try {
+      resetG(expKey());
+      if (!G.key || seenGet()[G.key]) return;
+      seenSet(G.key);
+      var txt = expText(), seq = [], ce = document.getElementById('yqCodeH');
+      if (ce && /-CHM-/.test(ce.innerText)) {          /* السلامة لتجارب الكيمياء فقط */
+        seq = ['SAF-01', 'SAF-03'];
+        for (var i = 0; i < SAFE_RULES.length; i++) if (SAFE_RULES[i][0].test(txt)) { seq = ['SAF-01', SAFE_RULES[i][1], 'SAF-12']; break; }
+      }
+      seq.push('EXP-01');
+      G.intro = true;
+      playSequence(seq, { gap: 250 }).then(function () { G.intro = false; });
+    } catch (e) {}
+  }
+  function endExp() { if (G.ended) return; G.ended = true; say('EXP-21', true); }
+  function settled(label) {
+    ensure(); G.n++;
+    var id = null;
+    if (/حرار|°C|درجة/.test(label)) {
+      var d = G.dir || 0;
+      if (d > 0 && !G.said['EXP-06']) id = 'EXP-06'; else if (d < 0 && !G.said['EXP-07']) id = 'EXP-07';
+    } else if (/زمن|مدة|\(min\)|\(s\)/.test(label) && (G.dir || 0) > 0 && !G.said['EXP-08']) id = 'EXP-08';
+    if (!id) {
+      if (!G.said['EXP-09']) id = 'EXP-09';
+      else if (G.n >= 3 && G.saves === 0 && !G.said['EXP-10']) id = 'EXP-10';
+      else if (G.n >= 6 && G.saves < 2 && !G.said['EXP-11']) id = 'EXP-11';
+    }
+    if (id && !G.said[id] && say(id)) G.said[id] = 1;
+  }
+  document.addEventListener('input', function (ev) {
+    try {
+      var t = ev.target; if (!t || !t.closest || !t.closest('#ctls')) return;
+      ensure();
+      if (G.intro) { G.intro = false; stop(); }
+      var lb = t.closest('label') || t.parentNode, lab = lb ? lb.innerText : '';
+      var v = parseFloat(t.value), pk = lab.slice(0, 40), pv = G.prev[pk];
+      G.dir = (pv === undefined || isNaN(v)) ? 0 : (v > pv ? 1 : (v < pv ? -1 : 0));
+      if (!isNaN(v)) G.prev[pk] = v;
+      clearTimeout(G.tm); G.tm = setTimeout(function () { settled(lab); }, 900);
+    } catch (e) {}
+  }, true);
+  document.addEventListener('click', function (ev) {
+    try {
+      var t = ev.target, b = t && t.closest ? t.closest('button') : null; if (!b) return;
+      var lab = document.getElementById('lab'); if (!lab || !lab.contains(b)) return;
+      if (b.id === 'yqSaveMeasure') {
+        ensure(); G.saves++; if (G.intro) { G.intro = false; stop(); }
+        if (G.saves === 1) say('EXP-11', true); else if (G.saves === 2) say('EXP-13', true);
+        else if (G.saves === 3) say('EXP-14', true); else endExp();
+        return;
+      }
+      var tx = (b.innerText || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+      if (tx === '↺') { ensure(); G.n = 0; G.saves = 0; G.ended = false; if (!G.said['EXP-22']) { G.said['EXP-22'] = 1; say('EXP-22', true); } }
+      else if (tx.indexOf('ورقة النتائج') >= 0 || tx === '🖨النتائج' || tx.indexOf('النتائج') === 2) endExp();
+    } catch (e) {}
+  }, true);
+  document.addEventListener('change', function (ev) {
+    try { var t = ev.target; if (t && t.id === 'yqLabNoteText' && String(t.value).replace(/\s+/g, '') !== '') { ensure(); endExp(); } } catch (e) {}
+  }, true);
   function watchLab() {
     try {
       var lab = document.getElementById('lab');
@@ -3415,13 +3494,8 @@ add();setTimeout(add,1500);setTimeout(add,4000)})();
       var was = lab.style.display !== 'none' && lab.style.display !== '';
       new MutationObserver(function () {
         var now = lab.style.display !== 'none' && lab.style.display !== '';
-        if (now && !was) {
-          var txt = ''; try { txt = (document.getElementById('ttl') || lab).innerText.slice(0, 300); } catch (e) {}
-          var seq = null;
-          for (var i = 0; i < SAFE_RULES.length; i++) if (SAFE_RULES[i][0].test(txt)) { seq = ['SAF-01', SAFE_RULES[i][1], 'SAF-02']; break; }
-          if (seq) playSequence(seq, { gap: 200 });
-        }
-        if (!now && was) stop();
+        if (now && !was) setTimeout(startExp, 500);
+        if (!now && was) { stop(); G.intro = false; clearTimeout(G.tm); }
         was = now;
       }).observe(lab, { attributes: true, attributeFilter: ['style', 'class'] });
     } catch (e) {}
