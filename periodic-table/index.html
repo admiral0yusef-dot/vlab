@@ -664,9 +664,6 @@ html.yq-booting body>*:not(#yqBoot):not(script):not(style){display:none!importan
 <script>(function(){var done=false;function bye(){if(done)return;done=true;var h=document.documentElement;h.className=h.className.replace(/\s*yq-booting/g,'');try{window.dispatchEvent(new Event('resize'))}catch(x){}if(window.__yqNavSync)try{window.__yqNavSync()}catch(x){}var e=document.getElementById('yqBoot');if(!e)return;setTimeout(function(){e.className='yq-out';setTimeout(function(){if(e.parentNode)e.parentNode.removeChild(e)},450)},120)}
 function soon(){var r=window.requestAnimationFrame||function(f){setTimeout(f,16)};r(function(){r(function(){setTimeout(bye,60)})})}
 if(document.readyState!=='loading')soon();else document.addEventListener('DOMContentLoaded',soon);setTimeout(bye,90000);window.__yqBootBye=bye;setTimeout(function(){var e=document.getElementById('yqBoot');if(e&&!done){var s=e.querySelector('span');if(s)s.textContent=(document.documentElement.lang==='en'||/[?&]lang=en/.test(location.search))?'Slow connection — still loading, please wait…':'الاتصال بطيء… ما زال التحميل جارياً، انتظر قليلاً'}},8000)})();</script>
-<p>🎁 الموقع <b>مجاني بالكامل</b> دون رسوم أو اشتراك أو تسجيل، ويضم مساعدًا علميًا يشرح المفاهيم ويحل المسائل خطوة بخطوة ويقترح التجارب والألعاب والاختبارات.</p><p>🤲 هذا الموقع صدقة جارية عن روح والد ووالدة الأستاذ يوسف القاق، وعن أرواح جميع أموات المسلمين والمسلمات.</p>
-<p>إعداد وتصميم: <b>الأستاذ يوسف القاق</b> — <a href="https://wa.me/962798809129" rel="noopener">واتساب</a> · <a href="https://www.instagram.com/yousef_alqaq" rel="noopener">إنستغرام</a> · <a href="https://www.youtube.com/@yousefalqaq" rel="noopener">يوتيوب</a> · <a href="https://www.facebook.com/CHEMISTRYyousefalqaq" rel="noopener">فيسبوك</a> · <a href="https://linktr.ee/yousef_alqaq" rel="noopener">جميع الروابط</a></p></details></section>
-<script>(function(){function m(){var f=document.getElementById('yq-seo');if(f&&f.parentNode===document.body)document.body.appendChild(f)}if(document.readyState!='loading')m();else document.addEventListener('DOMContentLoaded',m);window.addEventListener('load',m)})();</script>
 
 <div class="hero"><div class="logo">✦ مختبر تفاعلي · المنهاج الأردني</div><h1>المختبر الافتراضي <span style="color:#6ee7f9">للعلوم</span></h1><p>تعلّم بالاستكشاف والتجربة واللعب — مساحة علمية تفاعلية للفضوليين من كل الأعمار.</p></div>
 <div class="wrap">
@@ -3325,8 +3322,10 @@ add();setTimeout(add,1500);setTimeout(add,4000)})();
   window.addEventListener('click', function (ev) {
     try {
       var t = ev.target;
-      if (t && t.closest && t.closest('#snd')) setTimeout(function () {
-        muted = globalMute(); lsSet(K_MUTE, muted ? '1' : '0'); if (muted) stop();
+      var sb = t && t.closest ? t.closest('button') : null;
+      if (sb && !sb.classList.contains('vl-spk') && (sb.id === 'snd' || /[\uD83D][\uDD07-\uDD0A]/.test(sb.innerText || ''))) setTimeout(function () {
+        muted = globalMute(); lsSet(K_MUTE, muted ? '1' : '0'); paintBtn();
+        if (muted) stop(); else navCue('NAV-19');
       }, 0);
     } catch (e) {}
   }, true);
@@ -3335,19 +3334,54 @@ add();setTimeout(add,1500);setTimeout(add,4000)})();
   function applySaved() { if (muted) { setGlobalMute(true); paintBtn(); } }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', applySaved); else applySaved();
 
-  /* الترحيب: أول لمسة على الصفحة الرئيسية في الجلسة (WEL-01..04) */
-  var welcomed = false;
-  window.addEventListener('pointerdown', function () {
+  /* الترحيب: أول لمسة (تفعيل حقيقي للصوت) على الصفحة الرئيسية في الجلسة (WEL-01..04).
+     المتصفح يمنع الصوت عند pointerdown على الهاتف، لذا نستخدم pointerup/touchend/click،
+     ولا نسجّل «تم الترحيب» إلا بعد أن يبدأ الصوت فعلاً، وإلا نعيد المحاولة في اللمسة التالية. */
+  var welcomed = false, welTry = 0, welWasHome = false, welBtn = null;
+  function welHomeVisible() {
     try {
-      if (welcomed) return; welcomed = true;
-      var seen = null; try { seen = window.sessionStorage.getItem('vl_welcomed'); } catch (e) {}
-      if (seen) return;
       var home = document.getElementById('home');
-      if (!home || home.style.display === 'none') return;
-      try { window.sessionStorage.setItem('vl_welcomed', '1'); } catch (e) {}
-      unlock(); playSequence(['WEL-01', 'WEL-02', 'WEL-03', 'WEL-04'], { gap: 250 });
+      if (!home) return false;
+      var cs = window.getComputedStyle(home);
+      return cs.display !== 'none' && cs.visibility !== 'hidden' && home.getClientRects().length > 0;
+    } catch (e) { return false; }
+  }
+  function welHideBtn() { try { if (welBtn && welBtn.parentNode) welBtn.parentNode.removeChild(welBtn); welBtn = null; } catch (e) {} }
+  function welShowBtn() {
+    try {
+      if (welBtn || isMuted() || !document.body) return;
+      welBtn = document.createElement('button');
+      welBtn.type = 'button'; welBtn.id = 'vlWelBtn';
+      welBtn.textContent = '🔊 اضغط هنا لسماع الترحيب';
+      welBtn.setAttribute('style', 'position:fixed;left:50%;transform:translateX(-50%);bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:99999;padding:12px 20px;border-radius:999px;border:2px solid #fff;background:linear-gradient(135deg,#0ea5e9,#6366f1);color:#fff;font:800 15px/1.2 Tahoma,Arial,sans-serif;box-shadow:0 6px 22px rgba(0,0,0,.35);cursor:pointer');
+      welBtn.addEventListener('click', function () { welcomeTry(); });
+      document.body.appendChild(welBtn);
     } catch (e) {}
-  }, { capture: true, passive: true });
+  }
+  /* يُشغَّل الترحيب كل مرة تُفتح فيها القائمة الرئيسية (أول لمسة بعد الفتح) */
+  function welcomeTry() {
+    try {
+      if (welcomed || welTry >= 8) return;
+      if (isMuted() || !welHomeVisible() || busy()) return;
+      welTry++; unlock();
+      playSequence(['WEL-01', 'WEL-02', 'WEL-03', 'WEL-04'], { gap: 250 });
+      setTimeout(function () {
+        try {
+          if (cur && cur.id && cur.id.indexOf('WEL-') === 0) { welcomed = true; welTry = 0; welHideBtn(); }
+        } catch (e) {}
+      }, 700);
+    } catch (e) {}
+  }
+  ['pointerup', 'touchend', 'click', 'keydown'].forEach(function (t) {
+    window.addEventListener(t, welcomeTry, { capture: true, passive: true });
+  });
+  /* مراقبة دخول القائمة الرئيسية: عند كل دخول جديد نعيد تفعيل الترحيب ونُظهر الزر */
+  setInterval(function () {
+    var h = welHomeVisible();
+    if (h && !welWasHome) { welcomed = false; welTry = 0; if (!isMuted()) welShowBtn(); }
+    if (!h && welWasHome) { welHideBtn(); }
+    welWasHome = h;
+  }, 800);
 
   /* «عن الأستاذ»: WEL-05..11 عند ظهور اللوحة #ab */
   function watchAbout() {
@@ -3358,7 +3392,7 @@ add();setTimeout(add,1500);setTimeout(add,4000)})();
       var was = ab.style.display !== 'none';
       new MutationObserver(function () {
         var now = ab.style.display !== 'none';
-        if (now && !was) playSequence(['WEL-05', 'WEL-06', 'WEL-07', 'WEL-08', 'WEL-09', 'WEL-10', 'WEL-11'], { gap: 250 });
+        if (now && !was) playSequence(['NAV-18', 'WEL-05', 'WEL-06', 'WEL-07', 'WEL-08', 'WEL-09', 'WEL-10', 'WEL-11'], { gap: 250 });
         if (!now && was) stop();
         was = now;
       }).observe(ab, { attributes: true, attributeFilter: ['style', 'class'] });
@@ -3398,6 +3432,45 @@ add();setTimeout(add,1500);setTimeout(add,4000)})();
     } catch (e) {}
   }
 
+  /* ---------- قراءة الأزرار (NAV): كل زر ينطق اسمه عند الضغط، ويمكن إيقافها بزر 🗣 ---------- */
+  function readOn() { return lsGet(K_BTN) !== '0'; }
+  var NAV_RULES = [
+    [/^الرئيسيه$/, 'NAV-01'], [/^رجوع/, 'NAV-02'], [/^التالي$/, 'NAV-03'], [/^السابق$/, 'NAV-04'], [/^ابدا$/, 'NAV-05'],
+    [/^اعد من البدايه$/, 'NAV-06'], [/^ايقاف مؤقت$/, 'NAV-07'], [/^تابع$/, 'NAV-08'], [/^التجارب$/, 'NAV-12'],
+    [/ابحث عن تجربه/, 'NAV-13'], [/^المفضله$/, 'NAV-14'], [/العاب/, 'NAV-15'], [/مختبر الدهشه/, 'NAV-17'],
+    [/ملء الشاشه/, 'NAV-21'], [/شارك الموقع/, 'NAV-22']
+  ];
+  function navIdFor(b) {
+    var raw = (b.innerText || b.getAttribute('aria-label') || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
+    if (raw.charAt(0) === '↺') return 'NAV-06';
+    if (raw === '→' || /yqBack/.test(b.className || '')) return 'NAV-02';
+    var c = normAr(raw.replace(/[^؀-ۿA-Za-z0-9 ]/g, ' ').replace(/\s+/g, ' '));
+    for (var i = 0; i < NAV_RULES.length; i++) if (NAV_RULES[i][0].test(c)) return NAV_RULES[i][1];
+    if (c === 'اختبر نفسك' && !b.closest('#lab')) return 'NAV-16';   /* داخل التجربة يبدأ الاختبار فيتكلم CH-01 */
+    return null;
+  }
+  function navCue(id) { if (readOn()) play(id); }
+  document.addEventListener('click', function (ev) {
+    try {
+      if (!readOn()) return;
+      var t = ev.target, b = t && t.closest ? t.closest('button, a, [role=button]') : null;
+      if (!b || b.id === 'vlRead' || b.closest('#cards') || b.closest('#qb') || b.classList.contains('op')) return;
+      var id = navIdFor(b);
+      if (id) play(id);
+    } catch (e) {}
+  }, true);
+  function mkReadBtn() {
+    try {
+      if (document.getElementById('vlRead') || !document.getElementById('snd')) return;
+      var b = document.createElement('button');
+      b.id = 'vlRead'; b.type = 'button'; b.className = 'btn g';
+      b.style.cssText = 'position:fixed;left:16px;bottom:calc(112px + env(safe-area-inset-bottom,0px));z-index:5';
+      function paint() { var on = readOn(); b.textContent = on ? '🗣' : '🤐'; b.title = on ? 'قراءة الأزرار: تعمل' : 'قراءة الأزرار: متوقفة'; b.setAttribute('aria-label', b.title); b.style.opacity = on ? '1' : '.6'; }
+      b.addEventListener('click', function () { var on = !readOn(); lsSet(K_BTN, on ? '1' : '0'); paint(); if (!on) stop(); });
+      paint(); document.body.appendChild(b);
+    } catch (e) {}
+  }
+
   /* ---------- توجيه التجارب (EXP) والسلامة (SAF) ----------
      طبقة عامة تعمل على كل التجارب الـ629 لأنها تشترك في صفحة واحدة:
      #ctls (المتغيرات) و#out (القراءات) و#yqSaveMeasure (حفظ قراءة) و↺ و«ورقة النتائج».
@@ -3429,30 +3502,18 @@ add();setTimeout(add,1500);setTimeout(add,4000)})();
       if (!G.key || seenGet()[G.key]) return;
       seenSet(G.key);
       var txt = expText(), seq = [], ce = document.getElementById('yqCodeH');
-      if (ce && /-CHM-/.test(ce.innerText)) {          /* السلامة لتجارب الكيمياء فقط */
-        seq = ['SAF-01', 'SAF-03'];
-        for (var i = 0; i < SAFE_RULES.length; i++) if (SAFE_RULES[i][0].test(txt)) { seq = ['SAF-01', SAFE_RULES[i][1], 'SAF-12']; break; }
+      if (ce && /-CHM-/.test(ce.innerText)) {          /* تحذير واحد قصير لتجارب الكيمياء الخطرة فقط */
+        for (var i = 0; i < SAFE_RULES.length; i++) if (SAFE_RULES[i][0].test(txt)) { seq = [SAFE_RULES[i][1]]; break; }
       }
-      seq.push('EXP-01');
+      var n = 0; try { n = parseInt(window.sessionStorage.getItem('vl_exp_n') || '0', 10) || 0; window.sessionStorage.setItem('vl_exp_n', String(n + 1)); } catch (e) {}
+      if (n < 3) seq.push('EXP-01');                   /* التوجيه الأول لأول 3 تجارب في الجلسة فقط */
+      if (!seq.length) return;
       G.intro = true;
       playSequence(seq, { gap: 250 }).then(function () { G.intro = false; });
     } catch (e) {}
   }
   function endExp() { if (G.ended) return; G.ended = true; say('EXP-21', true); }
-  function settled(label) {
-    ensure(); G.n++;
-    var id = null;
-    if (/حرار|°C|درجة/.test(label)) {
-      var d = G.dir || 0;
-      if (d > 0 && !G.said['EXP-06']) id = 'EXP-06'; else if (d < 0 && !G.said['EXP-07']) id = 'EXP-07';
-    } else if (/زمن|مدة|\(min\)|\(s\)/.test(label) && (G.dir || 0) > 0 && !G.said['EXP-08']) id = 'EXP-08';
-    if (!id) {
-      if (!G.said['EXP-09']) id = 'EXP-09';
-      else if (G.n >= 3 && G.saves === 0 && !G.said['EXP-10']) id = 'EXP-10';
-      else if (G.n >= 6 && G.saves < 2 && !G.said['EXP-11']) id = 'EXP-11';
-    }
-    if (id && !G.said[id] && say(id)) G.said[id] = 1;
-  }
+  function settled(label) { ensure(); G.n++; }   /* لا تلميحات أثناء تحريك المتغيرات: الصمت أفضل للطالب */
   document.addEventListener('input', function (ev) {
     try {
       var t = ev.target; if (!t || !t.closest || !t.closest('#ctls')) return;
@@ -3471,12 +3532,11 @@ add();setTimeout(add,1500);setTimeout(add,4000)})();
       var lab = document.getElementById('lab'); if (!lab || !lab.contains(b)) return;
       if (b.id === 'yqSaveMeasure') {
         ensure(); G.saves++; if (G.intro) { G.intro = false; stop(); }
-        if (G.saves === 1) say('EXP-11', true); else if (G.saves === 2) say('EXP-13', true);
-        else if (G.saves === 3) say('EXP-14', true); else endExp();
+        if (G.saves === 3) endExp();
         return;
       }
       var tx = (b.innerText || '').replace(/\s+/g, ' ').replace(/^\s+|\s+$/g, '');
-      if (tx === '↺') { ensure(); G.n = 0; G.saves = 0; G.ended = false; if (!G.said['EXP-22']) { G.said['EXP-22'] = 1; say('EXP-22', true); } }
+      if (tx === '↺') { ensure(); G.n = 0; G.saves = 0; G.ended = false; }
       else if (tx.indexOf('ورقة النتائج') >= 0 || tx === '🖨النتائج' || tx.indexOf('النتائج') === 2) endExp();
     } catch (e) {}
   }, true);
@@ -3509,8 +3569,8 @@ add();setTimeout(add,1500);setTimeout(add,4000)})();
   });
 
   function boot() {
-    wrapToast(); watchAbout(); watchLab(); watchDed(); attachButtons(document);
-    try { new MutationObserver(function () { watchDed(); attachButtons(document); watchAbout(); watchLab(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
+    wrapToast(); watchAbout(); watchLab(); watchDed(); mkReadBtn(); attachButtons(document);
+    try { new MutationObserver(function () { watchDed(); mkReadBtn(); attachButtons(document); watchAbout(); watchLab(); }).observe(document.body, { childList: true, subtree: true }); } catch (e) {}
     if (window.requestIdleCallback) window.requestIdleCallback(loadMap, { timeout: 4000 }); else setTimeout(loadMap, 3000);
   }
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', boot); else boot();
@@ -3794,5 +3854,8 @@ fetch('/i18n/en.json',{cache:'force-cache'}).then(function(r){return r.json()}).
 <script type="text/plain" id="phd_nat" data-len="1220410" data-usz="3217556" data-src="phd/nat.txt"></script>
 <script type="text/plain" id="phd_wav" data-len="1303693" data-usz="3852584" data-src="phd/wav.txt"></script>
 <script type="text/plain" id="phd_bnd" data-len="1362222" data-usz="3711049" data-src="phd/bnd.txt"></script>
-<script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script><script>/* إصلاح ذاتي: إن لم تكتمل الصفحة بسبب نسخة قديمة مخزنة يُمسح التخزين ويُعاد التحميل مرة واحدة */setTimeout(function(){try{var ok=document.querySelectorAll('#cards > .card').length>0;if(ok){sessionStorage.removeItem('yqHeal');return}if(sessionStorage.getItem('yqHeal'))return;sessionStorage.setItem('yqHeal','1');var p=[];if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}));if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));Promise.all(p).then(function(){location.reload()},function(){location.reload()})}catch(e){}},12000)</script><script src="/vstat.js" defer></script><script data-goatcounter="https://yousef-alqaq.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script><script src="/js/yq-3d.d92a48a8f3.js"></script><script src="/js/yq-chat.0c0aac632e.js"></script>
+
+<p>🎁 الموقع <b>مجاني بالكامل</b> دون رسوم أو اشتراك أو تسجيل، ويضم مساعدًا علميًا يشرح المفاهيم ويحل المسائل خطوة بخطوة ويقترح التجارب والألعاب والاختبارات.</p><p>🤲 هذا الموقع صدقة جارية عن روح والد ووالدة الأستاذ يوسف القاق، وعن أرواح جميع أموات المسلمين والمسلمات.</p>
+<p>إعداد وتصميم: <b>الأستاذ يوسف القاق</b> — <a href="https://wa.me/962798809129" rel="noopener">واتساب</a> · <a href="https://www.instagram.com/yousef_alqaq" rel="noopener">إنستغرام</a> · <a href="https://www.youtube.com/@yousefalqaq" rel="noopener">يوتيوب</a> · <a href="https://www.facebook.com/CHEMISTRYyousefalqaq" rel="noopener">فيسبوك</a> · <a href="https://linktr.ee/yousef_alqaq" rel="noopener">جميع الروابط</a></p></details></section>
+<script>(function(){function m(){var f=document.getElementById('yq-seo');if(f&&f.parentNode===document.body)document.body.appendChild(f)}if(document.readyState!='loading')m();else document.addEventListener('DOMContentLoaded',m);window.addEventListener('load',m)})();</script><script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script><script>/* إصلاح ذاتي: إن لم تكتمل الصفحة بسبب نسخة قديمة مخزنة يُمسح التخزين ويُعاد التحميل مرة واحدة */setTimeout(function(){try{var ok=document.querySelectorAll('#cards > .card').length>0;if(ok){sessionStorage.removeItem('yqHeal');return}if(sessionStorage.getItem('yqHeal'))return;sessionStorage.setItem('yqHeal','1');var p=[];if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}));if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));Promise.all(p).then(function(){location.reload()},function(){location.reload()})}catch(e){}},12000)</script><script src="/vstat.js" defer></script><script data-goatcounter="https://yousef-alqaq.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script><script src="/js/yq-3d.d92a48a8f3.js"></script><script src="/js/yq-chat.0c0aac632e.js"></script>
 <style id="yq-tabcss">#yq-tabseo{max-width:1000px;margin:24px auto 110px;padding:12px 18px;font:400 14px/1.9 Tahoma,Arial,sans-serif;border-top:1px solid rgba(100,120,140,.35);color:inherit;position:relative;z-index:1}#yq-tabseo h2{font-size:18px}body[data-yqv="home"] #yq-tabseo .own{display:none}</style><section id="yq-tabseo" dir="rtl" lang="ar"><div class="own"><h2>الجدول الدوري التفاعلي</h2><p>جدول دوري تفاعلي بالعربية: اضغط على العنصر لتتعرّف خصائصه وتوزيعه الإلكتروني ومجموعته ودورته.</p><p>يفيد طلبة الكيمياء في المنهاج الأردني عند دراسة بنية الذرة والخصائص الدورية والروابط الكيميائية.</p><p lang="en" dir="ltr" style="text-align:left">Interactive periodic table in Arabic: element properties, electron configuration, groups and periods.</p></div><p><a href="/">الرئيسة</a> · <a href="/exp/">دليل التجارب التفاعلية</a> · <a href="/games/">صالة الألعاب العلمية</a> · <a href="/quiz/">الاختبارات العلمية</a> · <a href="/question-bank/">بنك أسئلة الكيمياء للتوجيهي</a> · <a href="/about/">عن الأستاذ يوسف القاق</a> · <a href="/teacher-agent/">وكيل المعلم الذكي</a></p></section></body></html>
