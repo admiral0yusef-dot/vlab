@@ -153,6 +153,36 @@ function catchGame(){const T='🧺 اصطد الصحيح';const b=head(T,catchGa
   requestAnimationFrame(L)}
  requestAnimationFrame(L)}
 
+/* ======================= 6) سقوط العناصر (بديل السلم والثعبان) ======================= */
+function elemGame(lv){lv=lv||1;const T='⚛️ سقوط العناصر — المرحلة '+lv+'/2';const b=arcHead(T);window.YQV&&YQV.play('start');
+ const CATS=[{k:'alk',n:'قلوي',c:'#f97316'},{k:'ae',n:'قلوي أرضي',c:'#ca8a04'},{k:'hal',n:'هالوجين',c:'#16a34a'},{k:'ng',n:'غاز نبيل',c:'#9333ea'},{k:'tm',n:'انتقالي',c:'#0284c7'},{k:'nm',n:'لا فلز',c:'#db2777'}].slice(0,lv===1?4:6);
+ const NAMES={alk:'فلز قلوي',ae:'فلز قلوي أرضي',hal:'هالوجين',ng:'غاز نبيل',tm:'عنصر انتقالي',nm:'لا فلز'};
+ const EL=[['Li','ليثيوم','alk'],['Na','صوديوم','alk'],['K','بوتاسيوم','alk'],['Rb','روبيديوم','alk'],['Cs','سيزيوم','alk'],['Be','بيريليوم','ae'],['Mg','مغنيسيوم','ae'],['Ca','كالسيوم','ae'],['Sr','سترونتيوم','ae'],['Ba','باريوم','ae'],['F','فلور','hal'],['Cl','كلور','hal'],['Br','بروم','hal'],['I','يود','hal'],['He','هيليوم','ng'],['Ne','نيون','ng'],['Ar','أرغون','ng'],['Kr','كريبتون','ng'],['Xe','زينون','ng'],['Fe','حديد','tm'],['Cu','نحاس','tm'],['Ag','فضة','tm'],['Au','ذهب','tm'],['Ni','نيكل','tm'],['Cr','كروم','tm'],['Mn','منغنيز','tm'],['Ti','تيتانيوم','tm'],['Co','كوبالت','tm'],['Pt','بلاتين','tm'],['C','كربون','nm'],['N','نيتروجين','nm'],['O','أكسجين','nm'],['S','كبريت','nm'],['P','فسفور','nm']];
+ const ok_=CATS.map(c=>c.k),POOLE=EL.filter(e=>ok_.indexOf(e[2])>=0);
+ const Wc=720,Hc=420,FLOOR=Hc-26,GOAL=lv===1?12:18;const [c,x]=canvas(b,Wc,Hc);
+ b.insertAdjacentHTML('beforeend','<div class="g3pad" id="elp"></div><div id="elq" style="text-align:center;min-height:24px;font:700 14px Cairo;color:var(--tx,#0f172a)">اضغط على مجموعة العنصر الأسفل قبل أن يلمس الخط الأحمر</div>');
+ const pad=$('elp'),msg=$('elq');let tiles=[],pops=[],score=0,lives=3,ov=0,sp=1.2,bag=[],last=performance.now(),flash=0;
+ const next=()=>{if(!bag.length)bag=POOLE.slice().sort(()=>Math.random()-.5);return bag.pop()};
+ CATS.forEach((ct,i)=>{const bt=document.createElement('button');bt.type='button';bt.textContent=(i+1)+' · '+ct.n;bt.style.background='linear-gradient(180deg,'+shadeC(ct.c,.18)+','+ct.c+')';bt.style.boxShadow='0 5px 0 '+shadeC(ct.c,-.55);bt.onclick=()=>answer(ct.k);pad.appendChild(bt)});
+ const lowest=()=>tiles.reduce((m,t)=>!m||t.y>m.y?t:m,null);
+ const finish=w=>{ov=1;const s=w?(lives>=3?3:lives===2?2:1):0;if(w)star('elm'+lv,s);endBox(msg,w,w?'أحسنت! أتقنت المجموعات '+SNs(s):'انتهت المحاولات — راجع المجموعات وحاول مجددًا',()=>elemGame(lv),w&&lv<2?()=>elemGame(2):null)};
+ const lose=(t,why)=>{lives--;flash=1;pops.push({x:t.x,y:Math.min(t.y,FLOOR-20),s:'✖',c:'#ef4444',a:1});msg.textContent=why+' — '+t.e[0]+' ('+t.e[1]+') هو '+NAMES[t.e[2]];snd(150,.2,'sawtooth',.08);window.YQV&&YQV.play('bad');if(lives<=0)finish(false)};
+ function answer(k){if(ov)return;const t=lowest();if(!t)return;tiles.splice(tiles.indexOf(t),1);if(k===t.e[2]){score++;pops.push({x:t.x,y:t.y,s:'+1',c:'#22c55e',a:1});msg.textContent='✔ '+t.e[0]+' — '+NAMES[t.e[2]];snd(660+score*20,.1,'triangle',.07);window.YQV&&YQV.play('good');if(score>=GOAL)finish(true)}else lose(t,'خطأ')}
+ const key=e=>{if(!c.isConnected){document.removeEventListener('keydown',key);return}const n=parseInt(e.key,10);if(n>=1&&n<=CATS.length)answer(CATS[n-1].k)};document.addEventListener('keydown',key);
+ let spawn=.2;
+ function L(t){if(!c.isConnected||ov)return;const dt=Math.min(.05,(t-last)/1000);last=t;spawn-=dt;
+  if(spawn<=0&&tiles.length<4){const e=next(),w=130,slot=Math.floor(Math.random()*4),X=80+slot*((Wc-160)/3);if(!tiles.some(q=>q.y<60&&Math.abs(q.x-X)<w))tiles.push({e:e,x:X,y:-40,vy:44+score*2.4+(lv-1)*14});spawn=Math.max(1.05,2.7-score*.07-(lv-1)*.3)}
+  for(let i=tiles.length-1;i>=0;i--){const q=tiles[i];q.y+=q.vy*dt;if(q.y>=FLOOR-30){tiles.splice(i,1);lose(q,'سقط')}}
+  pops.forEach(p=>{p.y-=30*dt;p.a-=dt*1.1});pops=pops.filter(p=>p.a>0);flash=Math.max(0,flash-dt*2.2);
+  const g=x.createLinearGradient(0,0,0,Hc);g.addColorStop(0,'#0b1220');g.addColorStop(1,'#1e1b4b');x.fillStyle=g;x.fillRect(0,0,Wc,Hc);
+  for(let i=0;i<24;i++){x.fillStyle='rgba(148,163,184,.18)';x.fillRect((i*97)%Wc,(i*61+t*.01*(1+i%3))%Hc,2,2)}
+  x.strokeStyle=flash>0?'rgba(239,68,68,'+(.5+flash*.5)+')':'rgba(239,68,68,.8)';x.lineWidth=3;x.setLineDash([12,8]);x.beginPath();x.moveTo(0,FLOOR);x.lineTo(Wc,FLOOR);x.stroke();x.setLineDash([]);
+  const act=lowest();tiles.forEach(q=>{const w=124,h=70,X=q.x-w/2,Y=q.y-h/2,col=q===act?'#fde047':'#38bdf8';x.fillStyle='rgba(0,0,0,.35)';x.beginPath();x.roundRect(X+4,Y+7,w,h,14);x.fill();const gg=x.createLinearGradient(0,Y,0,Y+h);gg.addColorStop(0,'#334155');gg.addColorStop(1,'#0f172a');x.fillStyle=gg;x.beginPath();x.roundRect(X,Y,w,h,14);x.fill();x.lineWidth=q===act?4:2;x.strokeStyle=col;x.stroke();x.textAlign='center';x.textBaseline='middle';x.fillStyle='#fff';x.font='900 30px Cairo';x.fillText(q.e[0],q.x,q.y-9);x.fillStyle='#cbd5e1';x.font='700 15px Cairo';x.fillText(q.e[1],q.x,q.y+20)});
+  pops.forEach(p=>{x.globalAlpha=Math.max(0,p.a);x.fillStyle=p.c;x.font='900 26px Cairo';x.textAlign='center';x.fillText(p.s,p.x,p.y);x.globalAlpha=1});
+  x.fillStyle='rgba(2,6,23,.7)';x.beginPath();x.roundRect(12,10,Wc-24,36,12);x.fill();x.textBaseline='middle';x.font='800 15px Cairo';x.textAlign='left';x.fillStyle='#fde047';x.fillText('الصحيح: '+score+' / '+GOAL,24,28);x.textAlign='right';x.fillStyle='#fca5a5';x.fillText('❤'.repeat(Math.max(0,lives)),Wc-24,28);
+  requestAnimationFrame(L)}
+ requestAnimationFrame(L)}
+
 /* ربط الألعاب الجديدة بالبطاقات */
 const wrap=(title,fn)=>function(lv){gate(title,()=>fn(typeof lv==='number'?lv:1))};
 const NEW={aRace:wrap('🏎️ سباق الأبطال',raceGame),aXO:wrap('❌⭕ إكس أو العلمي',xoGame),aSnk:wrap('🎲🐍 السلم والثعبان',snkGame),aRun:wrap('🍄 ماريو العلوم',runGame),aCatch:wrap('🧺 اصطد الصحيح',catchGame)};
@@ -160,6 +190,6 @@ ARC.forEach((g,i)=>{const f=g[4];for(const k in NEW){try{if(f===window[k]||(f&&f
 ARC.forEach(g=>{if(/سباق/.test(g[1]))g[4]=NEW.aRace;else if(/إكس أو/.test(g[1]))g[4]=NEW.aXO;else if(/السلم/.test(g[1]))g[4]=NEW.aSnk;else if(/ماريو|عدّاء|عداء/.test(g[1]))g[4]=NEW.aRun;else if(/اصطد/.test(g[1]))g[4]=NEW.aCatch});
 for(const k in NEW){try{window[k]=NEW[k]}catch(e){}}
 /* 7 Dec 2026: Snakes & Ladders removed from the action-games menu at the owner's request (a student asked to replace it); its code is kept but no card is shown. */
-for(let i=ARC.length-1;i>=0;i--){if(/السلم|الثعبان/.test(ARC[i][1]))ARC.splice(i,1)}
-window.__g3={GS,pool,raceGame,xoGame,snkGame,runGame,catchGame,gate};
+{const EC=['⚛️','سقوط العناصر','صنّف العناصر قبل أن تسقط','linear-gradient(135deg,#0ea5e9,#6366f1)',elemGame];let rep=0;for(let i=0;i<ARC.length;i++){if(/السلم|الثعبان/.test(ARC[i][1])){ARC[i]=EC;rep=1;break}}if(!rep)ARC.push(EC)}
+window.__g3={GS,pool,raceGame,xoGame,snkGame,runGame,catchGame,elemGame,gate};
 })();
