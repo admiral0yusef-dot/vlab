@@ -159,5 +159,7 @@ const NEW={aRace:wrap('🏎️ سباق الأبطال',raceGame),aXO:wrap('❌�
 ARC.forEach((g,i)=>{const f=g[4];for(const k in NEW){try{if(f===window[k]||(f&&f.name===k)){g[4]=NEW[k]}}catch(e){}}});
 ARC.forEach(g=>{if(/سباق/.test(g[1]))g[4]=NEW.aRace;else if(/إكس أو/.test(g[1]))g[4]=NEW.aXO;else if(/السلم/.test(g[1]))g[4]=NEW.aSnk;else if(/ماريو|عدّاء|عداء/.test(g[1]))g[4]=NEW.aRun;else if(/اصطد/.test(g[1]))g[4]=NEW.aCatch});
 for(const k in NEW){try{window[k]=NEW[k]}catch(e){}}
+/* 7 Dec 2026: Snakes & Ladders removed from the action-games menu at the owner's request (a student asked to replace it); its code is kept but no card is shown. */
+for(let i=ARC.length-1;i>=0;i--){if(/السلم|الثعبان/.test(ARC[i][1]))ARC.splice(i,1)}
 window.__g3={GS,pool,raceGame,xoGame,snkGame,runGame,catchGame,gate};
 })();
