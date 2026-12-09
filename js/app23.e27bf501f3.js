@@ -3,7 +3,7 @@
 'use strict';
 if(window.VAgent)return;
 var CLOUD=window.YQ_CLOUD||{},URL=(CLOUD.url||'')+'/functions/v1/vlab-agent',KEY=CLOUD.key||'',MEMK='yq_vagent_v1',MAX_STEPS=9;
-var LBL={get_student_profile:['📋','قراءة ملف الطالب'],find_experiments:['🔎','البحث في تجارب المختبر'],open_experiment:['🧪','فتح تجربة بمهمة'],explain_concept:['📘','جلب الشرح من قاعدة المعرفة'],give_quiz:['📝','اختبار تفاعلي'],schedule_review:['🗓️','جدولة مراجعة'],draft_teacher_report:['📨','تقرير للمعلم']};
+var LBL={get_student_profile:['📋','قراءة ملف الطالب'],find_experiments:['🔎','البحث في تجارب المختبر'],open_experiment:['🧪','فتح تجربة بمهمة'],explain_concept:['📘','جلب الشرح من قاعدة المعرفة'],give_quiz:['📝','اختبار تفاعلي'],schedule_review:['🗓️','جدولة مراجعة'],draft_teacher_report:['📨','تقرير للمعلم'],play_game:['🎮','تعلّم باللعب']};
 // ---------- memory (per device) ----------
 var mem=load();function load(){try{var m=JSON.parse(localStorage.getItem(MEMK)||'null');if(m&&typeof m==='object')return Object.assign({grade:0,mastery:{},reviews:[],reports:[],sessions:0,conv:[],showSteps:true,log:[]},m)}catch(e){}return{grade:0,mastery:{},reviews:[],reports:[],sessions:0,conv:[],showSteps:true,log:[]}}
 function save(){try{localStorage.setItem(MEMK,JSON.stringify(mem))}catch(e){}}
@@ -44,6 +44,15 @@ function pm(k){var x=mem.mastery[k];return x?(x.ok+1)/(x.n+2):.5}
 // ============================================================
 // TOOLS (executed in the page)
 // ============================================================
+
+/* ---- games: the agent links learning to the lab's science games ---- */
+var lastTopic='',lastSubj='';
+function gameList(){var L=[];try{(window.SCI_GAMES||[]).forEach(function(g,k){L.push({k:k,i:g.i||'🎮',n:g.n||'',s:g.s||''})})}catch(e){}return L}
+function gameCat(x){x=x||'';return /كيمياء|chem/i.test(x)?'c':/فيزياء|phys/i.test(x)?'p':/أحياء|بيئة|نبات|bio/i.test(x)?'b':/الأرض|الفضاء|earth/i.test(x)?'e':''}
+function pickGame(topic){var L=gameList();if(!L.length)return null;var q=String(topic||lastTopic||'').toLowerCase().split(/[^a-z0-9؀-ۿ]+/).filter(function(w){return w.length>=3}),want=gameCat(lastSubj)||gameCat(topic),best=null,bs=-1;
+ L.forEach(function(g,ix){var hay=(g.n+' '+g.s+' '+T(g.n+' '+g.s)).toLowerCase(),sc=0;q.forEach(function(w){if(hay.indexOf(w)>=0)sc+=3});if(want&&gameCat(g.s)===want)sc+=2;sc+=((ix*7+(mem.sessions||0))%5)/10;if(sc>bs){bs=sc;best=g}});return best}
+function openGame(g){try{var c=document.querySelector('#tabs .chip[data-v="gm"]');if(c)c.click()}catch(e){}
+ var tries=0,iv=setInterval(function(){tries++;var b=document.querySelector('.yh-card[data-id="s'+g.k+'"]')||document.querySelector('#sgGrid .game-card[data-k="'+g.k+'"]');if(b){clearInterval(iv);try{b.click()}catch(e){}}else if(tries>25)clearInterval(iv)},200)}
 var TOOLS={
   get_student_profile:function(){
     var g=curGrade(),st=null;try{st=window.yqAgent&&yqAgent.state()}catch(e){}
@@ -78,6 +87,10 @@ var TOOLS={
      if(best&&bs>=4&&best.r)parts.push('ليش؟ '+best.r);if(best&&bs>=4)parts.push('جرّب بنفسك في تجربة «'+best.n+'» وغيّر المتغيرات لتشوف السبب.');
      if(!parts.length)return t?{source:'قاعدة معرفة المنهاج الأردني',text:t}:{found:false,note:'لا يوجد شرح في قاعدة المعرفة'};
      return{source:best&&bs>=4?'شرح تجربة «'+best.n+'» في المختبر':'قاعدة معرفة المنهاج الأردني',text:((head&&head!==q?'«'+head+'»: ':'')+parts.join(' ')).slice(0,1400),experiment:best&&bs>=4?{sig:best.s,name:best.n}:undefined}})},
+  play_game:function(a){var g=pickGame(a&&a.topic);if(!g)return{suggested:false,error:'no_games'};
+    var d=document.createElement('div');d.className='va-card va-live';var nm=T(g.n),ds=T(g.s);
+    d.innerHTML='<h5>🎮 '+esc(T('تعلّم باللعب'))+'</h5><div style="line-height:1.8"><b style="font-size:18px">'+esc(g.i)+' '+esc(nm)+'</b>'+(ds?'<br><span style="opacity:.8">'+esc(ds)+'</span>':'')+'</div><button class="va-btn" type="button">▶ '+esc(T('العب الآن'))+'</button>';
+    d.querySelector('button').onclick=function(){openGame(g)};B.appendChild(d);scrollDown();return{suggested:true,game:g.n}},
   give_quiz:function(a){return cat().then(function(){return quiz(a)})}
 };
 function enQ(Q){var CK='yq_qen_v1',C={};try{C=JSON.parse(localStorage.getItem(CK)||'{}')||{}}catch(e){}
@@ -174,11 +187,11 @@ function greet(){
   var due=mem.reviews.filter(function(r){return r.due<=Date.now()&&!r.done});
   if(due.length&&EN()){var dm=msg('Welcome back 👋 You have a review due today.');enQ(due.map(function(r){return{q:r.topic,o:[]}})).then(function(R){dm.textContent='Welcome back 👋 You have a review due today: '+R.map(function(x){return x.q}).join(', ')+'. Shall we start?'})}else
   msg(due.length?('أهلاً من جديد 👋 عندك مراجعة مستحقة اليوم: '+due.map(function(r){return r.topic}).join('، ')+'. نبدأ فيها؟'):'أهلاً 👋 أنا وكيل المختبر. أعطيني هدف، وأنا بخطط وبنفّذ معك: بقيس مستواك، بفتحلك التجربة المناسبة، بختبرك، وبتابعك. اختار صفك من فوق ثم ابدأ:');
-  var L=[['🩺 شخّص نقاط ضعفي','شخّص نقاط ضعفي وساعدني أقويها'],['📝 حضّرني لاختبار','حضّرني لاختبار قريب في مادتي'],['📘 علّمني درساً بتجربة','علّمني درساً بتجربة عملية']];
+  var L=[['🩺 شخّص نقاط ضعفي','شخّص نقاط ضعفي وساعدني أقويها'],['📝 حضّرني لاختبار','حضّرني لاختبار قريب في مادتي'],['📘 علّمني درساً بتجربة','علّمني درساً بتجربة عملية'],['🎮 تعلّم باللعب','علّمني بلعبة علمية']];
   if(due.length)L.unshift(['🔁 ابدأ المراجعة','راجعني في: '+due[0].topic]);chips(L);
 }
 function argSum(a){try{var s=Object.keys(a||{}).map(function(k){return k+': '+String(a[k]).slice(0,50)}).join(' · ');return s}catch(e){return''}}
-function resSum(name,r){try{if(!r)return'';if(EN()&&name==='explain_concept'&&!r.error)return r.text?'Explanation retrieved from the curriculum knowledge base':'No explanation found';if(EN()&&name==='find_experiments'&&!r.error)return(r.results||[]).map(function(x){return T(x.name)}).slice(0,3).join(', ')||'No results';if(r.error)return'⚠️ '+(r.note||r.error);if(name==='find_experiments')return(r.results||[]).map(function(x){return x.name}).slice(0,3).join('، ')||'لا نتائج';if(name==='give_quiz')return'النتيجة '+r.score+'/'+r.total+' · الإتقان الآن '+r.mastery_now+'%';if(name==='get_student_profile')return'الصف '+(r.grade||'؟')+' · مواضيع مُقاسة: '+(r.topics_mastery||[]).length+' · مراجعات اليوم: '+(r.reviews_due_today||[]).length;if(name==='open_experiment')return r.opened?('فُتحت: '+r.name+(r.student_observation?' · ملاحظة الطالب: '+r.student_observation:'')):'لم تُفتح';if(name==='explain_concept')return r.text?r.text.slice(0,70)+'…':'لا يوجد';if(name==='schedule_review')return'موعدها '+r.due_date;if(name==='draft_teacher_report')return'بانتظار موافقة بشرية';return''}catch(e){return''}}
+function resSum(name,r){try{if(!r)return'';if(name==='play_game')return r.suggested?(EN()?'Picked a science game for you: '+T(r.game):'اختار لعبة علمية لك: '+r.game):(EN()?'No game found':'لا توجد لعبة');if(EN()&&name==='explain_concept'&&!r.error)return r.text?'Explanation retrieved from the curriculum knowledge base':'No explanation found';if(EN()&&name==='find_experiments'&&!r.error)return(r.results||[]).map(function(x){return T(x.name)}).slice(0,3).join(', ')||'No results';if(r.error)return'⚠️ '+(r.note||r.error);if(name==='find_experiments')return(r.results||[]).map(function(x){return x.name}).slice(0,3).join('، ')||'لا نتائج';if(name==='give_quiz')return'النتيجة '+r.score+'/'+r.total+' · الإتقان الآن '+r.mastery_now+'%';if(name==='get_student_profile')return'الصف '+(r.grade||'؟')+' · مواضيع مُقاسة: '+(r.topics_mastery||[]).length+' · مراجعات اليوم: '+(r.reviews_due_today||[]).length;if(name==='open_experiment')return r.opened?('فُتحت: '+r.name+(r.student_observation?' · ملاحظة الطالب: '+r.student_observation:'')):'لم تُفتح';if(name==='explain_concept')return r.text?r.text.slice(0,70)+'…':'لا يوجد';if(name==='schedule_review')return'موعدها '+r.due_date;if(name==='draft_teacher_report')return'بانتظار موافقة بشرية';return''}catch(e){return''}}
 
 // ============================================================
 // AGENT LOOP (model decides → page executes tools → results back)
@@ -188,7 +201,7 @@ async function callModel(contents,model){
   if(!r.ok)throw new Error('http '+r.status);var d=await r.json();if(!d.parts)throw new Error('bad');return d;
 }
 async function runTool(name,args){
-  var L=LBL[name]||['🔧',name],s=step(L[0],L[1],argSum(args),'run'),out;
+  if(name==='give_quiz'&&args&&args.topic)lastTopic=String(args.topic);if(name==='find_experiments'&&args&&args.query)lastTopic=String(args.query);var L=LBL[name]||['🔧',name],s=step(L[0],L[1],argSum(args),'run'),out;
   try{out=await Promise.resolve(TOOLS[name]?TOOLS[name](args||{}):{error:'unknown_tool'})}catch(e){out={error:'tool_failed'}}
   s.classList.remove('run');s.classList.add('ok');var em=s.querySelector('em')||s.querySelector('.tx').appendChild(document.createElement('em'));em.textContent='← '+T(resSum(name,out));
   return out;
@@ -197,6 +210,11 @@ async function turn(text){
   if(busy)return;busy=true;window.__vaLast=String(text||'');msg(text,'u');mem.sessions++;save();try{window.vlTrack&&vlTrack('agent',{label:isPlan(text)?'goal':'msg'})}catch(e){}
   var G=guard(text);if(G.kind!=='allow'){step('🛡️',T('حارس السلامة')+': '+T({block:'طلب غير آمن/محاولة تلاعب',medical:'سؤال طبي',privacy:'بيانات شخصية',cheat:'طلب حل جاهز',offtopic:'خارج موضوع العلوم'}[G.kind]),'لم يُرسل للنموذج ولم تُستدعَ أي أداة','ok');msg(G.reply);busy=false;return}
   var ig=inferGrade(text);if(ig&&ig!==mem.grade){mem.grade=ig;save();syncGrade(ig);step('🎓',EN()?'Grade taken from your message: Grade '+ig:'استنتجت الصف من كلامك: الصف '+ig,'','ok')}
+  if(/لعبه|لعبة|العاب|ألعاب|بلعب|\bgames?\b|play/i.test(text)&&String(text).length<80){var Pg=null;try{Pg=await runTool('get_student_profile',{})}catch(e){}
+    var wk=Pg&&Pg.topics_mastery&&Pg.topics_mastery[0]&&Pg.topics_mastery[0].mastery<70?Pg.topics_mastery[0].topic:'';var gt=wk||(Pg&&Pg.units_in_grade&&Pg.units_in_grade[0])||text;
+    var go=await runTool('play_game',{topic:gt});
+    msg(go&&go.suggested?(EN()?'Learning is better when it feels like play 🎮 I picked a science game that fits your level — press Play when you are ready, then come back and I will quiz you on what you learned.':'التعلّم أحلى باللعب 🎮 اخترت لك لعبة علمية تناسب مستواك — اضغط «العب الآن» وبعدها ارجع وأنا أختبرك فيما تعلّمته.'):(EN()?'I could not find a game right now, try the Games tab.':'ما لقيت لعبة الآن، جرّب تبويب الألعاب.'));
+    busy=false;return}
   var ctx='[الصف المحفوظ: '+(+mem.grade||'غير محدد')+'] [التاريخ: '+new Date().toISOString().slice(0,10)+']'+(EN()?' [UI language: English — write every reply, task and report in English only]':'')+'\n';
   var contents=mem.conv.slice(-8).concat([{role:'user',parts:[{text:ctx+text}]}]),model=null,finalText='',usedModel=true,tools=0;
   try{
@@ -216,6 +234,7 @@ async function turn(text){
     var lat=(String(text).match(/[a-z]/gi)||[]).length,ara=(String(text).match(/[\u0600-\u06FF]/g)||[]).length;
     if(EN()&&lat>ara*2){step('🧭','The AI model is not available right now','No tool was run and nothing was sent','');msg("Sorry, the AI model is busy or unavailable right now, so I can't run your session properly. Please try again in a minute. Nothing was sent to your teacher, and your progress is saved.");try{window.vlTrack&&vlTrack('agent',{label:'model_down_en'})}catch(x){}}
     else{step('🧭','النموذج غير متاح الآن — المخطط المحلي يكمل بنفس الأدوات','',"");await localPlan(text)}}
+  if(usedModel&&tools>0&&lastTopic){try{await runTool('play_game',{topic:lastTopic})}catch(e){}}
   if(usedModel){mem.conv=mem.conv.concat([{role:'user',parts:[{text:text}]},{role:'model',parts:[{text:finalText||'تم.'}]}]).slice(-10);save()}
   busy=false;badge();
 }
@@ -234,6 +253,7 @@ async function localPlan(text){
     if(!learn){var E2=await runTool('explain_concept',Q.missed[0]?{question:Q.missed[0].question,correct:Q.missed[0].correct}:{question:topic});if(E2.text)msg('خلينا نوضّح النقطة اللي غلطت فيها: '+E2.text.slice(0,420))}
     var X=await runTool('find_experiments',{query:Q.unit+' '+topic,grade:g});
     if(X.results&&X.results[0]){var e=X.results[0];await runTool('open_experiment',{sig:e.sig,task:'غيّر «'+((e.variables||[])[0]||'المتغير الأول')+'» تدريجياً ولاحظ كيف تتغير النتيجة، ثم اكتب ملاحظتك.'})}
+    await runTool('play_game',{topic:topic});
     var Q2=await runTool('give_quiz',{topic:topic,n:2});var ok2=!Q2.error;
     await runTool('schedule_review',{topic:Q.unit,days:ok2&&Q2.score===Q2.total?3:1});
     msg('بدأنا بـ '+Q.score+'/'+Q.total+(ok2?(' وبعد التجربة صار '+Q2.score+'/'+Q2.total):'')+'. جدولتلك مراجعة لـ «'+Q.unit+'» حتى نثبّت الفكرة.');
