@@ -4215,6 +4215,312 @@ Qemo=(function(prev){const A=()=>window.YQART;const T=()=>performance.now()/1000
  S.rate.__jl=1;S.rate.f0=old;
 })();
 
+/* ===== الجولة السابعة (10 ديسمبر 2026): كشف اللهب بمشهد three.js · لوتشاتلييه بأسلوب JavaLab ===== */
+
+/* ================= 1) كشف اللهب G8-CHM-04: موقد بنسن وسلك نيكروم ولهب ملوّن ثلاثي الأبعاد + طيف الانبعاث ================= */
+(function(){
+ if(!S.c_flame||S.c_flame.__d3)return;
+ var old=S.c_flame.f,D={T:null,loading:0,fail:0,r:null,sc:null,cam:null,m:{},last:0,key:-1};
+ window.YQ_3D_FLAME=true; /* اجعلها false للرجوع للرسم القديم */
+ var RW=430,RH=320,FY=2.32;
+ /* نفس ألوان التجربة الأصلية، مع الملح وخطوط الانبعاث الرئيسية (nm) وشدتها */
+ var E=[['Li','#ef1d4c','LiCl',0xf8fafc,[[670.8,1],[610.4,.35],[460.3,.15]]],
+  ['Na','#facc15','NaCl',0xf8fafc,[[589.0,1],[589.6,.9]]],
+  ['K','#c084fc','KCl',0xf8fafc,[[766.5,1],[769.9,.8],[404.4,.55]]],
+  ['Ca','#f97316','CaCl₂',0xf1f5f9,[[622,1],[554,.6],[422.7,.3]]],
+  ['Cu','#22c55e','CuCl₂',0x5eead4,[[510.6,.8],[515.3,1],[521.8,.9],[578.2,.35]]],
+  ['Ba','#a3e635','BaCl₂',0xf8fafc,[[553.5,1],[524.2,.7],[513.0,.55],[493.4,.3]]],
+  ['Sr','#dc2626','SrCl₂',0xf8fafc,[[606.0,.8],[640.8,.7],[650.0,1],[460.7,.3]]]];
+ function load(){if(D.T||D.loading||D.fail)return;D.loading=1;
+  try{import('/offroad/lib/three.module.min.js').then(function(m){D.T=m;D.loading=0}).catch(function(e){D.fail=1;D.loading=0;console.warn('3D flame',e)})}catch(e){D.fail=1;D.loading=0}}
+ function kill(){try{if(D.sc)D.sc.traverse(function(o){if(o.geometry)o.geometry.dispose();if(o.material){(Array.isArray(o.material)?o.material:[o.material]).forEach(function(m){if(m.map)m.map.dispose();m.dispose()})}});
+  if(D.r){D.r.dispose();if(D.r.forceContextLoss)D.r.forceContextLoss()}}catch(e){}D.r=D.sc=D.cam=null;D.m={};D.key=-1}
+ setInterval(function(){if(D.r&&performance.now()-D.last>6000)kill()},3000);
+ function V3(x,y,z){return new D.T.Vector3(x,y,z||0)}
+ function std(c,o){var p={color:c,roughness:.5};for(var q in o)p[q]=o[q];return new D.T.MeshStandardMaterial(p)}
+ /* شكل اللهب: قاعدة بعرض فوهة الموقد ثم انتفاخ ثم رأس مدبب */
+ function flameGeo(h,w,r0){var T=D.T,p=[];for(var i=0;i<=24;i++){var s=i/24,r=r0*(1-s)+w*Math.sin(Math.PI*Math.pow(s,.7))*Math.pow(1-s,.55);p.push(new T.Vector2(Math.max(.0001,r),s*h))}return new T.LatheGeometry(p,28)}
+ function glowTex(){var c=document.createElement('canvas');c.width=c.height=64;var g=c.getContext('2d'),gr=g.createRadialGradient(32,32,0,32,32,32);gr.addColorStop(0,'rgba(255,255,255,1)');gr.addColorStop(.35,'rgba(255,255,255,.45)');gr.addColorStop(1,'rgba(255,255,255,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);var t=new D.T.CanvasTexture(c);return t}
+ function build(T){
+  var k=Math.min(window.devicePixelRatio||1,/Mobi|Android/i.test(navigator.userAgent)?1.5:2),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+  r.setPixelRatio(1);r.setSize(Math.round(RW*k),Math.round(RH*k),false);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.1;
+  var sc=new T.Scene();sc.background=new T.Color(0x030508);
+  var cam=new T.PerspectiveCamera(30,RW/RH,.1,60);
+  sc.add(new T.HemisphereLight(0xdfeeff,0x0b1020,.55));
+  var dl=new T.DirectionalLight(0xffffff,1.1);dl.position.set(4,8,6);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);var sh=dl.shadow.camera;sh.left=-5;sh.right=5;sh.top=6;sh.bottom=-2;sh.near=1;sh.far=30;sc.add(dl);
+  var bench=new T.Mesh(new T.PlaneGeometry(30,30),std(0x10161f,{roughness:.8}));bench.rotation.x=-Math.PI/2;bench.receiveShadow=true;sc.add(bench);
+  /* بلاطة مقاومة للحرارة */
+  var tile=new T.Mesh(new T.BoxGeometry(2.2,.06,1.7),std(0x2b2f36,{roughness:.9}));tile.position.set(0,.03,0);tile.receiveShadow=true;sc.add(tile);
+  /* موقد بنسن */
+  var metal=std(0xb8c2cc,{metalness:.85,roughness:.28}),dark=std(0x1f2937,{metalness:.5,roughness:.45});
+  var base=new T.Mesh(new T.CylinderGeometry(.55,.66,.16,40),dark);base.position.y=.14;base.castShadow=true;sc.add(base);
+  var bt=new T.Mesh(new T.CylinderGeometry(.2,.55,.12,40),dark);bt.position.y=.28;bt.castShadow=true;sc.add(bt);
+  var barrel=new T.Mesh(new T.CylinderGeometry(.15,.15,FY-.34,32,1,true),metal);barrel.position.y=.34+(FY-.34)/2;barrel.castShadow=true;sc.add(barrel);
+  var lip=new T.Mesh(new T.TorusGeometry(.15,.02,8,32),metal);lip.rotation.x=Math.PI/2;lip.position.y=FY;sc.add(lip);
+  var collar=new T.Mesh(new T.CylinderGeometry(.19,.19,.32,32),std(0x8b95a1,{metalness:.8,roughness:.35}));collar.position.y=.62;collar.castShadow=true;sc.add(collar);
+  var hole=new T.Mesh(new T.CircleGeometry(.07,20),new T.MeshBasicMaterial({color:0x020304}));hole.position.set(0,.62,.192);sc.add(hole);
+  var noz=new T.Mesh(new T.CylinderGeometry(.06,.06,.5,16),metal);noz.rotation.z=Math.PI/2;noz.position.set(-.42,.3,0);sc.add(noz);
+  var hp=new T.CatmullRomCurve3([V3(-.65,.3,0),V3(-1.2,.22,.25),V3(-1.9,.1,.7),V3(-3,.07,1.2)]);
+  var hose=new T.Mesh(new T.TubeGeometry(hp,40,.075,10,false),std(0xc2410c,{roughness:.6}));hose.castShadow=true;sc.add(hose);
+  /* اللهب: مخروط داخلي أزرق + لهب ملوّن طبقات (مزج إضافي) */
+  var add={transparent:true,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide};
+  var inner=new T.Mesh(flameGeo(.55,.05,.12),new T.MeshBasicMaterial(Object.assign({color:0x3b82f6,opacity:.75},add)));inner.position.y=FY;sc.add(inner);
+  var core=new T.Mesh(flameGeo(.35,.03,.08),new T.MeshBasicMaterial(Object.assign({color:0xbfdbfe,opacity:.45},add)));core.position.y=FY;sc.add(core);
+  var fl=[];[[2.1,.34,.14,.3],[1.75,.27,.13,.26],[1.4,.2,.12,.2]].forEach(function(a){var m=new T.Mesh(flameGeo(a[0],a[1],a[2]),new T.MeshBasicMaterial(Object.assign({color:0xffffff,opacity:a[3]},add)));m.position.y=FY;sc.add(m);fl.push(m)});
+  var gl=new T.Sprite(new T.SpriteMaterial({map:glowTex(),color:0xffffff,transparent:true,opacity:.55,depthWrite:false,blending:T.AdditiveBlending}));gl.scale.set(2.6,3.4,1);gl.position.y=FY+1.05;sc.add(gl);
+  var pl=new T.PointLight(0xffffff,9,9,1.6);pl.position.set(0,FY+.8,.2);sc.add(pl);
+  /* سلك النيكروم بمقبض زجاجي، والحلقة داخل اللهب */
+  var hd=new T.Mesh(new T.CylinderGeometry(.055,.055,2.1,14),new T.MeshPhysicalMaterial({color:0xdbeafe,transparent:true,opacity:.55,roughness:.08,clearcoat:1}));
+  var wire=new T.Mesh(new T.CylinderGeometry(.012,.012,1.1,6),std(0x9ca3af,{metalness:.9,roughness:.3}));
+  var loop=new T.Mesh(new T.TorusGeometry(.085,.014,8,28),std(0xd1d5db,{metalness:.9,roughness:.3,emissive:0xff6a00,emissiveIntensity:.6}));
+  var bead=new T.Mesh(new T.SphereGeometry(.05,12,10),std(0xffffff,{roughness:.6,emissive:0xffffff,emissiveIntensity:.3}));
+  var arm=new T.Group();hd.position.y=1.6;wire.position.y=.03;loop.position.y=-.6;loop.rotation.y=Math.PI/2;bead.position.y=-.6;arm.add(hd);arm.add(wire);arm.add(loop);arm.add(bead);
+  arm.rotation.z=.95;arm.position.set(.05,FY+.95,.05);arm.traverse(function(o){if(o.isMesh)o.castShadow=true});sc.add(arm);
+  /* زجاجة ساعة فيها الملح */
+  var wg=[];for(var i=0;i<=12;i++){var s=i/12;wg.push(new T.Vector2(Math.max(.0001,.55*s),.13*s*s))}
+  var dish=new T.Mesh(new T.LatheGeometry(wg,36),new T.MeshPhysicalMaterial({color:0xe0f2fe,transparent:true,opacity:.35,roughness:.05,clearcoat:1,side:T.DoubleSide,depthWrite:false}));dish.position.set(-1.75,.02,.55);sc.add(dish);
+  var pile=new T.Mesh(new T.SphereGeometry(.3,24,12,0,Math.PI*2,0,Math.PI/2),std(0xf8fafc,{roughness:.95}));pile.scale.y=.32;pile.position.set(-1.75,.06,.55);pile.castShadow=true;sc.add(pile);
+  /* كأس صغيرة فيها HCl لتنظيف السلك */
+  var bk=new T.Mesh(new T.CylinderGeometry(.32,.3,.7,32,1,true),new T.MeshPhysicalMaterial({color:0xdbeafe,transparent:true,opacity:.2,roughness:.04,clearcoat:1,side:T.DoubleSide,depthWrite:false}));bk.position.set(1.85,.35,.45);sc.add(bk);
+  var lq=new T.Mesh(new T.CylinderGeometry(.29,.28,.4,32),new T.MeshPhysicalMaterial({color:0xbae6fd,transparent:true,opacity:.35,roughness:.1,depthWrite:false}));lq.position.set(1.85,.22,.45);sc.add(lq);
+  var brim=new T.Mesh(new T.TorusGeometry(.32,.012,6,32),std(0xe0f2fe,{transparent:true,opacity:.7}));brim.rotation.x=Math.PI/2;brim.position.set(1.85,.7,.45);sc.add(brim);
+  D.m={fl:fl,inner:inner,core:core,gl:gl,pl:pl,arm:arm,pile:pile,bead:bead,loop:loop};
+  D.r=r;D.sc=sc;D.cam=cam}
+ function setEl(e){if(D.key===e)return;D.key=e;var T=D.T,c=new T.Color(E[e][1]);
+  var w=new T.Color(0xffffff);
+  D.m.fl.forEach(function(m,i){m.material.color.copy(c).lerp(w,i===2?.12:0)});
+  D.m.gl.material.color.copy(c);D.m.pl.color.copy(c);
+  D.m.pile.material.color.set(E[e][3]);D.m.bead.material.color.set(E[e][3]);D.m.bead.material.emissive.copy(c)}
+ function prj(x,y,z){var p=V3(x,y,z||0).project(D.cam);return[(p.x+1)/2*RW,(1-p.y)/2*RH]}
+ function tag(s,x,y,col,sz){sz=sz||10;cx.font='bold '+sz+'px sans-serif';var w=cx.measureText((window.YQtr||String)(s)).width+12;x=Math.max(w/2+3,Math.min(RW-w/2-3,x));cx.fillStyle='rgba(3,5,8,.82)';cx.beginPath();cx.roundRect(x-w/2,y-sz/2-4,w,sz+9,6);cx.fill();QT(s,x,y+sz*.36,col,sz)}
+ function lead(p,lx,ly,s,col){cx.strokeStyle=col;cx.globalAlpha=.55;cx.lineWidth=1;cx.beginPath();cx.moveTo(p[0],p[1]);cx.lineTo(lx,ly);cx.stroke();cx.globalAlpha=1;tag(s,lx,ly,col,10)}
+ /* لون الطول الموجي (nm) */
+ function wl(n){var r=0,g=0,b=0;if(n<440){r=-(n-440)/60;b=1}else if(n<490){g=(n-440)/50;b=1}else if(n<510){g=1;b=-(n-510)/20}else if(n<580){r=(n-510)/70;g=1}else if(n<645){r=1;g=-(n-645)/65}else r=1;
+  var f=n<420?.3+.7*(n-380)/40:n>700?.3+.7*(780-n)/80:1;f=Math.max(.15,f);return 'rgb('+Math.round(255*Math.pow(r*f,.8))+','+Math.round(255*Math.pow(g*f,.8))+','+Math.round(255*Math.pow(b*f,.8))+')'}
+ function spectrum(e){var x0=440,y0=190,w=185,h=118,sx=452,sw=161,sy=y0+30,X=function(n){return sx+(n-380)/400*sw};
+  Qpanel(x0,y0,w,h,'طيف الانبعاث (مطياف)');
+  cx.fillStyle='#000';cx.fillRect(sx,sy,sw,34);
+  /* طيف مستمر باهت للمقارنة في الأعلى */
+  for(var n=380;n<780;n+=2){cx.fillStyle=wl(n);cx.globalAlpha=.35;cx.fillRect(X(n),sy,sw/200+.5,8)}cx.globalAlpha=1;
+  E[e][4].forEach(function(L){cx.fillStyle=wl(L[0]);cx.globalAlpha=.35+.65*L[1];cx.fillRect(X(L[0])-1.2,sy+10,2.4,24);cx.globalAlpha=1});
+  cx.strokeStyle='#64748b';cx.lineWidth=1;cx.strokeRect(sx+.5,sy+.5,sw-1,33);
+  for(var m=400;m<=750;m+=50){var xx=X(m);cx.strokeStyle='#94a3b8';cx.beginPath();cx.moveTo(xx,sy+34);cx.lineTo(xx,sy+(m%100?37:40));cx.stroke();if(m%100===0)QT(String(m),xx,sy+50,'#94a3b8',8)}
+  QT('nm',sx+sw-4,sy+50,'#94a3b8',8);
+  var top=E[e][4].slice().sort(function(a,b){return b[1]-a[1]})[0];
+  QT((window.YQtr||String)('أقوى خط:')+' ⁦'+top[0].toFixed(1)+' nm⁩',x0+w/2,sy+66,wl(top[0]),10);
+  QT('لكل عنصر خطوط خاصة به كالبصمة',x0+w/2,sy+82,'#cbd5e1',9)}
+ S.c_flame.f=function(v,t){
+  var res=old.apply(this,arguments); /* لوحة «كشف اللهب» والقراءة كما هي */
+  if(!window.YQ_3D_FLAME||D.fail)return res;
+  try{
+   D.last=performance.now();if(document.hidden)return res;load();if(!D.T)return res;
+   if(!D.r)build(D.T);
+   var e=Math.max(0,Math.min(6,v.e|0)),tt=Math.abs(+t||0);setEl(e);
+   /* وميض اللهب */
+   D.m.fl.forEach(function(m,i){var f=1+.07*Math.sin(tt*11+i*2.1)+.04*Math.sin(tt*23+i);m.scale.set(1+.04*Math.sin(tt*17+i),f,1+.04*Math.cos(tt*15+i));m.rotation.y=tt*.6*(i%2?1:-1)});
+   D.m.inner.scale.y=1+.03*Math.sin(tt*19);D.m.gl.material.opacity=.5+.08*Math.sin(tt*13);D.m.pl.intensity=8+1.2*Math.sin(tt*14);
+   D.m.arm.position.y=FY+.95+.02*Math.sin(tt*1.3);
+   var a=.2*Math.sin(tt*.3),R0=9.4;D.cam.position.set(Math.sin(a)*R0,3.1,Math.cos(a)*R0);D.cam.lookAt(0,2.05,0);
+   D.r.render(D.sc,D.cam);
+   cx.save();cx.shadowBlur=0;cx.setLineDash([]);cx.beginPath();cx.rect(0,0,RW,RH);cx.clip();cx.drawImage(D.r.domElement,0,0,RW,RH);
+   var p=prj(.2,1.2,.15);lead(p,p[0]+70,p[1]+40,'موقد بنسن','#cbd5e1');
+   p=prj(0,.62,.19);lead(p,p[0]-70,p[1]+12,'فتحة الهواء','#94a3b8');
+   p=prj(.12,FY+.2,0);lead(p,p[0]-84,p[1]+4,'المخروط الداخلي الأزرق','#93c5fd');
+   var lp=prj(.05+Math.sin(.95)*.6,FY+.95-Math.cos(.95)*.6,.05),hp=prj(.05-Math.sin(.95)*1.6,FY+.95+Math.cos(.95)*1.6,.05);
+   var mp=prj(.05-Math.sin(.95)*.55,FY+.95+Math.cos(.95)*.55,.05);lead(mp,Math.max(70,mp[0]-60),Math.max(58,mp[1]+26),'سلك نيكروم نظيف','#e5e7eb');
+   p=prj(-1.75,.15,.55);tag((window.YQtr||String)('عينة:')+' ⁦'+E[e][2]+'⁩',p[0],Math.min(304,p[1]+22),'#f8fafc',10);
+   p=prj(1.85,.75,.45);tag('⁦HCl⁩ لتنظيف السلك',p[0],p[1]-14,'#bae6fd',9);
+   var fp=prj(0,FY+1.9,0);tag('لون اللهب',fp[0],Math.max(14,fp[1]-6),E[e][1],11);
+   QT('3D',414,15,'#67e8f9',10);
+   cx.restore();
+   cx.strokeStyle='rgba(125,211,252,.3)';cx.lineWidth=1;cx.strokeRect(.5,.5,RW-1,RH-1);
+   spectrum(e);
+  }catch(err){console.warn('3D flame fallback',err);D.fail=1;kill()}
+  return res};
+ S.c_flame.__d3=1;S.c_flame.f0=old;
+})();
+
+/* ================= 2) لوتشاتلييه G12-CHM-12 بأسلوب JavaLab: جسيمات تتفاعل بالاتجاهين + منحنى التركيز–الزمن + Q و K ================= */
+(function(){
+ if(!S.lech||S.lech.__jl)return;
+ var old=S.lech.f;
+ window.YQ_JL_LECH=true; /* false للرجوع للرسم القديم */
+ /* قيم توضيحية: الوعاء 1 L عند الضغط 1، وثابت الاتزان عند درجة المرجع، وΔH الحقيقية (kJ) */
+ var RX=[
+  {eq:'N₂O₄ ⇌ 2NO₂',sp:[['N₂O₄',-1,1,'#94a3b8'],['NO₂',2,0,'#b45309']],K0:.5,dH:57.2,T0:25,sc:14,tint:[180,83,9,1],dn:1},
+  {eq:'N₂ + 3H₂ ⇌ 2NH₃',sp:[['N₂',-1,1,'#2563eb'],['H₂',-3,3,'#94a3b8'],['NH₃',2,0,'#7c3aed']],K0:.3,dH:-92.4,T0:450,sc:7,tint:null,dn:-2},
+  {eq:'H₂ + I₂ ⇌ 2HI',sp:[['H₂',-1,1,'#94a3b8'],['I₂',-1,1,'#7e22ce'],['HI',2,0,'#db2777']],K0:50,dH:-9.5,T0:450,sc:12,tint:[126,34,206,0],dn:0}];
+ var TS=2,TEND=14,TAU=1.6,BX0=14,BY0=84,BW0=226,BH=98,PR=3.2;
+ var M={st:null,paused:false,off:0,frozen:0,step:0,last:0};
+ var BX=[[562,8,19,'pause'],[584,8,19,'step'],[606,8,19,'reset']];
+ var cvEl=document.getElementById('cv');
+ function inCur(){try{return typeof cur!=='undefined'&&cur&&cur[3]==='lech'}catch(e){return false}}
+ if(cvEl)cvEl.addEventListener('pointerdown',function(e){
+  if(!window.YQ_JL_LECH||!inCur())return;var rc=cvEl.getBoundingClientRect(),x=(e.clientX-rc.left)/rc.width*640,y=(e.clientY-rc.top)/rc.height*320;
+  for(var i=0;i<BX.length;i++){var b=BX[i];if(x>=b[0]-2&&x<=b[0]+b[2]+2&&y>=b[1]-4&&y<=b[1]+b[2]+4){
+   if(b[3]==='pause'){M.paused=!M.paused;if(M.paused)M.frozen=M.last}
+   else if(b[3]==='step'){if(!M.paused){M.paused=true;M.frozen=M.last}M.step=1}
+   else{M.st=null;M.paused=false}
+   e.stopPropagation();break}}},true);
+ function rnd(){return Math.random()}
+ function gs(){var u=1-rnd(),v=rnd();return Math.sqrt(-2*Math.log(u))*Math.cos(6.2832*v)}
+ function Kof(X,T){return X.K0*Math.exp(-X.dH*1000/8.314*(1/(T+273.15)-1/(X.T0+273.15)))} /* فانت هوف */
+ function amounts(X,n0,xi){return X.sp.map(function(s,i){return n0[i]+s[1]*xi})}
+ function Q(X,n,V){var q=1;X.sp.forEach(function(s,i){q*=Math.pow(Math.max(1e-12,n[i]/V),s[1])});return q}
+ function bounds(X,n0){var lo=-1e9,hi=1e9;X.sp.forEach(function(s,i){var b=-n0[i]/s[1];if(s[1]<0)hi=Math.min(hi,b);else lo=Math.max(lo,b)});return[lo,hi]}
+ function solve(X,n0,V,K){var b=bounds(X,n0),lo=b[0],hi=b[1],lk=Math.log(K);for(var i=0;i<80;i++){var m=(lo+hi)/2;if(Math.log(Q(X,amounts(X,n0,m),V))<lk)lo=m;else hi=m}return(lo+hi)/2}
+ function Rprod(X,n,V){var r=1;X.sp.forEach(function(s,i){if(s[1]<0)r*=Math.pow(Math.max(0,n[i]/V),-s[1])});return r}
+ function dlnQ(X,n){var d=0;X.sp.forEach(function(s,i){d+=s[1]*s[1]/Math.max(1e-9,n[i])});return d}
+ function init(v,tt){
+  var X=RX[v.rx|0],T1=X.T0+(+v.dT),V1=1/(+v.P),ref=X.sp.map(function(s){return s[2]});
+  var xr=solve(X,ref,1,X.K0),nRef=amounts(X,ref,xr),add=X.sp.map(function(){return 0});
+  add[0]=+v.aR;add[X.sp.length-1]=+v.aP;
+  var n1=nRef.map(function(n,i){return n+add[i]}),K1=Kof(X,T1),xe=solve(X,n1,V1,K1),ne=amounts(X,n1,xe);
+  var kf=1/(TAU*V1*Rprod(X,ne,V1)*Math.max(1e-6,dlnQ(X,ne)));
+  var cmax=0;[[nRef,1],[n1,V1],[ne,V1]].forEach(function(a){a[0].forEach(function(n){cmax=Math.max(cmax,n/a[1])})});
+  var st={key:[v.rx|0,v.dT,v.P,v.aR,v.aP].join('|'),X:X,T1:T1,V1:V1,nRef:nRef,n1:n1,ne:ne,K0:X.K0,K1:K1,kf:kf,xi:0,xe:xe,phase:0,lt:tt,run:0,
+   cmax:cmax*1.15||1,hist:[],P:[],fl:[],ev:0,ex:0,pw:BW0,stress:add[0]>0||add[add.length-1]>0||+v.dT!==0||+v.P!==1,done:false};
+  st.Q1=Q(X,n1,V1);
+  /* الجسيمات للحالة المرجعية */
+  st.base=nRef.map(function(n){return Math.round(n*X.sc)});
+  st.base.forEach(function(c,i){for(var j=0;j<c;j++)spawn(st,i,BX0+PR+rnd()*(BW0-2*PR),BY0+PR+rnd()*(BH-2*PR))});
+  return st}
+ function spd(T){return 70*Math.sqrt((T+273)/298)}
+ function spawn(st,i,x,y){var s=spd(st.phase?st.T1:st.X.T0)*(.7+.3*rnd());st.P.push({s:i,x:x,y:y,vx:gs()*s*.7,vy:gs()*s*.7})}
+ function counts(st){var c=st.X.sp.map(function(){return 0});st.P.forEach(function(p){c[p.s]++});return c}
+ function react(st,dir){ /* dir=+1 أمامي، -1 عكسي: تختفي جسيمات طرف وتظهر جسيمات الطرف الآخر في الموضع نفسه */
+  var X=st.X,from=[],to=[];X.sp.forEach(function(s,i){var k=s[1]*dir;if(k<0)from.push([i,-k]);else if(k>0)to.push([i,k])});
+  var c=counts(st);for(var a=0;a<from.length;a++)if(c[from[a][0]]<from[a][1])return false;
+  var picked=[],seed=null;
+  from.forEach(function(f){var pool=st.P.filter(function(p){return p.s===f[0]&&picked.indexOf(p)<0});
+   if(seed)pool.sort(function(p,q){return(Math.pow(p.x-seed.x,2)+Math.pow(p.y-seed.y,2))-(Math.pow(q.x-seed.x,2)+Math.pow(q.y-seed.y,2))});else pool.sort(function(){return rnd()-.5});
+   for(var j=0;j<f[1];j++){picked.push(pool[j]);if(!seed)seed=pool[j]}});
+  var cx0=0,cy0=0;picked.forEach(function(p){cx0+=p.x;cy0+=p.y});cx0/=picked.length;cy0/=picked.length;
+  st.P=st.P.filter(function(p){return picked.indexOf(p)<0});
+  to.forEach(function(t){for(var j=0;j<t[1];j++)spawn(st,t[0],cx0+gs()*3,cy0+gs()*3)});
+  st.fl.push([cx0,cy0,0,dir]);return true}
+ function advance(st,dt){
+  if(dt<=0)return;var X=st.X;st.run+=dt;
+  if(!st.phase&&st.run>=TS){st.phase=1;
+   /* لحظة التغيير: يُضاف المتفاعل/الناتج من الأعلى ويتحرك المكبس */
+   var nb=st.n1.map(function(n){return Math.round(n*X.sc)}),c=counts(st);
+   nb.forEach(function(b,i){for(var j=c[i];j<b;j++)spawn(st,i,BX0+PR+rnd()*(BW0*st.V1-2*PR),BY0+PR+rnd()*12)});
+   st.base=nb;st.ev=0;
+   var s=spd(st.T1);st.P.forEach(function(p){var f=s/spd(X.T0);p.vx*=f;p.vy*=f})}
+  if(st.phase){
+   /* معادلة السرعة: dξ/dt = V·kf·[متفاعلات](1 − Q/K) دون تجاوز موضع الاتزان */
+   var ns=8,h=dt/ns;for(var q=0;q<ns;q++){var n=amounts(X,st.n1,st.xi),r=st.V1*st.kf*Rprod(X,n,st.V1)*(1-Q(X,n,st.V1)/st.K1),nx=st.xi+r*h;
+    if((nx-st.xe)*(st.xi-st.xe)<=0)nx=st.xe;st.xi=nx}
+   if(!st.done&&Math.abs(st.xi-st.xe)<=Math.max(1e-4,Math.abs(st.xe)*.01))st.done=true}
+  /* عدد الجسيمات يتبع ξ تمامًا، مع تفاعلات متعاكسة متساوية تظهر الاتزان الديناميكي */
+  var tgt=Math.round(st.xi*X.sc);
+  for(var g=0;g<6&&st.ev!==tgt;g++){var d=tgt>st.ev?1:-1;if(react(st,d))st.ev+=d;else break}
+  st.ex+=dt*1.6;if(st.ex>=1){st.ex-=1;if(react(st,1))react(st,-1)}
+  /* المكبس */
+  var pw=BW0*(st.phase?st.V1:1);st.pw+=(pw-st.pw)*Math.min(1,dt*6);
+  var V=st.phase?st.V1:1,T=st.phase?st.T1:X.T0,sp=spd(T);
+  var nsub=Math.max(1,Math.ceil(dt/.012)),hh=dt/nsub;
+  for(var k=0;k<nsub;k++)st.P.forEach(function(p){p.x+=p.vx*hh;p.y+=p.vy*hh;
+   if(p.x<BX0+PR){p.x=BX0+PR;p.vx=Math.abs(p.vx)}if(p.x>BX0+st.pw-PR){p.x=BX0+st.pw-PR;p.vx=-Math.abs(p.vx)}
+   if(p.y<BY0+PR){p.y=BY0+PR;p.vy=Math.abs(p.vy)}if(p.y>BY0+BH-PR){p.y=BY0+BH-PR;p.vy=-Math.abs(p.vy)}});
+  st.P.forEach(function(p){var v2=Math.hypot(p.vx,p.vy);if(v2>sp*2.2){p.vx*=sp*2.2/v2;p.vy*=sp*2.2/v2}});
+  st.fl.forEach(function(f){f[2]+=dt});st.fl=st.fl.filter(function(f){return f[2]<.5});
+  /* سجل التركيز–الزمن */
+  var nn=st.phase?amounts(X,st.n1,st.xi):st.nRef;
+  if(st.run<=TEND&&(!st.hist.length||st.run-st.hist[st.hist.length-1][0]>=.05))st.hist.push([st.run,nn.map(function(a){return a/V})]);
+  if(st.run>TEND+6)M.st=null}
+ function box(x,y,w,h){cx.fillStyle='#fff';cx.fillRect(x,y,w,h);cx.strokeStyle='#cbd5e1';cx.lineWidth=1;cx.strokeRect(x+.5,y+.5,w-1,h-1)}
+ function seg(x1,y1,x2,y2,c,w,d){cx.strokeStyle=c;cx.lineWidth=w||1;cx.setLineDash(d||[]);cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();cx.setLineDash([])}
+ function dot(x,y,R0,c){cx.fillStyle=c;cx.beginPath();cx.arc(x,y,R0,0,7);cx.fill()}
+ function L(s){return '⁦'+s+'⁩'}
+ function fmt(x){var a=Math.abs(x);return a===0?'0':a>=1e4||a<.01?x.toExponential(2):a>=100?x.toFixed(0):a>=10?x.toFixed(1):x.toFixed(2)}
+ /* شكل الجزيء بحسب نوعه */
+ function mol(p,X){var s=X.sp[p.s],n=s[0],c=s[3],x=p.x,y=p.y;
+  if(n==='NO₂'){dot(x,y,3.4,c)}
+  else if(n==='N₂O₄'){dot(x-2.2,y,2.8,c);dot(x+2.2,y,2.8,c)}
+  else if(n==='N₂'||n==='I₂'){dot(x-2.1,y,2.6,c);dot(x+2.1,y,2.6,c)}
+  else if(n==='H₂'){dot(x-1.5,y,1.8,c);dot(x+1.5,y,1.8,c)}
+  else if(n==='NH₃'){dot(x,y,3,c);dot(x-3,y+2.2,1.5,'#cbd5e1');dot(x+3,y+2.2,1.5,'#cbd5e1');dot(x,y-3.4,1.5,'#cbd5e1')}
+  else if(n==='HI'){dot(x+1.2,y,3,c);dot(x-2.6,y,1.6,'#cbd5e1')}}
+ function draw(st){
+  var X=st.X,V=st.phase?st.V1:1,T=st.phase?st.T1:X.T0,nn=st.phase?amounts(X,st.n1,st.xi):st.nRef,K=st.phase?st.K1:st.K0,q=Q(X,nn,V);
+  var nm0=cx.__noMat;cx.__noMat=1;
+  cx.save();cx.shadowBlur=0;cx.shadowColor='transparent';cx.setLineDash([]);cx.fillStyle='#f8fafc';cx.fillRect(0,0,640,320);
+  /* المعادلة وحالة التجربة */
+  QT(X.eq,130,52,'#0f172a',14);
+  QT(L('ΔH = '+(X.dH>0?'+':'')+X.dH+' kJ'),44,68,X.dH>0?'#dc2626':'#2563eb',10);QT(X.dH>0?'ماص للحرارة':'طارد للحرارة',112,68,X.dH>0?'#dc2626':'#2563eb',9);
+  var ph=!st.stress?'اتزان ديناميكي':!st.phase?'قبل التغيير: اتزان':st.done?'اتزان جديد':'بعد التغيير: يعود النظام للاتزان';
+  QT(ph,204,68,st.done||!st.phase?'#15803d':'#b45309',10);
+  /* الوعاء والمكبس */
+  var tc=X.tint,cw=st.pw;
+  cx.fillStyle='#fff';cx.fillRect(BX0,BY0,BW0+16,BH);
+  if(tc){var ci=tc[3],a=Math.min(.45,(nn[ci]/V)*(ci?0.25:.32));cx.fillStyle='rgba('+tc[0]+','+tc[1]+','+tc[2]+','+a.toFixed(3)+')';cx.fillRect(BX0,BY0,cw,BH)}
+  st.P.forEach(function(p){mol(p,X)});
+  st.fl.forEach(function(f){var a=1-f[2]/.5;cx.strokeStyle=f[3]>0?'rgba(22,163,74,'+a+')':'rgba(220,38,38,'+a+')';cx.lineWidth=1.5;cx.beginPath();cx.arc(f[0],f[1],5+f[2]*16,0,7);cx.stroke()});
+  cx.strokeStyle='#334155';cx.lineWidth=2;cx.beginPath();cx.moveTo(BX0+BW0+16,BY0);cx.lineTo(BX0,BY0);cx.lineTo(BX0,BY0+BH);cx.lineTo(BX0+BW0+16,BY0+BH);cx.stroke();
+  cx.fillStyle='#64748b';cx.fillRect(BX0+cw,BY0+1,7,BH-2);cx.fillRect(BX0+cw+7,BY0+BH/2-3,Math.max(0,BW0+12-cw),6);
+  /* مسطرة الحجم */
+  for(var m=0;m<=4;m++){var xx=BX0+BW0*m/4;seg(xx,BY0+BH,xx,BY0+BH+(m%2?4:6),'#334155',1);QT(L((m/4).toFixed(2)),xx,BY0+BH+15,'#475569',8)}
+  QT(L('V = '+V.toFixed(2)+' L'),BX0+BW0-20,BY0-5,'#334155',10);QT(L('P × '+(+(1/V).toFixed(2))),BX0+30,BY0-5,'#334155',10);QT(L('T = '+T.toFixed(0)+' °C'),BX0+118,BY0-5,'#b91c1c',10);
+  /* مصدر الحرارة/التبريد ومقياس الحرارة */
+  var dT=st.phase?T-X.T0:0;
+  if(dT>0){for(var i=0;i<5;i++){var fx=BX0+30+i*48,hh=8+Math.min(10,dT/10)*(1+.2*Math.sin(st.run*12+i));cx.fillStyle='rgba(249,115,22,.85)';cx.beginPath();cx.moveTo(fx-5,BY0+BH+34);cx.quadraticCurveTo(fx-4,BY0+BH+34-hh*.6,fx,BY0+BH+34-hh);cx.quadraticCurveTo(fx+4,BY0+BH+34-hh*.6,fx+5,BY0+BH+34);cx.fill()}QT('تسخين',BX0+BW0/2,BY0+BH+46,'#c2410c',9)}
+  else if(dT<0){for(var j=0;j<6;j++){cx.fillStyle='#bae6fd';cx.strokeStyle='#38bdf8';cx.lineWidth=1;cx.beginPath();cx.rect(BX0+22+j*40,BY0+BH+22,12,10);cx.fill();cx.stroke()}QT('تبريد (ثلج)',BX0+BW0/2,BY0+BH+46,'#0369a1',9)}
+  cx.fillStyle='#fee2e2';cx.fillRect(BX0+BW0+22,BY0+8,8,BH-16);var tf=Math.max(0,Math.min(1,(T-(X.T0-110))/220));cx.fillStyle='#dc2626';cx.fillRect(BX0+BW0+23,BY0+BH-8-(BH-16)*tf,6,(BH-16)*tf);dot(BX0+BW0+26,BY0+BH-4,5,'#dc2626');
+  /* مفتاح الجزيئات */
+  X.sp.forEach(function(s,i){var kx=24+i*84,ky=241;mol({s:i,x:kx,y:ky},X);QT(s[0],kx+26,ky+4,'#334155',10)});
+  /* Q و K والاتجاه */
+  box(10,250,262,64);
+  QT('ثابت الاتزان Kc',214,266,'#64748b',9);QT(fmt(K),214,282,'#7c3aed',13);
+  QT('حاصل التفاعل Qc',130,266,'#64748b',9);QT(fmt(q),130,282,'#0f172a',13);
+  var dir=!st.phase||Math.abs(Math.log(q/K))<.01?'Qc = Kc : الاتزان قائم':q<K?'Qc < Kc : يسير التفاعل الأمامي ⟶':'Qc > Kc : ⟵ يسير التفاعل العكسي';
+  QT(dir,141,302,!st.phase||Math.abs(Math.log(q/K))<.01?'#15803d':q<K?'#16a34a':'#dc2626',10);
+  /* سرعتا التفاعل */
+  var rf=st.V1*st.kf*Rprod(X,nn,V),rr=rf*q/K,mx=Math.max(rf,rr,1e-12);
+  QT('السرعة',48,266,'#64748b',9);
+  [['أمامي',rf,'#16a34a'],['عكسي',rr,'#dc2626']].forEach(function(b,i){var y=274+i*14;cx.fillStyle='#f1f5f9';cx.fillRect(14,y,44,9);cx.fillStyle=b[2];cx.fillRect(14,y,44*b[1]/mx,9);QT(b[0],76,y+8,b[2],8)});
+  /* منحنى التركيز مقابل الزمن */
+  box(278,4,354,178);var L0=306,R0=620,T0=30,B0=156,PX=function(s){return L0+s/TEND*(R0-L0)},PY=function(c){return B0-c/st.cmax*(B0-T0)};
+  QT('التركيز مقابل الزمن',455,19,'#0f172a',11);
+  for(var a2=0;a2<=TEND;a2+=2){seg(PX(a2),T0,PX(a2),B0,'#eef2f7',1);QT(String(a2),PX(a2),B0+11,'#475569',8)}
+  var stepc=st.cmax>4?1:st.cmax>2?.5:st.cmax>.8?.25:.1;for(var c2=0;c2<=st.cmax;c2+=stepc){seg(L0,PY(c2),R0,PY(c2),'#e2e8f0',1);QT(+c2.toFixed(2)+'',L0-12,PY(c2)+3,'#475569',8)}
+  QT('mol/L',296,30-6,'#475569',8);QT('t (s)',606,B0+21,'#475569',8);
+  seg(L0,T0-2,L0,B0,'#334155',1.2);seg(L0,B0,R0,B0,'#334155',1.2);
+  if(st.stress){seg(PX(TS),T0,PX(TS),B0,'#f59e0b',1.2,[4,3]);QT('لحظة التغيير',PX(TS)+30,T0+8,'#b45309',9)}
+  X.sp.forEach(function(s,i){var c=s[3]==='#94a3b8'?'#475569':s[3];cx.strokeStyle=c;cx.lineWidth=2;cx.beginPath();
+   st.hist.forEach(function(hp,k){var x=PX(hp[0]),y=PY(hp[1][i]);k?cx.lineTo(x,y):cx.moveTo(x,y)});cx.stroke();
+   var last=st.hist[st.hist.length-1];if(last){QT(s[0],Math.min(R0-6,PX(last[0])+14),PY(last[1][i])-4,c,9)}});
+  /* جدول البيانات */
+  box(278,188,354,126);cx.fillStyle='#e2e8f0';cx.fillRect(279,189,352,16);
+  var CW=document.documentElement.lang==='en'?[316,398,490,586]:[594,512,420,324];['المادة','قبل التغيير','بعد التغيير مباشرة','الاتزان الجديد'].forEach(function(s3,c3){QT(s3,CW[c3],201,'#0f172a',9)});
+  X.sp.forEach(function(s,i){var y2=205+i*18;if(i%2){cx.fillStyle='#f8fafc';cx.fillRect(279,y2,352,18)}
+   QT(s[0],CW[0],y2+13,s[3]==='#94a3b8'?'#475569':s[3],10);
+   QT(fmt(st.nRef[i]),CW[1],y2+13,'#0f172a',10);
+   QT(st.phase?fmt(st.n1[i]/st.V1):'…',CW[2],y2+13,'#0f172a',10);
+   QT(st.done?fmt(st.ne[i]/st.V1):'…',CW[3],y2+13,'#7c3aed',10)});
+  var yk=205+X.sp.length*18;seg(282,yk+2,628,yk+2,'#e2e8f0',1);
+  QT('التراكيز بوحدة mol/L (قيم توضيحية)',455,yk+16,'#64748b',8.5);
+  QT('Kc: '+L(fmt(st.K0)+' → '+fmt(st.K1)),455,yk+31,'#7c3aed',9);
+  /* الأزرار */
+  var lb=[M.paused?'▶':'⏸','⏭','↺'];for(var b2=0;b2<3;b2++){var bx=BX[b2];cx.fillStyle='#e2e8f0';cx.strokeStyle='#94a3b8';cx.lineWidth=1;cx.beginPath();cx.roundRect(bx[0],bx[1],bx[2],bx[2],5);cx.fill();cx.stroke();cx.fillStyle='#0f172a';cx.font='12px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(lb[b2],bx[0]+10,bx[1]+11);cx.textAlign='start';cx.textBaseline='alphabetic'}
+  cx.restore();cx.__noMat=nm0;
+  return dir}
+ S.lech.f=function(v,t){
+  if(!window.YQ_JL_LECH)return old.apply(this,arguments);
+  try{
+   var real=typeof t==='number'?t:performance.now()/1000,tt;
+   if(M.paused){if(M.step){M.frozen+=.1;M.step=0}tt=M.frozen;M.off=real-M.frozen}else tt=real-M.off;M.last=tt;
+   var key=[v.rx|0,v.dT,v.P,v.aR,v.aP].join('|'),st=M.st;
+   if(!st||st.key!==key||tt<st.lt-.5||tt-st.lt>3)st=M.st=init(v,tt);
+   var dt=document.hidden?0:Math.min(.1,Math.max(0,tt-st.lt));st.lt=tt;
+   advance(st,dt);if(!M.st)st=M.st=init(v,tt);draw(st);
+   var X=st.X,sh=st.Q1<st.K1*.99?1:st.Q1>st.K1*1.01?-1:0,
+    d=sh>0?'يتجه الاتزان نحو النواتج ⟶':sh<0?'⟵ يتجه الاتزان نحو المتفاعلات':'الاتزان دون انزياح يُذكر';
+   return `${X.eq} (${X.dH>0?'ماص للحرارة (ΔH > 0)':'طارد للحرارة (ΔH < 0)'}): ${d}. بعد التغيير مباشرة Qc = ${fmt(st.Q1)} و Kc = ${fmt(st.K1)}. يعاكس النظام المتزن أي تغيير يطرأ عليه: رفع الحرارة يفضّل الاتجاه الماص، وزيادة الضغط تفضّل الجهة الأقل عددًا من مولات الغاز، وإضافة متفاعل تزيح الاتزان نحو النواتج.`;
+  }catch(e){console.warn('JavaLab lech fallback',e);window.YQ_JL_LECH=false;return old.apply(this,arguments)}};
+ S.lech.__jl=1;S.lech.f0=old;
+})();
+
 window.CQB=QB;})();
 (function(){'use strict';
 try{const FB=(window.SCI_BANKS&&window.SCI_BANKS.focusedBanks)||null;const add=(k,rows)=>{if(!FB||!rows||!rows.length)return;FB[k]=(FB[k]||[]).concat(rows)};
