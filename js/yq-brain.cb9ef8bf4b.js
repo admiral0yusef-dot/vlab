@@ -170,7 +170,7 @@ document.addEventListener('click',function(ev){var t=ev.target&&ev.target.closes
  if(t.hasAttribute('data-yb-open')){var i=+t.getAttribute('data-yb-open');try{var c=document.getElementById('chat');if(c&&window.innerWidth<900){var x=document.querySelector('#chat .x,#chat [onclick*="chat"]');if(x)x.click()}}catch(e){}try{open_(i);window.scrollTo(0,0)}catch(e){}return}
  try{go('home');window.scrollTo(0,0)}catch(e){}},true);
 // زر الرجوع أعلى هدف التعلّم في كل التجارب
-function back(){var p=document.getElementById('yqExperimentPurpose'),lab=document.getElementById('lab');if(!lab)return;var b=document.getElementById('yqBackTop');if(!b){b=document.createElement('div');b.id='yqBackTop';b.innerHTML='<button type="button" aria-label="رجوع إلى قائمة التجارب">→ رجوع إلى التجارب</button><span>العودة إلى الصفحة الرئيسة وقائمة التجارب</span>'}
+function back(){var p=document.getElementById('yqExperimentPurpose'),lab=document.getElementById('lab');if(!lab)return;var b=document.getElementById('yqBackTop');if(!b){b=document.createElement('div');b.id='yqBackTop';b.innerHTML='<button type="button" aria-label="رجوع إلى التجارب">→ رجوع إلى التجارب</button><span>العودة إلى الصفحة الرئيسة وقائمة التجارب</span>'}
  var ref=p&&p.parentNode===lab?p:lab.firstChild;if(b.parentNode!==lab||b.nextSibling!==ref)lab.insertBefore(b,ref)}
 setInterval(function(){try{back()}catch(e){}},900);try{back()}catch(e){}
 function yqPre(){var e=document.getElementById('yqKB');((e&&e.yqReady)||Promise.resolve()).then(load)}
