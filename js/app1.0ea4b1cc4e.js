@@ -4564,7 +4564,7 @@ function mk() {
     }
     const c = $('cards');
     c.innerHTML = '';
-    E.map((e, i) => [e, i]).filter(([e]) => (!G || e[0] == G || (e[0] == 910 && (G == 9 || G == 10))) && (SB == 'all' || e[1] == SB)).forEach(([e, i]) => {
+    E.map((e, i) => [e, i]).filter(([e, i]) => !(window.YQ_HIDE && window.YQ_HIDE.has(i)) && (!G || e[0] == G || (e[0] == 910 && (G == 9 || G == 10))) && (SB == 'all' || e[1] == SB)).forEach(([e, i]) => {
         const d = document.createElement('div');
         d.className = 'card';
         d.innerHTML = `<span class="tag"></span><h3></h3>`;

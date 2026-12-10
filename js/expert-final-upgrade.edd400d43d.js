@@ -460,7 +460,7 @@
             return;
         const stats = home.querySelectorAll('.home-welcome .statbox');
         if (stats.length >= 3) {
-            stats[0].querySelector('b').textContent = String(E.length);
+            stats[0].querySelector('b').textContent = String((E.length - (window.YQ_HIDE ? window.YQ_HIDE.size : 0)));
             stats[0].querySelector('span').textContent = 'تجربة علمية';
             stats[1].querySelector('b').textContent = String(Object.keys(S).length);
             stats[1].querySelector('span').textContent = 'محاكاة علمية';
@@ -478,7 +478,7 @@
         if (tiles) {
             const t = tiles.querySelectorAll('.tile small');
             if (t.length > 0)
-                t[0].textContent = `${E.length} تجربة تفاعلية`;
+                t[0].textContent = `${(E.length - (window.YQ_HIDE ? window.YQ_HIDE.size : 0))} تجربة تفاعلية`;
             if (t.length > 2)
                 t[2].textContent = '23 لعبة تفاعلية';
         }
