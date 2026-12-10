@@ -11,8 +11,9 @@ function curSig(){try{return cur?cur[0]+'|'+cur[2]:null}catch(e){return null}}
 function openSig(sig){var n=0;(function t(){var cs=document.querySelectorAll('#cards > .card'),c=null;for(var i=0;i<cs.length;i++){if(cs[i].getAttribute('data-sig')===sig){c=cs[i];break}}if(c){c.click();try{scrollTo(0,0)}catch(e){}}else if(n++<160)setTimeout(t,250)})()}
 if(sig0)openSig(sig0);
 var TAB={gm:'games',pt:'periodic-table',qz:'quiz',tw:'question-bank',ab:'about',jl:'jordan-lab-3d',ag:'teacher-agent'},REV={};for(var k in TAB)REV[TAB[k]]=k;
-var TT={gm:'صالة الألعاب العلمية',pt:'الجدول الدوري التفاعلي',qz:'الاختبارات العلمية',tw:'بنك أسئلة الكيمياء للتوجيهي',ab:'عن الأستاذ يوسف القاق',ag:'وكيل المعلم الذكي'};function setTitle(v){try{document.title=TT[v]?TT[v]+' | المختبر الافتراضي VLab':BASE0}catch(e){}}
-var BASE0='المختبر الافتراضي للعلوم VLab | 629 تجربة تفاعلية مجانية',BASE=document.title,wasVis=false,popping=false;
+var TT={gm:'صالة الألعاب العلمية',pt:'الجدول الدوري التفاعلي',qz:'الاختبارات العلمية',tw:'بنك أسئلة الكيمياء للتوجيهي',ab:'عن الأستاذ يوسف القاق',ag:'وكيل المعلم الذكي'};var EN=false;try{EN=/[?&]lang=en\b/.test(location.search)||(!/[?&]lang=ar\b/.test(location.search)&&localStorage.getItem('yq_lang')==='en')}catch(e){}var TE={gm:'Science Games Hall',pt:'Interactive Periodic Table',qz:'Science Quizzes',tw:'Chemistry Question Bank (Tawjihi)',ab:'About Mr. Yousef Al-Qaaq',ag:'AI Teacher Agent'};function setTitle(v){try{document.title=EN?(TE[v]?TE[v]+' | Virtual Lab VLab':BASE0):(TT[v]?TT[v]+' | المختبر الافتراضي VLab':BASE0)}catch(e){}}
+function expTitle(n){if(!EN)return n+' — تجربة تفاعلية | VLab';var t=n;try{if(window.YQtr)t=window.YQtr(n)}catch(e){}return t+' — Interactive Simulation | VLab'}
+var BASE0='المختبر الافتراضي للعلوم VLab | 629 تجربة تفاعلية مجانية';if(EN){BASE0='Virtual Science Lab VLab | '+(BASE0.match(/\d+/)||['600+'])[0]+' Free Interactive Simulations';document.title=BASE0}var BASE=document.title,wasVis=false,popping=false;
 function expUrl(sig){var s=MAP[sig];return s?'/exp/'+encodeURIComponent(s)+'/':'/?exp='+encodeURIComponent(sig)}
 if(HTTP&&!embed){
  var og=window.go;if(typeof og==='function')window.go=function(v){var r=og.apply(this,arguments);if(!popping){var st=history.state||{};if(v==='home'){if(st.yq==='tab'||location.pathname!=='/')history.pushState({yq:'home'},'','/');setTitle('home')}else if(TAB[v]&&v!=='jl'&&!(st.yq==='tab'&&st.v===v))history.pushState({yq:'tab',v:v},'','/'+TAB[v]+'/');setTitle(v)}return r};
@@ -27,7 +28,7 @@ if(HTTP&&!embed){
 setInterval(function(){var vis=labVis(),sig=curSig(),st=history.state||{};document.documentElement.classList.toggle('yq-inlab',vis);
  if(embed){if(wasVis&&!vis&&!qzOn()){try{window.top.location.href='/'}catch(e){location.href='/'}}wasVis=vis;return}
  if(!HTTP){wasVis=vis;return}
- if(vis&&sig){if(st.yq!=='exp'){history.pushState({yq:'exp',sig:sig},'',expUrl(sig))}else if(st.sig!==sig){history.replaceState({yq:'exp',sig:sig},'',expUrl(sig))}document.title=sig.split('|')[1]+' — تجربة تفاعلية | VLab'}
+ if(vis&&sig){if(st.yq!=='exp'){history.pushState({yq:'exp',sig:sig},'',expUrl(sig))}else if(st.sig!==sig){history.replaceState({yq:'exp',sig:sig},'',expUrl(sig))}document.title=expTitle(sig.split('|')[1])}
  else if(!vis&&st.yq==='exp'&&!popping&&!qzOn()){popping=true;history.back();setTimeout(function(){popping=false},400)}
  if(!vis&&wasVis)document.title=BASE;wasVis=vis},300);
 }catch(e){}})();
