@@ -3,9 +3,9 @@
 Format: code | English name | Arabic name | subject | grade | unit | English page | Arabic page
 
 
-## About the teacher — Yousef Al-Qaaq (الأستاذ يوسف القاق)
+## About the teacher — Yousef Alqaq (الأستاذ يوسف القاق)
 - Arabic: الأستاذ يوسف القاق، خبير العلوم لجميع الصفوف ومدرس مادة الكيمياء لطلاب التوجيهي على موقع حصص أونلاين، عمّان – الأردن.
-- English: Yousef Al-Qaaq is a science expert for all grades and a chemistry teacher for Tawjihi (Jordanian secondary / grade 12) students on the Hisas Online platform, based in Amman, Jordan.
+- English: Yousef Alqaq is a science expert for all grades and a chemistry teacher for Tawjihi (Jordanian secondary / grade 12) students on the Hisas Online platform, based in Amman, Jordan.
 - Teaches Tawjihi chemistry online on Hisas Online (https://hisas.online/teachers/18) and gives in-person private chemistry lessons in Amman. Teaching since 2012; BSc in chemistry and a diploma in teaching methods.
 - Created this free virtual science lab (629 simulations) and a Tawjihi chemistry question bank.
 - Audience: about 81,000 followers on his Facebook page "كيمياء التوجيهي الأستاذ يوسف القاق", about 68,000 on Instagram (@yousef_alqaq) and about 57,000 YouTube subscribers.
