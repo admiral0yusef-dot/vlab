@@ -64,7 +64,7 @@ document.documentElement.classList.add('yq-android');
 /* إصلاح ارتفاع الشاشة في المتصفحات القديمة */
 function vh(){document.documentElement.style.setProperty('--yqvh',(W.innerHeight*0.01)+'px')}vh();W.addEventListener('resize',vh);
 })();
-</script>
+</script><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@700&text=%20%D8%A7%D8%A8%D8%AA%D8%AE%D8%B1%D8%B6%D8%B9%D9%81%D9%84%D9%85%D9%88%D9%8A&display=swap" media="print" onload="this.media='all';try{document.fonts.load('700 40px Reem Kufi','المختبر الافتراضي للعلوم')}catch(e){}">
 <meta content="width=device-width, initial-scale=1, viewport-fit=cover" name="viewport"/>
 
 <meta content="yes" name="apple-mobile-web-app-capable"/><meta content="yes" name="mobile-web-app-capable"/><meta content="default" name="apple-mobile-web-app-status-bar-style"/><meta content="telephone=no" name="format-detection"/>
@@ -2712,7 +2712,7 @@ window.__yqNavSync=sync;
 #yqBackTop button:active{transform:scale(.97)}
 #yqBackTop button{white-space:nowrap}#yqBackTop span{font-size:13px;opacity:.75}@media(max-width:520px){#yqBackTop span{display:none}}
 </style>
-<script>function yqLazy(id){var e=document.getElementById(id),u=e.getAttribute('data-src'),c=null;Object.defineProperty(e,'textContent',{configurable:true,get:function(){if(c===null){var x=new XMLHttpRequest();x.open('GET',u,false);x.send();if(x.status!==200)return '';c=x.responseText;(window.__yqSync=window.__yqSync||[]).push(id)}return c}});e.yqReady=new Promise(function(done){document.addEventListener('DOMContentLoaded',function(){if(c!==null)return done();fetch(u).then(function(r){return r.ok?r.text():null}).then(function(t){if(t!==null&&c===null)c=t}).then(done,done)})})}</script>
+<script>function yqLazy(id){var e=document.getElementById(id),u=e.getAttribute('data-src'),c=null;Object.defineProperty(e,'textContent',{configurable:true,get:function(){if(c===null){var x=new XMLHttpRequest();x.open('GET',u,false);x.send();if(x.status!==200)return '';c=x.responseText;(window.__yqSync=window.__yqSync||[]).push(id)}return c}});e.yqReady=new Promise(function(done){var go=function(){if(c!==null)return done();fetch(u).then(function(r){return r.ok?r.text():null}).then(function(t){if(t!==null&&c===null)c=t}).then(done,done)},later=function(){setTimeout(function(){(window.requestIdleCallback||function(f){f()})(go,{timeout:3000})},800)};if(document.readyState==='complete')later();else addEventListener('load',later)})}</script>
 <script type="application/json" id="yqKB" data-src="/assets/data/yqKB.bb84a3b96c.json"></script><script>yqLazy("yqKB")</script>
 <script id="yq-brain" src="js/yq-brain.cb9ef8bf4b.js"></script>
 <style id="yq-quiz2-css">
