@@ -1,0 +1,24 @@
+# Virtual Science Lab VLab (المختبر الافتراضي للعلوم)
+
+> Free Arabic/English virtual science lab for the Jordanian curriculum: 629 interactive simulations in chemistry (151), physics (182), biology (185) and Earth science (111) for Grades 1-12 (Tawjihi). Runs in any browser with no download or sign-up. Created by science and chemistry teacher Yousef Al-Qaaq (الأستاذ يوسف القاق).
+
+Every experiment has an Arabic page (/exp/…) and an English page (/en/exp/…) that embed the live simulation, list the variables the student controls and describe what they will observe. The site also has a 3D lab game, science quizzes, an interactive periodic table, a Tawjihi chemistry question bank and an AI science assistant. Everything is free.
+
+## Main pages
+- [Home (Arabic)](https://www.vlabjo.com/): the lab with all simulations, games and quizzes
+- [Home (English)](https://www.vlabjo.com/en/): overview in English
+- [Experiments guide (Arabic)](https://www.vlabjo.com/exp/): all 629 experiments by grade and subject
+- [Experiments guide (English)](https://www.vlabjo.com/en/exp/): the same list in English
+- [About Yousef Al-Qaaq](https://www.vlabjo.com/about/): the teacher behind VLab
+
+## Tools
+- [Interactive periodic table](https://www.vlabjo.com/periodic-table/)
+- [Science quizzes](https://www.vlabjo.com/quiz/)
+- [Tawjihi chemistry question bank](https://www.vlabjo.com/question-bank/)
+- [Science games](https://www.vlabjo.com/games/)
+- [Jordan Lab 3D game](https://www.vlabjo.com/jordan-lab/)
+- [AI teacher agent](https://www.vlabjo.com/teacher-agent/)
+
+## Optional
+- [Full list of experiments](https://www.vlabjo.com/llms-full.txt): every experiment with subject, grade, unit and both page links
+- [YouTube channel](https://www.youtube.com/@yousefalqaq): lesson explanations by Yousef Al-Qaaq
