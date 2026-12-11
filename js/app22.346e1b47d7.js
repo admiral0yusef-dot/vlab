@@ -207,13 +207,13 @@ async function runTool(name,args){
   return out;
 }
 async function turn(text){
-  if(busy)return;busy=true;window.__vaLast=String(text||'');msg(text,'u');mem.sessions++;save();try{window.vlTrack&&vlTrack('agent',{label:isPlan(text)?'goal':'msg'})}catch(e){}
+  if(busy)return;busy=true;window.__vaLast=String(text||'');msg((EN()&&/[\u0600-\u06FF]/.test(text)&&window.YQtr&&!/[\u0600-\u06FF]/.test(String(YQtr(text))))?YQtr(text):text,'u');mem.sessions++;save();try{window.vlTrack&&vlTrack('agent',{label:isPlan(text)?'goal':'msg'})}catch(e){}
   var G=guard(text);if(G.kind!=='allow'){step('🛡️',T('حارس السلامة')+': '+T({block:'طلب غير آمن/محاولة تلاعب',medical:'سؤال طبي',privacy:'بيانات شخصية',cheat:'طلب حل جاهز',offtopic:'خارج موضوع العلوم'}[G.kind]),'لم يُرسل للنموذج ولم تُستدعَ أي أداة','ok');msg(G.reply);busy=false;return}
   var ig=inferGrade(text);if(ig&&ig!==mem.grade){mem.grade=ig;save();syncGrade(ig);step('🎓',EN()?'Grade taken from your message: Grade '+ig:'استنتجت الصف من كلامك: الصف '+ig,'','ok')}
   if(/لعبه|لعبة|العاب|ألعاب|بلعب|\bgames?\b|play/i.test(text)&&String(text).length<80){var Pg=null;try{Pg=await runTool('get_student_profile',{})}catch(e){}
     var wk=Pg&&Pg.topics_mastery&&Pg.topics_mastery[0]&&Pg.topics_mastery[0].mastery<70?Pg.topics_mastery[0].topic:'';var gt=wk||(Pg&&Pg.units_in_grade&&Pg.units_in_grade[0])||text;
     var go=await runTool('play_game',{topic:gt});
-    msg(go&&go.suggested?(EN()?'Learning is better when it feels like play 🎮 I picked a science game that fits your level — press Play when you are ready, then come back and I will quiz you on what you learned.':'التعلّم أحلى باللعب 🎮 اخترت لك لعبة علمية تناسب مستواك — اضغط «العب الآن» وبعدها ارجع وأنا أختبرك فيما تعلّمته.'):(EN()?'I could not find a game right now, try the Games tab.':'ما لقيت لعبة الآن، جرّب تبويب الألعاب.'));
+    msg(go&&go.suggested?(EN()?'Learning is better when it feels like play! 🎮 I picked a science game that fits your level — press Play when you are ready, then come back and I will quiz you on what you learned.':'التعلّم أحلى باللعب 🎮 اخترت لك لعبة علمية تناسب مستواك — اضغط «العب الآن» وبعدها ارجع وأنا أختبرك فيما تعلّمته.'):(EN()?'I could not find a game right now, try the Games tab.':'ما لقيت لعبة الآن، جرّب تبويب الألعاب.'));
     busy=false;return}
   var ctx='[الصف المحفوظ: '+(+mem.grade||'غير محدد')+'] [التاريخ: '+new Date().toISOString().slice(0,10)+']'+(EN()?' [UI language: English — write every reply, task and report in English only]':'')+'\n';
   var contents=mem.conv.slice(-8).concat([{role:'user',parts:[{text:ctx+text}]}]),model=null,finalText='',usedModel=true,tools=0;
