@@ -204,7 +204,7 @@ function certCanvas(r){const W=1754,H=1240,c=document.createElement('canvas');c.
  // التاريخ
  x.fillStyle='#2b3550';x.font='600 28px '+BF;x.fillText('التاريخ: '+r.date,W/2,1060);
  // التوقيع
- const qx=W-360;x.fillStyle='#2b3550';x.font='700 28px '+BF;x.fillText('معلم المادة',qx,905);if(SIGIMG.complete&&SIGIMG.naturalWidth){const sw=215,sh=Math.round(sw*SIGIMG.naturalHeight/SIGIMG.naturalWidth);x.drawImage(SIGIMG,qx-sw/2,1068-sh,sw,sh)}
+ const qx=W-360;x.fillStyle='#2b3550';x.font='700 28px '+BF;x.fillText('معلم المادة',qx,905);if(SIGIMG.complete&&SIGIMG.naturalWidth){const sw=175,sh=Math.round(sw*SIGIMG.naturalHeight/SIGIMG.naturalWidth);x.drawImage(SIGIMG,qx-sw/2,1068-sh,sw,sh)}
  x.fillStyle='#1f2a6b';x.font='400 72px '+CF;x.fillText('الأستاذ يوسف القاق',qx,1120);
  x.strokeStyle='#b8913f';x.lineWidth=2;x.beginPath();x.moveTo(qx-190,1072);x.lineTo(qx+190,1072);x.stroke();
  x.fillStyle='#8a94a8';x.font='600 20px '+BF;x.fillText('www.vlabjo.com',W/2,H-100);return c}
