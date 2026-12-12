@@ -1978,7 +1978,7 @@ agt.addEventListener('click',e=>{e.stopPropagation();closeMenu();exitFocus();
  try{if(en){const m=V.mem();if(m&&!m.showSteps){m.showSteps=true;const cb=document.querySelector('#chat .va-tog input');if(cb&&!cb.checked)cb.click()}}}catch(x){}
  setTimeout(()=>V.turn(en?'Prepare me for a test on the lesson «'+n+'» and teach me what I missed. Please reply in English.':'حضّرني لاختبار على درس «'+n+'» وعلّمني اللي ما فهمته'),250)});
 /* رابط الحكام (lang=en): زر الوكيل يعرض تسمية إنجليزية أيضاً */
-try{if(/[?&]lang=en\b/.test(location.search))sessionStorage.setItem('yq_en','1');if(sessionStorage.getItem('yq_en')==='1'){agt.title='Help me understand — the AI agent quizzes you on this lesson, explains, and opens an experiment';agt.innerHTML='🎯<span class="yqAgtL">'+(window.YQ_LANG==='en'?'Help me understand':'Help me understand · ساعدني أفهم')+'</span><span class="yqAgtS">Help</span>'}}catch(x){}
+try{if(/[?&]lang=en\b/.test(location.search))sessionStorage.setItem('yq_en','1');if(sessionStorage.getItem('yq_en')==='1'){agt.title='Help me understand — the AI agent quizzes you on this lesson, explains, and opens an experiment';agt.innerHTML='🎯<span class="yqAgtL">'+'Help me understand'+'</span><span class="yqAgtS">Help</span>'}}catch(x){}
 /* تلميح أول مرة: تعريف الطالب بالزر */
 try{if(!localStorage.getItem('yq_agt_tip')){const tip=document.createElement('div');tip.className='yqAgtTip';tip.textContent='🎯 جديد: اضغط «ساعدني أفهم» والوكيل بيختبر فهمك لهالدرس، بيشرحلك اللي غلطت فيه، وبيعطيك تجربة تطبيقية';bar.appendChild(tip);
  const hide=()=>{tip.style.opacity='0';setTimeout(()=>tip.remove(),500);try{localStorage.setItem('yq_agt_tip','1')}catch(x){}};
