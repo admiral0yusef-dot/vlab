@@ -6,7 +6,7 @@
     const heroP = document.querySelector('.hero p');
     if (heroP)
         heroP.textContent = 'مختبر علمي تفاعلي لاستكشاف الظواهر الفيزيائية والكيميائية والحيوية بنماذج مرئية وقراءات قابلة للتغيير.';
-    document.title = 'المختبر الافتراضي للعلوم VLab | 629 تجربة تفاعلية مجانية';
+    document.title = 'المختبر الافتراضي للعلوم VLab | 672 تجربة تفاعلية مجانية';
     const style = document.createElement('style');
     style.textContent = `body:before{content:'الأستاذ يوسف القاق';position:fixed;top:0;right:0;bottom:0;left:0;inset:0;display:flex;align-items:center;justify-content:center;pointer-events:none;z-index:0;font-size:clamp(34px,8vw,92px);font-weight:900;letter-spacing:2px;color:var(--ac);opacity:.055;transform:rotate(-24deg);white-space:nowrap}body>*{position:relative;z-index:1}.hero,.panel,.card{-webkit-backdrop-filter:saturate(1.08);backdrop-filter:saturate(1.08)}.card{position:relative;overflow:hidden}.card:after{content:'✦';position:absolute;left:12px;bottom:4px;color:var(--ac);opacity:.12;font-size:38px;pointer-events:none}#cv{box-shadow:0 12px 34px #0003,0 0 0 1px #7dd3fc22}#ctls .ctl{border:1px solid var(--bd)}.lab-mark{color:#10b981;font-size:10px;vertical-align:middle}@media(prefers-reduced-motion:no-preference){.card{animation:riseIn .35s both}@keyframes riseIn{from{opacity:.55;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}}`;
     document.head.appendChild(style);
