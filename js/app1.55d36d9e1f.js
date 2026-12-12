@@ -4865,10 +4865,10 @@ let QS = {};
 function startQ(list, title) { QS = { l: list, i: 0, s: 0, t: title }; show('qz'); nextQ(); }
 function nextQ() { const b = $('qb'); if (QS.i >= QS.l.length) {
     const p = QS.s / QS.l.length;
-    b.innerHTML = `<h2>${p >= .8 ? '🏆 ممتاز!' : p >= .5 ? '👍 جيد' : '📚 حاول مجدداً'}</h2><p>نتيجتك: ${QS.s} من ${QS.l.length}</p><button class='btn' onclick='go("qz")'>اختبار جديد</button>`;
+    b.innerHTML = `<h2>${window.YQ_LANG === 'en' ? (p >= .8 ? '🏆 Excellent!' : p >= .5 ? '👍 Good' : '📚 Try again') : (p >= .8 ? '🏆 ممتاز!' : p >= .5 ? '👍 جيد' : '📚 حاول مجدداً')}</h2><p>${window.YQ_LANG === 'en' ? 'Your score: ' + QS.s + ' out of ' + QS.l.length : 'نتيجتك: ' + QS.s + ' من ' + QS.l.length}</p><button class='btn' onclick='go("qz")'>${window.YQ_LANG === 'en' ? 'New quiz' : 'اختبار جديد'}</button>`;
     fin(p >= .6);
     return;
-} const q = QS.l[QS.i]; b.innerHTML = `<small>${QS.t} · سؤال ${QS.i + 1}/${QS.l.length}</small><h3>${q.q}</h3>` + q.o.map((t, i) => `<button class='op' onclick='ans(${i},this)'>${t}</button>`).join(''); }
+} const q = QS.l[QS.i]; b.innerHTML = `<small>${QS.t} · ${window.YQ_LANG === 'en' ? 'Question' : 'سؤال'} ${QS.i + 1}/${QS.l.length}</small><h3>${q.q}</h3>` + q.o.map((t, i) => `<button class='op' onclick='ans(${i},this)'>${t}</button>`).join(''); }
 function ans(i, el) { const q = QS.l[QS.i]; document.querySelectorAll('#qb .op').forEach((b, k) => { b.disabled = true; if (k == q.a)
     b.classList.add('ok'); }); if (i == q.a) {
     QS.s++;

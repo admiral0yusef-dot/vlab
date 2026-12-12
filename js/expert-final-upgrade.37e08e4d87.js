@@ -385,7 +385,7 @@
         const qb = $('qb');
         if (qb)
             qb.style.display = 'block';
-        window.startQ(qlist, `اختبار التجربة: ${cur[2]}`);
+        window.startQ(qlist, window.YQ_LANG === 'en' && window.YQ_tr ? 'Experiment quiz: ' + window.YQ_tr(cur[2]) : `اختبار التجربة: ${cur[2]}`);
     };
     /* More reliable titles for embedded simulations while retaining source credits in the About/credits section. */
     if (typeof E !== 'undefined') {
