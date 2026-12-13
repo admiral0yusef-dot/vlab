@@ -164,7 +164,7 @@
     decorateStage();
     // 4) Give the experiment view a professional control/visualization hierarchy and a subtle author watermark.
     function addLabPurpose() { const lab = $('lab'), title = $('lt'); if (!lab || !title || !title.textContent.trim())
-        return; const ar = x => !x ? '' : /[\u0600-\u06FF]/.test(x.textContent) ? x.textContent : (x.__yqAr || x.textContent); const tt = String(ar(title)), own = (window.YQ_GOALS || []).find(a => tt.indexOf(a[0]) >= 0), eng = window.YQ_LANG === 'en'; const inf = own ? { goal: eng ? own[3] : own[1], mission: eng ? own[4] : own[2] } : purpose(tt, ar($('gd'))); let box = $('yqExperimentPurpose'); if (!box) {
+        return; const ar = x => !x ? '' : /[\u0600-\u06FF]/.test(x.textContent) ? x.textContent : (x.__yqAr || x.textContent); const tt = String(ar(title)), own = (window.YQ_GOALS || []).find(a => tt.indexOf(a[0]) >= 0), eng = window.YQ_LANG === 'en'; const inf = own ? { goal: eng ? own[3] : own[1], mission: eng ? own[4] : own[2] } : (p => ({ goal: p.goal.replace('تعرضه اللعبة', 'تعرضه التجربة'), mission: p.mission }))(purpose(tt, ar($('gd')))); let box = $('yqExperimentPurpose'); if (!box) {
         box = document.createElement('section');
         box.id = 'yqExperimentPurpose';
         box.className = 'yq-experiment-purpose';
