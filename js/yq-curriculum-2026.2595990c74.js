@@ -4788,6 +4788,271 @@ Qemo=(function(prev){const A=()=>window.YQART;const T=()=>performance.now()/1000
  S.c_sublime.__jl=1;S.c_sublime.f0=old;
 })();
 
+
+/* ===== الجولة التاسعة (14 ديسمبر 2026): التصادم على المدرج الهوائي بمشهد three.js · الطيف الذري بأسلوب JavaLab ===== */
+
+/* ================= 1) G12-PHY-02: مدرج هوائي وعربتان وبوابتان ضوئيتان — المعادلات نفسها والسرعة على الشاشة متناسبة مع القراءة ================= */
+(function(){
+ if(!S.g12_collide||S.g12_collide.__d3)return;
+ var old=S.g12_collide.f,D={T:null,loading:0,fail:0,r:null,sc:null,cam:null,g:null,gl:[],gates:[],spark:null,key:'',last:0};
+ window.YQ_3D_COLLIDE=true; /* اجعلها false للرجوع للرسم القديم */
+ var RW=394,RH=320,K=.30,LH=5.4,GX=2.7,FW=.34,COL=['#60a5fa','#f87171'];
+ function L(a,e){return window.YQ_LANG==='en'?e:a}
+ function load(){if(D.T||D.loading||D.fail)return;D.loading=1;
+  try{import('/offroad/lib/three.module.min.js').then(function(m){D.T=m;D.loading=0}).catch(function(e){D.fail=1;D.loading=0;console.warn('3D collide',e)})}catch(e){D.fail=1;D.loading=0}}
+ function drop(o){o.traverse(function(q){if(q.geometry)q.geometry.dispose();if(q.material)q.material.dispose()})}
+ function kill(){try{if(D.sc)drop(D.sc);if(D.r){D.r.dispose();if(D.r.forceContextLoss)D.r.forceContextLoss()}}catch(e){}D.r=D.sc=D.cam=D.g=D.spark=null;D.gl=[];D.gates=[];D.key=''}
+ setInterval(function(){if(D.r&&performance.now()-D.last>6000)kill()},3000);
+ function V(x,y,z){return new D.T.Vector3(x,y,z)}
+ function std(c,o){var p={color:c,roughness:.5};for(var q in o)p[q]=o[q];return new D.T.MeshStandardMaterial(p)}
+ function mesh(g,m,x,y,z){var o=new D.T.Mesh(g,m);o.position.set(x||0,y||0,z||0);return o}
+ function box(w,h,d,m,x,y,z){return mesh(new D.T.BoxGeometry(w,h,d),m,x,y,z)}
+ function init(T){
+  var k=Math.min(window.devicePixelRatio||1,/Mobi|Android/i.test(navigator.userAgent)?1.5:2),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+  r.setPixelRatio(1);r.setSize(Math.round(RW*k),Math.round(RH*k),false);r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.1;
+  r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+  var sc=new T.Scene();sc.background=new T.Color(0x04070d);
+  sc.add(new T.HemisphereLight(0xe6f2ff,0x17213a,1));
+  var dl=new T.DirectionalLight(0xffffff,1.6);dl.position.set(2,9,6);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);
+  var c=dl.shadow.camera;c.left=-8;c.right=8;c.top=5;c.bottom=-5;c.near=1;c.far=22;sc.add(dl);
+  var dl2=new T.DirectionalLight(0x93c5fd,.5);dl2.position.set(-6,3,-4);sc.add(dl2);
+  var cam=new T.PerspectiveCamera(30,RW/RH,.1,80),az=.24,el=.36,dist=18.2;
+  cam.position.set(Math.sin(az)*Math.cos(el)*dist,.9+Math.sin(el)*dist,Math.cos(az)*Math.cos(el)*dist);cam.lookAt(0,1.55,0);cam.updateMatrixWorld();
+  D.r=r;D.sc=sc;D.cam=cam}
+ function glider(i,m,e){
+  var T=D.T,w=.9+.16*m,bw=w-.2,g=new T.Group(),col=i?0xdc2626:0x2563eb,body=std(col,{metalness:.45,roughness:.32}),steel=std(0xcbd5e1,{metalness:.85,roughness:.25}),brass=std(0xd4a64a,{metalness:.8,roughness:.3});
+  g.add(box(bw,.13,.56,body,0,1.07,0));
+  [1,-1].forEach(function(s){var p=box(bw,.05,.56,body,0,.79,.228*s);p.rotation.x=.86*s;g.add(p)});
+  g.add(box(FW,.72,.04,std(0xf8fafc,{roughness:.6}),0,1.72,0));
+  g.add(box(FW,.09,.046,std(0x0f172a),0,1.93,0));
+  var n=Math.max(1,Math.round(m/.5)),nl=Math.ceil(n/2),px=Math.max(FW/2+.14,bw/2-.17),dg=new T.CylinderGeometry(.15,.15,.052,20);
+  [[-px,nl],[px,n-nl]].forEach(function(q){g.add(mesh(new T.CylinderGeometry(.028,.028,.42,8),steel,q[0],1.34,0));for(var j=0;j<q[1];j++)g.add(mesh(dg,brass,q[0],1.17+j*.06,0))});
+  var dir=i?-1:1,end=dir*bw/2; /* الوجه المقابل للعربة الأخرى */
+  if(e===2){var sp=mesh(new T.TorusGeometry(.14,.022,8,24),steel,end+dir*.05,.99,0);sp.scale.x=.62;g.add(sp)}
+  else if(e===1)g.add(box(.1,.2,.4,std(0x1f2937,{roughness:.95}),end+dir*.05,1.02,0));
+  else if(!i){var nd=mesh(new T.ConeGeometry(.045,.16,10),steel,end+.06,1.02,0);nd.rotation.z=-Math.PI/2;g.add(nd)}
+  else{var pt=mesh(new T.CylinderGeometry(.14,.14,.1,18),std(0x8b7355,{roughness:1}),end-.05,1.02,0);pt.rotation.z=Math.PI/2;g.add(pt)}
+  g.traverse(function(q){if(q.isMesh)q.castShadow=true});g.userData.w=w;return g}
+ function build(m1,m2,e){
+  var T=D.T;if(D.g){D.sc.remove(D.g);drop(D.g)}var g=new T.Group();D.g=g;D.sc.add(g);
+  var alu=std(0xaab4c3,{metalness:.7,roughness:.38}),dark=std(0x334155,{metalness:.6,roughness:.45}),len=2*LH+.3;
+  var sh=new T.Shape();sh.moveTo(-.6,.25);sh.lineTo(.6,.25);sh.lineTo(0,.95);sh.closePath();
+  var eg=new T.ExtrudeGeometry(sh,{depth:len,bevelEnabled:false});eg.translate(0,0,-len/2);var rail=mesh(eg,alu);rail.rotation.y=Math.PI/2;rail.receiveShadow=true;g.add(rail);
+  var holes=new T.InstancedMesh(new T.CircleGeometry(.028,8),new T.MeshBasicMaterial({color:0x1e293b}),4*44),M4=new T.Matrix4(),q=new T.Quaternion(),one=V(1,1,1),n=0;
+  [1,-1].forEach(function(s){var nr=V(0,.6,.7*s).normalize();q.setFromUnitVectors(V(0,0,1),nr);
+   [.3,.62].forEach(function(f){for(var j=0;j<44;j++){var p=V(-len/2+.18+j*(len-.36)/43,.95-.7*f,.6*f*s).addScaledVector(nr,.004);M4.compose(p,q,one);holes.setMatrixAt(n++,M4)}})});
+  g.add(holes);
+  [-1,1].forEach(function(s){g.add(box(.14,1.05,.8,dark,s*(LH+.19),.72,0));g.add(box(.34,.34,1,dark,s*(LH-.7),.08,0))});
+  var table=box(13.6,.16,2.7,std(0x1b2538,{roughness:.9}),0,-.17,0);table.receiveShadow=true;g.add(table);
+  g.add(box(.9,.55,.7,std(0x475569,{roughness:.6}),-LH-.45,.18,-.7));
+  g.add(mesh(new T.TubeGeometry(new T.CatmullRomCurve3([V(-LH-.45,.48,-.7),V(-LH-.55,.85,-.45),V(-LH-.25,.55,-.1),V(-LH+.05,.5,0)]),20,.09,8,false),std(0x0f172a,{roughness:.8})));
+  D.gates=[-GX,GX].map(function(x){
+   [1,-1].forEach(function(s){g.add(box(.16,2.1,.14,std(0x64748b,{metalness:.5,roughness:.4}),x,.96,.82*s));g.add(box(.24,.22,.2,std(0x475569),x,1.78,.8*s))});
+   var beam=mesh(new T.CylinderGeometry(.014,.014,1.44,6),new T.MeshBasicMaterial({color:0xef4444,transparent:true,opacity:.8}),x,1.78,0);beam.rotation.x=Math.PI/2;g.add(beam);
+   var led=mesh(new T.SphereGeometry(.09,12,8),new T.MeshBasicMaterial({color:0x22c55e}),x,2.1,.82);g.add(led);return{x:x,led:led,beam:beam}});
+  D.gl=[glider(0,m1,e),glider(1,m2,e)];D.gl.forEach(function(o){g.add(o)});
+  D.spark=mesh(new T.SphereGeometry(.2,12,10),new T.MeshBasicMaterial({color:0xfde047,transparent:true,opacity:0,depthWrite:false}),0,1.02,.1);g.add(D.spark)}
+ /* حالة العربتين عند اللحظة tau (الصفر = لحظة التصادم) */
+ function state(v,tau){
+  var e=[0,.5,1][v.e|0],m1=+v.m1,m2=+v.m2,u1=+v.u1,u2=+v.u2,M=m1+m2,pc=m1*u1+m2*u2,ok=u1>u2,v1=ok?(pc-m2*e*(u1-u2))/M:u1,v2=ok?(pc+m1*e*(u1-u2))/M:u2;
+  var w1=.9+.16*m1,w2=.9+.16*m2,gap=(w1+w2)/2,c=ok?[-w1/2,w2/2]:[-2,2],w=[w1,w2],u=[u1,u2],Tb=2.5,i;
+  for(i=0;i<2;i++){if(u[i]>0)Tb=Math.min(Tb,(c[i]+LH-w[i]/2)/(u[i]*K));else if(u[i]<0)Tb=Math.min(Tb,(LH-w[i]/2-c[i])/(-u[i]*K))}
+  if(!ok&&u2>u1)Tb=Math.min(Tb,(4-gap-.15)/((u2-u1)*K));
+  var s=Math.max(tau,-Tb),after=ok&&s>=0,vel=after?[v1,v2]:u,sa=s,Ta=9;
+  if(after&&e===0&&v1!==0){Ta=Math.min((v1>0?LH-w1/2-c[0]:LH-w1/2+c[0])/(Math.abs(v1)*K),(v1>0?LH-w2/2-c[1]:LH-w2/2+c[1])/(Math.abs(v1)*K));sa=Math.min(s,Ta)}
+  var raw=[c[0]+vel[0]*sa*K,c[1]+vel[1]*sa*K],x=[Math.max(-LH+w1/2,Math.min(LH-w1/2,raw[0])),Math.max(-LH+w2/2,Math.min(LH-w2/2,raw[1]))];
+  if(ok){if(x[1]>=LH-w2/2-1e-6)x[0]=Math.min(x[0],x[1]-gap);if(x[0]<=-LH+w1/2+1e-6)x[1]=Math.max(x[1],x[0]+gap)}
+  var stop=[Math.abs(x[0]-raw[0])>1e-6||s>Ta,Math.abs(x[1]-raw[1])>1e-6||s>Ta];
+  return{e:e,ok:ok,v1:v1,v2:v2,u:u,c:c,x:x,s:s,sa:sa,Tb:Tb,Ta:Ta,vel:vel,after:after,stop:stop,held:tau<-Tb,pc:pc,m:[m1,m2]}}
+ /* آخر قراءة لبوابة ضوئية: آخر عربة عبرتها حتى هذه اللحظة */
+ function reading(st,gx){
+  var best=null,i,v,ts;
+  for(i=0;i<2;i++){
+   v=st.u[i];if(v){ts=(gx-st.c[i])/(v*K);if(ts>=-st.Tb&&ts<=st.s&&(!st.ok||ts<=0)&&(!best||ts>best.t))best={t:ts,v:Math.abs(v),i:i}}
+   if(st.ok){v=i?st.v2:st.v1;if(v){ts=(gx-st.c[i])/(v*K);if(ts>0&&ts<=st.s&&ts<=st.Ta&&(!best||ts>best.t))best={t:ts,v:Math.abs(v),i:i}}}}
+  return best}
+ function prj(x,y,z){var q=V(x,y,z).project(D.cam);return[(q.x+1)/2*RW,(1-q.y)/2*RH]}
+ function tag(s,x,y,col,sz){sz=sz||10;cx.font='700 '+sz+'px Cairo,Tahoma';var w=cx.measureText(s).width+12;x=Math.max(w/2+3,Math.min(RW-w/2-3,x));
+  cx.fillStyle='rgba(3,6,12,.86)';cx.beginPath();cx.roundRect(x-w/2,y-sz/2-5,w,sz+10,6);cx.fill();QT(s,x,y+sz*.36,col,sz)}
+ S.g12_collide.f=function(v,t){
+  var res=old.apply(this,arguments); /* لوحة القيم والقراءة كما هي */
+  if(!window.YQ_3D_COLLIDE||D.fail)return res;
+  try{
+   D.last=performance.now();if(document.hidden)return res;load();if(!D.T)return res;
+   if(!D.r)init(D.T);
+   var tau=(Math.abs(+t||0)%5)-2.5,key=v.m1+'|'+v.m2+'|'+v.e;
+   if(key!==D.key){build(+v.m1,+v.m2,v.e|0);D.key=key}
+   var st=state(v,tau);D.gl[0].position.x=st.x[0];D.gl[1].position.x=st.x[1];
+   D.gates.forEach(function(g){var blk=Math.abs(st.x[0]-g.x)<FW/2||Math.abs(st.x[1]-g.x)<FW/2;g.led.material.color.setHex(blk?0xef4444:0x22c55e);g.beam.material.opacity=blk?.15:.8});
+   var fl=st.ok&&tau>=0&&tau<.22?1-tau/.22:0;D.spark.material.opacity=.85*fl;D.spark.scale.setScalar(.6+1.6*(1-fl));D.spark.visible=fl>0;
+   D.r.render(D.sc,D.cam);
+   /* تُعاد رسم الخلفية ولوحة القيم حتى لا تظهر بقايا عربات الرسم القديم خلف اللوحة */
+   var k0=.5*st.m[0]*st.u[0]*st.u[0]+.5*st.m[1]*st.u[1]*st.u[1],k1=.5*st.m[0]*st.v1*st.v1+.5*st.m[1]*st.v2*st.v2;
+   Qbg('#101c2e','#060c16');Qtable(230);
+   G12P('حفظ الزخم الخطي',[['الزخم قبل',st.pc.toFixed(2)+' kg·m/s'],['الزخم بعد',(st.m[0]*st.v1+st.m[1]*st.v2).toFixed(2)+' kg·m/s','#86efac'],['الطاقة الحركية قبل',k0.toFixed(2)+' J'],['الطاقة الحركية بعد',k1.toFixed(2)+' J'],['الطاقة المفقودة',(k0>0?(k0-k1)/k0*100:0).toFixed(0)+' %',k0-k1>.01?'#f87171':'#86efac']],L('الزخم الخطي محفوظ في جميع التصادمات (نظام معزول). الطاقة الحركية محفوظة في التصادم المرن فقط؛ وفي التصادم عديم المرونة يلتحم الجسمان ويُفقد أكبر قدر منها.','Linear momentum is conserved in all collisions (isolated system). Kinetic energy is conserved only in elastic collisions. In a perfectly inelastic collision the two bodies stick together and the most kinetic energy is lost.'));
+   var nm=cx.__noMat;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.setLineDash([]);cx.beginPath();cx.rect(0,0,RW,RH);cx.clip();cx.drawImage(D.r.domElement,0,0,RW,RH);
+   /* الزخم: أعمدة حية يبقى مجموعها ثابتًا */
+   var p=[st.m[0]*st.vel[0],st.m[1]*st.vel[1]],tot=p[0]+p[1],mx=Math.max(1,Math.abs(p[0]),Math.abs(p[1]),Math.abs(tot),Math.abs(st.m[0]*st.u[0]),Math.abs(st.m[1]*st.u[1]),Math.abs(st.m[0]*st.v1),Math.abs(st.m[1]*st.v2));
+   var X0=197,H=108;
+   if(!st.ok)tag(L('لن يحدث تصادم: يجب أن تكون سرعة الأولى أكبر','No collision: glider 1 must be faster'),197,54,'#fca5a5',10);
+   else tag(st.held?L('جاهزتان للإطلاق','Ready to launch'):st.after?L('بعد التصادم','After the collision'):L('قبل التصادم','Before the collision'),197,54,'#fde68a',11);
+   [[L('زخم الأولى p₁','Momentum p₁'),p[0],COL[0]],[L('زخم الثانية p₂','Momentum p₂'),p[1],COL[1]],[L('الزخم الكلي','Total momentum'),tot,'#86efac']].forEach(function(r,i){
+    var y=66+i*13,w=H*r[1]/mx;QT(r[0],46,y+9,r[2],9.5);
+    cx.fillStyle='rgba(255,255,255,.07)';cx.fillRect(X0-H,y+1,2*H,9);cx.fillStyle=r[2];cx.fillRect(Math.min(X0,X0+w),y+1,Math.abs(w),9);
+    QT('⁦'+r[1].toFixed(2)+'⁩',X0+H+38,y+9,r[2],10)});
+   cx.fillStyle='#94a3b8';cx.fillRect(X0-.5,65,1,39);QT('kg·m/s',X0+H+38,112,'#94a3b8',8.5);
+   /* كتلة كل عربة وسهم سرعتها */
+   var q=[prj(st.x[0],2.18,0),prj(st.x[1],2.18,0)],lift=Math.abs(q[0][0]-q[1][0])<84?17:0;
+   [0,1].forEach(function(i){var a=prj(st.x[i],2.3,0),vv=st.stop[i]?0:st.vel[i],y=q[i][1]-(i?lift:0),len=Math.max(-70,Math.min(70,vv*7));
+    if(Math.abs(vv)>.05)Qarrow(a[0],y-16,a[0]+len,y-16,i?'#fca5a5':'#7dd3fc',2.6);
+    tag('\u2066'+st.m[i]+' kg · '+(i?'v₂ = ':'v₁ = ')+st.vel[i].toFixed(2)+' m/s\u2069',a[0]+(lift?(i?34:-34):0),y-4,i?'#fca5a5':'#93c5fd',9.5)});
+   /* البوابتان */
+   D.gates.forEach(function(g,i){var a=[i?292:102,252],r=reading(st,g.x),n=i?'B':'A';
+    tag(L('البوابة ','Gate ')+n+':  Δt = '+(r?(.1/r.v).toFixed(4):'—')+' s',a[0],a[1],r?COL[r.i]:'#cbd5e1',9.5);
+    tag('v = 0.10 m ÷ Δt = '+(r?r.v.toFixed(2)+' m/s':'—'),a[0],a[1]+22,r?COL[r.i]:'#94a3b8',9)});
+   tag(L('مدرج هوائي · عرض العَلَم \u206610 cm\u2069','Air track · flag width 10 cm'),197,303,'#94a3b8',9);
+   QT('3D',378,15,'#67e8f9',10);
+   cx.restore();cx.__noMat=nm;
+   cx.strokeStyle='rgba(125,211,252,.3)';cx.lineWidth=1;cx.strokeRect(.5,.5,RW-1,RH-1);
+  }catch(err){console.warn('3D collide fallback',err);D.fail=1;kill()}
+  return res};
+ S.g12_collide.__d3=1;S.g12_collide.f0=old;
+})();
+
+/* ================= 2) G10-CHM-01: الطيف الذري بأسلوب JavaLab — مستويات طاقة حقيقية، قفزات إلكترونية، فوتونات، طيف يتراكم، ومؤشر قياس ================= */
+(function(){
+ if(!S.c_spectrum||S.c_spectrum.__jl)return;
+ var old=S.c_spectrum.f;
+ window.YQ_JL_SPEC=true; /* false للرجوع للرسم القديم */
+ function L(a,e){return window.YQ_LANG==='en'?e:a}
+ /* مستويات الطاقة (eV) · الخط: [λ nm, من الأعلى, إلى الأدنى, شدة نسبية تقريبية] */
+ var EL=[
+ {ar:'الهيدروجين',en:'Hydrogen',sym:'H',lv:{'n=2':-3.401,'n=3':-1.512,'n=4':-.850,'n=5':-.544,'n=6':-.378},seg:[[-3.401,-.378,188,72]],
+  ln:[[656,'n=3','n=2',100],[486,'n=4','n=2',60],[434,'n=5','n=2',35],[410,'n=6','n=2',22]]},
+ {ar:'الهيليوم',en:'Helium',sym:'He',lv:{'2³S':19.820,'2¹S':20.616,'2³P':20.964,'2¹P':21.218,'3³S':22.719,'3³D':23.074,'3¹D':23.0741,'3¹P':23.087,'4³S':23.594,'4³D':23.736,'4¹D':23.7361},seg:[[20.616,21.218,188,154],[22.719,23.736,128,70]],
+  ln:[[706,'3³S','2³P',40],[668,'3¹D','2¹P',55],[588,'3³D','2³P',100],[501,'3¹P','2¹S',35],[492,'4¹D','2¹P',28],[471,'4³S','2³P',22],[447,'4³D','2³P',45]]},
+ {ar:'الصوديوم',en:'Sodium',sym:'Na',lv:{'3s':0,'3p ½':2.102,'3p ³⁄₂':2.105},seg:[[0,.001,188,187],[2.102,2.105,104,76]],
+  ln:[[589,'3p ³⁄₂','3s',100],[589.6,'3p ½','3s',60]]},
+ {ar:'الزئبق',en:'Mercury',sym:'Hg',lv:{'6³P₀':4.667,'6³P₁':4.887,'6³P₂':5.461,'6¹P₁':6.704,'7³S₁':7.730,'6¹D₂':8.845,'6³D₂':8.852},seg:[[4.667,8.852,188,70]],
+  ln:[[579,'6¹D₂','6¹P₁',50],[577,'6³D₂','6¹P₁',45],[546,'7³S₁','6³P₂',100],[436,'7³S₁','6³P₁',80],[405,'7³S₁','6³P₀',40]]},
+ {ar:'النيون',en:'Neon',sym:'Ne',lv:{'1s₅':16.619,'1s₄':16.671,'1s₃':16.716,'1s₂':16.848,'2p₁₀':18.382,'2p₉':18.555,'2p₈':18.576,'2p₆':18.637,'2p₅':18.693,'2p₄':18.704,'2p₂':18.727,'2p₁':18.966},seg:[[16.619,16.848,188,156],[18.382,18.966,132,70]],
+  ln:[[703,'2p₁₀','1s₅',35],[693,'2p₆','1s₂',40],[667,'2p₄','1s₂',35],[659,'2p₂','1s₂',30],[640,'2p₉','1s₅',100],[633,'2p₈','1s₅',55],[626,'2p₅','1s₃',40],[616,'2p₂','1s₃',35],[614,'2p₆','1s₅',60],[609,'2p₄','1s₄',45],[585,'2p₁','1s₂',70]]}];
+ var LMIN=380,LMAX=740,SX0=44,SX1=626,M={st:null,paused:false,frozen:0,off:0,step:0,last:0,cur:null};
+ var BX=[[560,10,22,'pause'],[586,10,22,'step'],[612,10,22,'reset']];
+ var cvEl=document.getElementById('cv');
+ function inCur(){try{return typeof cur!=='undefined'&&cur&&cur[3]==='c_spectrum'}catch(e){return false}}
+ function pos(e){var rc=cvEl.getBoundingClientRect();return[(e.clientX-rc.left)/rc.width*640,(e.clientY-rc.top)/rc.height*320]}
+ function wx(l){return SX0+(l-LMIN)/(LMAX-LMIN)*(SX1-SX0)}
+ function xw(x){return Math.max(LMIN,Math.min(LMAX,LMIN+(x-SX0)/(SX1-SX0)*(LMAX-LMIN)))}
+ function setCur(x){M.cur=Math.round(xw(x))}
+ function rowAt(x,y){var st=M.st;if(!st||x<338||y<62)return -1;var i=Math.floor((y-62)/st.rh);return i>=0&&i<EL[st.e].ln.length?i:-1}
+ if(cvEl){var drag=false;
+  cvEl.addEventListener('pointerdown',function(e){
+   if(!window.YQ_JL_SPEC||!inCur())return;var p=pos(e),x=p[0],y=p[1];
+   for(var i=0;i<BX.length;i++){var b=BX[i];if(x>=b[0]-2&&x<=b[0]+b[2]+2&&y>=b[1]-4&&y<=b[1]+b[2]+4){
+    if(b[3]==='pause'){M.paused=!M.paused;if(M.paused)M.frozen=M.last}
+    else if(b[3]==='step'){if(!M.paused){M.paused=true;M.frozen=M.last}M.step=1}
+    else{M.st=null;M.paused=false;M.cur=null}
+    e.stopPropagation();return}}
+   if(y>=204&&y<=304){drag=true;setCur(x);e.stopPropagation();return}
+   var r=rowAt(x,y);if(r>=0){M.cur=Math.round(EL[M.st.e].ln[r][0]*10)/10;e.stopPropagation()}},true);
+  cvEl.addEventListener('pointermove',function(e){if(drag&&inCur())setCur(pos(e)[0])});
+  addEventListener('pointerup',function(){drag=false})}
+ /* لون تقريبي للطول الموجي المرئي */
+ function rgb(l){var r=0,g=0,b=0,f=1;
+  if(l<440){r=(440-l)/60;b=1}else if(l<490){g=(l-440)/50;b=1}else if(l<510){g=1;b=(510-l)/20}else if(l<580){r=(l-510)/70;g=1}else if(l<645){r=1;g=(645-l)/65}else r=1;
+  if(l<420)f=.55+.45*(l-380)/40;else if(l>700)f=.55+.45*(740-l)/40;
+  return[Math.round(255*Math.pow(Math.max(0,r*f),.8)),Math.round(255*Math.pow(Math.max(0,g*f),.8)),Math.round(255*Math.pow(Math.max(0,b*f),.8))]}
+ function css(l,a){var c=rgb(l);return'rgba('+c[0]+','+c[1]+','+c[2]+','+(a==null?1:a)+')'}
+ function init(tt,e,k){return{lt:tt,t:0,e:e,k:k,ev:[],n:EL[e].ln.map(function(){return 0}),acc:.9,rh:12,next:0}}
+ function pick(ln){var s=0,i;for(i=0;i<ln.length;i++)s+=ln[i][3];var r=Math.random()*s;for(i=0;i<ln.length;i++){r-=ln[i][3];if(r<=0)return i}return ln.length-1}
+ var TU=.55,TF=.75; /* زمن القفزة على المستويات ثم زمن طيران الفوتون */
+ function advance(st,dt){
+  if(dt<=0)return;st.t+=dt;var ln=EL[st.e].ln;
+  st.acc+=dt*3.2;while(st.acc>=1){st.acc-=1;var i=st.next<ln.length?st.next++:pick(ln);st.ev.push({i:i,a:0})}
+  st.ev.forEach(function(q){var was=q.a;q.a+=dt;if(was<TU+TF&&q.a>=TU+TF)st.n[q.i]++});
+  st.ev=st.ev.filter(function(q){return q.a<TU+TF+.05})}
+ function seg(x1,y1,x2,y2,c,w,d){cx.strokeStyle=c;cx.lineWidth=w||1;cx.setLineDash(d||[]);cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();cx.setLineDash([])}
+ function box(x,y,w,h){cx.fillStyle='#0b1220';cx.strokeStyle='#243449';cx.lineWidth=1;cx.beginPath();cx.roundRect(x,y,w,h,8);cx.fill();cx.stroke()}
+ function yE(el,E){var s=el.seg,i;for(i=0;i<s.length;i++)if(E<=s[i][1]+.02)break;i=Math.min(i,s.length-1);var q=s[i];return q[2]+(E-q[0])/(q[1]-q[0]||1)*(q[3]-q[2])}
+ function arrow(x,y1,y2,c,w){seg(x,y1,x,y2,c,w);var d=y2>y1?1:-1;cx.fillStyle=c;cx.beginPath();cx.moveTo(x,y2);cx.lineTo(x-3.5,y2-d*7);cx.lineTo(x+3.5,y2-d*7);cx.closePath();cx.fill()}
+ function wave(x1,y1,x2,y2,l,a){var dx=x2-x1,dy=y2-y1,d=Math.hypot(dx,dy)||1,ux=dx/d,uy=dy/d,per=l/42,i;cx.strokeStyle=css(l,a);cx.lineWidth=2;cx.beginPath();
+  for(i=0;i<=28;i++){var s=i,o=Math.sin(s/per*6.283)*3.6,px=x2-ux*(28-s)+-uy*o,py=y2-uy*(28-s)+ux*o;if(i)cx.lineTo(px,py);else cx.moveTo(px,py)}cx.stroke()}
+ function nearest(el,l){var b=-1,d=4.01,i;for(i=0;i<el.ln.length;i++){var q=Math.abs(el.ln[i][0]-l);if(q<d){d=q;b=i}}return b}
+ function draw(st){
+  var el=EL[st.e],ln=el.ln,ab=st.k===1,i,en=window.YQ_LANG==='en',nL=ln.length;
+  var nm=cx.__noMat;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent';cx.setLineDash([]);cx.fillStyle='#030712';cx.fillRect(0,0,640,320);
+  var sel=M.cur==null?-1:nearest(el,M.cur);
+  if(sel<0&&M.cur==null){for(i=st.ev.length-1;i>=0;i--)if(st.ev[i].a<TU){sel=st.ev[i].i;break}}
+  QT((ab?L('طيف امتصاص ','Absorption spectrum · '):L('طيف انبعاث ','Emission spectrum · '))+L(el.ar,el.en),390,22,'#fde68a',13);
+  QT(ab?(st.e===0?L('ضوء أبيض يمر خلال ذرات في المستوى n = 2','White light through atoms in level n = 2'):st.e===2?L('ضوء أبيض يمر خلال الغاز','White light passes through the gas'):L('ضوء أبيض يمر خلال ذرات مثارة','White light through excited atoms')):L('تفريغ كهربائي يثير ذرات الغاز','An electric discharge excites the gas'),390,37,'#94a3b8',9);
+  /* ===== مخطط مستويات الطاقة ===== */
+  box(6,44,324,156);
+  QT(L('مستويات الطاقة (eV)','Energy levels (eV)'),168,57,'#cbd5e1',10);
+  var names=Object.keys(el.lv),placed=[];
+  names.sort(function(a,b){return el.lv[a]-el.lv[b]});
+  var labels=names.map(function(n){return{n:n,y:yE(el,el.lv[n])}});
+  var gapL=Math.min(10,118/Math.max(1,labels.length-1));
+  for(i=0;i<labels.length;i++){labels[i].ly=i?Math.min(labels[i].y,labels[i-1].ly-gapL):labels[i].y}
+  labels.forEach(function(q){seg(46,q.y,262,q.y,'#64748b',1.1);seg(262,q.y,272,q.ly,'#334155',1);
+   QT('⁦'+q.n+'⁩',290,q.ly+3,'#e2e8f0',8.5);QT('⁦'+el.lv[q.n].toFixed(st.e===2?3:2)+'⁩',25,q.ly+3,'#94a3b8',8.5);seg(40,q.ly,46,q.y,'#334155',1)});
+  if(el.seg.length>1){var gy=(el.seg[0][3]+el.seg[1][2])/2;seg(44,gy+3,52,gy-3,'#94a3b8',1.4);seg(44,gy+8,52,gy+2,'#94a3b8',1.4);QT(L('مقياس مقطوع','broken scale'),82,gy+7,'#64748b',8)}
+  var colX=function(j){return nL<3?130+j*80:70+j*(180/(nL-1))};
+  for(i=0;i<nL;i++){var y1=yE(el,el.lv[ln[i][1]]),y2=yE(el,el.lv[ln[i][2]]),on=i===sel;
+   cx.globalAlpha=on?1:.38;arrow(colX(i),ab?y2:y1,ab?y1:y2,css(ln[i][0]),on?3:1.4);cx.globalAlpha=1}
+  /* الإلكترونات أثناء القفز */
+  st.ev.forEach(function(q){var l=ln[q.i],hi=yE(el,el.lv[l[1]]),lo=yE(el,el.lv[l[2]]),x=colX(q.i),u=q.a/TU,y;
+   if(q.a<TU){if(!ab){y=u<.45?lo+(hi-lo)*(u/.45):u<.6?hi:hi+(lo-hi)*((u-.6)/.4)}else{y=u<.45?lo:u<.7?lo+(hi-lo)*((u-.45)/.25):hi;
+      if(u<.45){var px=8+(x-8)*(u/.45);wave(8,lo,px,lo,l[0],1)}}
+    cx.fillStyle='#38bdf8';cx.beginPath();cx.arc(x,y,4,0,7);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=1;cx.stroke()}
+   else if(q.a<TU+TF){var f=(q.a-TU)/TF,tx=wx(l[0]),ty=232;
+    if(!ab)wave(x,lo,x+(tx-x)*f,lo+(ty-lo)*f,l[0],1);
+    else{wave(x,hi,x+(326-x)*f,hi-(hi-50)*f*.6,l[0],.75*(1-f*.5))} /* يعاد إصداره في اتجاه عشوائي فيُفقد من الحزمة */ }});
+  /* ===== جدول الخطوط ===== */
+  box(336,44,298,156);
+  var CW=en?[370,436,526,602]:[602,532,448,368],hd=[L('λ (nm)','λ (nm)'),L('ΔE (eV)','ΔE (eV)'),L('الانتقال','Transition'),L('فوتونات','Photons')];
+  hd.forEach(function(s,j){QT(s,CW[j],57,'#94a3b8',9)});seg(342,61,628,61,'#243449',1);
+  var rh=st.rh=Math.min(18,136/nL);
+  for(i=0;i<nL;i++){var l=ln[i],ty=62+i*rh;if(i===sel){cx.fillStyle='rgba(56,189,248,.18)';cx.fillRect(339,ty+.5,292,rh-1)}
+   var yy=ty+rh/2+3.2,fz=Math.min(10,rh*.78);cx.fillStyle=css(l[0]);cx.fillRect((en?342:622),ty+2,6,rh-4);
+   QT(String(l[0]),CW[0],yy,'#f8fafc',fz);QT((1239.84/l[0]).toFixed(2),CW[1],yy,'#fde68a',fz);QT('⁦'+l[1]+' '+(ab?'←':'→')+' '+l[2]+'⁩',CW[2],yy,'#cbd5e1',fz);
+   if(ab)QT('⁦'+l[2]+' → '+l[1]+'⁩',CW[2],yy,'rgba(0,0,0,0)',1);
+   QT(String(st.n[i]),CW[3],yy,'#86efac',fz)}
+  /* ===== منحنى الشدة ===== */
+  var G0=262,GT=221;box(6,204,628,112);
+  var spec=function(l){var s=ab?1:0,j;for(j=0;j<nL;j++){var d=(l-ln[j][0])/(nL>8?1.6:2.2);if(d>-4&&d<4){var g=Math.exp(-d*d/2);if(ab)s-=.92*g*Math.min(1,st.n[j]/4)*(.45+.55*ln[j][3]/100);else s=Math.max(s,g*Math.min(1,st.n[j]/4)*(.3+.7*ln[j][3]/100))}}return Math.max(0,Math.min(1,s))};
+  cx.beginPath();for(var x=SX0;x<=SX1;x+=1){var y=G0-(G0-GT)*spec(xw(x));if(x===SX0)cx.moveTo(x,y);else cx.lineTo(x,y)}cx.strokeStyle='#e2e8f0';cx.lineWidth=1.3;cx.stroke();
+  seg(SX0,G0,SX1,G0,'#475569',1);seg(SX0,GT,SX0,G0,'#475569',1);QT(L('الشدة','Intensity'),25,234,'#94a3b8',8.5);
+  /* ===== شريط الطيف ===== */
+  cx.fillStyle='#000';cx.fillRect(SX0,267,SX1-SX0,26);
+  if(ab){for(x=SX0;x<SX1;x+=1){var lam=xw(x+.5),s=spec(lam);cx.fillStyle=css(lam,s);cx.fillRect(x,267,1.2,26)}}
+  else for(i=0;i<nL;i++){if(!st.n[i])continue;var a=Math.min(1,.35+st.n[i]/6)*(.55+.45*ln[i][3]/100);cx.fillStyle=css(ln[i][0],a*.3);cx.fillRect(wx(ln[i][0])-3,267,6,26);cx.fillStyle=css(ln[i][0],a);cx.fillRect(wx(ln[i][0])-1,267,2,26)}
+  cx.strokeStyle='#334155';cx.lineWidth=1;cx.strokeRect(SX0+.5,267.5,SX1-SX0-1,25);
+  for(var w=380;w<=740;w+=10){var big=(w-400)%50===0;seg(wx(w),293,wx(w),big?299:296,'#64748b',1);if(big)QT(String(w),wx(w),308,'#94a3b8',8.5)}
+  QT('nm',632-10,308,'#64748b',8.5);QT(L('الطيف','Spectrum'),25,283,'#94a3b8',8.5);
+  /* مؤشر القياس */
+  if(M.cur!=null){var X=wx(M.cur);seg(X,208,X,296,'#38bdf8',1.2,[4,3]);
+   var txt='λ = '+M.cur+' nm · ΔE = hc/λ = '+(1239.84/M.cur).toFixed(2)+' eV';cx.font='700 10px Cairo,Tahoma';var tw=cx.measureText(txt).width+14,bx=Math.max(SX0+2,Math.min(SX1-tw,X+8));
+   cx.fillStyle='rgba(8,47,73,.95)';cx.beginPath();cx.roundRect(bx,206,tw,15,5);cx.fill();QT(txt,bx+tw/2,217,'#e0f2fe',10)}
+  else QT(L('اسحب على الطيف لقياس λ','Drag on the spectrum to measure λ'),en?534:522,213,'#64748b',9);
+  /* الأزرار */
+  var lb=[M.paused?'▶':'⏸','⏭','↺'];for(i=0;i<3;i++){var q=BX[i];cx.fillStyle='#1e293b';cx.strokeStyle='#475569';cx.lineWidth=1;cx.beginPath();cx.roundRect(q[0],q[1],q[2],q[2],5);cx.fill();cx.stroke();cx.fillStyle='#e2e8f0';cx.font='12px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(lb[i],q[0]+11,q[1]+12);cx.textAlign='start';cx.textBaseline='alphabetic'}
+  cx.restore();cx.__noMat=nm}
+ S.c_spectrum.f=function(v,t){
+  var res=old.apply(this,arguments);
+  if(!window.YQ_JL_SPEC)return res;
+  try{
+   var real=typeof t==='number'?t:performance.now()/1000,tt;
+   if(M.paused){if(M.step){M.frozen+=.1;M.step=0}tt=M.frozen;M.off=real-M.frozen}else tt=real-M.off;M.last=tt;
+   var st=M.st,e=Math.max(0,Math.min(4,v.e|0)),k=v.k|0;
+   if(!st||st.e!==e||st.k!==k||tt<st.lt-.5||tt-st.lt>3){if(st&&(st.e!==e))M.cur=null;st=M.st=init(tt,e,k)}
+   var dt=document.hidden?0:Math.min(.1,Math.max(0,tt-st.lt));st.lt=tt;
+   advance(st,dt);draw(st);
+  }catch(e){console.warn('JavaLab spectrum fallback',e);window.YQ_JL_SPEC=false}
+  return res};
+ S.c_spectrum.__jl=1;S.c_spectrum.f0=old;
+})();
+
 /* ===== 43 تجربة جديدة لدروس لم تكن لها تجارب (10 ديسمبر 2026) — الملف A: أدوات مشتركة + الصفوف 1–4 ===== */
 const N4EN=(function(){try{return /[?&]lang=en\b/.test(location.search)||(!/[?&]lang=ar\b/.test(location.search)&&localStorage.getItem('yq_lang')==='en')}catch(e){return false}})();
 const N4L=(a,e)=>N4EN?e:a;
