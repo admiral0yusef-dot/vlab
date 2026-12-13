@@ -433,5 +433,8 @@ html,body{margin:0;height:100%;background:#0b1029;overflow:hidden;font-family:Ca
   window.BG = { S: S, LEVELS: LEVELS, load: load, stroke: function (pts) { S.stroke = pts.slice(0, 1); for (var i = 1; i < pts.length; i++) { var l = S.stroke[S.stroke.length - 1]; S.ink += Math.hypot(pts[i][0] - l[0], pts[i][1] - l[1]); S.stroke.push(pts[i]); } endStroke(); }, step: step };
 })();
 </script>
+<style id="yqm-touch">@media (pointer:coarse){#bRetry,#bMenu{min-width:44px!important;min-height:44px!important}#bHome{display:inline-flex;align-items:center;justify-content:center;min-height:44px;padding:0 10px}}</style>
+<script>(function(){try{if(!window.matchMedia('(pointer:coarse)').matches)return}catch(e){return}
+var w=document.createTreeWalker(document.body,NodeFilter.SHOW_TEXT,null),n;while((n=w.nextNode())){if(n.parentNode.tagName!=='SCRIPT'&&n.nodeValue.indexOf('بالإصبع أو الفأرة')>=0)n.nodeValue=n.nodeValue.replace('بالإصبع أو الفأرة','بالإصبع')}})();</script>
 <script src="/statesm.js" defer></script><script src="/vstat.js" defer></script><script data-goatcounter="https://yousef-alqaq.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></body>
 </html>

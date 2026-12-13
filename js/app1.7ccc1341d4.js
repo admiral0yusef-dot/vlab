@@ -4845,7 +4845,14 @@ function bohr(t) { if (!AE)
     x.arc(120 + r * Math.cos(a), 120 + r * Math.sin(a), 3, 0, 7);
     x.fill();
 } }); }
-(function L(t) { bohr(t); requestAnimationFrame(L); })(0);
+var bohrOn = 0;
+function bohrRun() { if (bohrOn)
+    return; bohrOn = 1; requestAnimationFrame(function L(t) { var p = document.getElementById('pp'); if (!AE || !p || !p.getClientRects().length) {
+    bohrOn = 0;
+    return;
+} bohr(t); requestAnimationFrame(L); }); }
+setInterval(function () { if (AE)
+    bohrRun(); }, 500);
 const V_ = ['home', 'lab', 'pt', 'gm', 'qz', 'ab'];
 function show(v) { V_.forEach(i => $(i).style.display = i == v ? 'block' : 'none'); document.querySelectorAll('#tabs .chip').forEach(b => b.classList.toggle('on', b.dataset.v == v)); }
 function go(v) { show(v); scrollTo(0, 0); tone(600, .05, 'triangle', .05); if (v == 'qz')
@@ -4886,7 +4893,11 @@ function clap() { if (!A() || mute)
     return; for (let i = 0; i < 28; i++)
     setTimeout(() => noise(.06, .09, 1200 + Math.random() * 1500), i * 70 + Math.random() * 60); [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => tone(f, .25, 'triangle', .1), i * 140)); }
 function sad() { [392, 370, 349, 294].forEach((f, i) => setTimeout(() => tone(f, .4, 'sawtooth', .06), i * 280)); }
-function fin(w) { w ? clap() : sad(); }
+function fin(w) { if (window.__yqRoundOk) {
+    window.__yqRoundOk = 0;
+    [523, 659, 784].forEach((f, i) => setTimeout(() => tone(f, .18, 'triangle', .07), i * 110));
+    return;
+} w ? clap() : sad(); }
 document.addEventListener('click', e => { if (e.target.closest('button'))
     noise(.03, .05, 2500); });
 const prs = s => s.split(';').map(x => x.split(':')), cls_ = s => prs(s).map(x => [x[0], +x[1]]);

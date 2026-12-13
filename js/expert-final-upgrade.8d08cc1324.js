@@ -480,7 +480,7 @@
             if (t.length > 0)
                 t[0].textContent = `${(E.length - (window.YQ_HIDE ? window.YQ_HIDE.size : 0))} تجربة تفاعلية`;
             if (t.length > 2)
-                t[2].textContent = '23 لعبة تفاعلية';
+                t[2].textContent = '31 لعبة تفاعلية';
         }
     }
     refreshDashboard();

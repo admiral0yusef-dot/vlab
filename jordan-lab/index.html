@@ -190,6 +190,7 @@ body::before{top:0}body::after{bottom:0}body.cine::before,body.cine::after{heigh
 @media(orientation:portrait) and (max-width:640px){#obj{top:calc(max(10px,env(safe-area-inset-top)) + 96px * var(--hs))}body.touch-on #atom{top:calc((max(10px,env(safe-area-inset-top)) + 150px * var(--hs)) / var(--bs));right:calc(12px / var(--bs));max-width:calc(84vw / var(--bs))}body.touch-on #pauseBtn{left:calc(12px / var(--hs));top:calc(max(10px,env(safe-area-inset-top)) / var(--hs) + 150px)}}
 </style>
 <script>(function(){function f(){var w=innerWidth,h=innerHeight,k=Math.min(w/1180,h/760),t=Math.max(.58,Math.min(1.1,w<h?Math.max(k,w/620):k));document.documentElement.style.setProperty("--hs",t.toFixed(3));document.documentElement.style.setProperty("--bs",Math.max(.8,Math.min(1.05,t*1.15)).toFixed(3));window.JG_HS=t}f();addEventListener("resize",f);addEventListener("orientationchange",function(){setTimeout(f,250)})})()</script>
+<style id="yqm-touch">@media (pointer:coarse){#pDiff button,.gsegs button,#pName{min-height:44px!important}}</style>
 </head>
 <body>
 <canvas id="cv" tabindex="0" aria-label="ساحة اللعب ثلاثية الأبعاد"></canvas>

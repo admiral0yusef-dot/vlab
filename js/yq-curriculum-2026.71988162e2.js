@@ -5907,7 +5907,7 @@ function fixAbout(){const ab=document.getElementById('ab');if(!ab)return;const p
  const old=[...p.querySelectorAll(':scope>p')].find(x=>/يوسف القاق|معلم مادة الكيمياء/.test(x.textContent));const tag=p.querySelector(':scope>span.tag');if(tag)tag.textContent='خبير العلوم لجميع الصفوف · مدرّس الكيمياء لطلاب التوجيهي على موقع حصص أونلاين';
  const h2=p.querySelector(':scope>h2');const box=document.createElement('div');box.className='yqAbout';box.innerHTML=ABOUT;
  if(old)old.replaceWith(box);else if(h2)h2.after(box);else p.prepend(box);
- const chips=p.querySelectorAll('.chips .tag');chips.forEach(t=>{if(/تجربة تفاعلية/.test(t.textContent))t.textContent='🧪 '+(E.length-window.YQ_HIDE.size)+' تجربة تفاعلية';if(/لعبة/.test(t.textContent))t.textContent='🎮 23 لعبة تفاعلية'});
+ const chips=p.querySelectorAll('.chips .tag');chips.forEach(t=>{if(/تجربة تفاعلية/.test(t.textContent))t.textContent='🧪 '+(E.length-window.YQ_HIDE.size)+' تجربة تفاعلية';if(/لعبة/.test(t.textContent))t.textContent='🎮 31 لعبة تفاعلية'});
  p.dataset.yqAbout='2'}
 function fixAll(){try{fixTabs();fixAbout()}catch(e){}}
 fixAll();[300,900,1600,3000].forEach(t=>setTimeout(fixAll,t));
