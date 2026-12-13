@@ -103,8 +103,8 @@ function raceGame(lv){lv=lv||1;const T='🏎️ سباق الأبطال — ال
   requestAnimationFrame(L)}
  requestAnimationFrame(L)}
 
-/* ======================= 4) ماريو العلوم ثلاثي الأبعاد ======================= */
-function runGame(lv){lv=lv||1;const DIST=[150,250,350][lv-1],T='🍄 ماريو العلوم — المرحلة '+lv+'/3';const b=head(T,()=>runGame(lv));const Wc=720,Hc=360,[c,x]=canvas(b,Wc,Hc);b.insertAdjacentHTML('beforeend','<div class="g3pad"><button type="button" id="nJ">⬆ اقفز</button></div><div id="rnq"></div>');
+/* ======================= 4) مغامرات العالِم الصغير ثلاثي الأبعاد ======================= */
+function runGame(lv){lv=lv||1;const DIST=[150,250,350][lv-1],T='🍄 مغامرات العالِم الصغير — المرحلة '+lv+'/3';const b=head(T,()=>runGame(lv));const Wc=720,Hc=360,[c,x]=canvas(b,Wc,Hc);b.insertAdjacentHTML('beforeend','<div class="g3pad"><button type="button" id="nJ">⬆ اقفز</button></div><div id="rnq"></div>');
  let y=0,vy=0,lives=3,co=0,dist=0,ob=[],en=[],cn=[],pz=0,ov=0,sh=0,last=performance.now(),spd=200+lv*30,tm=0,sc=0,run=0;const GY=280,PX=110;
  const jump=()=>{if(y===0&&!pz&&!ov){vy=560;snd(600,.08,'square',.05)}};$('nJ').onclick=jump;c.addEventListener('pointerdown',jump);const key=e=>{if(!document.body.contains(c)){removeEventListener('keydown',key);return}if(e.code==='Space'||e.key==='ArrowUp'){e.preventDefault();jump()}};addEventListener('keydown',key);
  const end=w=>{ov=1;removeEventListener('keydown',key);const s=w?Math.min(3,lives):0;if(w)star('run'+lv,s);endBox($('rnq'),w,w?'وصلت إلى المختبر! '+SNs(s):'انتهت المحاولة · المسافة '+Math.floor(dist)+' m',()=>runGame(lv),w&&lv<3?()=>runGame(lv+1):null)},hit=()=>{if(sh>0)return;lives--;sh=1.3;snd(120,.3,'sawtooth',.08);if(lives<=0)end(0)};
@@ -185,9 +185,9 @@ function elemGame(lv){lv=lv||1;const T='⚛️ سقوط العناصر — ال�
 
 /* ربط الألعاب الجديدة بالبطاقات */
 const wrap=(title,fn)=>function(lv){gate(title,()=>fn(typeof lv==='number'?lv:1))};
-const NEW={aRace:wrap('🏎️ سباق الأبطال',raceGame),aXO:wrap('❌⭕ إكس أو العلمي',xoGame),aSnk:wrap('🎲🐍 السلم والثعبان',snkGame),aRun:wrap('🍄 ماريو العلوم',runGame),aCatch:wrap('🧺 اصطد الصحيح',catchGame)};
+const NEW={aRace:wrap('🏎️ سباق الأبطال',raceGame),aXO:wrap('❌⭕ إكس أو العلمي',xoGame),aSnk:wrap('🎲🐍 السلم والثعبان',snkGame),aRun:wrap('🍄 مغامرات العالِم الصغير',runGame),aCatch:wrap('🧺 اصطد الصحيح',catchGame)};
 ARC.forEach((g,i)=>{const f=g[4];for(const k in NEW){try{if(f===window[k]||(f&&f.name===k)){g[4]=NEW[k]}}catch(e){}}});
-ARC.forEach(g=>{if(/سباق/.test(g[1]))g[4]=NEW.aRace;else if(/إكس أو/.test(g[1]))g[4]=NEW.aXO;else if(/السلم/.test(g[1]))g[4]=NEW.aSnk;else if(/ماريو|عدّاء|عداء/.test(g[1]))g[4]=NEW.aRun;else if(/اصطد/.test(g[1]))g[4]=NEW.aCatch});
+ARC.forEach(g=>{if(/سباق/.test(g[1]))g[4]=NEW.aRace;else if(/إكس أو/.test(g[1]))g[4]=NEW.aXO;else if(/السلم/.test(g[1]))g[4]=NEW.aSnk;else if(/ماريو|مغامرات العال|عدّاء|عداء/.test(g[1]))g[4]=NEW.aRun;else if(/اصطد/.test(g[1]))g[4]=NEW.aCatch});
 for(const k in NEW){try{window[k]=NEW[k]}catch(e){}}
 /* 7 Dec 2026: Snakes & Ladders removed from the action-games menu at the owner's request (a student asked to replace it); its code is kept but no card is shown. */
 {const EC=['⚛️','سقوط العناصر','صنّف العناصر قبل أن تسقط','linear-gradient(135deg,#0ea5e9,#6366f1)',elemGame];let rep=0;for(let i=0;i<ARC.length;i++){if(/السلم|الثعبان/.test(ARC[i][1])){ARC[i]=EC;rep=1;break}}if(!rep)ARC.push(EC)}

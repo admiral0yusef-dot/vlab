@@ -183,7 +183,7 @@ function aRace(lv) {
 }
 function aRun(lv) {
     lv = lv || 1;
-    const D = [150, 250, 350][lv - 1], b = arcHead('🍄 ماريو العلوم — المرحلة ' + lv + '/3 · اقفز فوق البكتيريا للقضاء عليها وصولاً إلى العلم 🚩');
+    const D = [150, 250, 350][lv - 1], b = arcHead('🍄 مغامرات العالِم الصغير — المرحلة ' + lv + '/3 · اقفز فوق البكتيريا للقضاء عليها وصولاً إلى العلم 🚩');
     b.innerHTML = "<canvas id='rn' width='640' height='240'></canvas><div class='qb' id='rnq'></div>";
     const c = $('rn'), x = fitArcCanvas(c, 640, 240);
     let y = 0, vy = 0, lvs = 3, co = 0, dist = 0, ob = [], en = [], cn = [], pz = 0, ov = 0, sh = 0, last = performance.now(), spd = 190 + lv * 30, tm = 0, sc = 0;
@@ -582,7 +582,7 @@ function renderProf() { var _a; const gm = (_a = $('gm')) === null || _a === voi
 const SN = n => '⭐'.repeat(n);
 ARC[0] = ['🏎️', 'سباق الأبطال', '3 مراحل · عقبات وتعزيزات', 'linear-gradient(135deg,#ef4444,#f97316)', aRace];
 ARC[2] = ['🐍', 'السلم والثعبان', 'مرحلتان · نجوم ومكافآت', 'linear-gradient(135deg,#16a34a,#14b8a6)', aSnk];
-ARC[3] = ['🍄', 'ماريو العلوم', '3 مراحل · أعداء وعلم النهاية', 'linear-gradient(135deg,#7c3aed,#ec4899)', aRun];
+ARC[3] = ['🍄', 'مغامرات العالِم الصغير', '3 مراحل · أعداء وعلم النهاية', 'linear-gradient(135deg,#7c3aed,#ec4899)', aRun];
 window.afterGamesRender = function () { const a = document.getElementById('arcade'); if (a)
     a.remove(); const p = document.getElementById('prof'); if (p)
     p.remove(); addArcade(); };

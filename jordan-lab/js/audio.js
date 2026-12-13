@@ -8,7 +8,7 @@
   var A = JG.Audio = { ctx: null, music: true, sfx: true, voice: true, mvol: .32, svol: .7, _mus: null, _track: '', _step: 0 };
 
   /* مستوى الصوت الموحّد من صالة الألعاب (قراءة فقط) */
-  function hallVol() { try { var o = JSON.parse(localStorage.getItem('yq_audio_v1') || 'null'); if (!o) return 1; if (o.mute) return 0; var v = +o.master; return v >= 0 && v <= 1 ? v : 1; } catch (e) { return 1; } }
+  function hallVol() { try { var o = JSON.parse(localStorage.getItem('yq_audio_v1') || 'null'); if (!o) return 1; if (o.mute) return 0; var v = o.master === undefined ? 1 : +o.master, s = o.sfx === undefined ? 1 : +o.sfx, k = v * s; return k >= 0 && k <= 1 ? k : 1; } catch (e) { return 1; } }
   addEventListener('storage', function (e) { if (e.key === 'yq_audio_v1' && A.master) A.master.gain.value = hallVol(); });
   A.init = function () {
     if (A.ctx) { if (A.ctx.state === 'suspended') A.ctx.resume(); return; }
