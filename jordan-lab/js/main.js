@@ -99,7 +99,8 @@
     if (e.code === 'KeyZ') G.cam.yaw += .35; if (e.code === 'KeyC') G.cam.yaw -= .35;
   });
   addEventListener('keyup', function (e) { if (KEYMAP[e.code]) IN.k[KEYMAP[e.code]] = 0; if (e.code === 'ShiftLeft' || e.code === 'ShiftRight') IN.run = false; if (e.code === 'KeyJ' || e.code === 'KeyK') IN.fire = false; });
-  addEventListener('blur', function () { IN.reset(); if (G.mode === 'play' && !U.open && $('screen').hidden) G.togglePause(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { IN.reset(); if (G.mode === 'play' && !U.open && $('screen').hidden) G.togglePause(); } });
+    addEventListener('blur', function () { IN.reset(); if (G.mode === 'play' && !U.open && $('screen').hidden) G.togglePause(); });
   function bindPointer() {
     var cv = $('cv'), drag = null;
     cv.addEventListener('pointerdown', function (e) { A.init(); if (G.mode !== 'play') return; drag = { x: e.clientX, y: e.clientY, t: Date.now(), moved: false, id: e.pointerId, touch: e.pointerType === 'touch' }; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });

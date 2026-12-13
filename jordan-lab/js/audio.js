@@ -7,10 +7,13 @@
   var JG = window.JG = window.JG || {};
   var A = JG.Audio = { ctx: null, music: true, sfx: true, voice: true, mvol: .32, svol: .7, _mus: null, _track: '', _step: 0 };
 
+  /* مستوى الصوت الموحّد من صالة الألعاب (قراءة فقط) */
+  function hallVol() { try { var o = JSON.parse(localStorage.getItem('yq_audio_v1') || 'null'); if (!o) return 1; if (o.mute) return 0; var v = +o.master; return v >= 0 && v <= 1 ? v : 1; } catch (e) { return 1; } }
+  addEventListener('storage', function (e) { if (e.key === 'yq_audio_v1' && A.master) A.master.gain.value = hallVol(); });
   A.init = function () {
     if (A.ctx) { if (A.ctx.state === 'suspended') A.ctx.resume(); return; }
     try { A.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-    var c = A.ctx; A.master = c.createGain(); A.master.gain.value = 1; A.master.connect(c.destination);
+    var c = A.ctx; A.master = c.createGain(); A.master.gain.value = hallVol(); A.master.connect(c.destination);
     A.sGain = c.createGain(); A.sGain.gain.value = A.svol; A.sGain.connect(A.master);
     A.mGain = c.createGain(); A.mGain.gain.value = A.music ? A.mvol : 0; A.mGain.connect(A.master);
     // صدى بسيط للأجواء
