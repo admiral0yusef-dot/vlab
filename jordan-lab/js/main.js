@@ -93,7 +93,7 @@
     if (e.code === 'Space') { IN.jump = true; e.preventDefault(); }
     if (e.code === 'KeyE' || e.code === 'Enter') G.interact();
     if (e.code === 'KeyJ' || e.code === 'KeyK') IN.fire = true;
-    if (e.code === 'KeyQ') G.swapMode(); if (e.code === 'KeyR') G.useBoost(); if (e.code === 'KeyF') G.useShield();
+    if (e.code === 'KeyV') IN.dash = true; if (e.code === 'KeyQ') G.swapMode(); if (e.code === 'KeyR') G.useBoost(); if (e.code === 'KeyF') G.useShield();
     if (e.code === 'KeyM' || e.code === 'Tab') { G.togglePause('map'); e.preventDefault(); }
     if (e.code === 'Escape' || e.code === 'KeyP') G.togglePause();
     if (e.code === 'KeyZ') G.cam.yaw += .35; if (e.code === 'KeyC') G.cam.yaw -= .35;
@@ -118,7 +118,7 @@
     // أزرار اللمس
     var hold = function (id, on, off) { var b = $(id); b.addEventListener('pointerdown', function (e) { A.init(); e.preventDefault(); e.stopPropagation(); b.classList.add('dn'); on(); }); var up = function () { b.classList.remove('dn'); if (off) off(); }; b.addEventListener('pointerup', up); b.addEventListener('pointercancel', up); b.addEventListener('pointerleave', up); };
     hold('tbJump', function () { IN.jump = true; }); hold('tbAct', function () { G.interact(); }); hold('tbFire', function () { IN.fire = true; G.shoot(); }, function () { IN.fire = false; });
-    hold('tbSwap', function () { G.swapMode(); }); hold('tbRun', function () { IN.runT = !IN.runT; $('tbRun').classList.toggle('on', IN.runT); }); hold('tbBoost', function () { G.useBoost(); }); hold('tbShield', function () { G.useShield(); });
+    hold('tbDash', function () { IN.dash = true; }); hold('tbSwap', function () { G.swapMode(); }); hold('tbRun', function () { IN.runT = !IN.runT; $('tbRun').classList.toggle('on', IN.runT); }); hold('tbBoost', function () { G.useBoost(); }); hold('tbShield', function () { G.useShield(); });
     $('pauseBtn').onclick = function () { G.togglePause(); }; $('mini').onclick = function () { G.togglePause('map'); };
   }
 
@@ -391,7 +391,7 @@
   G.update = function (dt) {
     var P = G.player, S = G.save; G.t += dt; S.time += dt;
     IN.x = (IN.k.r ? 1 : 0) - (IN.k.l ? 1 : 0); IN.z = (IN.k.u ? 1 : 0) - (IN.k.d ? 1 : 0); if (IN.joy) { IN.x = IN.joy[0]; IN.z = IN.joy[1]; }
-    var inp = { x: IN.x, z: IN.z, jump: IN.jump, run: IN.run || IN.runT || IN.joyRun }; P.update(dt, inp, G.cam, W, A); IN.jump = false;
+    var inp = { x: IN.x, z: IN.z, jump: IN.jump, dash: IN.dash, run: IN.run || IN.runT || IN.joyRun }; P.update(dt, inp, G.cam, W, A); IN.jump = false; IN.dash = false;
     P.fireCd = Math.max(0, (P.fireCd || 0) - dt); P.boostCd = Math.max(0, (P.boostCd || 0) - dt); P.shieldCd = Math.max(0, (P.shieldCd || 0) - dt);
     if (IN.fire && P.fireCd <= 0) G.shoot();
     // الغرفة الحالية

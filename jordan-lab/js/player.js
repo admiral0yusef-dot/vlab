@@ -46,6 +46,10 @@
     var ix = inp.x, iz = inp.z, L = Math.hypot(ix, iz); if (L > 1) { ix /= L; iz /= L; L = 1; }
     var tx = (fx * iz + rx * ix) * maxS, tz = (fz * iz + rz * ix) * maxS;
     if (this.emote === 'win' || this.frozen) { tx = 0; tz = 0; }
+    // اندفاع قصير للأمام (مفتاح V أو زر 💨) — يحترم الجدران والأبواب
+    this.dashCd = Math.max(0, (this.dashCd || 0) - dt); this.dashT = Math.max(0, this.dashT - dt);
+    if (inp.dash && this.dashCd <= 0 && !this.frozen && !this.emote) { this.dashT = .2; this.dashCd = 1.5; A.play('jump'); }
+    if (this.dashT > 0) { tx = Math.sin(this.th) * 13; tz = Math.cos(this.th) * 13; this.vel[0] = tx; this.vel[2] = tz; }
     var acc = this.ground ? 14 : 5; this.vel[0] += (tx - this.vel[0]) * Math.min(1, acc * dt); this.vel[2] += (tz - this.vel[2]) * Math.min(1, acc * dt);
     if (this.knock) { this.vel[0] += this.knock[0]; this.vel[2] += this.knock[1]; this.knock = null; }
     if (L > .1 && !this.frozen) this.th = Math.atan2(tx, tz);
