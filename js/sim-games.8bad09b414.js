@@ -5,7 +5,7 @@ const snd=(a,b)=>{try{tone(a,b||.1,'sine',.08)}catch(e){}},end=w=>{try{fin(w)}ca
 const SG=[
 {i:'⚛️',n:'مصنع الذرات',d:'ابنِ الذرات والأيونات بنفسك: أضف البروتونات والنيوترونات والإلكترونات وراقب المدارات والشحنة والعدد الكتلي، واكسب النجوم.',s:'كيمياء',c:'#4f46e5',run:()=>atomRace(0)},
 {i:'🛣️',n:'طريق الفيزياء',d:'ارسم مسارًا بإصبعك لتوصل الكرة إلى العلم، مع جاذبية واحتكاك وطاقة حقيقية. (مستوحاة من Doodle Road)',s:'فيزياء · حركة وطاقة',c:'#059669',run:()=>roadGame(0)},
-{i:'🔦',n:'خزنة الليزر',d:'دوّر المرايا ليصل الشعاع إلى القفل حسب قانون الانعكاس. (مستوحاة من Thief Puzzle)',s:'فيزياء · ضوء',c:'#db2777',run:()=>laserGame(0)},
+{i:'🔦',n:'خزنة الليزر',d:'دوّر المرايا والمناشير، ومرّر الضوء في المرشّحات وافتح الأبواب: انعكاس وانكسار وألوان.',s:'فيزياء · ضوء',c:'#db2777',run:()=>laserGame(0)},
 {i:'🦊',n:'توازن الغابة',d:'حافظ على بقاء الأرانب والثعالب معًا أمام الكوارث. محاكاة حقيقية للمفترس والفريسة.',s:'أحياء · بيئة',c:'#16a34a',run:forest},
 {i:'☀️',n:'مصنع البناء الضوئي',d:'اضبط الضوء وCO₂ والحرارة لإنتاج الجلوكوز، واكتشف العامل المحدِّد.',s:'أحياء · نبات',c:'#ca8a04',run:photo},
 {i:'💧',n:'رحلة قطرة الماء',d:'تحكم بالشمس والرياح ليكتمل التبخر والتكاثف والهطول وتملأ الخزان.',s:'علوم الأرض',c:'#0284c7',run:water},
@@ -70,18 +70,43 @@ function cannonGame(lv){const L=PLV[lv],S=5,vmax=Math.sqrt(166*L.g),cv=mount(`�
 // ===== صائد الـpH =====
 const PHL=[{nm:'اجمع الأحماض (pH < 7)',ok:p=>p<7,n:8},{nm:'اجمع القواعد (pH > 7)',ok:p=>p>7,n:8},{nm:'اجمع المحاليل المتعادلة (pH بين 6.5 و7.5)',ok:p=>p>=6.5&&p<=7.5,n:6},{nm:'الأحماض القوية فقط (pH < 3)',ok:p=>p<3,n:7},{nm:'القواعد الضعيفة (pH بين 8 و10)',ok:p=>p>=8&&p<=10,n:7},{nm:'القوية: حمض pH < 3 أو قاعدة pH > 11',ok:p=>p<3||p>11,n:8},
 {nm:'الأحماض أو القواعد القوية فقط (pH ≤ 2 أو ≥ 12)',ok:p=>p<=2||p>=12,n:8},{nm:'كل ما ليس متعادلًا',ok:p=>p<6.5||p>7.5,n:10},{nm:'محاليل متعادلة (6.5–7.5) بأقصى سرعة',ok:p=>p>=6.5&&p<=7.5,n:8}];
-function phGame(lv){const L=PHL[lv],cv=mount(`🧪 صائد الـpH — المرحلة ${lv+1}/${PHL.length}`,`المطلوب: ${L.nm}. حرّك الكأس بإصبعك والتقط القطرات المطلوبة فقط؛ التقاط قطرة خاطئة يكلّفك قلبًا.`),c=cv.getContext('2d');
- let bx=320,drops=[],sp=0,got=0,lives=3,t=0,over=0,note='',nt=0;
- cv.onpointermove=cv.onpointerdown=e=>{bx=pt(cv,e)[0]};btns([['↺ إعادة',()=>phGame(lv)]]);
+function phGame(lv){const L=PHL[lv],cv=mount(`🧪 صائد الـpH — المرحلة ${lv+1}/${PHL.length}`,`المطلوب: ${L.nm}. حرّك الكأس بإصبعك؛ القطرة الخاطئة تكلّفك قلبًا. السلسلة المتتالية تضاعف النقاط.`),c=cv.getContext('2d');
+ let bx=320,drops=[],fx=[],sp=0,got=0,lives=3,t=0,over=0,note='',nt=0,combo=0,score=0,shield=0,slow=0,boss=0,acid=10,bossT=0,key=0;
+ const move=e=>{bx=Math.max(46,Math.min(W-46,pt(cv,e)[0]))};cv.onpointermove=cv.onpointerdown=move;
+ const kd=e=>{if(!document.body.contains(cv)){removeEventListener('keydown',kd);removeEventListener('keyup',ku);return}if(e.key==='ArrowLeft'){key=-1;e.preventDefault()}if(e.key==='ArrowRight'){key=1;e.preventDefault()}},ku=e=>{if(e.key==='ArrowLeft'||e.key==='ArrowRight')key=0};addEventListener('keydown',kd);addEventListener('keyup',ku);
+ btns([['↺ إعادة',()=>phGame(lv)]]);
  const nm=p=>p<6.5?'حمضي':p>7.5?'قاعدي':'متعادل';
- loop(cv,dt=>{t+=dt;sp-=dt;nt-=dt;if(!over&&sp<=0){sp=Math.max(.45,.9-lv*.07);const want=Math.random()<.5;let p;for(let k=0;k<40;k++){p=q_ri(0,28)/2;if(L.ok(p)===want)break}drops.push({x:40+Math.random()*560,y:-20,p,v:80+lv*16+Math.random()*30})}
-  if(!over){drops.forEach(d=>{d.y+=d.v*dt;if(d.y>292&&d.y<330&&Math.abs(d.x-bx)<50&&!d.h){d.h=1;if(L.ok(d.p)){got++;snd(620+got*30,.1);note=`✔ pH = ${d.p}: محلول ${nm(d.p)}`;}else{lives--;snd(160,.25);note=`✘ pH = ${d.p}: محلول ${nm(d.p)} — ليس المطلوب`}nt=1.6}});drops=drops.filter(d=>!d.h&&d.y<H+20)}
-  if(!over&&got>=L.n){over=1;end(1);msg(`🏆 أحسنت! ${q_star('ph',lv,lives==3?3:lives==2?2:1)} — pH < 7 حمضي، pH = 7 متعادل، pH > 7 قاعدي، وكل وحدة pH تعني تغيّر [H⁺] بمقدار 10 أضعاف.`);btns([[lv<PHL.length-1?'المرحلة التالية ▶':'من البداية',()=>phGame(lv<PHL.length-1?lv+1:0)]])}
-  else if(!over&&(lives<=0||t>80)){over=1;end(0);msg('😢 انتهت المحاولة. تذكّر: الحمض pH < 7 والقاعدة pH > 7.');btns([['حاول مجددًا',()=>phGame(lv)]])}
-  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,'#0b1e36');g.addColorStop(1,'#133b57');c.fillStyle=g;c.fillRect(0,0,W,H);
-  drops.forEach(d=>{c.fillStyle=`hsl(${Math.min(280,d.p*20)},80%,52%)`;c.beginPath();c.arc(d.x,d.y,15,0,7);c.fill();c.beginPath();c.moveTo(d.x-10,d.y-8);c.lineTo(d.x,d.y-26);c.lineTo(d.x+10,d.y-8);c.fill();txt(c,String(d.p),'center',[d.x,d.y+4],11,'#fff')});
-  c.strokeStyle='#cfe8ff';c.lineWidth=3;c.beginPath();c.moveTo(bx-46,292);c.lineTo(bx-38,336);c.lineTo(bx+38,336);c.lineTo(bx+46,292);c.stroke();c.fillStyle='rgba(56,189,248,.5)';const lh=44*got/L.n;c.fillRect(bx-38+lh*.18,336-lh,76-lh*.36,lh);
-  txt(c,'❤️'.repeat(Math.max(0,lives)),'left',[12,22],16,'#fff');txt(c,`المطلوب: ${L.nm}`,'center',[W/2,22],13,'#fde68a');txt(c,`${got} / ${L.n}`,'right',[W-12,22],14,'#86efac');if(nt>0)txt(c,note,'center',[W/2,60],14,'#fff')})}
+ const say=(s,d)=>{note=s;nt=d||1.6};
+ const burst=(x,y,col)=>{for(let i=0;i<10;i++){const a=Math.random()*6.3,v=40+Math.random()*90;fx.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-40,l:.6,col})}};
+ // pH خزان الزعيم: حمض قوي 0.1 مول/لتر يقل مع كل وحدة قاعدة، والزيادة بعد التعادل ترفع pH فوق 7
+ const bossPH=()=>acid>0?Math.max(1,-Math.log10(.01*acid)):acid<0?Math.min(13,14+Math.log10(.01*-acid)):7;
+ const win=()=>{over=1;end(1);const st=lives>=3?3:lives==2?2:1;msg(`🏆 أحسنت! ${q_star('ph',lv,st)} — نقاطك ${score}. pH < 7 حمضي، pH = 7 متعادل، pH > 7 قاعدي، وكل وحدة pH تعني تغيّر [H⁺] بمقدار 10 أضعاف.${boss?' وعادلتَ حمض الخزان: قرب نقطة التعادل تقفز قيمة pH بإضافة صغيرة.':''}`);btns([[lv<PHL.length-1?'المرحلة التالية ▶':'من البداية',()=>phGame(lv<PHL.length-1?lv+1:0)],['↺ إعادة',()=>phGame(lv)]])};
+ const lose=()=>{over=1;end(0);msg(`😢 انتهت المحاولة. نقاطك ${score}. تذكّر: الحمض pH < 7 والقاعدة pH > 7.`);btns([['حاول مجددًا',()=>phGame(lv)]])};
+ const spawn=()=>{const speed=80+lv*16+Math.random()*30,x=40+Math.random()*560;
+  if(!boss&&Math.random()<.06&&got>1){drops.push({x,x0:x,y:-20,pw:Math.random()<.5?'shield':'slow',v:speed,ph:0,w:0});return}
+  let p;if(boss){p=Math.random()<.7?q_ri(16,28)/2:q_ri(2,12)/2}else{const want=Math.random()<.55;for(let k=0;k<40;k++){p=q_ri(0,28)/2;if(L.ok(p)===want)break}}
+  drops.push({x,x0:x,y:-20,p,v:speed,ph:Math.random()*6.3,w:boss?36:lv>=2?14+lv*4:0})};
+ const catchDrop=d=>{d.h=1;
+  if(d.pw){if(d.pw==='shield'){shield=1;say('🛡️ محلول منظِّم: يقاوم تغيّر pH ويحميك من خطأ واحد',2.4)}else{slow=5;say('⏳ إبطاء الوقت: تتحرك القطرات ببطء',2.4)}snd(900,.15);burst(d.x,300,'#a78bfa');return}
+  if(boss){const u=d.p>=12?3:1;if(d.p>7.5){const good=acid>0;acid-=u;if(good){combo++;score+=20*u;snd(500+combo*30,.1);say(`➕ محلول قاعدي (pH = ${d.p}) عادل ${u} ${u===3?'وحدات':'وحدة'} حمض`)}else{combo=0;snd(200,.2);say('⚠️ تجاوزت التعادل: الخزان صار قاعديًا، التقط قطرة حمضية',2.4)}}else{const good=acid<0;acid+=1;if(good){combo++;score+=20;snd(500,.1);say(`✔ الحمض (pH = ${d.p}) أعاد الخزان نحو التعادل`)}else{combo=0;snd(200,.2);say(`حمض (pH = ${d.p}) زاد حموضة الخزان`)}}burst(d.x,300,'#38bdf8');if(acid===0){score+=200;win()}return}
+  if(L.ok(d.p)){got++;combo++;const mul=Math.min(5,1+Math.floor(combo/3));score+=10*mul;snd(620+Math.min(combo,12)*40,.1);burst(d.x,300,'#4ade80');say(`✔ pH = ${d.p}: محلول ${nm(d.p)}${mul>1?' · ×'+mul:''}`)}
+  else{combo=0;if(shield){shield=0;snd(400,.2);say(`🛡️ حماك المحلول المنظِّم من pH = ${d.p}`)}else{lives--;snd(160,.25);burst(d.x,300,'#f87171');say(`✘ pH = ${d.p}: محلول ${nm(d.p)} — ليس المطلوب`)}}};
+ loop(cv,dt=>{t+=dt;sp-=dt;nt-=dt;slow-=dt;bossT+=boss?dt:0;bx=Math.max(46,Math.min(W-46,bx+key*360*dt));const k=slow>0?.55:1;
+  if(!over&&sp<=0){sp=boss?.55:Math.max(.45,.9-lv*.07);if(slow>0)sp*=1.5;spawn()}
+  if(!over){drops.forEach(d=>{d.y+=d.v*k*dt;d.ph+=dt*2.2*k;d.x=Math.max(24,Math.min(W-24,d.x0+Math.sin(d.ph)*d.w));if(!over&&d.y>292&&d.y<330&&Math.abs(d.x-bx)<50&&!d.h)catchDrop(d)});drops=drops.filter(d=>!d.h&&d.y<H+20)}
+  fx.forEach(f=>{f.l-=dt;f.x+=f.vx*dt;f.y+=f.vy*dt;f.vy+=220*dt});fx=fx.filter(f=>f.l>0);
+  if(!over&&!boss&&got>=L.n){if(lv===PHL.length-1){boss=1;drops=[];bossT=0;say('⚠️ الزعيم: خزان حمض قوي! عادِله بالقواعد حتى pH = 7 دون أن تتجاوزه',4);btns([['↺ إعادة',()=>phGame(lv)]])}else win()}
+  if(!over&&(lives<=0||(!boss&&t>80+lv*5)||bossT>70))lose();
+  const g=c.createLinearGradient(0,0,0,H);g.addColorStop(0,boss?'#2a0f1e':'#0b1e36');g.addColorStop(1,boss?'#3b1531':'#133b57');c.fillStyle=g;c.fillRect(0,0,W,H);
+  c.fillStyle='rgba(255,255,255,.06)';for(let i=0;i<14;i++){const y=H-((t*18+i*47)%H);c.beginPath();c.arc((i*97)%W,y,2+i%3,0,7);c.fill()}
+  drops.forEach(d=>{if(d.pw){c.fillStyle='rgba(167,139,250,.9)';c.beginPath();c.arc(d.x,d.y,17,0,7);c.fill();c.strokeStyle='#fff';c.lineWidth=2;c.stroke();c.font='18px serif';c.textAlign='center';c.fillText(d.pw==='shield'?'🛡️':'⏳',d.x,d.y+6);return}
+   c.fillStyle=`hsl(${Math.min(280,d.p*20)},80%,52%)`;c.beginPath();c.arc(d.x,d.y,17,0,7);c.fill();c.beginPath();c.moveTo(d.x-11,d.y-9);c.lineTo(d.x,d.y-28);c.lineTo(d.x+11,d.y-9);c.fill();txt(c,String(d.p),'center',[d.x,d.y+5],14,'#fff')});
+  fx.forEach(f=>{c.globalAlpha=Math.max(0,f.l/.6);c.fillStyle=f.col;c.fillRect(f.x-2,f.y-2,4,4)});c.globalAlpha=1;
+  c.strokeStyle=shield?'#c4b5fd':'#cfe8ff';c.lineWidth=shield?5:3;c.beginPath();c.moveTo(bx-46,292);c.lineTo(bx-38,336);c.lineTo(bx+38,336);c.lineTo(bx+46,292);c.stroke();c.fillStyle='rgba(56,189,248,.5)';const lh=44*Math.min(1,got/L.n);c.fillRect(bx-38+lh*.18,336-lh,76-lh*.36,lh);
+  txt(c,'❤️'.repeat(Math.max(0,lives)),'left',[12,24],18,'#fff');txt(c,`⭐ ${score}`,'left',[12,48],14,'#fde68a');if(combo>=3)txt(c,`🔥 سلسلة ${combo}`,'left',[12,70],14,'#fdba74');
+  if(boss){const P=bossPH();c.fillStyle='rgba(0,0,0,.35)';c.fillRect(170,36,300,16);c.fillStyle=`hsl(${Math.min(280,P*20)},80%,52%)`;c.fillRect(170,36,300*Math.max(0,Math.min(1,P/14)),16);c.strokeStyle='#fff';c.lineWidth=2;c.beginPath();c.moveTo(320,32);c.lineTo(320,56);c.stroke();txt(c,`خزان الحمض — pH = ${P.toFixed(1)}`,'center',[W/2,26],15,'#fde68a');txt(c,`${Math.max(0,Math.ceil(70-bossT))} ث`,'right',[W-12,24],15,'#fca5a5')}
+  else{txt(c,`المطلوب: ${L.nm}`,'center',[W/2,24],15,'#fde68a');txt(c,`${got} / ${L.n}`,'right',[W-12,24],16,'#86efac')}
+  if(nt>0)txt(c,note,'center',[W/2,boss?78:62],14,'#fff')})}
 // ===== ميزان العزوم =====
 const LVL=[{L:[[4,3]],M:[1,2,3,4],mx:3},{L:[[2,4],[6,1]],M:[1,2,5],mx:3},{L:[[7,2],[3,3]],M:[2,3,5],mx:3},{L:[[5,3]],hid:[0],M:[1,2,5],mx:3},{L:[[8,2],[4,2],[1,5]],M:[1,2,3,5],mx:4},{L:[[6,3],[2,4]],hid:[0],M:[1,3,5],mx:3},
 {L:[[3,4],[7,2]],M:[1,2,3,5],mx:3},{L:[[8,3]],hid:[0],M:[2,4,6],mx:3},{L:[[5,2],[2,6]],M:[1,2,3,4],mx:4}];
@@ -268,27 +293,60 @@ const LL=[{o:[[200,100,16,60]],m:[[320,180,105]],t:[320,60],s:[30,180]},{o:[[250
 {"o":[[420,50,16,60],[190,160,20,60]],"m":[[210,300,60],[145,187,15],[190,109,105],[310,109,75],[120,60,45],[450,240,45]],"t":[355,187],"s":[30,300]},
 {"o":[[320,20,16,60],[340,220,16,90]],"m":[[150,240,75],[195,318,150],[275,179,90],[405,179,0],[540,100,105],[180,110,90]],"t":[405,309],"s":[30,240]},
 {"o":[[460,220,20,90],[240,210,24,60]],"m":[[160,280,75],[160,190,30],[320,190,60],[320,50,165],[420,50,60],[260,40,0],[540,50,150]],"t":[485,163],"s":[30,280]},
-{"o":[[220,170,16,60],[210,120,16,60]],"m":[[180,100,105],[115,213,15],[170,308,150],[260,308,45],[300,239,45],[110,140,90],[320,170,105]],"t":[250,152],"s":[30,100]}];
+{"o":[[220,170,16,60],[210,120,16,60]],"m":[[180,100,105],[115,213,15],[170,308,150],[260,308,45],[300,239,45],[110,140,90],[320,170,105]],"t":[250,152],"s":[30,100]},
+{"o":[[140,180,18,60],[280,200,18,60]],"s":[30,160],"t":[115,45],"f":[[186,60,18,60,"red"]],"tc":"red","m":[[495,160,75],[495,265,195]],"par":5},
+{"o":[[580,220,18,60],[320,180,18,60]],"s":[30,300],"t":[565,170],"m":[[400,215,225],[490,195,105]],"p":[[295,300,105,48]],"par":12},
+{"o":[[160,60,18,60],[220,100,18,60]],"s":[30,240],"t":[570,220],"sn":[415,240],"door":[515,134,28,28],"m":[[495,240,60],[495,90,105]],"par":9},
+{"o":[[480,120,18,60],[540,220,18,60]],"s":[30,220],"t":[70,155],"f":[[371,190,18,60,"blue"]],"tc":"blue","m":[[460,220,30],[185,125,120]],"p":[[275,115,75,48]],"par":11},
+{"o":[[440,100,18,60],[220,180,18,60]],"s":[30,60],"t":[345,200],"f":[[216,30,18,60,"blue"]],"tc":"blue","sn":[540,135],"door":[433,241,28,28],"m":[[495,60,345],[585,220,105],[535,305,195]],"par":6}];
 /* ===== خلفية خزنة معدنية واقعية للعبة الليزر ===== */
 let _lzBG=null;
 function lzBG(x){if(!_lzBG){const cv=document.createElement('canvas');cv.width=W*2;cv.height=H*2;const g=cv.getContext('2d');g.scale(2,2);g.__noMat=1;const bg=g.createLinearGradient(0,0,0,H);bg.addColorStop(0,'#1c2430');bg.addColorStop(1,'#0c1118');g.fillStyle=bg;g.fillRect(0,0,W,H);
  for(let yy=0;yy<H;yy+=60)for(let xx=(yy/60%2)*40;xx<W;xx+=80){const pg=g.createLinearGradient(xx,yy,xx+78,yy+58);pg.addColorStop(0,'rgba(255,255,255,.06)');pg.addColorStop(1,'rgba(0,0,0,.18)');g.fillStyle=pg;g.fillRect(xx+1,yy+1,78,58);g.fillStyle='rgba(255,255,255,.2)';[[6,6],[72,6],[6,52],[72,52]].forEach(q=>{g.beginPath();g.arc(xx+q[0],yy+q[1],1.6,0,7);g.fill()})}
  const fl=g.createRadialGradient(W/2,-40,10,W/2,60,W*.6);fl.addColorStop(0,'rgba(200,230,255,.18)');fl.addColorStop(1,'rgba(200,230,255,0)');g.fillStyle=fl;g.fillRect(0,0,W,H);_lzBG=cv}x.drawImage(_lzBG,0,0,W,H)}
-function laserGame(lv){const L=LL[lv],cv=mount(`🔦 خزنة الليزر — المرحلة ${lv+1}/${LL.length}`,'انقر المرآة لتدويرها 15° (زر الفأرة الأيمن يدوّرها للخلف). وجّه الشعاع إلى القفل 💎.'),x=cv.getContext('2d'),ms=L.m.map(a=>({x:a[0],y:a[1],a:a[2]}));let mv=0,hold=0,over=0,info='';
+/*LZ-START*/
+const lzCol={red:'#f87171',green:'#4ade80',blue:'#60a5fa'},lzNm={red:'الأحمر',green:'الأخضر',blue:'الأزرق'};
+function lzVerts(q){const R=q[3]||46;return[0,1,2].map(k=>{const t=(q[2]+k*120-90)*Math.PI/180;return[q[0]+R*Math.cos(t),q[1]+R*Math.sin(t)]})}
+function lzTrace(L,ms,ps){const W0=640,H0=360;let p=[L.s[0],L.s[1]],d=[1,0],col=null,hit=0,wrong=0,open=0,info='',refl=0,refr=0,tir=0,skip=null;const pts=[[p[0],p[1],col]];
+const seg=(a,e)=>{const den=d[0]*e[1]-d[1]*e[0];if(Math.abs(den)<1e-9)return null;const wx=a[0]-p[0],wy=a[1]-p[1],t=(wx*e[1]-wy*e[0])/den,s=(wx*d[1]-wy*d[0])/den;return t>1e-3&&s>=0&&s<=1?t:null};
+const box=r=>{let t0=-1e9,t1=1e9;const ax=[[p[0],d[0],r[0],r[0]+r[2]],[p[1],d[1],r[1],r[1]+r[3]]];for(const c of ax){if(Math.abs(c[1])<1e-9){if(c[0]<c[2]||c[0]>c[3])return null}else{let a=(c[2]-c[0])/c[1],b=(c[3]-c[0])/c[1];if(a>b){const z=a;a=b;b=z}t0=Math.max(t0,a);t1=Math.min(t1,b)}}return t0<t1&&t0>1e-3?t0:null};
+const circ=(c,r)=>{const fx=p[0]-c[0],fy=p[1]-c[1],B=fx*d[0]+fy*d[1],C=fx*fx+fy*fy-r*r,D=B*B-C;if(D<0)return null;const t=-B-Math.sqrt(D);return t>1e-3?t:null};
+const MAX=(L.p||L.f||L.sn)?30:14;for(let i=0;i<MAX;i++){let best=1e9,ty=0,ob=null,id=null,t;
+ for(const m of ms){const r=m.a*Math.PI/180,u=[Math.cos(r),Math.sin(r)];t=seg([m.x-36*u[0],m.y-36*u[1]],[72*u[0],72*u[1]]);if(t!==null&&t<best){best=t;ty=1;ob=u}}
+ for(const o of L.o){t=box(o);if(t!==null&&t<best){best=t;ty=2}}
+ if(L.door&&!open){t=box(L.door);if(t!==null&&t<best){best=t;ty=2}}
+ (ps||[]).forEach(q=>{const v=lzVerts([q.x,q.y,q.a,q.r]);for(let k=0;k<3;k++){const a=v[k],b=v[(k+1)%3],e=[b[0]-a[0],b[1]-a[1]];t=seg(a,e);if(t!==null&&t<best){let n=[e[1],-e[0]];const l=Math.hypot(n[0],n[1]);n=[n[0]/l,n[1]/l];if(n[0]*((a[0]+b[0])/2-q.x)+n[1]*((a[1]+b[1])/2-q.y)<0)n=[-n[0],-n[1]];best=t;ty=5;ob=n}}});
+ (L.f||[]).forEach((f,k)=>{if(skip==='f'+k)return;t=box(f);if(t!==null&&t<best){best=t;ty=6;ob=f[4];id='f'+k}});
+ if(L.sn&&!open&&skip!=='sn'){t=circ(L.sn,13);if(t!==null&&t<best){best=t;ty=7;id='sn'}}
+ t=circ(L.t,16);if(t!==null&&t<best){best=t;ty=3}
+ const tb=Math.min(d[0]>0?(W0-p[0])/d[0]:d[0]<0?-p[0]/d[0]:1e9,d[1]>0?(H0-p[1])/d[1]:d[1]<0?-p[1]/d[1]:1e9);if(tb<best){best=tb;ty=4}
+ p=[p[0]+d[0]*best,p[1]+d[1]*best];pts.push([p[0],p[1],col]);skip=id;
+ if(ty===3){if(!L.tc||L.tc===col)hit=1;else wrong=1;break}
+ if(ty===1){const dn=d[0]*ob[0]+d[1]*ob[1],nm=Math.abs(-d[0]*ob[1]+d[1]*ob[0]);info=Math.round(Math.asin(Math.min(1,nm))*180/Math.PI);d=[2*dn*ob[0]-d[0],2*dn*ob[1]-d[1]];refl++;continue}
+ if(ty===5){let n=ob,eta=1/1.5;if(d[0]*n[0]+d[1]*n[1]>0){n=[-n[0],-n[1]];eta=1.5}const ci=-(n[0]*d[0]+n[1]*d[1]),k=1-eta*eta*(1-ci*ci);if(k<0){d=[d[0]+2*ci*n[0],d[1]+2*ci*n[1]];tir++}else{const c=eta*ci-Math.sqrt(k);d=[eta*d[0]+c*n[0],eta*d[1]+c*n[1]];refr++}const l=Math.hypot(d[0],d[1]);d=[d[0]/l,d[1]/l];continue}
+ if(ty===6){col=ob;continue}
+ if(ty===7){open=1;continue}
+ break}
+return{pts,hit,wrong,open,col,info,refl,refr,tir}}
+/*LZ-END*/
+function laserGame(lv){const L=LL[lv],cv=mount(`🔦 خزنة الليزر — المرحلة ${lv+1}/${LL.length}`,'المس المرآة أو المنشور لتدويره 15°. أوصل الشعاع إلى القفل 💎.'),x=cv.getContext('2d'),ms=L.m.map(a=>({x:a[0],y:a[1],a:a[2]})),ps=(L.p||[]).map(a=>({x:a[0],y:a[1],a:a[2],r:a[3]}));let mv=0,hold=0,over=0,dir=1,last='';const hist=[];
+const items=ms.concat(ps);
+const turn=(m,s)=>{m.a=(m.a+s*15+360)%360;mv++;snd(500,.05)};
 cv.oncontextmenu=e=>e.preventDefault();
-cv.onpointerdown=e=>{if(over)return;const p=pt(cv,e);let b=null,bd=44;ms.forEach(m=>{const d=Math.hypot(m.x-p[0],m.y-p[1]);if(d<bd){bd=d;b=m}});if(b){b.a=(b.a+(e.button==2?-15:15)+360)%360;mv++;snd(500,.05)}};
-const tr=()=>{const pts=[[L.s[0],L.s[1]]];let p=[L.s[0],L.s[1]],d=[1,0],hit=0;info='';for(let i=0;i<14;i++){let best=1e9,ty=0,ob=null;
-for(const m of ms){const r=m.a*Math.PI/180,u=[Math.cos(r),Math.sin(r)],a=[m.x-36*u[0],m.y-36*u[1]],e=[72*u[0],72*u[1]],den=d[0]*e[1]-d[1]*e[0];if(Math.abs(den)<1e-9)continue;const wx=a[0]-p[0],wy=a[1]-p[1],t=(wx*e[1]-wy*e[0])/den,s=(wx*d[1]-wy*d[0])/den;if(t>1e-3&&s>=0&&s<=1&&t<best){best=t;ty=1;ob=u}}
-for(const[rx,ry,rw,rh]of L.o){let t0=-1e9,t1=1e9,ok=1;[[p[0],d[0],rx,rx+rw],[p[1],d[1],ry,ry+rh]].forEach(([q,dd,lo,hi])=>{if(Math.abs(dd)<1e-9){if(q<lo||q>hi)ok=0}else{let a=(lo-q)/dd,b=(hi-q)/dd;if(a>b)[a,b]=[b,a];t0=Math.max(t0,a);t1=Math.min(t1,b)}});if(ok&&t0<t1&&t0>1e-3&&t0<best){best=t0;ty=2}}
-{const fx=p[0]-L.t[0],fy=p[1]-L.t[1],B=fx*d[0]+fy*d[1],C=fx*fx+fy*fy-256,D=B*B-C;if(D>=0){const t=-B-Math.sqrt(D);if(t>1e-3&&t<best){best=t;ty=3}}}
-const tb=Math.min(d[0]>0?(W-p[0])/d[0]:d[0]<0?-p[0]/d[0]:1e9,d[1]>0?(H-p[1])/d[1]:d[1]<0?-p[1]/d[1]:1e9);if(tb<best){best=tb;ty=4}
-p=[p[0]+d[0]*best,p[1]+d[1]*best];pts.push(p);if(ty==3){hit=1;break}if(ty!=1)break;const dn=d[0]*ob[0]+d[1]*ob[1];const nm=Math.abs(-d[0]*ob[1]+d[1]*ob[0]);info=Math.round(Math.asin(Math.min(1,nm))*180/Math.PI);d=[2*dn*ob[0]-d[0],2*dn*ob[1]-d[1]]}return{pts,hit}};
-msg('وجّه الشعاع إلى القفل. عدد الحركات: 0');
-loop(cv,dt=>{const r=tr();if(!over){hold=r.hit?hold+dt:0;if(hold>.5){over=1;end(1);msg(`🏆 فُتحت الخزنة بـ ${mv} حركة! قانون الانعكاس: زاوية السقوط = زاوية الانعكاس${info!==''?' (آخر انعكاس: '+info+'° لكل منهما)':''}.`);btns([[lv<LL.length-1?'المرحلة التالية ▶':'من البداية',()=>laserGame(lv<LL.length-1?lv+1:0)]])}else msg(`عدد الحركات: ${mv}${info!==''?' · الزاوية بين الشعاع والعمود على آخر مرآة = '+info+'°':''}`)}
-lzBG(x);L.o.forEach(o=>{YQART.metal(x,o[0],o[1],o[2],o[3],'#52525b');x.strokeStyle='rgba(0,0,0,.4)';x.strokeRect(o[0]+.5,o[1]+.5,o[2]-1,o[3]-1);x.fillStyle='rgba(250,204,21,.85)';for(let k=0;k<o[2]+o[3];k+=14){}});
-x.save();x.strokeStyle='#22d3ee';x.shadowColor='#22d3ee';x.shadowBlur=14;x.lineWidth=3;x.beginPath();r.pts.forEach((p,i)=>i?x.lineTo(p[0],p[1]):x.moveTo(p[0],p[1]));x.stroke();x.restore();
+cv.onpointerdown=e=>{if(over)return;const p=pt(cv,e);let b=null,bd=52;items.forEach(m=>{const d=Math.hypot(m.x-p[0],m.y-p[1]);if(d<bd){bd=d;b=m}});if(b){const s=e.button==2?-dir:dir;turn(b,s);hist.push([b,s])}};
+const bar=()=>btns([[dir>0?'↻ مع عقارب الساعة':'↺ عكس عقارب الساعة',()=>{dir=-dir;bar()}],['↶ تراجع',()=>{const h=hist.pop();if(h&&!over){turn(h[0],-h[1]);mv=Math.max(0,mv-2)}}],['↺ إعادة المرحلة',()=>laserGame(lv)]]);bar();
+const hint=L.tc?`المصدر ضوء أبيض والقفل يحتاج ${lzNm[L.tc]}: مرّر الشعاع في المرشّح.${L.p?' (لا نرسم تحلل الأبيض في المنشور للتبسيط)':''}`:L.door?'وجّه الشعاع إلى الحسّاس الأصفر ليفتح الباب.':L.p?'المنشور الزجاجي يكسر الضوء: أدره لتغيّر مسار الشعاع.':'زاوية السقوط = زاوية الانعكاس.';
+const say=t=>{if(t!==last){last=t;msg(t)}};
+const need=(L.tc?1:0)+(L.sn?1:0);
+loop(cv,dt=>{const r=lzTrace(L,ms,ps);if(!over){hold=r.hit?hold+dt:0;if(hold>.5){over=1;end(1);const st=L.par?(mv<=L.par?3:mv<=L.par*2?2:1):(mv<=6?3:mv<=14?2:1);let why=`قانون الانعكاس: زاوية السقوط = زاوية الانعكاس${r.info!==''?' ('+r.info+'°)':''}.`;if(L.p)why+=r.tir?' وحدث انعكاس كلي داخلي: زاوية السقوط داخل الزجاج أكبر من الزاوية الحرجة.':' وانكسر الضوء في المنشور لتغيّر سرعته بين الهواء والزجاج.';if(L.tc)why+=` المرشّح يمرّر اللون ${lzNm[L.tc]} ويمتص باقي الألوان.`;msg(`🏆 فُتحت الخزنة بـ ${mv} حركة! ${q_star('laser',lv,st)} ${why}`);btns([[lv<LL.length-1?'المرحلة التالية ▶':'من البداية',()=>laserGame(lv<LL.length-1?lv+1:0)],['↺ إعادة المرحلة',()=>laserGame(lv)]])}else say(`حركات: ${mv}${L.par?' · للثلاث نجوم: '+L.par:''} — ${r.wrong?`وصل الشعاع إلى القفل بلون غير مطلوب. القفل يحتاج ${lzNm[L.tc]}.`:r.open?'✅ الباب مفتوح. أكمل إلى القفل.':hint}`)}
+lzBG(x);L.o.forEach(o=>{YQART.metal(x,o[0],o[1],o[2],o[3],'#52525b');x.strokeStyle='rgba(0,0,0,.4)';x.strokeRect(o[0]+.5,o[1]+.5,o[2]-1,o[3]-1)});
+if(L.door){const D=L.door;if(r.open){x.strokeStyle='#4ade80';x.setLineDash([4,4]);x.lineWidth=2;x.strokeRect(D[0],D[1],D[2],D[3]);x.setLineDash([])}else{YQART.metal(x,D[0],D[1],D[2],D[3],'#a16207');x.font='16px serif';x.textAlign='center';x.fillText('🚪',D[0]+D[2]/2,D[1]+D[3]/2+6)}}
+(L.f||[]).forEach(f=>{x.fillStyle=lzCol[f[4]];x.globalAlpha=.38;x.fillRect(f[0],f[1],f[2],f[3]);x.globalAlpha=1;x.strokeStyle=lzCol[f[4]];x.lineWidth=2;x.strokeRect(f[0],f[1],f[2],f[3])});
+ps.forEach(q=>{const v=lzVerts([q.x,q.y,q.a,q.r]);x.beginPath();v.forEach((w,i)=>i?x.lineTo(w[0],w[1]):x.moveTo(w[0],w[1]));x.closePath();x.fillStyle='rgba(186,230,253,.22)';x.fill();x.strokeStyle='#bae6fd';x.lineWidth=2;x.stroke();YQART.ball(x,q.x,q.y,5,'#a78bfa',{shadow:false})});
+if(L.sn){x.beginPath();x.arc(L.sn[0],L.sn[1],13,0,7);x.strokeStyle=r.open?'#4ade80':'#facc15';x.lineWidth=3;x.stroke();x.fillStyle=r.open?'rgba(74,222,128,.35)':'rgba(250,204,21,.25)';x.fill()}
+x.save();x.lineWidth=3;x.shadowBlur=14;for(let i=1;i<r.pts.length;i++){const a=r.pts[i-1],b=r.pts[i],col=b[2]?lzCol[b[2]]:(L.tc?'#f8fafc':'#22d3ee');x.strokeStyle=col;x.shadowColor=col;x.beginPath();x.moveTo(a[0],a[1]);x.lineTo(b[0],b[1]);x.stroke()}x.restore();
 ms.forEach(m=>{const q=m.a*Math.PI/180;x.save();x.translate(m.x,m.y);x.rotate(q);x.fillStyle='#1f2937';x.beginPath();x.rect(-38,-1,76,6);x.fill();const mg=x.createLinearGradient(-36,0,36,0);mg.addColorStop(0,'#cbd5e1');mg.addColorStop(.3,'#ffffff');mg.addColorStop(.5,'#94a3b8');mg.addColorStop(.8,'#f1f5f9');mg.addColorStop(1,'#64748b');x.fillStyle=mg;x.beginPath();x.rect(-36,-4,72,4);x.fill();x.restore();YQART.ball(x,m.x,m.y,4.5,'#0ea5e9',{shadow:false})});
-YQART.metal(x,L.s[0]-30,L.s[1]-10,30,20,'#374151');x.fillStyle='#ef4444';x.beginPath();x.arc(L.s[0]-2,L.s[1],3,0,7);x.fill();x.font='30px serif';x.textAlign='center';x.fillText(r.hit?'🔓':'💎',L.t[0],L.t[1]+10);if(r.hit){x.strokeStyle='#4ade80';x.lineWidth=3;x.beginPath();x.arc(L.t[0],L.t[1],18,0,7);x.stroke()}})}
+YQART.metal(x,L.s[0]-30,L.s[1]-10,30,20,'#374151');x.fillStyle='#ef4444';x.beginPath();x.arc(L.s[0]-2,L.s[1],3,0,7);x.fill();x.font='30px serif';x.textAlign='center';x.fillText(r.hit?'🔓':'💎',L.t[0],L.t[1]+10);if(L.tc||r.hit){x.strokeStyle=r.hit?'#4ade80':lzCol[L.tc];x.lineWidth=3;x.beginPath();x.arc(L.t[0],L.t[1],19,0,7);x.stroke()}})}
 // ===== 4) توازن الغابة =====
 const FLs=[{T:45,R:60,F:12,ev:[[9,'🌵 جفاف: ماتت 65% من الأرانب!','R',.35],[21,'☠️ مرض أصاب الثعالب: ماتت 60% منها!','F',.4],[33,'🌵 جفاف جديد: ماتت 65% من الأرانب!','R',.35]]},{T:55,R:80,F:6,ev:[[8,'🔥 حريق غابة: ماتت 50% من الأرانب!','R',.5],[18,'☠️ مرض أصاب الثعالب: ماتت 50% منها!','F',.5],[30,'🌵 جفاف: ماتت 70% من الأرانب!','R',.3],[42,'☠️ وباء: ماتت 60% من الثعالب!','F',.4]]},{T:65,R:40,F:15,ev:[[7,'🌵 جفاف شديد: ماتت 75% من الأرانب!','R',.25],[16,'🏹 صيادون: ماتت 50% من الثعالب!','F',.5],[27,'🌵 جفاف: ماتت 70% من الأرانب!','R',.3],[39,'☠️ وباء: ماتت 60% من الثعالب!','F',.4],[52,'🔥 حريق: ماتت 50% من الأرانب!','R',.5]]},{T:75,R:70,F:10,ev:[[6,'🌵 جفاف: ماتت 75% من الأرانب!','R',.25],[15,'☠️ وباء: ماتت 65% من الثعالب!','F',.35],[25,'🔥 حريق: ماتت 60% من الأرانب!','R',.4],[36,'🏹 صيادون: ماتت 55% من الثعالب!','F',.45],[48,'🌵 جفاف: ماتت 70% من الأرانب!','R',.3],[60,'☠️ وباء: ماتت 60% من الثعالب!','F',.4]]},{T:90,R:50,F:8,ev:[[6,'🌵 جفاف شديد: ماتت 80% من الأرانب!','R',.2],[14,'☠️ وباء: ماتت 70% من الثعالب!','F',.3],[23,'🔥 حريق: ماتت 60% من الأرانب!','R',.4],[33,'🏹 صيادون: ماتت 60% من الثعالب!','F',.4],[44,'🌵 جفاف: ماتت 70% من الأرانب!','R',.3],[56,'☠️ وباء: ماتت 65% من الثعالب!','F',.35],[70,'🔥 حريق: ماتت 55% من الأرانب!','R',.45]]}];
 /* ===== رسم واقعي لتوازن الغابة (الأستاذ يوسف القاق) ===== */
