@@ -125,12 +125,12 @@ function quiz(a){
   }
 }
 Object.assign(TOOLS,{
-  schedule_review:function(a){var d=Math.max(1,Math.min(14,+a.days||2)),due=Date.now()+d*864e5;mem.reviews=mem.reviews.filter(function(r){return r.topic!==a.topic});mem.reviews.push({topic:String(a.topic).slice(0,80),due:due,done:false});save();badge();return{scheduled:true,topic:a.topic,due_date:new Date(due).toLocaleDateString('ar-JO')}},
+  schedule_review:function(a){var d=Math.max(1,Math.min(14,+a.days||2)),due=Date.now()+d*864e5;mem.reviews=mem.reviews.filter(function(r){return r.topic!==a.topic});mem.reviews.push({topic:String(a.topic).slice(0,80),due:due,done:false});save();badge();return{scheduled:true,topic:a.topic,due_date:new Date(due).toLocaleDateString(EN()?'en-GB':'ar-JO')}},
   draft_teacher_report:function(a){
     var rep={at:new Date().toISOString(),grade:curGrade()||null,summary:String(a.summary||'').slice(0,600),next_steps:String(a.next_steps||'').slice(0,500),log:mem.log.slice(0,6)};
     var c=card('📨 تقرير للمعلم (بانتظار موافقتك)');
     var E=EN();c.innerHTML='<h5>'+(E?'📨 Report for the teacher — waiting for your approval':'📨 تقرير للمعلم — بانتظار موافقتك')+'</h5><div style="line-height:1.8;font-size:13.5px"><b>'+(E?'Summary:':'الملخص:')+'</b> '+esc(rep.summary)+'<br><b>'+(E?'Next steps:':'الخطوات القادمة:')+'</b> '+esc(rep.next_steps)+'</div><div class="va-chips" style="margin-top:8px"><button class="va-btn">'+(E?'✔ Approve, save and copy for the teacher':'✔ موافق، احفظ وانسخ للمعلم')+'</button><button class="va-btn g">'+(E?'Don\'t send':'لا ترسل')+'</button></div>';
-    c.querySelector('.va-btn').onclick=function(){mem.reports.unshift(rep);mem.reports.length=Math.min(mem.reports.length,20);save();var txt='تقرير وكيل المختبر VLab\nالصف: '+(rep.grade||'-')+'\n'+rep.summary+'\nالخطوات: '+rep.next_steps;try{navigator.clipboard.writeText(txt).catch(function(){})}catch(e){}c.innerHTML='<h5>'+(EN()?'✅ Report saved and copied — send it to your teacher or share it from «Teacher agent»':'✅ حُفظ التقرير ونُسخ — أرسله لمعلمك أو شاركه من «وكيل المعلم»')+'</h5>'};
+    c.querySelector('.va-btn').onclick=function(){mem.reports.unshift(rep);mem.reports.length=Math.min(mem.reports.length,20);save();var txt=(EN()?'VLab lab agent report\nGrade: ':'تقرير وكيل المختبر VLab\nالصف: ')+(rep.grade||'-')+'\n'+rep.summary+(EN()?'\nNext steps: ':'\nالخطوات: ')+rep.next_steps;try{navigator.clipboard.writeText(txt).catch(function(){})}catch(e){}c.innerHTML='<h5>'+(EN()?'✅ Report saved and copied — send it to your teacher or share it from «Teacher agent»':'✅ حُفظ التقرير ونُسخ — أرسله لمعلمك أو شاركه من «وكيل المعلم»')+'</h5>'};
     c.querySelector('.va-btn.g').onclick=function(){c.innerHTML='<h5>'+(EN()?'Cancelled — nothing was sent':'تم الإلغاء — لم يُرسل شيء')+'</h5>'};
     return{status:'awaiting_human_approval',note:'لا يُرسل شيء دون موافقة صريحة'};
   }
