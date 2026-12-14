@@ -3830,7 +3830,7 @@ function trNode(n){if(!MAP||!n)return;if(n.nodeType===3){var p=n.parentElement;i
 function start(d){FULL=d.full||{};POST=d.post||{};TPL=buildTpl(d.tpl||[]);MAP=d.runs||{};window.YQtr=tr;wrapCx();setInterval(wrapCx,3000);trNode(document.body);document.title=tr(document.title).replace(/(\d+) تجربة تفاعلية مجانية/,'$1 Free Interactive Simulations');
  new MutationObserver(function(ms){for(var i=0;i<ms.length;i++){var m=ms[i];if(m.type==='characterData')trNode(m.target);else if(m.type==='attributes')trNode(m.target);else for(var j=0;j<m.addedNodes.length;j++)trNode(m.addedNodes[j])}}).observe(document.body,{childList:true,subtree:true,characterData:true,attributes:true,attributeFilter:['title','aria-label','placeholder']});
  try{lastLoopSig='';startLabLoop()}catch(e){}}
-fetch('/i18n/en.json?v=211b2ca55c',{cache:'force-cache'}).then(function(r){return r.json()}).then(start).catch(function(){});
+fetch('/i18n/en.json?v=31bd933209',{cache:'force-cache'}).then(function(r){return r.json()}).then(start).catch(function(){});
 })();
 </script>
 <style>#bgOv{position:fixed;top:0;right:0;bottom:0;left:0;inset:0;z-index:2147483000;background:#0b1029}#bgOv iframe{border:0;width:100%;height:100%}#bgOv button{position:absolute;top:8px;top:max(8px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);z-index:2;border:1px solid #fff6;background:#000a;color:#fff;border-radius:999px;padding:6px 14px;font:800 13px inherit;cursor:pointer}</style>
