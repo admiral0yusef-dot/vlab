@@ -1569,6 +1569,7 @@ function Q2thermo(x,y,h,f,lab){Qrr(x-9,y-6,18,h+30,9,'rgba(15,23,42,.85)','rgba(
   for(let i=0;i<n;i++){const F=(v.m>0?m*g:0)-k*st.x-b*st.vv;st.vv+=F/m*h;st.x+=st.vv*h;st.tt+=h;const s=Math.sign(st.x-xe);if(s>0&&st.ps<=0&&st.vv>0){st.cross.push(st.tt);if(st.cross.length>4)st.cross.shift();if(st.cross.length>=2)st.Tm=(st.cross[st.cross.length-1]-st.cross[0])/(st.cross.length-1)}if(s)st.ps=s}
   if(v.m>0&&Math.abs(st.vv)<.02&&Math.abs(st.x-xe)<.004){st.pts[v.m]=[xe*100,m*g]}
   if(!st.hist.length||st.tt-st.hist[st.hist.length-1][0]>.03)st.hist.push([st.tt,st.x*100]);while(st.hist.length&&st.hist[0][0]<st.tt-5)st.hist.shift();
+  window.__yqSpring={x:st.x,xe:xe,u:st.vv/w0};
   Qbg('#0f2236','#07101c');const top=70,L0=46,ppm=150,xs=Math.min(1.35,st.x),y2=top+L0+xs*ppm,X=170;
   Q2rod(60,64,10,236);Q2hrod(56,60,150,9);Qrr(34,296,90,10,4,'#334155');Q2spring(X,top,y2,13,11,'#cbd5e1');
   if(v.m>0){const mh=10+Math.min(34,v.m/14),mw=34;const gr=cx.createLinearGradient(X-mw/2,0,X+mw/2,0);gr.addColorStop(0,'#92400e');gr.addColorStop(.5,'#fbbf24');gr.addColorStop(1,'#78350f');cx.fillStyle=gr;Qrr(X-mw/2,y2,mw,mh,4,gr);QT(v.m+' g',X,y2+mh/2,'#451a03',10);
@@ -5051,6 +5052,241 @@ Qemo=(function(prev){const A=()=>window.YQART;const T=()=>performance.now()/1000
   }catch(e){console.warn('JavaLab spectrum fallback',e);window.YQ_JL_SPEC=false}
   return res};
  S.c_spectrum.__jl=1;S.c_spectrum.f0=old;
+})();
+
+/* ===== الجولة العاشرة (15 ديسمبر 2026): قانون هوك بمشهد three.js · مفهوم الذائبية بأسلوب JavaLab ===== */
+
+/* ================= 1) G9-PHY-08: حامل ونابض وكتل ومسطرة — الفيزياء والمنحنيات من التجربة نفسها ================= */
+(function(){
+ if(!S.spring||S.spring.__d3)return;
+ var old=S.spring.f,D={T:null,loading:0,fail:0,r:null,sc:null,cam:null,last:0,key:''};
+ window.YQ_3D_SPRING=true; /* اجعلها false للرجوع للرسم القديم */
+ var RW=296,RH=320,TOP=3.35,L0=1.55,SPAN=4.3,SEG=336,RAD=8,COILS=14;
+ function L(a,e){return window.YQ_LANG==='en'?e:a}
+ function load(){if(D.T||D.loading||D.fail)return;D.loading=1;
+  try{import('/offroad/lib/three.module.min.js').then(function(m){D.T=m;D.loading=0}).catch(function(e){D.fail=1;D.loading=0;console.warn('3D spring',e)})}catch(e){D.fail=1;D.loading=0}}
+ function kill(){try{if(D.sc)D.sc.traverse(function(q){if(q.geometry)q.geometry.dispose();if(q.material)q.material.dispose()});if(D.r){D.r.dispose();if(D.r.forceContextLoss)D.r.forceContextLoss()}}catch(e){}D.r=D.sc=D.cam=null;D.key=''}
+ setInterval(function(){if(D.r&&performance.now()-D.last>6000)kill()},3000);
+ function V(x,y,z){return new D.T.Vector3(x,y,z)}
+ function std(c,o){var p={color:c,roughness:.5};for(var q in o)p[q]=o[q];return new D.T.MeshStandardMaterial(p)}
+ function mesh(g,m,x,y,z){var o=new D.T.Mesh(g,m);o.position.set(x||0,y||0,z||0);o.castShadow=true;return o}
+ function box(w,h,d,m,x,y,z){return mesh(new D.T.BoxGeometry(w,h,d),m,x,y,z)}
+ function cyl(r,h,m,x,y,z,n){return mesh(new D.T.CylinderGeometry(r,r,h,n||24),m,x,y,z)}
+ function init(T){
+  var k=Math.min(window.devicePixelRatio||1,/Mobi|Android/i.test(navigator.userAgent)?1.5:2),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+  r.setPixelRatio(1);r.setSize(Math.round(RW*k*1.25),Math.round(RH*k*1.25),false);r.toneMapping=T.ACESFilmicToneMapping;r.toneMappingExposure=1.15;
+  r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+  var sc=new T.Scene();sc.background=new T.Color(0x04070d);
+  sc.add(new T.HemisphereLight(0xe6f2ff,0x1b2440,1.1));
+  var dl=new T.DirectionalLight(0xffffff,1.9);dl.position.set(3,7,6);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);
+  var c=dl.shadow.camera;c.left=-5;c.right=5;c.top=6;c.bottom=-5;c.near=1;c.far=20;sc.add(dl);
+  var dl2=new T.DirectionalLight(0x93c5fd,.7);dl2.position.set(-6,2,-3);sc.add(dl2);
+  var cam=new T.PerspectiveCamera(30,RW/RH,.1,60),az=.2,el=.1,dist=18,cy=.45;
+  cam.position.set(Math.sin(az)*Math.cos(el)*dist,cy+Math.sin(el)*dist,Math.cos(az)*Math.cos(el)*dist);cam.lookAt(0,cy,0);cam.updateMatrixWorld();
+  D.r=r;D.sc=sc;D.cam=cam;D.key=''}
+ /* المدى الظاهر على المسطرة: أصغر مدى يتسع للاهتزاز حتى تظهر الاستطالات الصغيرة بوضوح */
+ function span(need){var a=[10,20,30,50,75,100,150,200],i;need*=100;for(i=0;i<a.length;i++)if(a[i]>=need)return a[i];return 200}
+ function scene(range,m){
+  var T=D.T,sc=D.sc;if(D.g){sc.remove(D.g);D.g.traverse(function(q){if(q.geometry)q.geometry.dispose();if(q.material)q.material.dispose()})}
+  var g=D.g=new T.Group();sc.add(g);
+  var steel=std(0xc4ced9,{metalness:.85,roughness:.28}),dark=std(0x273449,{metalness:.6,roughness:.45}),brass=std(0xd4a64a,{metalness:.82,roughness:.3});
+  var floor=box(9,.2,4.2,std(0x1c2740,{roughness:.9}),0,-4.05,-.2);floor.receiveShadow=true;g.add(floor);
+  /* الحامل */
+  g.add(box(2.1,.22,1.5,dark,-1.45,-3.84,0));g.add(cyl(.085,7.7,steel,-1.55,.05,0));
+  g.add(box(.34,.34,.34,dark,-1.55,TOP+.1,0));g.add(box(1.75,.12,.16,steel,-.77,TOP+.1,0));g.add(cyl(.05,.16,dark,0,TOP+.02,0));
+  /* المسطرة: الصفر عند طرف النابض وهو بطوله الطبيعي */
+  var y0=TOP-L0,ru=box(.62,SPAN+.5,.07,std(0xfdf6d8,{roughness:.75}),1.22,y0-SPAN/2+.05,-.06);ru.receiveShadow=true;g.add(ru);
+  var tick=std(0x78350f,{roughness:.9}),major=range<=10?1:range<=20?2:range<=30?5:range<=50?5:range<=100?10:range<=150?25:25,minor=major/5,i,n=Math.round(range/minor);
+  for(i=0;i<=n;i++){var big=i%5===0,w=big?.28:.15,t=box(w,big?.024:.012,.012,tick,.91+w/2,y0-i*minor/range*SPAN,-.018);t.castShadow=false;g.add(t)}
+  D.major=major;D.range=range;D.y0=y0;
+  g.add(box(.1,.34,.1,dark,1.22,y0-SPAN-.35,-.06));g.add(box(.9,.2,.7,dark,1.22,-3.85,-.06));
+  /* النابض: أنبوب حلزوني تُحدَّث رؤوسه في كل إطار */
+  var geo=new T.BufferGeometry(),pos=new Float32Array((SEG+1)*RAD*3),nor=new Float32Array((SEG+1)*RAD*3),idx=[];
+  for(i=0;i<SEG;i++)for(var j=0;j<RAD;j++){var a=i*RAD+j,b=i*RAD+(j+1)%RAD,c=a+RAD,d=b+RAD;idx.push(a,b,c,b,d,c)}
+  geo.setIndex(idx);geo.setAttribute('position',new T.BufferAttribute(pos,3));geo.setAttribute('normal',new T.BufferAttribute(nor,3));
+  D.spr=mesh(geo,std(0xdbe4ee,{metalness:.9,roughness:.22}));D.spr.frustumCulled=false;g.add(D.spr);
+  /* الحمّالة والأقراص المشقوقة (100 g و 10 g) */
+  var h=D.load=new T.Group();g.add(h);
+  h.add(mesh(new T.TorusGeometry(.09,.025,8,20),steel,0,-.09,0));
+  var big100=Math.floor(m/100),ten=Math.round((m%100)/10),y=-.3;
+  h.add(cyl(.028,.25,steel,0,-.29,0,8));
+  var parts=[];for(i=0;i<big100;i++)parts.push([.44,.17,brass]);for(i=0;i<ten;i++)parts.push([.34,.045,std(i%2?0xaab6c4:0xd1d9e2,{metalness:.8,roughness:.32})]);
+  y=-.38;parts.forEach(function(p){h.add(cyl(p[0],p[1]-.012,p[2],0,y-p[1]/2,0,32));y-=p[1]});
+  h.add(cyl(.028,Math.max(.12,-.38-y+.06),steel,0,(-.38+y)/2,0,8));h.add(cyl(.2,.05,steel,0,y-.025,0));D.bottom=y-.05;
+  /* المؤشر الأحمر من طرف النابض إلى المسطرة */
+  var red=std(0xef4444,{roughness:.4,emissive:0x7f1d1d});
+  var nd=cyl(.018,.82,red,.46,0,.02,8);nd.rotation.z=Math.PI/2;h.add(nd);
+  var tip=mesh(new T.ConeGeometry(.06,.18,10),red,.93,0,.02);tip.rotation.z=-Math.PI/2;h.add(tip);
+  /* مستوى الاتزان */
+  D.eq=box(.62,.022,.02,new T.MeshBasicMaterial({color:0xfde047}),1.22,y0,.0);D.eq.castShadow=false;g.add(D.eq)}
+ function spring(y1,y2){
+  var p=D.spr.geometry.attributes.position.array,nn=D.spr.geometry.attributes.normal.array,R=.27,r=.042,i,j,len=y1-y2,lead=.1,k=0;
+  for(i=0;i<=SEG;i++){var u=i/SEG,e=Math.min(1,u*COILS,(1-u)*COILS),a=u*COILS*2*Math.PI,cx_=Math.cos(a)*R*e,cz=Math.sin(a)*R*e,cy=y1-lead-(len-2*lead)*u;
+   if(i===0)cy=y1;if(i===SEG)cy=y2;
+   var tx=-Math.sin(a)*R*COILS*6.2832,ty=-(len-2*lead),tz=Math.cos(a)*R*COILS*6.2832,tl=Math.hypot(tx,ty,tz)||1;tx/=tl;ty/=tl;tz/=tl;
+   var ux=Math.cos(a),uz=Math.sin(a),vx=ty*uz,vy=tz*ux-tx*uz,vz=-ty*ux;
+   for(j=0;j<RAD;j++){var b=j/RAD*6.2832,c=Math.cos(b),s=Math.sin(b),mx=ux*c+vx*s,my=vy*s,mz=uz*c+vz*s;
+    p[k]=cx_+mx*r;p[k+1]=cy+my*r;p[k+2]=cz+mz*r;nn[k]=mx;nn[k+1]=my;nn[k+2]=mz;k+=3}}
+  D.spr.geometry.attributes.position.needsUpdate=true;D.spr.geometry.attributes.normal.needsUpdate=true}
+ function prj(x,y,z){var q=V(x,y,z).project(D.cam);return[(q.x+1)/2*RW,(1-q.y)/2*RH]}
+ function tag(s,x,y,col,sz){sz=sz||10;cx.font='700 '+sz+'px Cairo,Tahoma';var w=cx.measureText(s).width+10;x=Math.max(w/2+2,Math.min(RW-w/2-2,x));
+  cx.fillStyle='rgba(3,6,12,.85)';cx.beginPath();cx.roundRect(x-w/2,y-sz/2-4,w,sz+8,5);cx.fill();QT(s,x,y+sz*.36,col,sz)}
+ S.spring.f=function(v,t){
+  var res=old.apply(this,arguments); /* الفيزياء والمنحنيات ولوحة القانون كما هي */
+  if(!window.YQ_3D_SPRING||D.fail)return res;
+  try{
+   D.last=performance.now();if(document.hidden)return res;load();var q=window.__yqSpring;if(!D.T||!q)return res;
+   if(!D.r)init(D.T);
+   /* يُختار المدى مرة واحدة عند تغيير المؤشرات ليتسع لسعة الاهتزاز القادمة، فلا تقفز المسطرة أثناء الحركة */
+   var pk=v.m+'|'+v.k;if(pk!==D.pk){D.pk=pk;var A=.85*Math.hypot(q.x-q.xe,q.u);D.need=Math.max(q.xe*1.9,q.xe+A,4.5*(A-q.xe))}
+   var range=span(D.need),key=range+'|'+v.m;if(key!==D.key){scene(range,+v.m);D.key=key}
+   var ppu=SPAN/(range/100),xmin=-(L0-.55)/ppu,xmax=(SPAN+.05)/ppu,xs=Math.max(xmin,Math.min(xmax,q.x)),yb=D.y0-xs*ppu;
+   spring(TOP,yb);D.load.position.y=yb;D.eq.position.y=D.y0-q.xe*ppu;D.eq.visible=v.m>0;
+   D.r.render(D.sc,D.cam);
+   var nm=cx.__noMat;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.setLineDash([]);cx.beginPath();cx.rect(0,0,RW,RH);cx.clip();cx.drawImage(D.r.domElement,0,0,RW,RH);
+   for(var c=0;c<=range+1e-9;c+=D.major){var a=prj(1.42,D.y0-c/range*SPAN,0);QT(String(c),a[0],a[1]+3,'#78350f',8.5)}
+   var cm=prj(1.22,D.y0+.2,0);QT('cm',cm[0],cm[1]+2,'#78350f',9);
+   /* خط الطول الطبيعي */
+   var z0=prj(-.5,D.y0,0),z1=prj(.9,D.y0,0);cx.strokeStyle='rgba(148,163,184,.8)';cx.lineWidth=1;cx.setLineDash([4,3]);cx.beginPath();cx.moveTo(z0[0],z0[1]);cx.lineTo(z1[0],z1[1]);cx.stroke();cx.setLineDash([]);
+   tag(L('الطول الطبيعي','Natural length'),z0[0]-34,z0[1],'#cbd5e1',9);
+   if(v.m>0){
+    tag(L('— مستوى الاتزان','— Equilibrium level'),56,RH-14,'#fde047',9);
+    var mid=prj(0,yb+(D.bottom-.38)/2,.45),Fs=Math.max(0,v.k*q.x),top=prj(0,yb,0),bot=prj(0,yb+D.bottom,0),ax=mid[0]-44;
+    var lw=Math.min(62,v.m*9.8/1000*12),ls=Math.min(62,Fs*12);
+    Qarrow(ax,mid[1],ax,mid[1]+lw,'#f87171',2.4);Qarrow(ax,mid[1],ax,mid[1]-ls,'#60a5fa',2.4);
+    tag('W = '+(v.m*9.8/1000).toFixed(2)+' N',ax-34,mid[1]+Math.max(14,lw*.7),'#fca5a5',9);
+    tag('Fs = '+Fs.toFixed(2)+' N',ax-34,mid[1]-Math.max(14,ls*.7),'#93c5fd',9);
+    tag(v.m+' g',bot[0],Math.min(RH-38,bot[1]+11),'#fbbf24',10)}
+   else tag(L('علّق كتلة بتحريك المؤشر','Move the mass slider'),105,250,'#e2e8f0',10);
+   tag('x = '+(q.x*100).toFixed(1)+' cm',RW-48,RH-14,'#fca5a5',11);
+   tag('k = '+v.k+' N/m',56,RH-33,'#e2e8f0',10);
+   QT('3D',RW-14,15,'#67e8f9',10);
+   cx.restore();cx.__noMat=nm;
+   cx.strokeStyle='rgba(125,211,252,.3)';cx.lineWidth=1;cx.strokeRect(.5,.5,RW-1,RH-1);
+  }catch(err){console.warn('3D spring fallback',err);D.fail=1;kill()}
+  return res};
+ S.spring.__d3=1;S.spring.f0=old;
+})();
+
+/* ================= 2) G7-CHM-03: الذائبية بأسلوب JavaLab — جسيمات تغادر البلورة وتعود حتى الإشباع ================= */
+(function(){
+ if(!S.c_solub||S.c_solub.__jl)return;
+ var old=S.c_solub.f;
+ window.YQ_JL_SOLUB=true; /* false للرجوع للرسم القديم */
+ function L(a,e){return window.YQ_LANG==='en'?e:a}
+ var FS=[function(T){return 35.7+.04*T},function(T){return 179+2.3*T+.01*T*T},function(T){return 13.3+.9*T+.019*T*T}];
+ var SL=[{ar:'ملح الطعام NaCl',en:'Table salt NaCl',c:['#c084fc','#4ade80'],lg:['Na⁺','Cl⁻'],line:'#38bdf8'},
+  {ar:'السكر',en:'Sugar',c:['#fbbf24','#fbbf24'],lg:[''],line:'#fbbf24'},
+  {ar:'نترات البوتاسيوم KNO₃',en:'Potassium nitrate KNO₃',c:['#a78bfa','#fb7185'],lg:['K⁺','NO₃⁻'],line:'#f472b6'}];
+ var G=2,BX0=18,BX1=236,BY0=58,BY1=288,WY=88,R0=3.6,SP=8.2,COLS=Math.floor((BX1-BX0-10)/SP);
+ var M={st:null,paused:false,frozen:0,off:0,step:0,last:0,rec:{}};
+ var BT=[[560,8,22,'pause'],[586,8,22,'step'],[612,8,22,'reset']];
+ var cvEl=document.getElementById('cv');
+ function inCur(){try{return typeof cur!=='undefined'&&cur&&cur[3]==='c_solub'}catch(e){return false}}
+ if(cvEl)cvEl.addEventListener('pointerdown',function(e){
+  if(!window.YQ_JL_SOLUB||!inCur())return;var rc=cvEl.getBoundingClientRect(),x=(e.clientX-rc.left)/rc.width*640,y=(e.clientY-rc.top)/rc.height*320;
+  for(var i=0;i<BT.length;i++){var b=BT[i];if(x>=b[0]-2&&x<=b[0]+b[2]+2&&y>=b[1]-4&&y<=b[1]+b[2]+4){
+   if(b[3]==='pause'){M.paused=!M.paused;if(M.paused)M.frozen=M.last}
+   else if(b[3]==='step'){if(!M.paused){M.paused=true;M.frozen=M.last}M.step=1}
+   else{M.st=null;M.paused=false;M.rec={}}
+   e.stopPropagation();return}}},true);
+ /* موقع الجسيم رقم i في كومة البلورات: صفوف من الأسفل تتكوم من الوسط */
+ function slot(i){var row=Math.floor(i/COLS),c=i%COLS,off=c%2?-(c+1)/2:c/2;return[(BX0+BX1)/2+off*SP+(row%2?SP/2:0),BY1-6-row*SP*.9]}
+ function init(tt,s){return{lt:tt,t:0,s:s,sol:[],dis:[],hist:[],acc:0,lacc:0,racc:0,out:0,back:0,win:[],eqT:0}}
+ function add(st){st.sol.push({fx:null,fy:BY0-6-Math.random()*20})}
+ function dissolve(st){var p=st.sol.pop(),q=slot(st.sol.length),a=-Math.PI*(.15+.7*Math.random());st.dis.push({x:p.fx==null?q[0]:p.fx,y:p.fy==null?q[1]:p.fy,vx:Math.cos(a),vy:Math.sin(a)})}
+ function crystal(st){var q=slot(st.sol.length),best=0,bd=1e9,i;for(i=0;i<st.dis.length;i++){var d=Math.abs(st.dis[i].x-q[0])+Math.abs(st.dis[i].y-q[1]);if(d<bd){bd=d;best=i}}var p=st.dis.splice(best,1)[0];st.sol.push({fx:p.x,fy:p.y})}
+ function advance(st,v,dt){
+  var sol=FS[st.s](v.T),total=Math.round(v.m/G),have=st.sol.length+st.dis.length,i;
+  while(have<total){add(st);have++}
+  while(have>total){if(st.sol.length)st.sol.pop();else st.dis.pop();have--}
+  if(dt<=0)return;st.t+=dt;
+  var Ns=sol/G,target=Math.min(total,Math.round(Ns)),k=.55+v.T/90;
+  /* Noyes–Whitney: معدل المغادرة k·Ns ومعدل العودة k·N */
+  st.acc+=(target-st.dis.length)*(1-Math.exp(-k*dt));
+  while(st.acc>=1&&st.sol.length&&st.dis.length<target){dissolve(st);st.acc-=1;st.out++}
+  while(st.acc<=-1&&st.dis.length>target){crystal(st);st.acc+=1;st.back++}
+  if(st.dis.length===target)st.acc=0;
+  /* اتزان ديناميكي: عند الإشباع يغادر جسيم ويعود آخر بالمعدل نفسه */
+  if(st.sol.length&&st.dis.length&&st.dis.length===target&&total>Ns){st.lacc+=dt*Math.min(9,1.5+k*3);while(st.lacc>=1){st.lacc-=1;crystal(st);dissolve(st);st.out++;st.back++}}
+  var sp=(16+v.T*.7)*dt;
+  st.dis.forEach(function(p){var a=(Math.random()-.5)*5*Math.sqrt(dt),c=Math.cos(a),s=Math.sin(a),x=p.vx*c-p.vy*s;p.vy=p.vx*s+p.vy*c;p.vx=x;p.x+=p.vx*sp;p.y+=p.vy*sp;
+   var fl=BY1-6-Math.ceil(st.sol.length/COLS)*SP*.9;
+   if(p.x<BX0+6){p.x=BX0+6;p.vx=Math.abs(p.vx)}if(p.x>BX1-6){p.x=BX1-6;p.vx=-Math.abs(p.vx)}if(p.y<WY+6){p.y=WY+6;p.vy=Math.abs(p.vy)}if(p.y>fl){p.y=Math.max(fl-1,p.y-60*dt);p.vy=-Math.abs(p.vy)}});
+  st.sol.forEach(function(p,i){if(p.fy==null)return;var q=slot(i),u=Math.min(1,dt*7);if(p.fx==null)p.fx=q[0];p.fx+=(q[0]-p.fx)*u;p.fy+=(q[1]-p.fy)*u;if(Math.abs(p.fx-q[0])+Math.abs(p.fy-q[1])<.6)p.fx=p.fy=null});
+  st.win.push([st.t,st.out,st.back]);while(st.win.length>2&&st.win[0][0]<st.t-2)st.win.shift();
+  if(!st.hist.length||st.t-st.hist[st.hist.length-1][0]>=.1)st.hist.push([st.t,st.dis.length*G]);while(st.hist.length&&st.hist[0][0]<st.t-12)st.hist.shift();
+  /* تسجيل القراءة بعد استقرار المحلول */
+  var key=st.s+'|'+v.T+'|'+v.m;if(st.dis.length===target){if(st.ek!==key){st.ek=key;st.eqT=0}else st.eqT+=dt;
+   if(st.eqT>.8){var a=M.rec[st.s]||(M.rec[st.s]=[]);if(!a.length||a[a.length-1].T!==v.T||a[a.length-1].m!==v.m){a.push({T:v.T,m:v.m,d:Math.min(v.m,sol),r:v.m-sol});if(a.length>5)a.shift()}}}else{st.ek='';st.eqT=0}}
+ function seg(x1,y1,x2,y2,c,w,d){cx.strokeStyle=c;cx.lineWidth=w||1;cx.setLineDash(d||[]);cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();cx.setLineDash([])}
+ function box(x,y,w,h){cx.fillStyle='#0b1220';cx.strokeStyle='#243449';cx.lineWidth=1;cx.beginPath();cx.roundRect(x,y,w,h,8);cx.fill();cx.stroke()}
+ function dot(x,y,c,r){cx.fillStyle=c;cx.beginPath();cx.arc(x,y,r||R0,0,7);cx.fill()}
+ function part(st,x,y,i){var s=SL[st.s];if(st.s===1){cx.fillStyle=s.c[0];cx.beginPath();for(var k=0;k<6;k++){var a=k*1.047;cx.lineTo(x+Math.cos(a)*4,y+Math.sin(a)*4)}cx.fill()}else dot(x,y,s.c[i%2])}
+ function draw(st,v){
+  var s=SL[st.s],sol=FS[st.s](v.T),nd=st.dis.length*G,ns=st.sol.length*G,en=window.YQ_LANG==='en',i;
+  var nm=cx.__noMat;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent';cx.setLineDash([]);cx.fillStyle='#030712';cx.fillRect(0,0,640,320);
+  QT(L('الذائبية: ','Solubility: ')+L(s.ar,s.en),390,23,'#fde68a',13);
+  /* ===== الكأس والماء والجسيمات ===== */
+  var settled=st.dis.length===Math.min(Math.round(v.m/G),Math.round(sol/G)),sat=v.m>=sol;
+  QT(v.m===0?L('ماء نقي','Pure water'):!settled?(st.dis.length*G<Math.min(v.m,sol)?L('يذوب…','Dissolving…'):L('يترسب…','Crystallising…')):sat?L('مشبع','Saturated'):L('غير مشبع','Unsaturated'),127,70,!settled?'#93c5fd':sat?'#fca5a5':'#86efac',13);
+  QT(L('100 g ماء · كل جسيم = 2 g مذاب','100 g water · 1 particle = 2 g solute'),127,83,'#94a3b8',9);
+  cx.fillStyle='rgba(56,189,248,.13)';cx.fillRect(BX0,WY,BX1-BX0,BY1-WY);seg(BX0,WY,BX1,WY,'#7dd3fc',1.4);
+  cx.strokeStyle='#cbd5e1';cx.lineWidth=2;cx.beginPath();cx.moveTo(BX0-6,BY0-4);cx.lineTo(BX0,BY0);cx.lineTo(BX0,BY1-4);cx.quadraticCurveTo(BX0,BY1+2,BX0+6,BY1+2);cx.lineTo(BX1-6,BY1+2);cx.quadraticCurveTo(BX1,BY1+2,BX1,BY1-4);cx.lineTo(BX1,BY0);cx.stroke();
+  for(i=0;i<st.sol.length;i++){var p=st.sol[i],q=slot(i);part(st,p.fx==null?q[0]:p.fx,p.fy==null?q[1]:p.fy,Math.floor(Math.round(q[0]/(SP/2))/2)+Math.floor(i/COLS))}
+  st.dis.forEach(function(p,i){part(st,p.x,p.y,i)});
+  if(st.s===1){part(st,30,303,0);QT(L('جزيء سكر','Sugar molecule'),en?80:68,306,'#cbd5e1',9)}else{dot(30,303,s.c[0]);QT(s.lg[0],46,306,'#cbd5e1',10);dot(68,303,s.c[1]);QT(s.lg[1],88,306,'#cbd5e1',10)}
+  var w0=st.win[0],w1=st.win[st.win.length-1],dtw=w0?Math.max(.5,w1[0]-w0[0]):1,ro=w0?(w1[1]-w0[1])*G/dtw:0,rb=w0?(w1[2]-w0[2])*G/dtw:0;
+  QT('↑ '+ro.toFixed(0)+' g/s',150,306,'#86efac',10);QT('↓ '+rb.toFixed(0)+' g/s',207,306,'#fca5a5',10);
+  /* ===== ميزان الحرارة ===== */
+  var ty0=64,ty1=270,yT=ty1-(ty1-ty0)*v.T/100;cx.fillStyle='#1e293b';cx.beginPath();cx.roundRect(255,ty0-8,10,ty1-ty0+14,5);cx.fill();
+  cx.fillStyle='#ef4444';cx.fillRect(258,yT,4,ty1-yT+6);dot(260,ty1+12,'#ef4444',8);
+  for(i=0;i<=100;i+=20){var y=ty1-(ty1-ty0)*i/100;seg(266,y,270,y,'#64748b',1);QT(String(i),279,y+3,'#94a3b8',8)}
+  QT(v.T+' °C',264,304,'#fca5a5',11);
+  /* ===== الكتلة الذائبة مع الزمن ===== */
+  box(292,38,342,128);QT(L('الكتلة الذائبة مع الزمن (g)','Dissolved mass vs time (g)'),463,52,'#cbd5e1',10);
+  var gx0=322,gx1=622,gy0=152,gy1=62,ym=Math.max(20,Math.ceil(Math.max(v.m,nd)*1.2/20)*20),t0=Math.max(0,st.t-12);
+  function X(t){return gx0+(t-t0)/12*(gx1-gx0)}function Y(g){return gy0-Math.max(0,Math.min(1,g/ym))*(gy0-gy1)}
+  seg(gx0,gy0,gx1,gy0,'#475569',1);seg(gx0,gy0,gx0,gy1,'#475569',1);
+  for(i=0;i<=2;i++){var g=ym*i/2;seg(gx0,Y(g),gx1,Y(g),'rgba(148,163,184,.14)',1);QT(String(g),308,Y(g)+3,'#94a3b8',8.5)}
+  if(v.m>0){seg(gx0,Y(v.m),gx1,Y(v.m),'#94a3b8',1,[2,4]);QT(L('المضاف ','added ')+v.m,gx1-34,Y(v.m)-3,'#94a3b8',8.5)}
+  if(sol<=ym){seg(gx0,Y(sol),gx1,Y(sol),'#f87171',1.2,[6,4]);QT(L('حد الإشباع ','limit ')+sol.toFixed(1),gx0+52,Y(sol)-3,'#fca5a5',8.5)}
+  cx.strokeStyle=s.line;cx.lineWidth=2;cx.beginPath();st.hist.forEach(function(h,i){if(i)cx.lineTo(X(h[0]),Y(h[1]));else cx.moveTo(X(h[0]),Y(h[1]))});cx.stroke();
+  QT('t (s)',612,163,'#64748b',8.5);
+  /* ===== منحنى الذائبية ===== */
+  box(292,172,186,142);QT(L('منحنى الذائبية (g/100 g)','Solubility curve (g/100 g)'),385,186,'#cbd5e1',9.5);
+  var hm=Math.ceil(FS[st.s](100)*1.12/50)*50,hx0=318,hx1=468,hy0=296,hy1=194;
+  function HX(T){return hx0+T/100*(hx1-hx0)}function HY(g){return hy0-g/hm*(hy0-hy1)}
+  seg(hx0,hy0,hx1,hy0,'#475569',1);seg(hx0,hy0,hx0,hy1,'#475569',1);
+  for(i=0;i<=2;i++){seg(hx0,HY(hm*i/2),hx1,HY(hm*i/2),'rgba(148,163,184,.14)',1);QT(String(hm*i/2),305,HY(hm*i/2)+3,'#94a3b8',8.5)}
+  [0,50,100].forEach(function(T){QT(String(T),HX(T),307,'#94a3b8',8.5)});QT('°C',442,307,'#64748b',8.5);
+  cx.strokeStyle=s.line;cx.lineWidth=2;cx.beginPath();for(i=0;i<=20;i++){var T=i*5;if(i)cx.lineTo(HX(T),HY(FS[st.s](T)));else cx.moveTo(HX(T),HY(FS[st.s](T)))}cx.stroke();
+  seg(HX(v.T),hy0,HX(v.T),HY(sol),'#e2e8f0',1,[3,3]);seg(hx0,HY(sol),HX(v.T),HY(sol),'#e2e8f0',1,[3,3]);dot(HX(v.T),HY(sol),'#fff',3.5);
+  if(v.m<=hm){cx.strokeStyle=sat?'#f87171':'#86efac';cx.lineWidth=2;cx.beginPath();cx.arc(HX(v.T),HY(v.m),4.5,0,7);cx.stroke()}
+  QT(sol.toFixed(1),HX(v.T)+(v.T>70?-22:22),HY(sol)+(v.T>70?-4:11),'#fff',10);
+  /* ===== القياسات وجدول البيانات ===== */
+  box(484,172,150,142);
+  [[L('ذائب','Dissolved'),nd,'#86efac'],[L('غير ذائب','Undissolved'),ns,'#fca5a5']].forEach(function(r,j){var y=188+j*14;QT(r[0],en?520:600,y,'#cbd5e1',9.5);QT(r[1]+' g',en?602:514,y,r[2],10.5)});
+  seg(490,208,628,208,'#243449',1);
+  var CW=en?[506,556,606]:[612,562,510];[L('T °C','T °C'),L('مضاف g','added g'),L('ذائب g','diss. g')].forEach(function(h,j){QT(h,CW[j],221,'#94a3b8',8.5)});
+  var rec=M.rec[st.s]||[];
+  if(!rec.length)QT(L('تظهر القراءات عند الاستقرار','Readings appear when steady'),559,256,'#64748b',8.5);
+  rec.forEach(function(r,j){var y=237+j*15.5;QT(String(r.T),CW[0],y,'#e2e8f0',9.5);QT(String(r.m),CW[1],y,'#e2e8f0',9.5);QT(r.d.toFixed(r.d%1?1:0),CW[2],y,r.r>0?'#fca5a5':'#86efac',9.5)});
+  var lb=[M.paused?'▶':'⏸','⏭','↺'];for(i=0;i<3;i++){var b=BT[i];cx.fillStyle='#1e293b';cx.strokeStyle='#475569';cx.lineWidth=1;cx.beginPath();cx.roundRect(b[0],b[1],b[2],b[2],5);cx.fill();cx.stroke();cx.fillStyle='#e2e8f0';cx.font='12px sans-serif';cx.textAlign='center';cx.textBaseline='middle';cx.fillText(lb[i],b[0]+11,b[1]+12);cx.textAlign='start';cx.textBaseline='alphabetic'}
+  cx.restore();cx.__noMat=nm}
+ S.c_solub.f=function(v,t){
+  var res=old.apply(this,arguments); /* القراءة النصية كما هي */
+  if(!window.YQ_JL_SOLUB)return res;
+  try{
+   var real=typeof t==='number'?t:performance.now()/1000,tt;
+   if(M.paused){if(M.step){M.frozen+=.1;M.step=0}tt=M.frozen;M.off=real-M.frozen}else tt=real-M.off;M.last=tt;
+   var st=M.st,s=Math.max(0,Math.min(2,v.s|0));
+   if(!st||st.s!==s||tt<st.lt-.5||tt-st.lt>3){st=M.st=init(tt,s);var n=Math.round(v.m/G);while(n--)st.sol.push({fx:null,fy:null})}
+   var dt=document.hidden?0:Math.min(.1,Math.max(0,tt-st.lt));st.lt=tt;
+   advance(st,v,dt);draw(st,v);
+  }catch(e){console.warn('JavaLab solubility fallback',e);window.YQ_JL_SOLUB=false}
+  return res};
+ S.c_solub.__jl=1;S.c_solub.f0=old;
 })();
 
 /* ===== 43 تجربة جديدة لدروس لم تكن لها تجارب (10 ديسمبر 2026) — الملف A: أدوات مشتركة + الصفوف 1–4 ===== */
