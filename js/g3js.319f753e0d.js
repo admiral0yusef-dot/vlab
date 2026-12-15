@@ -161,6 +161,6 @@ ARC.forEach((g,i)=>{const f=g[4];for(const k in NEW){try{if(f===window[k]||(f&&f
 ARC.forEach(g=>{if(/سباق/.test(g[1]))g[4]=NEW.aRace;else if(/إكس أو/.test(g[1]))g[4]=NEW.aXO;else if(/ماريو|مغامرات العال|عدّاء|عداء/.test(g[1]))g[4]=NEW.aRun;else if(/اصطد/.test(g[1]))g[4]=NEW.aCatch});
 for(const k in NEW){try{window[k]=NEW[k]}catch(e){}}
 /* 15 Dec 2026: Snakes & Ladders code removed completely (owner approved on 5 Dec; hidden since 7 Dec, replaced by elements-fall in slot 3). */
-{const EC=['⚛️','سقوط العناصر','صنّف العناصر قبل أن تسقط','linear-gradient(135deg,#0ea5e9,#6366f1)',elemGame];let rep=0;for(let i=0;i<ARC.length;i++){if(/سقوط العناصر/.test(ARC[i][1])){rep=1;break}}if(!rep)ARC.splice(2,0,EC)}
+{const EC=['⚛️','سقوط العناصر','صنّف العناصر قبل أن تسقط','linear-gradient(135deg,#0ea5e9,#6366f1)',elemGame];let rep=0;for(let i=0;i<ARC.length;i++){if(/السلم|الثعبان/.test(ARC[i][1])){ARC[i]=EC;rep=1;break}}if(!rep){for(let i=0;i<ARC.length;i++){if(/سقوط العناصر/.test(ARC[i][1])){rep=1;break}}}if(!rep)ARC.splice(2,0,EC)}
 window.__g3={GS,pool,raceGame,xoGame,runGame,catchGame,elemGame,gate};
 })();
