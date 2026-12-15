@@ -34,10 +34,13 @@ function score(q,e){var s=0,n=nz(e.n),u=nz(e.u),r=nz(e.r),b=nz(e.b),hits=0;q.for
 function curGrade(a){var g=+(a&&a.grade)||+mem.grade||0;if(!g&&window.yqAgent){try{g=+yqAgent.state().g||0}catch(e){}}return g>=1&&g<=12?g:0}
 function units(g){try{var U=window.YQ_UNITQUIZ;if(!U)return[];var subs=g<=8?[null]:['phys','chem','bio','earth'],out=[];subs.forEach(function(s){(U.units(g,s)||[]).forEach(function(u){out.push({k:u.k,l:u.l,rows:u.rows||[],s:s,g:g})})});return out}catch(e){return[]}}
 var SUBAR={phys:'فيزياء',chem:'كيمياء',bio:'أحياء',earth:'علوم الأرض'};
-function ulabel(u){return String(u.l||u.k||'').replace(/✨/g,'').trim()+(u.s?' ('+SUBAR[u.s]+')':'')}
+var SUBEN={phys:'Physics',chem:'Chemistry',bio:'Biology',earth:'Earth Science'};
+function isEN(){return window.YQ_LANG==='en'}
+function trEN(t){try{return isEN()&&window.YQtr&&t?String(YQtr(String(t))):String(t||'')}catch(e){return String(t||'')}}
+function ulabel(u){var l=String(u.l||u.k||'').replace(/✨/g,'').trim();if(isEN())return trEN(l)+(u.s?' ('+SUBEN[u.s]+')':'');return l+(u.s?' ('+SUBAR[u.s]+')':'')}
 function uexp(u){return(u.rows||[]).map(function(i){return CAT&&CAT[i]?CAT[i].n:''}).join(' ')}
-function pickUnit(g,topic){var L=units(g);if(!L.length)return null;var q=qtoks(topic),best=null,bs=-1;L.forEach(function(u){var txt=nz(ulabel(u)+' '+uexp(u)),s=0;q.forEach(function(t){if(txt.indexOf(t)>=0)s+=1});if(s>bs){bs=s;best=u}});return{u:best,match:bs>0}}
-function poolFor(g,u){try{var r=YQ_UNITQUIZ.pool(g,u.s,u.k);return(r&&r.all||[]).filter(function(x){return x&&x.o&&x.o.length>=2&&x.o[x.a]!=null})}catch(e){return[]}}
+function pickUnit(g,topic){var L=units(g);if(isEN())L=L.filter(function(u){return poolFor(g,u).length});if(!L.length)return null;var q=qtoks(topic),best=null,bs=-1;L.forEach(function(u){var txt=nz(ulabel(u)+' '+(isEN()?trEN(uexp(u))+' '+poolFor(g,u).map(function(x){return x.q+' '+x.o[x.a]}).join(' '):uexp(u))),s=0;q.forEach(function(t){if(txt.indexOf(t)>=0)s+=1});if(s>bs){bs=s;best=u}});return{u:best,match:bs>0}}
+function poolFor(g,u){if(isEN())return((window.YQ_QBEN||{})[g+(g>8?(u.s||''):'')+'/'+u.k]||[]).map(function(r){return{q:r[0],o:r.slice(1),a:0}});try{var r=YQ_UNITQUIZ.pool(g,u.s,u.k);return(r&&r.all||[]).filter(function(x){return x&&x.o&&x.o.length>=2&&x.o[x.a]!=null})}catch(e){return[]}}
 function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t}return a}
 function pm(k){var x=mem.mastery[k];return x?(x.ok+1)/(x.n+2):.5}
 
@@ -60,7 +63,7 @@ var TOOLS={
     if(st&&st.m&&g){var L=units(g),lab={};L.forEach(function(u){lab[g+'|'+(u.s||'sci')+'|'+u.k]=ulabel(u)});Object.keys(st.m).forEach(function(k){var m=st.m[k];if(lab[k]&&m.n)topics.push({topic:lab[k],answered:m.n,correct:m.ok,mastery:Math.round((m.ok+1)/(m.n+2)*100),source:'وكيل المعلم'})})}
     var qb=[];try{qb=JSON.parse(localStorage.getItem('yq_qb_records')||'[]').slice(-3).map(function(r){return r.pct+'%'})}catch(e){}
     var now=Date.now(),due=mem.reviews.filter(function(r){return r.due<=now&&!r.done}).map(function(r){return r.topic});
-    var U=g?units(g).map(ulabel).slice(0,14):[];
+    var U=g?units(g).map(ulabel).slice(0,14):[];if(isEN()&&window.yqLoadQB)window.yqLoadQB();
     return{grade:g||null,grade_note:g?undefined:'الصف غير معروف: اسأل الطالب عن صفه',name:(st&&st.name)||undefined,sessions:mem.sessions,topics_mastery:topics,recent_bank_exams:qb,reviews_due_today:due,units_in_grade:U,experiments_visited:st&&st.vis?Object.keys(st.vis).length:0};
   },
   find_experiments:function(a){return cat().then(function(C){var q=qtoks(a.query),g=+a.grade||curGrade();if(!q.length)return{results:[]};var R=C.map(function(e){var s=score(q,e);if(g){if(e.g===g)s+=2;else if(Math.abs(e.g-g)>2)s-=1.5}return{e:e,s:s}}).filter(function(x){return x.s>=3}).sort(function(a,b){return b.s-a.s}).slice(0,5);
@@ -102,9 +105,12 @@ function enQ(Q){var CK='yq_qen_v1',C={};try{C=JSON.parse(localStorage.getItem(CK
     if(d&&Array.isArray(d.out)&&d.out.length===need.length){need.forEach(function(t,k){if(d.out[k])C[t]=String(d.out[k])});try{var ks=Object.keys(C);if(ks.length>600)ks.slice(0,ks.length-600).forEach(function(k){delete C[k]});localStorage.setItem(CK,JSON.stringify(C))}catch(e){}}
     return done()}).catch(function(){return done()})}
 function quiz(a){
+  if(isEN()&&!window.YQ_QBEN&&window.yqLoadQB)return window.yqLoadQB().then(function(d){return d?quizRun(a):{error:'no_bank',note:'The English question bank could not be loaded.'}});
+  return quizRun(a)}
+function quizRun(a){
   {
     var g=+mem.grade||curGrade(null);if(!g&&a&&a.grade){var LT=window.__vaLast||'';if(inferGrade(LT)||/(^|\D)(1[0-2]|[1-9])(\D|$)/.test(LT)||/[١-٩]/.test(LT))g=+a.grade}if(!g)return{error:'grade_unknown',note:'اسأل الطالب عن صفه أولاً'};
-    var pu=pickUnit(g,a.topic);if(!pu||!pu.u)return{error:'no_bank',note:'لا يوجد بنك أسئلة لهذا الصف'};
+    var pu=pickUnit(g,a.topic);if(!pu||!pu.u)return{error:'no_bank',note:isEN()?'English questions for this grade are not ready yet. Say so in English and offer an experiment instead.':'لا يوجد بنك أسئلة لهذا الصف'};
     var P=shuf(poolFor(g,pu.u)),n=Math.max(2,Math.min(5,+a.n||3));
     /* نقدّم أسئلة المفهوم الذي ذكره الطالب (عنوان التجربة أولاً ثم الكلمات المفتاحية) على باقي أسئلة الوحدة */
     var tq=qtoks(a.topic||'').filter(function(w){return w.length>=3&&!/^(مش|فاهم|ليش|ليه|كيف|محلول|سؤال|درس|الوحده|وحده)$/.test(w)}),rank=function(x){var h=nz(x.q.split(' — ')[0]),b=nz(x.q),sc=0;tq.forEach(function(w){if(h.indexOf(w)>=0)sc+=3;else if(b.indexOf(w)>=0)sc+=1});return sc};
@@ -120,7 +126,7 @@ function quiz(a){
           setTimeout(function(){c._lock=0;i++;if(i<Q.length)show();else end()},good?650:1300)}});scrollDown()}
       function end(){var m=mem.mastery[label]||(mem.mastery[label]={n:0,ok:0});m.n+=Q.length;m.ok+=ok;mem.log.unshift({t:Date.now(),topic:label,score:ok,total:Q.length});mem.log.length=Math.min(mem.log.length,50);save();
         c.innerHTML='<h5>'+(EN()?'✅ Score: '+ok+' of ':'✅ النتيجة: '+ok+' من ')+Q.length+'</h5><div class="va-bar"><i style="width:'+(ok/Q.length*100)+'%"></i></div>';res({unit:label,score:ok,total:Q.length,focused_on_topic:focused,missed:missed,mastery_now:Math.round(pm(label)*100)})}
-      if(EN()){c.innerHTML='<h5>📝 '+esc(LB)+'</h5><div class="va-q">Translating the questions…</div>';enQ(Q).then(function(EQ){Q=EQ;show()})}else show();
+      show();
     });
   }
 }

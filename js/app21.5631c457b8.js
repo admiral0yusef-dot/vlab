@@ -24,7 +24,14 @@ function ulabel(u,g,k){u=String(u||'').replace(/^[^؀-ۿ\w]+/,'').replace(/^.*?�
 /* الوحدات وتجاربها للصف والمادة */
 function units(g,s){var U=window.YQ_UNITS||[],X=gEx(),m={},o=[];for(var i=0;i<X.length;i++){var e=X[i];if(!gOk(e[0],g)||(g>8&&s&&e[1]!==s))continue;var sb=g<=8?'sci':e[1],k=sb+'|'+ukey(U[i]);if(!m[k]){m[k]={k:k,g:g,s:sb,u:ukey(U[i]),l:ulabel(U[i],g,ukey(U[i])),ex:[]};o.push(m[k])}m[k].ex.push({sig:e[0]+'|'+e[2],n:e[2],i:i})}
  return o.filter(function(x){return x.ex.length})}
-var QC={};function qpool(g,s,u){var k=g+'|'+s+'|'+u;if(QC[k])return QC[k];var A=window.YQ_UNITQUIZ,out=[];try{var r=A.pool(g,g<=8?null:s,u);(r.all||[]).forEach(function(x){if(!x||!x.o||x.o.length<2)return;var c=x.o[x.a];if(c==null)return;out.push([x.q,c].concat(x.o.filter(function(o,i){return i!==x.a})))})}catch(e){}if(out.length)QC[k]=out;return out}
+/* English mode: questions come only from the native English bank (no translation) */
+function loadQB(){if(window.YQ_QBEN_P)return window.YQ_QBEN_P;return window.YQ_QBEN_P=fetch('/i18n/qbank_en.json',{cache:'no-cache'}).then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(d){window.YQ_QBEN=d;try{if($('agRoot'))render()}catch(e){}return d}).catch(function(){window.YQ_QBEN_P=null;return null})}
+window.yqLoadQB=loadQB;
+/* the language switcher runs after this script, so check the language once the page is ready */
+function bootQB(){if(window.YQ_LANG==='en')loadQB()}
+if(document.readyState==='complete')setTimeout(bootQB,0);else addEventListener('load',bootQB);
+var NOEN='English questions for this unit are not ready yet. You can still explore its experiments.';
+var QC={};function qpool(g,s,u){if(window.YQ_LANG==='en')return((window.YQ_QBEN||{})[g+(g>8?(s||''):'')+'/'+u]||[]).slice();var k=g+'|'+s+'|'+u;if(QC[k])return QC[k];var A=window.YQ_UNITQUIZ,out=[];try{var r=A.pool(g,g<=8?null:s,u);(r.all||[]).forEach(function(x){if(!x||!x.o||x.o.length<2)return;var c=x.o[x.a];if(c==null)return;out.push([x.q,c].concat(x.o.filter(function(o,i){return i!==x.a})))})}catch(e){}if(out.length)QC[k]=out;return out}
 function mk(key){return ST.m[key]||(ST.m[key]={n:0,ok:0})}
 function pOf(key){var x=ST.m[key];return x?(x.ok+1)/(x.n+2):.5}
 function band(p,n){return n===0?'un':p<.5?'lo':p<.75?'mi':'hi'}
@@ -51,13 +58,13 @@ function extSignals(){var out=[];try{var r=JSON.parse(localStorage.getItem('yq_q
  try{var j=JSON.parse(localStorage.getItem('jg_save_v1')||'null');if(j&&j.save&&j.save.log)out.push('لعبة مختبر الأردن 3D: '+j.save.log.length+' تحدياً كيميائياً')}catch(e){}return out}
 /* ---------- سياسة القرار (الوكيل) ---------- */
 var QS=null;
-function choose(){var U=units(ST.g,ST.s);if(!U.length)return null;var best=null,bs=9;U.forEach(function(u){var x=ST.m[mkey(u)]||{n:0},p=pOf(mkey(u)),sc=p-.45*Math.sqrt(1/(x.n+1));if(!qpool(ST.g,u.s,u.u).length)sc+=2;if(sc<bs){bs=sc;best=u}});return best}
+function choose(){var U=units(ST.g,ST.s);if(EN())U=U.filter(function(u){return qpool(ST.g,u.s,u.u).length});if(!U.length)return null;var best=null,bs=9;U.forEach(function(u){var x=ST.m[mkey(u)]||{n:0},p=pOf(mkey(u)),sc=p-.45*Math.sqrt(1/(x.n+1));if(!qpool(ST.g,u.s,u.u).length)sc+=2;if(sc<bs){bs=sc;best=u}});return best}
 function step(){
  if(!ST.g){render();return}
  var u,why;
  if(ST.pend&&Date.now()-ST.pend.at<36e5){u=ST.pend.u;ST.pend=null;why='تحقّق بعد التجربة';u=units(ST.g,ST.s).find(function(x){return x.k===u.k})||u;startQ(u,2,why);return}
  log('O','قرأ الوكيل سجل الطالب: '+ST.ev.filter(function(e){return e.k==='q'}).length+' إجابة و'+Object.keys(ST.vis).length+' تجربة مفتوحة'+(extSignals().length?' + '+extSignals().join('، '):'')+'.');
- u=choose();if(!u){log('R','لا توجد وحدات بأسئلة لهذا الصف والمادة بعد.');render();return}
+ u=choose();if(!u){log('R',EN()?'No units with English questions for this grade and subject yet.':'لا توجد وحدات بأسئلة لهذا الصف والمادة بعد.');render();if(EN())renderStu('<div class="ag-fb">English questions for this grade are not ready yet. You can still explore the experiments.</div>');return}
  var key=mkey(u),x=ST.m[key]||{n:0,ok:0},p=pOf(key);
  log('R','الوحدة الأولى بالاهتمام: «'+u.l+'» (إتقان تقديري '+pct(p)+'% من '+x.n+' إجابة).');
  if(x.n<2){log('D','سؤالان تشخيصيان لأن الأدلة في هذه الوحدة غير كافية.');startQ(u,2,'تشخيص');return}
@@ -65,7 +72,7 @@ function step(){
   log('D','تجربة «'+ex.n+'» لأن الإتقان منخفض وأفضل علاج هو التجريب، ثم أسئلة تحقّق بعدها.');log('A','فتح الوكيل التجربة للطالب.');save();QS=null;renderStu('<div class="ag-fb">🔬 قرّر الوكيل أن تجرّب أولاً: <b>'+esc(ex.n)+'</b>. ستفتح الآن، وعند إنهائها سيسألك سؤالين للتحقّق.</div>');setTimeout(function(){openExp(ex.sig)},900);return}
  if(p<.8){log('D','تدريب بثلاثة أسئلة في «'+u.l+'» لرفع الإتقان فوق 80%.');startQ(u,3,'تدريب');return}
  log('D','«'+u.l+'» متقنة. ينتقل الطالب إلى تحدٍّ.');startQ(u,2,'تحدٍّ')}
-function startQ(u,n,why){var pool=shuf(qpool(u.g||ST.g,u.s,u.u));if(!pool.length){renderStu('<div class="ag-fb">لا توجد أسئلة لهذه الوحدة بعد.</div>');return}
+function startQ(u,n,why){var pool=shuf(qpool(u.g||ST.g,u.s,u.u));if(!pool.length){renderStu('<div class="ag-fb">'+(EN()?NOEN:'لا توجد أسئلة لهذه الوحدة بعد.')+'</div>');return}
  QS={u:u,list:pool.slice(0,n),i:0,ok:0,why:why,ans:-1,ops:null};log('A','عرض الوكيل '+QS.list.length+' سؤال ('+why+') من «'+u.l+'».');showQ()}
 function showQ(){var q=QS.list[QS.i];QS.ops=shuf(q.slice(1).map(function(o,k){return{o:o,c:k===0}}));QS.ans=-1;renderStu()}
 function answer(k){if(QS.ans>=0)return;QS.ans=k;var ok=QS.ops[k].c,key=mkey(QS.u),m=mk(key),b=pOf(key);m.n++;if(ok){m.ok++;QS.ok++}
@@ -73,13 +80,14 @@ function answer(k){if(QS.ans>=0)return;QS.ans=k;var ok=QS.ops[k].c,key=mkey(QS.u
 function nextQ(){QS.i++;if(QS.i<QS.list.length){showQ();return}var u=QS.u,p=pOf(mkey(u));log('A','انتهت المجموعة: '+QS.ok+'/'+QS.list.length+'. الإتقان الآن '+pct(p)+'%.');
  var msg=p>=.8?'ممتاز! أتقنت هذه الوحدة. اضغط «القرار التالي» لينقلك الوكيل إلى الوحدة التالية.':(p<.6?'سيقترح عليك الوكيل تجربة في هذه الوحدة لتثبيت الفهم.':'أنت تتقدّم. استمر مع الوكيل.');QS=null;renderStu('<div class="ag-fb">'+msg+'</div>')}
 /* ---------- خطة أسبوعية تلقائية ---------- */
-function weekPlan(){var U=units(ST.g,ST.s).filter(function(u){return qpool(ST.g,u.s,u.u).length||u.ex.length}).sort(function(a,b){return pOf(mkey(a))-pOf(mkey(b))}).slice(0,5),D=['اليوم 1','اليوم 2','اليوم 3','اليوم 4','اليوم 5'];
+function weekPlan(){var U=units(ST.g,ST.s).filter(function(u){return qpool(ST.g,u.s,u.u).length||u.ex.length});if(EN()){var UQ=U.filter(function(u){return qpool(ST.g,u.s,u.u).length});if(UQ.length)U=UQ}U=U.sort(function(a,b){return pOf(mkey(a))-pOf(mkey(b))}).slice(0,5),D=['اليوم 1','اليوم 2','اليوم 3','اليوم 4','اليوم 5'];
  return U.map(function(u,i){var ex=u.ex.slice().sort(function(a,b){return((ST.vis[a.sig]||{n:0}).n)-((ST.vis[b.sig]||{n:0}).n)}).slice(0,2),p=pOf(mkey(u)),x=ST.m[mkey(u)]||{n:0};
-  return '<div class="ag-day"><b>'+D[i]+' · <span class="ag-chip '+band(p,x.n)+'">'+(x.n?pct(p)+'%':'جديد')+'</span></b>'+esc(u.l)+'<br>'+ex.map(function(e){return '🔬 <a href="'+expUrl(e.sig)+'" data-sig="'+esc(e.sig)+'" class="ag-ex">'+esc(e.n)+'</a>'}).join('<br>')+'<br>📝 '+(x.n<2?'سؤالان تشخيصيان':p<.8?'3 أسئلة تدريب':'سؤالا تحدٍّ')+' (~'+Math.round(8+(1-p)*14)+' دقيقة)</div>'}).join('')}
+  return '<div class="ag-day"><b>'+D[i]+' · <span class="ag-chip '+band(p,x.n)+'">'+(x.n?pct(p)+'%':'جديد')+'</span></b>'+esc(u.l)+'<br>'+ex.map(function(e){return '🔬 <a href="'+expUrl(e.sig)+'" data-sig="'+esc(e.sig)+'" class="ag-ex">'+esc(e.n)+'</a>'}).join('<br>')+(EN()&&!qpool(ST.g,u.s,u.u).length?'':'<br>📝 '+(x.n<2?'سؤالان تشخيصيان':p<.8?'3 أسئلة تدريب':'سؤالا تحدٍّ'))+' (~'+Math.round(8+(1-p)*14)+' دقيقة)</div>'}).join('')}
 /* ---------- العرض: الطالب ---------- */
 var TAB='stu';
 function setTab(t){TAB=t;render()}
 function render(){var r=$('agRoot');if(!r)return;
+ if(window.YQ_LANG==='en'&&!window.YQ_QBEN)loadQB();
  r.innerHTML='<div class="ag-hero"><svg class="ag-ring" viewBox="0 0 44 44"><circle cx="22" cy="22" r="18" fill="none" stroke="#ffffff33" stroke-width="5"/><path d="M22 4A18 18 0 0 1 40 22" fill="none" stroke="#7dd3fc" stroke-width="5" stroke-linecap="round"/><path d="M40 22A18 18 0 0 1 22 40" fill="none" stroke="#fde047" stroke-width="5" stroke-linecap="round"/><path d="M22 40A18 18 0 0 1 4 22" fill="none" stroke="#fca5a5" stroke-width="5" stroke-linecap="round"/><path d="M4 22A18 18 0 0 1 22 4" fill="none" stroke="#86efac" stroke-width="5" stroke-linecap="round"/></svg><div style="flex:1;min-width:220px"><h2>🤖 وكيل المعلم</h2><p>وكيل ذكي يعمل داخل المختبر: يلاحظ نشاط الطالب الحقيقي، يقدّر إتقانه لكل وحدة، ثم يقرّر وينفّذ بنفسه: سؤال تشخيصي، أو يفتح التجربة المناسبة، أو تدريب، أو تحدٍّ. وللمعلم: يحلّل تقارير الصف ويجهّز الخطة والاختبار والتقرير.</p></div></div>'+
  '<div class="ag-tabs"><button data-t="stu" class="'+(TAB==='stu'?'on':'')+'">👩‍🎓 وكيل الطالب</button><button data-t="tch" class="'+(TAB==='tch'?'on':'')+'">👨‍🏫 لوحة المعلم</button></div><div id="agBody"></div>';
  r.querySelectorAll('[data-t]').forEach(function(b){b.onclick=function(){setTab(b.dataset.t)}});
@@ -92,7 +100,7 @@ function renderStu(msg){var b=$('agBody');if(!b||TAB!=='stu')return;
  if(msg)h+='<div class="ag-box">'+msg+'</div>';
  if(QS){var q=QS.list[QS.i];h+='<div class="ag-box"><div class="ag-row"><span class="ag-chip">'+esc(QS.why)+'</span><span class="ag-chip">'+esc(QS.u.l)+'</span><span class="ag-note">السؤال '+(QS.i+1)+' من '+QS.list.length+'</span></div><div class="ag-q">'+esc(q[0])+'</div><div class="ag-ops">'+QS.ops.map(function(o,k){var c='ag-op';if(QS.ans>=0){if(o.c)c+=' ok';else if(k===QS.ans)c+=' no'}return '<button class="'+c+'" data-k="'+k+'"'+(QS.ans>=0?' disabled':'')+'>'+esc(o.o)+'</button>'}).join('')+'</div>'+
   (QS.ans>=0?'<div class="ag-fb">'+(QS.ops[QS.ans].c?'✔ إجابة صحيحة.':'✖ الإجابة الصحيحة: <b>'+esc(q[1])+'</b>.')+'</div><div style="margin-top:10px"><button class="ag-btn" id="agNext">'+(QS.i+1<QS.list.length?'السؤال التالي ←':'إنهاء المجموعة')+'</button></div>':'')+'</div>'}
- if(ST.g){h+='<div class="ag-box"><h3>خريطة الإتقان — الصف '+GN[ST.g]+(ST.s&&ST.g>8?' · '+SUB[ST.s]:'')+'</h3><div class="ag-bars">'+U.map(function(u){var x=ST.m[mkey(u)]||{n:0},p=pOf(mkey(u));return '<div class="ag-bar"><span class="t">'+(ST.s&&ST.g>8?'':'<small style="color:#587069">'+(SUB[u.s]||SUBX[u.s])+' · </small>')+esc(u.l)+'</span><span class="b '+band(p,x.n)+'"><i style="width:'+(x.n?pct(p):4)+'%"></i></span><span class="n">'+(x.n?pct(p)+'%':'—')+'</span></div>'}).join('')+'</div><p class="ag-note">«—» تعني أن الوكيل لم يجمع أدلة بعد في هذه الوحدة.</p></div>'+
+ if(ST.g){h+='<div class="ag-box"><h3>خريطة الإتقان — الصف '+GN[ST.g]+(ST.s&&ST.g>8?' · '+SUB[ST.s]:'')+'</h3><div class="ag-bars">'+U.map(function(u){var x=ST.m[mkey(u)]||{n:0},p=pOf(mkey(u));return '<div class="ag-bar"><span class="t">'+(ST.s&&ST.g>8?'':'<small style="color:#587069">'+(EN()?{sci:'Science',phys:'Physics',chem:'Chemistry',bio:'Biology',earth:'Earth Science'}[u.s]:(SUB[u.s]||SUBX[u.s]))+' · </small>')+esc(u.l)+'</span><span class="b '+band(p,x.n)+'"><i style="width:'+(x.n?pct(p):4)+'%"></i></span><span class="n">'+(x.n?pct(p)+'%':'—')+'</span></div>'}).join('')+'</div><p class="ag-note">«—» تعني أن الوكيل لم يجمع أدلة بعد في هذه الوحدة.</p></div>'+
   '<div class="ag-box"><h3>خطة الوكيل لك هذا الأسبوع</h3><p class="ag-note">تتغيّر الخطة تلقائياً بعد كل إجابة وكل تجربة.</p><div class="ag-plan">'+weekPlan()+'</div></div>'}
  h+='</div><aside class="ag-box ag-log"><h3>سجل قرارات الوكيل</h3><p class="ag-note">حلقة العمل: ملاحظة ← توجيه ← قرار ← تنفيذ</p><ol id="agLog"></ol></aside></div>';
  b.innerHTML=h;renderLog();
@@ -109,7 +117,7 @@ function exportMe(){var U=ST.g?units(ST.g,ST.s):[];var rep={format:'VLab-Agent-S
  dl('VLab-agent-'+(ST.name||'student').replace(/[^\w؀-ۿ]+/g,'_')+'.json',JSON.stringify(rep,null,1),'application/json');log('A','صدّر الوكيل تقرير الطالب ليرسله إلى المعلم.')}
 /* ---------- لوحة المعلم ---------- */
 var CL={g:0,s:'',stu:[],demo:false,out:''};
-function demoClass(g,s){var U=units(g,s).filter(function(u){return qpool(g,u.s,u.u).length}),N=['ليث','سارة','عمر','لين','يزن','ريم','حمزة','جود','طارق','مها','آدم','دانة'];
+function demoClass(g,s){var U=units(g,s).filter(function(u){return qpool(g,u.s,u.u).length});if(!U.length&&EN())U=units(g,s);var N=['ليث','سارة','عمر','لين','يزن','ريم','حمزة','جود','طارق','مها','آدم','دانة'];
  function h(i,j){var x=Math.sin(i*127.1+j*311.7)*43758.5453;return x-Math.floor(x)}
  return N.map(function(n,i){var m={};U.forEach(function(u,j){m[mkey(u)]=Math.max(8,Math.min(97,Math.round(40+(j%3)*12+(h(i,j)-.5)*60)))});var EN_N=['Laith','Sara','Omar','Leen','Yazan','Reem','Hamza','Joud','Tariq','Maha','Adam','Dana'];return{name:EN()?EN_N[i]+' (demo)':n+' (تجريبي)',m:m}})}
 function cModel(){var U=units(CL.g,CL.s).filter(function(u){return CL.stu.some(function(st){return st.m[mkey(u)]!=null})});var av=U.map(function(u){var v=CL.stu.map(function(st){return st.m[mkey(u)]}).filter(function(x){return x!=null});return{u:u,v:v.reduce(function(a,b){return a+b},0)/Math.max(1,v.length)}}).sort(function(a,b){return a.v-b.v});
@@ -139,11 +147,12 @@ function X(t){return EN()&&window.YQtr?String(YQtr(String(t))):t}
 function qtext(q,i,ops){return (i?i+') ':'')+X(q[0])+'\n'+ops.map(function(o,k){return '   '+(EN()?'ABCD':'أبجد')[k]+'. '+X(o)}).join('\n')}
 function mixQ(q){var ops=shuf(q.slice(1));return{ops:ops,a:ops.indexOf(q[1])}}
 function buildPlan(){var M=cModel(),u=M.w.u,P=shuf(qpool(CL.g,u.s,u.u)),hook=P[0],ex=P.slice(1,3).map(mixQ),list=function(a){return a.map(function(s){return s.name}).join('، ')||'لا أحد'};
- if(EN())return 'Remedial lesson plan — '+X(u.l)+' (Grade '+CL.g+')\nDuration: 45 minutes · Goal: raise class mastery from '+Math.round(M.w.v)+'% to at least 70%.\n\n1) Warm-up (5 min): ask this question without giving the answer:\n'+(hook?qtext(hook,0,shuf(hook.slice(1))):'')+'\n\n2) Virtual experiment (15 min) in VLab, in pairs, recording observations:\n'+u.ex.slice(0,2).map(function(e){return '   • '+X(e.n)+': https://www.vlabjo.com'+expUrl(e.sig)}).join('\n')+'\n\n3) Guided discussion (10 min): each pair explains what changed in the experiment and why; the teacher corrects misconceptions.\n\n4) Groups (10 min):\n   Support group: '+elist(M.risk)+' — repeat the experiment with guidance cards and the student agent.\n   Enrichment group: '+elist(M.strong)+' — design an experiment with a new variable.\n\n5) Exit ticket (5 min):\n'+ex.map(function(x,i){return qtext([P[i+1][0]],i+1,x.ops)}).join('\n')+'\n\nAnswer key: '+ex.map(function(x,i){return (i+1)+'-'+'ABCD'[x.a]}).join('  ');
+ if(EN())return 'Remedial lesson plan — '+X(u.l)+' (Grade '+CL.g+')\nDuration: 45 minutes · Goal: raise class mastery from '+Math.round(M.w.v)+'% to at least 70%.\n\n1) Warm-up (5 min): ask this question without giving the answer:\n'+(hook?qtext(hook,0,shuf(hook.slice(1))):'(English questions for this unit are not ready yet.)')+'\n\n2) Virtual experiment (15 min) in VLab, in pairs, recording observations:\n'+u.ex.slice(0,2).map(function(e){return '   • '+X(e.n)+': https://www.vlabjo.com'+expUrl(e.sig)}).join('\n')+'\n\n3) Guided discussion (10 min): each pair explains what changed in the experiment and why; the teacher corrects misconceptions.\n\n4) Groups (10 min):\n   Support group: '+elist(M.risk)+' — repeat the experiment with guidance cards and the student agent.\n   Enrichment group: '+elist(M.strong)+' — design an experiment with a new variable.\n\n5) Exit ticket (5 min):\n'+ex.map(function(x,i){return qtext([P[i+1][0]],i+1,x.ops)}).join('\n')+'\n\nAnswer key: '+ex.map(function(x,i){return (i+1)+'-'+'ABCD'[x.a]}).join('  ');
  return 'خطة حصة علاجية — '+u.l+' (الصف '+GN[CL.g]+')\nالمدة: 45 دقيقة · الهدف: رفع إتقان الصف من '+Math.round(M.w.v)+'% إلى 70% على الأقل.\n\n1) تمهيد (5 د): اطرح السؤال دون إعطاء الجواب:\n'+(hook?qtext(hook,0,shuf(hook.slice(1))):'')+
   '\n\n2) التجربة الافتراضية (15 د) في المختبر VLab، أزواجاً مع تسجيل الملاحظات:\n'+u.ex.slice(0,2).map(function(e){return '   • '+e.n+': https://www.vlabjo.com'+expUrl(e.sig)}).join('\n')+
   '\n\n3) نقاش موجّه (10 د): يشرح كل زوج ما تغيّر في التجربة ولماذا، ويصحّح المعلم المفاهيم الخاطئة.\n\n4) مجموعات (10 د):\n   مجموعة الدعم: '+list(M.risk)+' — تعيد التجربة مع بطاقات إرشاد ووكيل الطالب.\n   مجموعة الإثراء: '+list(M.strong)+' — تصمّم تجربة بمتغيّر جديد.\n\n5) تذكرة خروج (5 د):\n'+ex.map(function(x,i){return qtext([P[i+1][0]],i+1,x.ops)}).join('\n')+'\n\nمفتاح الإجابات: '+ex.map(function(x,i){return (i+1)+'-'+'أبجد'[x.a]}).join('  ')}
 function buildTest(){var M=cModel(),us=M.av.slice(0,2).map(function(a){return a.u}),qs=[];us.forEach(function(u){shuf(qpool(CL.g,u.s,u.u)).slice(0,5).forEach(function(q){qs.push(q)})});var mx=qs.map(mixQ);
+ if(EN()&&!qs.length)return 'English questions for these units are not ready yet.';
  if(EN())return 'Short quiz — '+us.map(function(u){return X(u.l)}).join(' + ')+'\nQuestions: '+qs.length+' · Time: '+Math.max(10,qs.length*1.5)+' minutes\nName: ____________  Section: ______\n\n'+qs.map(function(q,i){return qtext(q,i+1,mx[i].ops)}).join('\n\n')+'\n\nAnswer key: '+mx.map(function(x,i){return (i+1)+'-'+'ABCD'[x.a]}).join('  ');
  return 'اختبار قصير — '+us.map(function(u){return u.l}).join(' + ')+'\nعدد الأسئلة: '+qs.length+' · الزمن: '+Math.max(10,qs.length*1.5)+' دقيقة\nالاسم: ____________  الشعبة: ______\n\n'+qs.map(function(q,i){return qtext(q,i+1,mx[i].ops)}).join('\n\n')+'\n\nمفتاح الإجابات: '+mx.map(function(x,i){return (i+1)+'-'+'أبجد'[x.a]}).join('  ')}
 function buildRep(){var M=cModel(),list=function(a){return a.map(function(s){return s.name}).join('، ')||'لا أحد'};
