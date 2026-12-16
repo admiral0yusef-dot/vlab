@@ -234,6 +234,20 @@ var _rs=renderStu,_rt=renderTch;
 renderStu=function(m){_rs(m);var b=$('agBody');if(b&&TAB==='stu'&&!$('agAcct')){var d=document.createElement('div');d.innerHTML=acctBox();b.insertBefore(d.firstChild,b.firstChild);bindAcct()}};
 renderTch=function(){_rt();var b=$('agBody');if(b&&!$('agAcct')){var d=document.createElement('div');d.innerHTML=acctBox();b.insertBefore(d.firstChild,b.firstChild);bindAcct()}};
 
+/* ---------- مساعد المعلم (Groq) — للمعلمين 18+، يظهر فقط إذا كانت الخدمة مفعّلة ---------- */
+var TQ={ready:false,q:'',a:'',busy:false};
+function tqCall(body){var C=window.YQ_CLOUD||{};return fetch((C.url||'')+'/functions/v1/teacher-ai',{method:'POST',headers:{'Content-Type':'application/json',apikey:C.key||'',Authorization:'Bearer '+(C.key||'')},body:JSON.stringify(body)}).then(function(r){return r.json()})}
+function tqClass(){if(!(CL.ran&&CL.stu.length))return null;var M=cModel();return{grade:CL.g,subject:CL.s||'all',students:CL.stu.length,average:Math.round(M.overall),units:M.av.slice(0,8).map(function(x){return{unit:x.u.l,mastery:Math.round(x.v)}})}}
+function tqBox(){var en=window.YQ_LANG==='en';return '<div class="ag-box" id="tqBox" dir="'+(en?'ltr':'rtl')+'"><h3>'+(en?'Ask the teacher assistant':'اسأل مساعد المعلم')+'</h3><div class="ag-row"><input type="text" id="tqIn" maxlength="600" style="flex:1;min-width:200px" placeholder="'+(en?'How can I teach the weakest unit?':'كيف أدرّس أضعف وحدة؟')+'" value="'+esc(TQ.q)+'"><button class="ag-btn blue" id="tqGo"'+(TQ.busy?' disabled':'')+'>'+(en?'Ask':'اسأل')+'</button></div>'+
+ (TQ.a?'<div class="ag-fb" style="white-space:pre-wrap">'+esc(TQ.a)+'</div>':'')+'<p class="ag-note">'+(en?'For teachers aged 18 or over. Do not type student names. Answers are written by AI, so check them.':'للمعلمين بعمر 18 فأكثر. لا تكتب أسماء الطلاب. الجواب من ذكاء اصطناعي فتحقّق منه.')+'</p></div>'}
+function tqMount(){var b=$('agBody');if(!TQ.ready||!b||TAB!=='tch')return;var old=$('tqBox');if(old)old.remove();var host=b.querySelector('.ag-grid>div')||b,d=document.createElement('div');d.innerHTML=tqBox();host.appendChild(d.firstChild);
+ $('tqIn').oninput=function(){TQ.q=this.value};$('tqIn').onkeydown=function(e){if(e.key==='Enter')tqAsk()};$('tqGo').onclick=tqAsk}
+function tqAsk(){var q=TQ.q.trim();if(!q||TQ.busy)return;var en=window.YQ_LANG==='en';TQ.busy=true;TQ.a=en?'Writing…':'جارٍ الكتابة…';tqMount();
+ tqCall({question:q,adult:true,lang:en?'en':'ar',cls:tqClass()}).then(function(d){TQ.a=d.answer||(en?'The assistant is busy. Please try again in a moment.':'المساعد مشغول، حاول بعد لحظة.')}).catch(function(){TQ.a=en?'No connection. Please try again.':'لا يوجد اتصال، حاول مرة أخرى.'}).then(function(){TQ.busy=false;tqMount()})}
+var _rt2=renderTch;renderTch=function(){_rt2();tqMount()};
+var tqPinged=false;function tqPing(){if(tqPinged||!(window.YQ_CLOUD||{}).url)return;tqPinged=true;tqCall({ping:1}).then(function(d){TQ.ready=!!(d&&d.ready);tqMount()}).catch(function(){})}
+var _st=setTab;setTab=function(t){_st(t);if(t==='tch')tqPing()};
+
 /* ---------- التركيب في الموقع ---------- */
 function mount(){try{if(typeof V_!=='undefined'&&V_.indexOf('ag')<0)V_.push('ag')}catch(e){}var tw=$('tw'),ag=$('ag');if(tw&&ag&&ag.previousElementSibling!==tw&&tw.parentNode)tw.parentNode.insertBefore(ag,tw.nextSibling);
  var tabs=$('tabs');if(tabs&&!tabs.querySelector('[data-v="ag"]')){var b=document.createElement('button');b.className='chip';b.dataset.v='ag';b.textContent='🤖 وكيل المعلم';b.setAttribute('data-yqi','🤖');b.setAttribute('data-yqs','وكيل المعلم');b.setAttribute('onclick','go(this.dataset.v)');var ref=tabs.querySelector('[data-v="jl"]')||tabs.querySelector('[data-v="tw"]');tabs.insertBefore(b,ref||null)}}
