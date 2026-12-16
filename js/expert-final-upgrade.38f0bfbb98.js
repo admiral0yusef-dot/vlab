@@ -464,7 +464,7 @@
             stats[0].querySelector('span').textContent = 'تجربة علمية';
             stats[1].querySelector('b').textContent = String(Object.keys(S).length);
             stats[1].querySelector('span').textContent = 'محاكاة علمية';
-            stats[2].querySelector('b').textContent = String(document.querySelectorAll('.game-card').length || 22);
+            stats[2].querySelector('b').textContent = String(31);
             stats[2].querySelector('span').textContent = 'لعبة تفاعلية';
         }
         const main = home.querySelector('.welcome-main');
