@@ -3383,7 +3383,7 @@ add();setTimeout(add,1500);setTimeout(add,4000)})();
   /* يُشغَّل الترحيب كل مرة تُفتح فيها القائمة الرئيسية (أول لمسة بعد الفتح) */
   function welcomeTry() {
     try {
-      if (welcomed || welTry >= 8) return;
+      if (welcomed || welTry >= 8 || window.YQ_LANG === 'en') return;
       if (isMuted() || !welHomeVisible() || busy()) return;
       welTry++; unlock();
       playSequence(['WEL-01', 'WEL-02', 'WEL-03', 'WEL-04'], { gap: 250 });
@@ -4473,4 +4473,68 @@ if(document.readyState==='complete')watch();else addEventListener('load',watch);
 <p>🎁 الموقع <b>مجاني بالكامل</b> دون رسوم أو اشتراك أو تسجيل، ويضم مساعدًا علميًا يشرح المفاهيم ويحل المسائل خطوة بخطوة ويقترح التجارب والألعاب والاختبارات.</p><p>🤲 هذا الموقع صدقة جارية عن روح والد ووالدة الأستاذ يوسف القاق، وعن أرواح جميع أموات المسلمين والمسلمات.</p>
 <p>إعداد وتصميم: <b>الأستاذ يوسف القاق</b> — <a href="https://wa.me/962798809129" rel="noopener">واتساب</a> · <a href="https://www.instagram.com/yousef_alqaq" rel="noopener">إنستغرام</a> · <a href="https://www.youtube.com/@yousefalqaq" rel="noopener">يوتيوب</a> · <a href="https://www.facebook.com/CHEMISTRYyousefalqaq" rel="noopener">فيسبوك</a> · <a href="https://linktr.ee/yousef_alqaq" rel="noopener">جميع الروابط</a></p></details></section>
 <script>(function(){function m(){var f=document.getElementById('yq-seo');if(f&&f.parentNode===document.body)document.body.appendChild(f)}if(document.readyState!='loading')m();else document.addEventListener('DOMContentLoaded',m);window.addEventListener('load',m)})();</script><script>if('serviceWorker' in navigator&&location.protocol==='https:'){addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})})}</script><script>/* إصلاح ذاتي: إن لم تكتمل الصفحة بسبب نسخة قديمة مخزنة يُمسح التخزين ويُعاد التحميل مرة واحدة */setTimeout(function(){try{var ok=document.querySelectorAll('#cards > .card').length>0;if(ok){sessionStorage.removeItem('yqHeal');return}if(sessionStorage.getItem('yqHeal'))return;sessionStorage.setItem('yqHeal','1');var p=[];if(window.caches)p.push(caches.keys().then(function(k){return Promise.all(k.map(function(x){return caches.delete(x)}))}));if(navigator.serviceWorker)p.push(navigator.serviceWorker.getRegistrations().then(function(r){return Promise.all(r.map(function(x){return x.unregister()}))}));Promise.all(p).then(function(){location.reload()},function(){location.reload()})}catch(e){}},12000)</script><script src="/statesm.js" defer></script><script src="/vstat.js" defer></script><script data-goatcounter="https://yousef-alqaq.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script><script src="/js/yq-3d.d92a48a8f3.js"></script><script src="/js/yq-chat.0c0aac632e.js"></script>
-<style id="yq-tabcss">#yq-tabseo{max-width:1000px;margin:24px auto 110px;padding:12px 18px;font:400 14px/1.9 Tahoma,Arial,sans-serif;border-top:1px solid rgba(100,120,140,.35);color:inherit;position:relative;z-index:1}#yq-tabseo h2{font-size:18px}body[data-yqv="home"] #yq-tabseo .own{display:none}</style><section id="yq-tabseo" dir="rtl" lang="ar"><div class="own"><h2>الجدول الدوري التفاعلي</h2><p>جدول دوري تفاعلي بالعربية: اضغط على العنصر لتتعرّف خصائصه وتوزيعه الإلكتروني ومجموعته ودورته.</p><p>يفيد طلبة الكيمياء في المنهاج الأردني عند دراسة بنية الذرة والخصائص الدورية والروابط الكيميائية.</p><p lang="en" dir="ltr" style="text-align:left">Interactive periodic table in Arabic: element properties, electron configuration, groups and periods.</p></div><p><a href="/">الرئيسة</a> · <a href="/exp/">دليل التجارب التفاعلية</a> · <a href="/games/">صالة الألعاب العلمية</a> · <a href="/quiz/">الاختبارات العلمية</a> · <a href="/question-bank/">بنك أسئلة الكيمياء للتوجيهي</a> · <a href="/about/">عن الأستاذ يوسف القاق</a> · <a href="/teacher-agent/">وكيل المعلم الذكي</a></p></section><script src="/js/yq-noemoji.js?v=1b300a0a" defer></script></body></html>
+<style id="yq-tabcss">#yq-tabseo{max-width:1000px;margin:24px auto 110px;padding:12px 18px;font:400 14px/1.9 Tahoma,Arial,sans-serif;border-top:1px solid rgba(100,120,140,.35);color:inherit;position:relative;z-index:1}#yq-tabseo h2{font-size:18px}body[data-yqv="home"] #yq-tabseo .own{display:none}</style><section id="yq-tabseo" dir="rtl" lang="ar"><div class="own"><h2>الجدول الدوري التفاعلي</h2><p>جدول دوري تفاعلي بالعربية: اضغط على العنصر لتتعرّف خصائصه وتوزيعه الإلكتروني ومجموعته ودورته.</p><p>يفيد طلبة الكيمياء في المنهاج الأردني عند دراسة بنية الذرة والخصائص الدورية والروابط الكيميائية.</p><p lang="en" dir="ltr" style="text-align:left">Interactive periodic table in Arabic: element properties, electron configuration, groups and periods.</p></div><p><a href="/">الرئيسة</a> · <a href="/exp/">دليل التجارب التفاعلية</a> · <a href="/games/">صالة الألعاب العلمية</a> · <a href="/quiz/">الاختبارات العلمية</a> · <a href="/question-bank/">بنك أسئلة الكيمياء للتوجيهي</a> · <a href="/about/">عن الأستاذ يوسف القاق</a> · <a href="/teacher-agent/">وكيل المعلم الذكي</a></p></section><script src="/js/yq-noemoji.js?v=1b300a0a" defer></script><script id="vlHomeEn">
+/* Home page, English mode only: pictures, labels and names that the dictionary does not reach. Arabic mode is untouched. */
+(function () {
+  if (window.YQ_LANG !== 'en') return;
+  var A = /[\u0600-\u06FF]/;
+  var css = document.createElement('style');
+  css.textContent = 'html body::before{content:"Mr. Yousef Alqaq"!important}' +
+    'html:root body #tabs#tabs .chip[data-v="ab"]::after{content:"About Mr. Yousef Alqaq"!important}' +
+    'html body #tabs#tabs .chip[data-v="ab"]{font-size:0!important}html body #tabs#tabs .chip[data-v="ab"]::after{font-size:14.5px;font-weight:800}' +
+    '#vlWelBtn{display:none!important}' +
+    '#yq-seo,#yq-seo details{direction:ltr;text-align:left}.ag-op{text-align:left!important;direction:ltr}';
+  document.head.appendChild(css);
+  var ALT = ['What if your students walked into the lab without leaving class?', '672 interactive experiments and simulations', 'Learn through play: science games', 'Online quizzes and an interactive periodic table', 'Just three steps in your lesson', 'Everything you need in one link'];
+  var LABEL = [[/جولة سريعة/, 'Quick tour of the virtual lab'], [/^السابق$/, 'Previous'], [/^التالي$/, 'Next'], [/^الشريحة (\d+)$/, 'Slide $1'],
+    [/^فيديو شرح المنصة$/, 'Platform guide video'], [/^تشغيل فيديو/, 'Play video: a guided tour of the lab (narrated in Arabic), 17:26'], [/شرح منصة/, 'Virtual Science Lab guide (Arabic)']];
+  var NAMES = {
+    'الحركة والقوة': 'Motion and force', 'الموقع والحركة: كيف تتحرك الأشياء?': 'Position and motion: how do things move?', 'المادة في عالمنا': 'Matter in our world',
+    'States of matter: صلب وسائل وغاز': 'States of matter: solid, liquid and gas', 'سلامة الإنسان وصحته': 'Human safety and health', 'الأرض ومكوناتها': 'The Earth and its components',
+    'Earth: اليابسة والماء والغلاف الجوي': 'Earth: land, water and atmosphere', 'الأحافير: كيف تتكوّن الأحفورة?': 'Fossils: how does a fossil form?',
+    'المركبات الكيميائية: كيف ترتبط العناصر?': 'Chemical compounds: how do elements bond?', 'Space and universe: تمدد الكون': 'Space and universe: the expanding universe',
+    'Genetics: مربع بانيت وأنماط السيادة': 'Genetics: Punnett square and dominance patterns', 'الأنظمة البيئية: estimate Population size': 'Ecosystems: estimating population size',
+    'Solid waste: مصادرها وتحللها والمكبّ الصحي': 'Solid waste: sources, decay and sanitary landfill', 'الحركة الموجية': 'Wave motion',
+    'Waste water: الفصل والأكسجين المذاب': 'Waste water: separation and dissolved oxygen', 'Waste water: الإثراء الغذائي ومحطة السمرا': 'Waste water: eutrophication and the As-Samra plant',
+    'Simple circuit: القوة الدافعة والقدرة الكهربائية': 'Simple circuit: EMF and electrical power', 'Biotechnology: هندسة الجينات وبصمة DNA': 'Biotechnology: genetic engineering and DNA fingerprinting'
+  };
+  function name(s) {
+    var t = s.trim(); if (!A.test(t)) return s;
+    if (NAMES[t]) return s.replace(t, NAMES[t]);
+    var y = window.YQtr ? String(window.YQtr(t)) : t; if (NAMES[y]) y = NAMES[y];
+    return s.replace(t, y);
+  }
+  function texts(root) {
+    if (!root) return;
+    var w = document.createTreeWalker(root, 4), n;
+    while ((n = w.nextNode())) {
+      if (!A.test(n.data) || /SCRIPT|STYLE/.test(n.parentNode.nodeName)) continue;
+      var v = n.data.split(/(, |^\s*: )/).map(name).join('');
+      if (v !== n.data) n.data = v;
+    }
+  }
+  function attrs() {
+    document.querySelectorAll('#vlPromo,#vlPromo [aria-label],#vlVid,#vlVid [aria-label],#vlVid iframe').forEach(function (e) {
+      ['aria-label', 'title'].forEach(function (k) {
+        var v = e.getAttribute(k); if (!v || !A.test(v)) return;
+        for (var i = 0; i < LABEL.length; i++) if (LABEL[i][0].test(v)) { e.setAttribute(k, v.match(/\d+$/) && i === 3 ? 'Slide ' + v.match(/\d+$/)[0] : LABEL[i][1]); return; }
+      });
+    });
+    document.querySelectorAll('.chip[aria-label],.chip[title]').forEach(function (e) {
+      ['aria-label', 'title'].forEach(function (k) { var v = e.getAttribute(k); if (v && A.test(v)) e.removeAttribute(k); });
+    });
+  }
+  function pictures() {
+    document.querySelectorAll('#vlPromo .vp-s img').forEach(function (img, i) {
+      var src = '/assets/promo/en/slide-' + (i + 1) + '.jpg';
+      if (img.getAttribute('src') !== src) { img.setAttribute('src', src); img.alt = ALT[i]; }
+    });
+    var p = document.querySelector('#vlVid .vv-box img');
+    if (p && p.getAttribute('src') !== '/assets/promo/en/poster.jpg') { p.removeAttribute('onload'); p.src = '/assets/promo/en/poster.jpg'; }
+  }
+  function run() { pictures(); attrs(); texts(document.getElementById('yq-seo')); }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+  [600, 2000, 5000].forEach(function (t) { setTimeout(run, t); });
+})();
+</script>
+</body></html>
