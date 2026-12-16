@@ -1,0 +1,9 @@
+html body .hero.hero{background:#123f49!important;border-bottom:0!important;text-align:center!important;padding-bottom:var(--lab-pad,56px)!important}
+html body .hero.hero::before,html body .hero.hero::after{content:none!important}
+html body .hero.hero h1{font-size:min(8.2vw,116px)!important;line-height:1.35!important;letter-spacing:0!important;max-width:none!important;margin:10px auto 6px!important}
+html body .hero.hero p{font-size:21px!important;line-height:1.9!important;max-width:760px!important;margin:0 auto!important}
+.hero .lab3d{position:relative;height:240px;margin:14px -60px 0;pointer-events:none}
+.hero .lab3d canvas{position:absolute;inset:0;width:100%!important;height:100%!important;max-width:none!important;max-height:none!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:0!important;margin:0!important;display:block}
+@media(max-width:700px){html body .hero.hero h1{font-size:13.6vw!important;line-height:1.3!important;margin:14px auto 8px!important}html body .hero.hero p{font-size:16px!important}.hero .lab3d{height:180px;margin:14px -20px 0}}
+html body #tabs#tabs .on,html body #tabs#tabs .active,html body #tabs#tabs [aria-selected="true"]{background:#0f6b73!important;box-shadow:none!important;border-color:#0f6b73!important}
+html body #fab#fab,html body #vlWelBtn#vlWelBtn{background:#0f6b73!important}
