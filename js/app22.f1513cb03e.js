@@ -2,7 +2,7 @@
 (function(){
 'use strict';
 if(window.VAgent)return;
-var CLOUD=window.YQ_CLOUD||{},URL=(CLOUD.url||'')+'/functions/v1/vlab-agent',KEY=CLOUD.key||'',MEMK='yq_vagent_v1',MAX_STEPS=9;
+var CLOUD=window.YQ_CLOUD||{},URL=(CLOUD.url||'')+'/functions/v1/vlab-agent',KEY=CLOUD.key||'',MEMK='yq_vagent_v1',MAX_STEPS=7,GAME=/لعبه|لعبة|العاب|ألعاب|بلعب|\bgames?\b|\bplay\b/i;
 var LBL={get_student_profile:['📋','قراءة ملف الطالب'],find_experiments:['🔎','البحث في تجارب المختبر'],open_experiment:['🧪','فتح تجربة بمهمة'],explain_concept:['📘','جلب الشرح من قاعدة المعرفة'],give_quiz:['📝','اختبار تفاعلي'],schedule_review:['🗓️','جدولة مراجعة'],draft_teacher_report:['📨','تقرير للمعلم'],play_game:['🎮','تعلّم باللعب']};
 // ---------- memory (per device) ----------
 var mem=load();function load(){try{var m=JSON.parse(localStorage.getItem(MEMK)||'null');if(m&&typeof m==='object')return Object.assign({grade:0,mastery:{},reviews:[],reports:[],sessions:0,conv:[],showSteps:true,log:[]},m)}catch(e){}return{grade:0,mastery:{},reviews:[],reports:[],sessions:0,conv:[],showSteps:true,log:[]}}
@@ -216,31 +216,33 @@ async function turn(text){
   if(busy)return;busy=true;window.__vaLast=String(text||'');msg((EN()&&/[\u0600-\u06FF]/.test(text)&&window.YQtr&&!/[\u0600-\u06FF]/.test(String(YQtr(text))))?YQtr(text):text,'u');mem.sessions++;save();try{window.vlTrack&&vlTrack('agent',{label:isPlan(text)?'goal':'msg'})}catch(e){}
   var G=guard(text);if(G.kind!=='allow'){step('🛡️',T('حارس السلامة')+': '+T({block:'طلب غير آمن/محاولة تلاعب',medical:'سؤال طبي',privacy:'بيانات شخصية',cheat:'طلب حل جاهز',offtopic:'خارج موضوع العلوم'}[G.kind]),'لم يُرسل للنموذج ولم تُستدعَ أي أداة','ok');msg(G.reply);busy=false;return}
   var ig=inferGrade(text);if(ig&&ig!==mem.grade){mem.grade=ig;save();syncGrade(ig);step('🎓',EN()?'Grade taken from your message: Grade '+ig:'استنتجت الصف من كلامك: الصف '+ig,'','ok')}
-  if(/لعبه|لعبة|العاب|ألعاب|بلعب|\bgames?\b|play/i.test(text)&&String(text).length<80){var Pg=null;try{Pg=await runTool('get_student_profile',{})}catch(e){}
+  if(GAME.test(text)&&String(text).length<80){var Pg=null;try{Pg=await runTool('get_student_profile',{})}catch(e){}
     var wk=Pg&&Pg.topics_mastery&&Pg.topics_mastery[0]&&Pg.topics_mastery[0].mastery<70?Pg.topics_mastery[0].topic:'';var gt=wk||(Pg&&Pg.units_in_grade&&Pg.units_in_grade[0])||text;
     var go=await runTool('play_game',{topic:gt});
     msg(go&&go.suggested?(EN()?'Learning is better when it feels like play! 🎮 I picked a science game that fits your level — press Play when you are ready, then come back and I will quiz you on what you learned.':'التعلّم أحلى باللعب 🎮 اخترت لك لعبة علمية تناسب مستواك — اضغط «العب الآن» وبعدها ارجع وأنا أختبرك فيما تعلّمته.'):(EN()?'I could not find a game right now, try the Games tab.':'ما لقيت لعبة الآن، جرّب تبويب الألعاب.'));
     busy=false;return}
   var ctx='[الصف المحفوظ: '+(+mem.grade||'غير محدد')+'] [التاريخ: '+new Date().toISOString().slice(0,10)+']'+(EN()?' [UI language: English — write every reply, task and report in English only]':'')+'\n';
-  var contents=mem.conv.slice(-8).concat([{role:'user',parts:[{text:ctx+text}]}]),model=null,finalText='',usedModel=true,tools=0;
+  var held='';var contents=mem.conv.slice(-8).concat([{role:'user',parts:[{text:ctx+text}]}]),model=null,finalText='',usedModel=true,tools=0;
   try{
     if(window.VAGENT_FORCE_LOCAL)throw new Error('forced-local');
     for(var k=0;k<MAX_STEPS;k++){
       typing(true);var r=await callModel(contents,model);typing(false);model=r.model;
       contents.push({role:'model',parts:r.parts});
       var texts=r.parts.filter(function(p){return p.text}).map(function(p){return p.text}).join('\n').trim(),calls=r.parts.filter(function(p){return p.functionCall});
-      if(texts){msg(texts);finalText=texts}
-      if(!calls.length)break;
+      /* جواب واحد: النص المرافق لاستدعاء أداة لا يُعرض، وتظهر الرسالة النهائية فقط */
+      if(!calls.length){if(texts||held){finalText=texts||held;held='';msg(finalText)}break}
+      if(texts)held=texts;
       if(k===0)step('🧠','الوكيل وضع خطة ويستدعي الأدوات',model?((EN()?'Model: ':'النموذج: ')+model):'');
       var resp=[];for(var j=0;j<calls.length;j++){var fc=calls[j].functionCall;tools++;var out=await runTool(fc.name,fc.args);var fr={name:fc.name,response:{result:out}};if(fc.id)fr.id=fc.id;resp.push({functionResponse:fr})}
       contents.push({role:'user',parts:resp});
     }
+    if(held&&!finalText){finalText=held;msg(held)}
   }catch(e){typing(false);usedModel=false;
     /* English: the local planner reads Arabic only, so it would guess the wrong lesson. Fail politely instead. */
     var lat=(String(text).match(/[a-z]/gi)||[]).length,ara=(String(text).match(/[\u0600-\u06FF]/g)||[]).length;
     if(EN()&&lat>ara*2){step('🧭','The AI model is not available right now','No tool was run and nothing was sent','');msg("Sorry, the AI model is busy or unavailable right now, so I can't run your session properly. Please try again in a minute. Nothing was sent to your teacher, and your progress is saved.");try{window.vlTrack&&vlTrack('agent',{label:'model_down_en'})}catch(x){}}
     else{step('🧭','النموذج غير متاح الآن — المخطط المحلي يكمل بنفس الأدوات','',"");await localPlan(text)}}
-  if(usedModel&&tools>0&&lastTopic){try{await runTool('play_game',{topic:lastTopic})}catch(e){}}
+  if(usedModel&&tools>0&&lastTopic&&GAME.test(text)){try{await runTool('play_game',{topic:lastTopic})}catch(e){}}
   if(usedModel){mem.conv=mem.conv.concat([{role:'user',parts:[{text:text}]},{role:'model',parts:[{text:finalText||'تم.'}]}]).slice(-10);save()}
   busy=false;badge();
 }
@@ -259,7 +261,7 @@ async function localPlan(text){
     if(!learn){var E2=await runTool('explain_concept',Q.missed[0]?{question:Q.missed[0].question,correct:Q.missed[0].correct}:{question:topic});if(E2.text)msg('خلينا نوضّح النقطة اللي غلطت فيها: '+E2.text.slice(0,420))}
     var X=await runTool('find_experiments',{query:Q.unit+' '+topic,grade:g});
     if(X.results&&X.results[0]){var e=X.results[0];await runTool('open_experiment',{sig:e.sig,task:'غيّر «'+((e.variables||[])[0]||'المتغير الأول')+'» تدريجياً ولاحظ كيف تتغير النتيجة، ثم اكتب ملاحظتك.'})}
-    await runTool('play_game',{topic:topic});
+    if(GAME.test(text))await runTool('play_game',{topic:topic});
     var Q2=await runTool('give_quiz',{topic:topic,n:2});var ok2=!Q2.error;
     await runTool('schedule_review',{topic:Q.unit,days:ok2&&Q2.score===Q2.total?3:1});
     msg('بدأنا بـ '+Q.score+'/'+Q.total+(ok2?(' وبعد التجربة صار '+Q2.score+'/'+Q2.total):'')+'. جدولتلك مراجعة لـ «'+Q.unit+'» حتى نثبّت الفكرة.');
