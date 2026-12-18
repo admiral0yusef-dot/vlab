@@ -156,7 +156,13 @@ function build(){
   try{var tw=document.createTreeWalker(chat,NodeFilter.SHOW_TEXT),n;while((n=tw.nextNode()))if(/المساعد العلمي\s*—/.test(n.nodeValue)){n.nodeValue='المساعد الذكي — يجيب ويحلّ، ويخطط لتعلّمك ويتابعك';break}}catch(e){}
   // شريط صغير: وضع التوجيه + إظهار خطوات الوكيل
   var tg=document.createElement('label');tg.className='va-tog';tg.innerHTML='<input type="checkbox" '+(mem.showSteps?'checked':'')+'> إظهار خطوات الوكيل <span class="va-mode" title="الأسئلة يجيبها المساعد، والأهداف (شخّصني، حضّرني، اختبرني، تابعني) ينفّذها الوكيل">🧭 توجيه تلقائي: سؤال ← المساعد · هدف ← الوكيل</span>';
-  m.parentNode.insertBefore(tg,m);var cb=tg.querySelector('input');B.classList.toggle('va-hide-steps',!mem.showSteps);cb.onchange=function(){mem.showSteps=cb.checked;B.classList.toggle('va-hide-steps',!cb.checked);save()};
+  m.parentNode.insertBefore(tg,m);
+  // AI disclosure + report button (stage 4)
+  try{var dc=document.createElement('div');dc.className='va-disc';var E0=EN();
+    dc.innerHTML='<span>'+(E0?'🤖 You are chatting with an AI assistant, not a person. It can make mistakes, so check important answers with your teacher or textbook.':'🤖 أنت تتحدث مع مساعد ذكاء اصطناعي وليس إنساناً، وقد يخطئ؛ تأكد من الأجوبة المهمة من معلمك أو كتابك.')+'</span> <button type="button" class="g">'+(E0?'⚑ Report a problem':'⚑ إبلاغ عن مشكلة')+'</button>';
+    var rb=dc.querySelector('button');rb.onclick=function(){var last='';var ms=B.querySelectorAll('.m.a');if(ms.length)last=ms[ms.length-1].textContent||'';var L=[];try{L=JSON.parse(localStorage.getItem('yq_ai_reports')||'[]')}catch(e){}L.unshift({t:new Date().toISOString(),m:last.slice(0,600)});L.length=Math.min(L.length,20);try{localStorage.setItem('yq_ai_reports',JSON.stringify(L))}catch(e){}try{navigator.clipboard.writeText((E0?'VLab assistant problem report\n':'بلاغ عن مشكلة في المساعد\n')+last.slice(0,600)).catch(function(){})}catch(e){}rb.textContent=E0?'✔ Saved. Show it to your teacher.':'✔ حُفظ. أرِه لمعلمك.';rb.disabled=true};
+    tg.parentNode.insertBefore(dc,tg)}catch(e){}
+var cb=tg.querySelector('input');B.classList.toggle('va-hide-steps',!mem.showSteps);cb.onchange=function(){mem.showSteps=cb.checked;B.classList.toggle('va-hide-steps',!cb.checked);save()};
   // مزامنة الصف بين المساعد والوكيل
   var lg=0;try{lg=+localStorage.getItem('yq_ai_grade')||0}catch(e){}if(!mem.grade&&lg){mem.grade=lg;save()}else if(mem.grade&&!lg)syncGrade(mem.grade);
   document.addEventListener('change',function(e){if(e.target&&e.target.id==='yqAIgrade'){mem.grade=+e.target.value||0;save()}});
