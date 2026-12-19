@@ -6097,6 +6097,257 @@ Qemo=(function(prev){const A=()=>window.YQART;const T=()=>performance.now()/1000
  S.refr.__jl=1;S.refr.f0=old;
 })();
 
+/* ===== الجولة الخامسة عشرة (20 ديسمبر 2026): استبدال محاكاتي فيت المدمجتين بمحاكاة JavaLab من تصميمنا =====
+   P1 G9-PHY-26 قانون أوم · P2 G10-PHY-26 انحناء مسار الضوء
+   الإطار القديم (phet) يبقى في الكود: window.YQ_JL_OHM=false أو YQ_JL_BEND=false يعيدان المدخل القديم عند التحميل */
+
+/* ---------- أدوات مشتركة ---------- */
+window.__jlP12=window.__jlP12||(function(){
+ var H={};
+ H.L=function(a,e){return window.YQ_LANG==='en'?e:a};
+ H.ctl=function(k,l,a,b,s,d,en){var o={k:k,l:l,a:a,b:b,s:s,d:d};if(en)Object.defineProperty(o,'l',{get:function(){return window.YQ_LANG==='en'?en:l},enumerable:true});return o};
+ /* تحويل مدخل فيت المدمج إلى مفتاح جديد (يبقى الاسم والرمز كما هما) */
+ H.later=function(pk,key,vals,flag){var n=0,tm=setInterval(function(){n++;if(window[flag]===false||H.convert(pk,key,vals)||n>200)clearInterval(tm)},50)};
+ H.convert=function(pk,key,vals){
+  try{if(typeof E==='undefined'||!window.PHS)return null;
+   for(var i=0;i<E.length;i++){var e=E[i];if(e[3]==='phet'&&window.PHS[e[2]]&&window.PHS[e[2]].k===pk){e[3]=key;e[4]=vals;return e}}}catch(x){}
+  return null};
+ H.seg=function(x1,y1,x2,y2,c,w,d){cx.strokeStyle=c;cx.lineWidth=w||1;cx.setLineDash(d||[]);cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();cx.setLineDash([])};
+ H.box=function(x,y,w,h){cx.fillStyle='#0b1220';cx.strokeStyle='#243449';cx.lineWidth=1;cx.beginPath();cx.roundRect(x,y,w,h,8);cx.fill();cx.stroke()};
+ H.dot=function(x,y,c,r){cx.fillStyle=c;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()};
+ H.btns=function(paused){var lb=[paused?'▶':'⏸','⏭','↺'],i,b;for(i=0;i<3;i++){b=H.BT[i];cx.fillStyle='#1e293b';cx.strokeStyle='#475569';cx.lineWidth=1;cx.beginPath();cx.roundRect(b[0],b[1],b[2],b[2],5);cx.fill();cx.stroke();cx.fillStyle='#e2e8f0';cx.font='12px sans-serif';cx.textAlign='center';cx.fillText(lb[i],b[0]+b[2]/2,b[1]+15)}};
+ H.BT=[[560,6,22,'pause'],[586,6,22,'step'],[612,6,22,'reset']];
+ /* أزرار الإيقاف المؤقت والخطوة وإعادة الضبط على اللوحة */
+ H.hook=function(key,M,flagName){
+  var cv=document.getElementById('cv');if(!cv)return;
+  cv.addEventListener('pointerdown',function(e){
+   if(!window[flagName]||typeof cur==='undefined'||!cur||cur[3]!==key)return;
+   var rc=cv.getBoundingClientRect(),x=(e.clientX-rc.left)/rc.width*640,y=(e.clientY-rc.top)/rc.height*320,i,b;
+   for(i=0;i<H.BT.length;i++){b=H.BT[i];if(x>=b[0]-2&&x<=b[0]+b[2]+2&&y>=b[1]-4&&y<=b[1]+b[2]+4){
+    if(b[3]==='pause')M.paused=!M.paused;else if(b[3]==='step'){M.paused=true;M.step=1}else{M.reset()}
+    e.stopPropagation();return}}},true)};
+ /* دمج أسئلة المحاكاة (الأسئلة الأصلية + أسئلة إضافية) في بنك التجربة مرة واحدة */
+ H.bank=function(sigName,rows){
+  try{if(!window.YQ_TQB)return;var k=sigName;if(window.YQ_TQB[k]&&window.YQ_TQB[k].__jl)return;
+   var cur0=window.YQ_TQB[k]||[],have={},out=[],i,r;
+   for(i=0;i<cur0.length;i++){have[cur0[i][0]]=1;out.push(cur0[i])}
+   for(i=0;i<rows.length;i++){r=rows[i];if(!have[r[0]]){have[r[0]]=1;out.push(r)}}
+   out.__jl=1;window.YQ_TQB[k]=out}catch(x){}};
+ return H})();
+
+/* ================= P1) G9-PHY-26: قانون أوم — دائرة كهربائية بإلكترونات منسابة ومقياسَي تيار وجهد ورسم V–I ================= */
+(function(){
+ if(typeof S==='undefined'||S.jlohm||window.YQ_JL_OHM===false)return;
+ var H=window.__jlP12,L=H.L,seg=H.seg,box=H.box,dot=H.dot,KEY='jlohm';
+ window.YQ_JL_OHM=true; /* false قبل التحميل يعيد إطار فيت القديم */
+ H.later('ohm',KEY,{V:6,R:10},'YQ_JL_OHM'); /* بعد إعادة بناء قائمة التجارب من الكتالوج */
+ var M={ph:0,vib:0,paused:false,step:0,last:null,recs:[],key:null,since:0,reset:function(){M.ph=0;M.recs=[];M.paused=false;M.since=0}};
+ var X0=44,X1=372,YT=96,YB=262,YA=150,YN=200,RX0=150,RX1=270;
+ var SEG=[[X0,YA,X0,YT],[X0,YT,X1,YT],[X1,YT,X1,YB],[X1,YB,X0,YB],[X0,YB,X0,YN]],SL=[],LP=0;
+ (function(){for(var i=0;i<SEG.length;i++){var s=SEG[i],l=Math.abs(s[2]-s[0])+Math.abs(s[3]-s[1]);SL.push(l);LP+=l}})();
+ function at(s){s=((s%LP)+LP)%LP;for(var i=0;i<SEG.length;i++){if(s<=SL[i]){var g=SEG[i],f=s/SL[i];return[g[0]+(g[2]-g[0])*f,g[1]+(g[3]-g[1])*f,i]}s-=SL[i]}return[X0,YA,0]}
+ var NE=70,RC=['#38bdf8','#34d399','#fbbf24','#f472b6','#a78bfa','#fb923c'];
+ function rcol(R){return RC[Math.max(0,Math.min(RC.length-1,Math.floor((R-1)/10)))]}
+ function phys(v){var V=+v.V,R=+v.R,I=R>0?V/R:0;return{V:V,R:R,I:I,P:V*I}}
+ function fmt(x,d){return x.toFixed(d)}
+ function draw(v,P){
+  var i,nm=cx.__noMat;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent';cx.setLineDash([]);cx.fillStyle='#030712';cx.fillRect(0,0,640,320);
+  var heat=Math.min(1,P.P/150),vd=9*P.I;
+  /* ===== الأسلاك ===== */
+  var wc='#64748b';
+  seg(X0,YA,X0,YT,wc,2.4);seg(X0,YT,RX0,YT,wc,2.4);seg(RX1,YT,X1,YT,wc,2.4);seg(X1,YT,X1,YB,wc,2.4);seg(X1,YB,X0,YB,wc,2.4);seg(X0,YB,X0,YN,wc,2.4);
+  /* ===== البطارية ===== */
+  seg(X0-22,YA,X0+22,YA,'#f87171',3);seg(X0-12,YN,X0+12,YN,'#60a5fa',3);
+  QT('+',X0+34,YA+4,'#f87171',13);QT('−',X0+34,YN+4,'#60a5fa',13);
+  QT(L('بطارية','Battery'),X0+4,YA+26,'#94a3b8',8.5);QT(fmt(P.V,1)+' V',X0+4,YA+38,'#fde68a',10.5);
+  /* ===== المقاومة: شبكة أيونات تهتز أكثر كلما ارتفعت القدرة ===== */
+  cx.fillStyle='rgba(239,68,68,'+(.06+.5*heat)+')';cx.strokeStyle=heat>.3?'rgba(251,146,60,.9)':'rgba(148,163,184,.7)';cx.lineWidth=1.4;cx.beginPath();cx.roundRect(RX0,YT-15,RX1-RX0,30,5);cx.fill();cx.stroke();
+  var amp=.5+3*Math.sqrt(heat),c,r;
+  for(c=0;c<9;c++)for(r=0;r<2;r++){var ix=RX0+10+c*13.7,iy=YT+(r?10:-10),a1=M.vib*(2+heat*3)+c*1.7+r*2.3;dot(ix+Math.cos(a1)*amp,iy+Math.sin(a1*1.3)*amp,'rgba(251,191,36,.85)',2.6)}
+  QT('R = '+P.R+' Ω',(RX0+RX1)/2,YT-22,rcol(P.R),10.5);
+  /* ===== الإلكترونات (تتحرك عكس اتجاه التيار الاصطلاحي) ===== */
+  var sp=LP/NE;
+  for(i=0;i<NE;i++){var s=i*sp-M.ph,p=at(s),x=p[0],y=p[1],jit=0;
+   if(p[2]===1&&x>RX0&&x<RX1)jit=Math.sin(s*.55+i)*Math.min(7,1+P.R/8);
+   if(p[2]===0&&p[1]<=YA-1&&false)jit=0;
+   dot(x,y+jit,'rgba(56,189,248,'+(P.I>0?.95:.5)+')',3.1)}
+  /* سهم التيار الاصطلاحي */
+  if(P.I>0){var ax=96;cx.fillStyle='#fde047';cx.beginPath();cx.moveTo(ax+9,YT);cx.lineTo(ax-1,YT-5);cx.lineTo(ax-1,YT+5);cx.closePath();cx.fill();QT('I',ax+2,YT-12,'#fde047',10.5)}
+  QT(L('الإلكترونات تتحرك عكس اتجاه I','Electrons drift opposite to I'),214,YB+22,'#7dd3fc',8.5);
+  /* ===== مقياس التيار (على التوالي) ===== */
+  var ax0=208,ay0=YB;cx.fillStyle='#0b1220';cx.strokeStyle='#fde047';cx.lineWidth=1.6;cx.beginPath();cx.arc(ax0,ay0,18,0,7);cx.fill();cx.stroke();
+  QT('A',ax0,ay0-5,'#fde047',9);QT(fmt(P.I,P.I<10?3:2),ax0,ay0+9,'#fff',9.5);
+  /* ===== مقياس الجهد (على التوازي مع المقاومة) ===== */
+  var vx0=210,vy0=170;seg(RX0,YT+15,RX0,vy0,'#475569',1.2,[4,3]);seg(RX0,vy0,vx0-18,vy0,'#475569',1.2,[4,3]);seg(RX1,YT+15,RX1,vy0,'#475569',1.2,[4,3]);seg(RX1,vy0,vx0+18,vy0,'#475569',1.2,[4,3]);
+  cx.fillStyle='#0b1220';cx.strokeStyle='#4ade80';cx.lineWidth=1.6;cx.beginPath();cx.arc(vx0,vy0,18,0,7);cx.fill();cx.stroke();
+  QT('V',vx0,vy0-5,'#4ade80',9);QT(fmt(P.V,2),vx0,vy0+9,'#fff',9.5);
+  /* ===== لوحة القراءات ===== */
+  box(416,30,218,76);
+  QT('V = '+fmt(P.V,1)+' V     R = '+P.R+' Ω',525,46,'#e2e8f0',11);
+  QT('I = V / R',525,62,'#cbd5e1',9.5);
+  QT(fmt(P.V,1)+' / '+P.R+' = '+fmt(P.I,3)+' A',525,77,'#fde68a',10.5);
+  QT('P = V·I = '+fmt(P.P,2)+' W   R = V/I = '+(P.I>0?fmt(P.V/P.I,1):'—')+' Ω',525,92,'#a5f3fc',9);
+  /* ===== رسم I مقابل V ===== */
+  box(416,110,218,112);QT(L('منحنى I مقابل V','I vs V graph'),525,124,'#cbd5e1',9.5);
+  var gx0=446,gx1=618,gy0=206,gy1=134,VM=24,IM=12;function GX(q){return gx0+q/VM*(gx1-gx0)}function GY(q){return gy0-Math.min(IM,q)/IM*(gy0-gy1)}
+  for(i=0;i<=4;i++){var qx=i*6,qy=i*3;seg(gx0,GY(qy),gx1,GY(qy),'rgba(148,163,184,.14)',1);seg(GX(qx),gy0,GX(qx),gy1,'rgba(148,163,184,.1)',1);QT(String(qy),gx0-10,GY(qy)+3,'#94a3b8',7.5);if(i>0)QT(String(qx),GX(qx),gy0+9,'#94a3b8',7.5)}
+  seg(gx0,gy0,gx1,gy0,'#475569',1);seg(gx0,gy0,gx0,gy1,'#475569',1);
+  QT('slope = 1/R = '+fmt(1/P.R,3)+' A/V',484,gy1+9,'#94a3b8',7.5);QT('V (V)',gx1-4,gy0+17,'#64748b',7.5);QT('I (A)',gx0+8,gy1-4,'#64748b',7.5);
+  var ex=Math.min(VM,IM*P.R);seg(GX(0),GY(0),GX(ex),GY(ex/P.R),rcol(P.R),1.6);
+  for(i=0;i<M.recs.length;i++){var q=M.recs[i];dot(GX(q.V),GY(q.V/q.R),Math.abs(q.R-P.R)<.01?rcol(q.R):'rgba(148,163,184,.45)',2.8)}
+  dot(GX(P.V),GY(P.I),'#fde047',4.2);seg(GX(P.V),gy0,GX(P.V),GY(P.I),'rgba(253,224,71,.4)',1,[3,3]);seg(gx0,GY(P.I),GX(P.V),GY(P.I),'rgba(253,224,71,.4)',1,[3,3]);
+  /* ===== جدول القياسات ===== */
+  box(416,226,218,86);
+  var hx=[444,498,552,606],hd=['V (V)','R (Ω)','I (A)','V/I (Ω)'];
+  for(i=0;i<4;i++)QT(hd[i],hx[i],240,'#7dd3fc',8);
+  seg(422,245,628,245,'#243449',1);
+  var rows=[],k;for(k=M.recs.length-1;k>=0&&rows.length<4;k--)rows.push(M.recs[k]);
+  for(i=0;i<rows.length;i++){var q2=rows[i],yy=258+i*13,i2=q2.V/q2.R;
+   QT(fmt(q2.V,1),hx[0],yy,'#e2e8f0',8.5);QT(String(q2.R),hx[1],yy,rcol(q2.R),8.5);QT(fmt(i2,3),hx[2],yy,'#e2e8f0',8.5);QT(i2>0?fmt(q2.V/i2,1):'—',hx[3],yy,'#86efac',8.5)}
+  if(!rows.length)QT(L('غيّر V أو R وستُسجَّل القياسات تلقائيًا','Change V or R and readings are logged automatically'),525,276,'#64748b',8.5);
+  H.btns(M.paused);
+  cx.restore();cx.__noMat=nm}
+ S[KEY]={c:[H.ctl('V','الجهد V (V)',0,24,.5,6),H.ctl('R','المقاومة R (Ω)',1,50,1,10)],
+  f:function(v,t){
+   H.bank(cur[0]+"|"+cur[2],BANK);
+   var P=phys(v),res=L('قانون أوم: I = V/R = '+v.V+' / '+v.R+' = '+P.I.toFixed(3)+' A · القدرة P = V·I = '+P.P.toFixed(2)+' W · ميل رسم I–V = '+(1/P.R).toFixed(3)+' A/V','Ohm\'s law: I = V/R = '+v.V+' / '+v.R+' = '+P.I.toFixed(3)+' A · power P = V·I = '+P.P.toFixed(2)+' W · slope of the I–V graph = 1/R = '+(1/P.R).toFixed(3)+' A/V');
+   try{
+    var now=typeof t==='number'?t:performance.now()/1000,dt=M.last==null||document.hidden?0:Math.min(.1,Math.max(0,now-M.last));
+    if(M.last!=null&&now<M.last-.5){M.recs=[];M.ph=0}
+    M.last=now;
+    if(M.paused){dt=0;if(M.step){dt=.05;M.step=0}}
+    M.ph+=dt*9*P.I*(P.I>0?1:0);M.vib+=dt*6;
+    var key=v.V+'|'+v.R;if(M.key!==key){M.key=key;M.since=0}else M.since+=dt;
+    if(M.since>.9&&P.V>0&&!M.recs.some(function(q){return q.V===+v.V&&q.R===+v.R})){M.recs.push({V:+v.V,R:+v.R});if(M.recs.length>12)M.recs.shift()}
+    draw(v,P);
+   }catch(e){console.warn('JavaLab Ohm',e);cx.fillStyle='#0b2d4a';cx.fillRect(0,0,640,320);QT('I = V/R = '+P.I.toFixed(3)+' A',320,160,'#fff',16)}
+   return res}};
+ var BANK=[
+  ['عند زيادة الجهد مع ثبات المقاومة، ماذا يحدث للتيار؟','يزداد طردياً','يقل','لا يتغير'],
+  ['بطارية 12 V ومقاومة 4 Ω: ما شدة التيار؟','3 A','48 A','0.33 A'],
+  ['عند مضاعفة المقاومة مع ثبات الجهد فإن التيار:','يصبح النصف','يتضاعف','لا يتغير'],
+  ['ميل الخط المستقيم في رسم التيار I (محور y) مقابل الجهد V (محور x) يساوي:','1/R','R','V·I'],
+  ['مقاومة 5 Ω يمر فيها تيار 2 A. ما الجهد بين طرفيها؟','10 V','2.5 V','7 V'],
+  ['يُوصَل مقياس التيار (الأميتر) في الدائرة:','على التوالي','على التوازي مع المقاومة','في أي موضع دون فرق'],
+  ['يُوصَل مقياس الجهد (الفولتميتر) مع المقاومة:','على التوازي','على التوالي','لا يوصل بالدائرة'],
+  ['القدرة المستهلكة في مقاومة R يمر فيها تيار I تساوي:','I² R','I / R','V / I²']];
+ H.hook(KEY,M,'YQ_JL_OHM');
+ S[KEY].__jl=1;
+})();
+
+/* ================= P2) G10-PHY-26: انحناء مسار الضوء — وسطان بمعاملَي انكسار، الانعكاس الكلي والزاوية الحرجة ================= */
+(function(){
+ if(typeof S==='undefined'||S.jlbend||window.YQ_JL_BEND===false)return;
+ var H=window.__jlP12,L=H.L,seg=H.seg,box=H.box,dot=H.dot,KEY='jlbend';
+ window.YQ_JL_BEND=true; /* false قبل التحميل يعيد إطار فيت القديم */
+ H.later('bnd',KEY,{a:40,n1:1,n2:1.5},'YQ_JL_BEND');
+ var D2R=Math.PI/180,LAM=22,SPD=26,CX0=208,CY0=178,RP=96,RL=122;
+ var M={ph:0,paused:false,step:0,last:null,recs:[],key:null,since:0,reset:function(){M.ph=0;M.recs=[];M.paused=false;M.since=0}};
+ function phys(v){
+  var a=v.a*D2R,n1=+v.n1,n2=+v.n2,sb=n1*Math.sin(a)/n2,tir=sb>1,b=tir?Math.PI/2:Math.asin(sb),R,T;
+  if(tir){R=1;T=0}else{var ci=Math.cos(a),ct=Math.cos(b),rs=Math.pow((n1*ci-n2*ct)/(n1*ci+n2*ct),2),rp=Math.pow((n1*ct-n2*ci)/(n1*ct+n2*ci),2);R=(rs+rp)/2;if(a===0)R=Math.pow((n1-n2)/(n1+n2),2);T=1-R}
+  return{a:a,b:b,n1:n1,n2:n2,sb:sb,tir:tir,R:R,T:T,tc:n1>n2?Math.asin(n2/n1):null}}
+ function fronts(ox,oy,dx,dy,len,lam,ph,half,col,al){
+  var nx=-dy,ny=dx,s0=((ph%lam)+lam)%lam,s;cx.strokeStyle=col;cx.lineWidth=1.3;
+  for(s=s0;s<len;s+=lam){var px=ox+dx*s,py=oy+dy*s;cx.globalAlpha=al*Math.min(1,s/10,(len-s)/10);cx.beginPath();cx.moveTo(px+nx*half,py+ny*half);cx.lineTo(px-nx*half,py-ny*half);cx.stroke()}
+  cx.globalAlpha=1}
+ function glow(x1,y1,x2,y2,c,al,w){cx.save();cx.globalCompositeOperation='lighter';cx.strokeStyle='rgba('+c+','+(.2*al)+')';cx.lineWidth=w*3.6;cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();cx.strokeStyle='rgba('+c+','+(.95*al)+')';cx.lineWidth=w;cx.stroke();cx.restore()}
+ function mname(n){return n<1.05?L('هواء','Air'):n<1.4?L('ماء','Water'):n<1.7?L('زجاج','Glass'):n<2.1?L('زجاج كثيف','Dense glass'):L('ألماس','Diamond')}
+ function f2(x,d){return x.toFixed(d)}
+ function draw(v,P){
+  var i,a=P.a,b=P.b,n1=P.n1,n2=P.n2,sa=Math.sin(a),ca=Math.cos(a),sbb=Math.sin(b),cb=Math.cos(b),X=CX0,Y=CY0;
+  var nm=cx.__noMat;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent';cx.setLineDash([]);cx.fillStyle='#030712';cx.fillRect(0,0,640,320);
+  /* ===== الوسطان (الأكثف أكثر زرقة) ===== */
+  cx.fillStyle='rgba(125,211,252,'+(.05+.11*(n1-1))+')';cx.fillRect(14,44,388,Y-44);
+  cx.fillStyle='rgba(125,211,252,'+(.05+.11*(n2-1))+')';cx.fillRect(14,Y,388,312-Y);
+  cx.strokeStyle='#243449';cx.lineWidth=1;cx.strokeRect(14,44,388,268);
+  seg(14,Y,402,Y,'rgba(255,255,255,.55)',1.4);
+  QT(mname(n1)+'  n₁ = '+f2(n1,2),74,60,'#cbd5e1',10.5);QT(mname(n2)+'  n₂ = '+f2(n2,2),74,Y+16,'#a5f3fc',10.5);
+  QT('v₁ = '+f2(3/n1,2)+'×10⁸ m/s',344,60,'#94a3b8',8.5);QT('v₂ = '+f2(3/n2,2)+'×10⁸ m/s',344,Y+16,'#94a3b8',8.5);
+  /* ===== منقلة دائرية ===== */
+  cx.strokeStyle='rgba(148,163,184,.25)';cx.lineWidth=1;cx.beginPath();cx.arc(X,Y,RP,0,Math.PI*2);cx.stroke();
+  for(i=-90;i<=90;i+=5){var ln=i%10===0?7:4,ang=i*D2R,ux=Math.sin(ang),uy=Math.cos(ang);
+   seg(X+ux*RP,Y-uy*RP,X+ux*(RP-ln),Y-uy*(RP-ln),'#475569',1);seg(X+ux*RP,Y+uy*RP,X+ux*(RP-ln),Y+uy*(RP-ln),'#475569',1);
+   if(i%30===0&&i!==0&&i>0){QT(String(i),X+ux*(RP+9),Y-uy*(RP+9)+3,'#64748b',8);QT(String(i),X-ux*(RP+9),Y-uy*(RP+9)+3,'#64748b',8);QT(String(i),X+ux*(RP+9),Y+uy*(RP+9)+3,'#64748b',8);QT(String(i),X-ux*(RP+9),Y+uy*(RP+9)+3,'#64748b',8)}}
+  seg(X,Y-RL-14,X,Y+RL+10,'rgba(255,255,255,.4)',1,[5,5]);QT(L('العمود المقام','Normal'),X+36,Y-RL-6,'#94a3b8',9);
+  /* الزاوية الحرجة (عندما n₁ > n₂) */
+  if(P.tc!==null){var tx=Math.sin(P.tc),ty=Math.cos(P.tc);seg(X-tx*RP,Y-ty*RP,X,Y,'rgba(244,114,182,.6)',1,[3,3]);QT('θc = '+f2(P.tc/D2R,1)+'°',X-tx*(RP+28),Y-ty*(RP+28)+3,'#f9a8d4',8.5)}
+  /* ===== الأشعة ===== */
+  var x1=X-sa*RL,y1=Y-ca*RL,xr=X+sa*RL,yr=Y-ca*RL,xt=X+sbb*RL,yt=Y+cb*RL,ph=M.ph;
+  fronts(x1,y1,sa,ca,RL,LAM/n1,ph/n1,11,'rgba(253,224,71,.9)',.9);
+  if(!P.tir)fronts(X,Y,sbb,cb,RL,LAM/n2,ph/n2,11,'rgba(134,239,172,.95)',.95);
+  fronts(X,Y,sa,-ca,RL,LAM/n1,-ph/n1,11,'rgba(253,164,175,.8)',Math.max(.15,Math.min(1,P.R*3+.1)));
+  glow(x1,y1,X,Y,'255,70,70',1,2.2);
+  glow(X,Y,xr,yr,'255,120,120',Math.max(.12,Math.min(1,P.R*6+.12)),1.8);
+  if(!P.tir)glow(X,Y,xt,yt,'255,70,70',Math.max(.2,P.T),2.2);
+  cx.save();cx.translate(x1,y1);cx.rotate(Math.atan2(ca,sa)-Math.PI/2);cx.fillStyle='#334155';cx.beginPath();cx.roundRect(-8,-22,16,22,3);cx.fill();cx.fillStyle='#ef4444';cx.fillRect(-3,-2,6,3);cx.restore();
+  QT(L('ليزر','Laser'),x1-(sa>.4?20:0),y1-(sa>.4?4:28),'#fca5a5',9);
+  dot(X,Y,'#fff',3);if(!P.tir)dot(xt,yt,'#86efac',3.2);
+  /* أقواس الزوايا */
+  cx.strokeStyle='#fde047';cx.lineWidth=1.6;cx.beginPath();cx.arc(X,Y,44,-Math.PI/2-a,-Math.PI/2);cx.stroke();
+  if(!P.tir){cx.strokeStyle='#86efac';cx.beginPath();cx.arc(X,Y,54,Math.PI/2-b,Math.PI/2);cx.stroke()}
+  var ma=-Math.PI/2-a/2;QT('θ₁',X+Math.cos(ma)*62,Y+Math.sin(ma)*62+3,'#fde047',10.5);
+  if(!P.tir){var mb=Math.PI/2-b/2;QT('θ₂',X+Math.cos(mb)*70,Y+Math.sin(mb)*70+3,'#86efac',10.5)}
+  else{cx.fillStyle='rgba(239,68,68,.18)';cx.strokeStyle='#f87171';cx.lineWidth=1.2;cx.beginPath();cx.roundRect(X-92,Y+30,184,24,6);cx.fill();cx.stroke();QT(L('انعكاس كلي داخلي — لا انكسار','Total internal reflection — no refraction'),X,Y+46,'#fecaca',10)}
+  /* نسب الشدة */
+  QT(L('المنعكس ','Reflected ')+f2(P.R*100,1)+'%',112,Y+RL+18,'#fca5a5',9.5);QT(P.tir?L('المنكسر 0% (لا نفاذ)','Refracted 0%'):L('المنكسر ','Refracted ')+f2(P.T*100,1)+'%',316,Y+RL+18,'#86efac',9.5);
+  /* ===== لوحة القراءات ===== */
+  box(416,30,218,76);
+  QT('θ₁ = '+v.a+'°   θ₂ = '+(P.tir?'—':f2(b/D2R,1)+'°'),525,46,'#e2e8f0',11);
+  QT('n₁ sinθ₁ = n₂ sinθ₂',525,62,'#cbd5e1',9.5);
+  QT(f2(n1,2)+' × '+f2(sa,3)+' = '+f2(n2,2)+' × '+(P.tir?'>1':f2(P.sb,3)),525,77,'#fde68a',10);
+  QT(P.tc!==null?L('θc = ','θc = ')+f2(P.tc/D2R,1)+'°  (sinθc = n₂/n₁)':L('لا زاوية حرجة (n₁ ≤ n₂)','No critical angle (n₁ ≤ n₂)'),525,92,P.tc!==null?'#f9a8d4':'#64748b',9);
+  /* ===== رسم θ₂ مقابل θ₁ ===== */
+  box(416,110,218,112);QT(L('θ₂ مقابل θ₁','θ₂ vs θ₁'),525,124,'#cbd5e1',9.5);
+  var gx0=446,gx1=618,gy0=206,gy1=134;function GX(q){return gx0+q/90*(gx1-gx0)}function GY(q){return gy0-q/90*(gy0-gy1)}
+  for(i=0;i<=3;i++){var f=i*30;seg(gx0,GY(f),gx1,GY(f),'rgba(148,163,184,.14)',1);seg(GX(f),gy0,GX(f),gy1,'rgba(148,163,184,.1)',1);QT(String(f),gx0-10,GY(f)+3,'#94a3b8',7.5);if(i>0)QT(String(f),GX(f),gy0+9,'#94a3b8',7.5)}
+  seg(gx0,gy0,gx1,gy0,'#475569',1);seg(gx0,gy0,gx0,gy1,'#475569',1);seg(GX(0),GY(0),GX(90),GY(90),'rgba(148,163,184,.35)',1,[3,3]);
+  var lim=P.tc!==null?P.tc/D2R:90,st,px=null,py=null;cx.strokeStyle='rgba(34,211,238,.9)';cx.lineWidth=1.7;cx.beginPath();
+  for(st=0;st<=lim+.01;st+=1){var aa=Math.min(st,lim),bb=Math.asin(Math.min(1,n1*Math.sin(aa*D2R)/n2))/D2R;if(px===null)cx.moveTo(GX(aa),GY(bb));else cx.lineTo(GX(aa),GY(bb));px=aa;py=bb}cx.stroke();
+  if(P.tc!==null){cx.fillStyle='rgba(239,68,68,.13)';cx.fillRect(GX(lim),gy1,gx1-GX(lim),gy0-gy1);QT('TIR',(GX(lim)+gx1)/2,(gy0+gy1)/2+3,'#fca5a5',9)}
+  for(i=0;i<M.recs.length;i++){var q=M.recs[i];if(Math.abs(q.n1-n1)<.005&&Math.abs(q.n2-n2)<.005){var t2=q.n1*Math.sin(q.a*D2R)/q.n2;if(t2<=1)dot(GX(q.a),GY(Math.asin(t2)/D2R),'rgba(253,224,71,.7)',3)}}
+  if(!P.tir)dot(GX(v.a),GY(b/D2R),'#fde047',4.2);else dot(GX(v.a),GY(90),'#f87171',4);
+  /* ===== جدول القياسات ===== */
+  box(416,226,218,86);
+  var hx=[438,478,522,566,610],hd=['θ₁','θ₂','n₁sinθ₁','n₂sinθ₂','n₁ → n₂'];
+  for(i=0;i<5;i++)QT(hd[i],hx[i],240,'#7dd3fc',8);
+  seg(422,245,628,245,'#243449',1);
+  var rows=[],k;for(k=M.recs.length-1;k>=0&&rows.length<4;k--)rows.push(M.recs[k]);
+  for(i=0;i<rows.length;i++){var q3=rows[i],yy=258+i*13,sb3=q3.n1*Math.sin(q3.a*D2R)/q3.n2,ti=sb3>1;
+   QT(q3.a+'°',hx[0],yy,'#e2e8f0',8.5);QT(ti?'TIR':f2(Math.asin(sb3)/D2R,1)+'°',hx[1],yy,ti?'#fca5a5':'#e2e8f0',8.5);QT(f2(q3.n1*Math.sin(q3.a*D2R),3),hx[2],yy,'#e2e8f0',8.5);QT(ti?'—':f2(q3.n2*sb3,3),hx[3],yy,'#e2e8f0',8.5);QT(f2(q3.n1,2)+'→'+f2(q3.n2,2),hx[4],yy,'#86efac',8)}
+  if(!rows.length)QT(L('غيّر الزاوية أو الوسطين وستُسجَّل القياسات تلقائيًا','Change the angle or media and readings are logged automatically'),525,276,'#64748b',8.5);
+  QT(L('العرض البطيء ×','slow motion ×')+'0.2',470,22,'#64748b',8);
+  H.btns(M.paused);
+  cx.restore();cx.__noMat=nm}
+ S[KEY]={c:[H.ctl('a','زاوية السقوط θ₁ (°)',0,85,1,40,'Angle of incidence θ₁ (°)'),H.ctl('n1','معامل انكسار الوسط العلوي n₁',1,2.5,.05,1,'Refractive index of upper medium n₁'),H.ctl('n2','معامل انكسار الوسط السفلي n₂',1,2.5,.05,1.5,'Refractive index of lower medium n₂')],
+  f:function(v,t){
+   H.bank(cur[0]+"|"+cur[2],BANK);
+   var P=phys(v),res;
+   if(P.tir)res=L('انعكاس كلي داخلي: n₁ sinθ₁ = '+(+v.n1).toFixed(2)+' × '+Math.sin(P.a).toFixed(3)+' أكبر من n₂ = '+(+v.n2).toFixed(2)+' فلا يوجد شعاع منكسر، وزاوية السقوط أكبر من الزاوية الحرجة θc = '+(P.tc/D2R).toFixed(1)+'°','Total internal reflection: n₁ sinθ₁ = '+(+v.n1).toFixed(2)+' × '+Math.sin(P.a).toFixed(3)+' exceeds n₂ = '+(+v.n2).toFixed(2)+', so there is no refracted ray (θ₁ > θc = '+(P.tc/D2R).toFixed(1)+'°)');
+   else res=L('قانون سنيل: n₁ sinθ₁ = n₂ sinθ₂ ← θ₂ = '+(P.b/D2R).toFixed(1)+'° · المنعكس '+(P.R*100).toFixed(1)+'% والمنكسر '+(P.T*100).toFixed(1)+'%'+(P.tc!==null?' · الزاوية الحرجة θc = '+(P.tc/D2R).toFixed(1)+'°':''),'Snell\'s law: n₁ sinθ₁ = n₂ sinθ₂ → θ₂ = '+(P.b/D2R).toFixed(1)+'° · reflected '+(P.R*100).toFixed(1)+'% and refracted '+(P.T*100).toFixed(1)+'%'+(P.tc!==null?' · critical angle θc = '+(P.tc/D2R).toFixed(1)+'°':''));
+   try{
+    var now=typeof t==='number'?t:performance.now()/1000,dt=M.last==null||document.hidden?0:Math.min(.1,Math.max(0,now-M.last));
+    if(M.last!=null&&now<M.last-.5){M.recs=[];M.ph=0}
+    M.last=now;
+    if(M.paused){dt=0;if(M.step){dt=.05;M.step=0}}
+    M.ph+=dt*SPD;
+    var key=v.a+'|'+v.n1+'|'+v.n2;if(M.key!==key){M.key=key;M.since=0}else M.since+=dt;
+    if(M.since>.9&&!M.recs.some(function(q){return q.a===+v.a&&Math.abs(q.n1-v.n1)<.005&&Math.abs(q.n2-v.n2)<.005})){M.recs.push({a:+v.a,n1:+v.n1,n2:+v.n2});if(M.recs.length>12)M.recs.shift()}
+    draw(v,P);
+   }catch(e){console.warn('JavaLab Bend',e);cx.fillStyle='#0b2d4a';cx.fillRect(0,0,640,320);QT('n₁ sinθ₁ = n₂ sinθ₂',320,160,'#fff',16)}
+   return res}};
+ var BANK=[
+  ['عند انتقال الضوء من الهواء إلى الزجاج ينكسر:','نحو العمود','مبتعداً عن العمود','لا ينكسر'],
+  ['الانعكاس الكلي الداخلي يحدث عند انتقال الضوء من وسط:','أكبر معامل انكسار إلى أصغر','أصغر معامل انكسار إلى أكبر','في الفراغ فقط'],
+  ['لا يحدث انعكاس كلي داخلي إلا إذا كانت زاوية السقوط:','أكبر من الزاوية الحرجة','أصغر من الزاوية الحرجة','تساوي صفراً'],
+  ['شعاع يسقط عمودياً على السطح الفاصل بين وسطين. زاوية انكساره تساوي:','صفراً','90°','زاوية السقوط نفسها'],
+  ['عند الانتقال من الهواء (n=1) إلى الماء (n=1.33) تصبح سرعة الضوء:','أقل','أكبر','نفسها'],
+  ['الزاوية الحرجة للانتقال من وسط n₁ إلى وسط n₂ (n₁ > n₂) تحقق:','sinθc = n₂ / n₁','sinθc = n₁ / n₂','cosθc = n₂ / n₁'],
+  ['عند دخول الضوء وسطاً معامل انكساره أكبر فإن طوله الموجي:','يقل','يزداد','لا يتغير']];
+ H.hook(KEY,M,'YQ_JL_BEND');
+ S[KEY].__jl=1;
+})();
+
 /* ===== 43 تجربة جديدة لدروس لم تكن لها تجارب (10 ديسمبر 2026) — الملف A: أدوات مشتركة + الصفوف 1–4 ===== */
 const N4EN=(function(){try{return /[?&]lang=en\b/.test(location.search)||(!/[?&]lang=ar\b/.test(location.search)&&localStorage.getItem('yq_lang')==='en')}catch(e){return false}})();
 const N4L=(a,e)=>N4EN?e:a;
