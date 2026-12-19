@@ -1755,7 +1755,7 @@ function Q2thermo(x,y,h,f,lab){Qrr(x-9,y-6,18,h+30,9,'rgba(15,23,42,.85)','rgba(
  const M0=[2.1,.9,4.6,0,.35,5.5,3.2,1.2];let day=0;
  function kepler(Mm,e){let E=Mm;for(let i=0;i<6;i++)E=E-(E-e*Math.sin(E)-Mm)/(1-e*Math.cos(E));return E}
  S.x3_solar={c:[R('v','سرعة الزمن (يوم لكل ثانية)',1,400,1,40),R('s','العرض (0 كل الكواكب، 1 الكواكب الداخلية)',0,1,1,0),R('o','إظهار المدارات (0 لا، 1 نعم)',0,1,1,1)],
- f(v,t){const st=Q3state('x3_solar',{},t);if(!st.cam){st.cam=1;Q3.yaw=.5;Q3.pitch=.55}Q3.use();Q3.tick(st.dt);day+=st.dt*v.v;const inner=v.s>=1,sc=inner?1.6:.62,rmap=a=>inner?a*1.55:Math.pow(a,.5)*1.02;
+ f(v,t){const st=Q3state('x3_solar',{},t);if(!st.cam){st.cam=1;Q3.yaw=.5;Q3.pitch=.55}Q3.use();Q3.tick(st.dt);day+=st.dt*v.v;window.__solarDay=day;const inner=v.s>=1,sc=inner?1.6:.62,rmap=a=>inner?a*1.55:Math.pow(a,.5)*1.02;
   cx.fillStyle='#01030d';cx.fillRect(0,0,W,H);for(let i=0;i<140;i++){const s=Math.sin(i*91.7)*43758.5,a=s-Math.floor(s),s2=Math.sin(i*17.3)*24634.6,b=s2-Math.floor(s2);cx.fillStyle='rgba(255,255,255,'+(.15+.6*((Math.sin(t+i)+1)/2)*a)+')';cx.fillRect(a*W,b*H,1.1,1.1)}
   const P=Q3.view(232,172,sc*60),list=inner?PL.slice(0,4):PL,items=[];
   const pos=(p,i,d)=>{const n=2*Math.PI/p[4],Mm=M0[i]+n*d,E=kepler(Mm,p[2]),a=rmap(p[1]),x=a*(Math.cos(E)-p[2]),z=a*Math.sqrt(1-p[2]*p[2])*Math.sin(E),inc=p[3]*Math.PI/180;return[x,z*Math.sin(inc)*.9,z*Math.cos(inc)]};
@@ -5874,6 +5874,227 @@ Qemo=(function(prev){const A=()=>window.YQART;const T=()=>performance.now()/1000
   }catch(e){console.warn('JavaLab F=ma fallback',e);window.YQ_JL_FMA=false}
   return res};
  S.c_fma.__jl=1;S.c_fma.f0=old;
+})();
+
+/* ===== الجولة الرابعة عشرة (19 ديسمبر 2026): النظام الشمسي بمشهد three.js · انكسار الضوء وقانون سنيل بأسلوب JavaLab ===== */
+
+/* ================= 1) G6-EAR-07: نمذجة النظام الشمسي — مدارات كبلر الحقيقية بمشهد three.js ================= */
+(function(){
+ if(typeof S==='undefined'||!S.x3_solar||S.x3_solar.__d3)return;
+ var old=S.x3_solar.f,D={T:null,loading:0,fail:0,r:null,last:0,inner:null};
+ window.YQ_3D_SOLAR=true; /* false للرجوع للرسم القديم */
+ /* الكواكب: [الاسم، a (AU)، e، الميل°، T (يوم)، اللون، الحجم النسبي، الاسم بالإنجليزية] — نفس بيانات الرسم القديم */
+ var PL=[['عطارد',.387,.206,7.0,87.97,'#a8a29e',.5,'Mercury'],['الزهرة',.723,.007,3.4,224.7,'#fcd34d',.85,'Venus'],['الأرض',1,.017,0,365.26,'#3b82f6',.9,'Earth'],['المريخ',1.524,.093,1.85,686.98,'#ef4444',.6,'Mars'],['المشتري',5.203,.049,1.3,4332.6,'#d6a86b',1.7,'Jupiter'],['زحل',9.537,.057,2.5,10759,'#e9d8a6',1.45,'Saturn'],['أورانوس',19.19,.046,.8,30687,'#67e8f9',1.1,'Uranus'],['نبتون',30.07,.009,1.8,60190,'#6366f1',1.1,'Neptune']];
+ var M0=[2.1,.9,4.6,0,.35,5.5,3.2,1.2];
+ function L(a,e){return window.YQ_LANG==='en'?e:a}
+ function isMine(){try{return typeof cur!=='undefined'&&cur&&cur[3]==='x3_solar'}catch(e){return false}}
+ function kepler(Mm,e){var E=Mm,i;for(i=0;i<6;i++)E=E-(E-e*Math.sin(E)-Mm)/(1-e*Math.cos(E));return E}
+ function rmap(a,inner){return inner?a*1.55:Math.pow(a,.5)*1.02}
+ /* موضع الكوكب (نفس معادلات الرسم القديم) */
+ function pos(i,day,inner){var p=PL[i],n=2*Math.PI/p[4],E=kepler(M0[i]+n*day,p[2]),a=rmap(p[1],inner),x=a*(Math.cos(E)-p[2]),z=a*Math.sqrt(1-p[2]*p[2])*Math.sin(E),inc=p[3]*Math.PI/180;return{x:x,y:z*Math.sin(inc)*.9,z:z*Math.cos(inc),E:E}}
+ function load(){if(D.T||D.loading||D.fail)return;D.loading=1;
+  try{import('/offroad/lib/three.module.min.js').then(function(m){D.T=m;D.loading=0}).catch(function(e){D.fail=1;D.loading=0;console.warn('3D solar',e)})}catch(e){D.fail=1;D.loading=0}}
+ function kill(){try{if(D.sc)D.sc.traverse(function(q){if(q.geometry)q.geometry.dispose();if(q.material){if(q.material.map)q.material.map.dispose();q.material.dispose()}});if(D.r){D.r.dispose();if(D.r.forceContextLoss)D.r.forceContextLoss()}}catch(e){}D.r=D.sc=null;D.pm=null}
+ setInterval(function(){if(D.r&&(!isMine()||performance.now()-D.last>8000))kill()},3000);
+ /* خامات إجرائية */
+ function hs(x,y,z){var s=Math.sin(x*127.1+y*311.7+z*74.7)*43758.5453;return s-Math.floor(s)}
+ function ns(x,y,z){var i=Math.floor(x),j=Math.floor(y),k=Math.floor(z),f=x-i,g=y-j,h=z-k;f=f*f*(3-2*f);g=g*g*(3-2*g);h=h*h*(3-2*h);
+  function m(a,b,t){return a+(b-a)*t}return m(m(m(hs(i,j,k),hs(i+1,j,k),f),m(hs(i,j+1,k),hs(i+1,j+1,k),f),g),m(m(hs(i,j,k+1),hs(i+1,j,k+1),f),m(hs(i,j+1,k+1),hs(i+1,j+1,k+1),f),g),h)}
+ function fbm(x,y,z){return ns(x,y,z)*.55+ns(x*2.1,y*2.1,z*2.1)*.3+ns(x*4.4,y*4.4,z*4.4)*.15}
+ function tex(T,fn){var w=192,h=96,c=document.createElement('canvas');c.width=w;c.height=h;var g=c.getContext('2d'),im=g.createImageData(w,h),d=im.data,i,j;
+  for(j=0;j<h;j++){var th=(j+.5)/h*Math.PI;for(i=0;i<w;i++){var ph=(i+.5)/w*Math.PI*2,x=-Math.cos(ph)*Math.sin(th),y=Math.cos(th),z=Math.sin(ph)*Math.sin(th),col=fn(x,y,z),o=(j*w+i)*4;d[o]=col[0];d[o+1]=col[1];d[o+2]=col[2];d[o+3]=255}}
+  g.putImageData(im,0,0);var t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
+ function mix(a,b,t){return[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]}
+ var COL=[
+  function(x,y,z){var v=130+(fbm(x*4,y*4,z*4)-.5)*90,c=ns(x*14,y*14,z*14);if(c>.78)v+=(c-.78)*220;return[v,v*.97,v*.93]},
+  function(x,y,z){var n=fbm(x*2+y*3,y*5,z*2);return mix([226,190,110],[250,230,170],n)},
+  function(x,y,z){if(Math.abs(y)>.93)return[236,242,248];var n=fbm(x*2+5,y*2+2,z*2+8),cl=fbm(x*4+19,y*7,z*4);if(cl>.66)return[235,240,246];if(n>.53)return n>.62?[176,148,96]:[62,136,72];return[28,92,186]},
+  function(x,y,z){if(Math.abs(y)>.9)return[238,240,244];var n=fbm(x*3+1,y*3,z*3);return mix([150,64,38],[205,112,70],n)},
+  function(x,y,z){var b=Math.sin(y*16+fbm(x*3,y*2,z*3)*3.2)*.5+.5,c=mix([190,140,96],[240,222,196],b);var sx=x+.55,sy=y+.3,sz=z;if(z>0&&Math.hypot(sx,(sy)*1.6)<.2)c=[196,86,56];return c},
+  function(x,y,z){var b=Math.sin(y*13+fbm(x*2,y*3,z*2)*2)*.5+.5;return mix([208,184,128],[244,228,184],b)},
+  function(x,y,z){var n=fbm(x*2,y*4,z*2);return mix([120,205,215],[168,232,238],n)},
+  function(x,y,z){var b=Math.sin(y*10+fbm(x*2,y*3,z*2)*2)*.5+.5;return mix([40,70,190],[78,110,230],b)}];
+ function init(T){
+  var mob=/Mobi|Android/i.test(navigator.userAgent),k=Math.min(window.devicePixelRatio||1,mob?1.5:2),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+  r.setPixelRatio(1);r.setSize(Math.round(640*k*1.1),Math.round(320*k*1.1),false);D.pr=Math.round(640*k*1.1)/640;
+  var sc=D.sc=new T.Scene();sc.background=new T.Color(0x01030d);
+  var sp=[],i;for(i=0;i<500;i++){var u=hs(i,1,2)*2-1,a=hs(i,3,4)*6.283,q=Math.sqrt(1-u*u);sp.push(90*q*Math.cos(a),90*u,90*q*Math.sin(a))}
+  var sgm=new T.BufferGeometry();sgm.setAttribute('position',new T.Float32BufferAttribute(sp,3));sc.add(new T.Points(sgm,new T.PointsMaterial({color:0xffffff,size:1.5,sizeAttenuation:false,transparent:true,opacity:.65})));
+  var W=D.w=new T.Group();sc.add(W);
+  sc.add(new T.AmbientLight(0xffffff,.42));
+  var li=new T.PointLight(0xfff1d6,4.2,0,0);W.add(li);
+  /* الشمس */
+  D.sun=new T.Mesh(new T.SphereGeometry(1,40,28),new T.MeshBasicMaterial({color:0xffc83a}));W.add(D.sun);
+  var gc=document.createElement('canvas');gc.width=gc.height=128;var g=gc.getContext('2d'),gr=g.createRadialGradient(64,64,4,64,64,64);gr.addColorStop(0,'rgba(255,252,225,1)');gr.addColorStop(.28,'rgba(253,224,71,.95)');gr.addColorStop(.5,'rgba(251,146,60,.4)');gr.addColorStop(1,'rgba(251,146,60,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);
+  D.glow=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(gc),depthWrite:false,transparent:true,blending:T.AdditiveBlending}));W.add(D.glow);
+  /* الكواكب والمدارات (مجموعتان: مدارات مضغوطة للكل / بمقياس حقيقي للداخلية) */
+  D.pm=[];D.orb=[new T.Group(),new T.Group()];W.add(D.orb[0]);W.add(D.orb[1]);
+  var sg=new T.SphereGeometry(1,32,20),m,j,e;
+  for(i=0;i<PL.length;i++){
+   var mat=new T.MeshStandardMaterial({map:tex(T,COL[i]),roughness:.9,metalness:0});
+   m=new T.Mesh(sg,mat);W.add(m);D.pm.push(m);
+   if(i===5){var rg=new T.RingGeometry(1.3,2.25,64,1),pa=rg.attributes.position,uv=rg.attributes.uv,v3=new T.Vector3();
+    for(j=0;j<pa.count;j++){v3.fromBufferAttribute(pa,j);uv.setXY(j,(v3.length()-1.3)/.95,.5)}
+    var cv=document.createElement('canvas');cv.width=64;cv.height=2;var cg=cv.getContext('2d'),gg=cg.createLinearGradient(0,0,64,0);gg.addColorStop(0,'rgba(220,200,160,.0)');gg.addColorStop(.1,'rgba(220,200,160,.85)');gg.addColorStop(.45,'rgba(190,170,130,.7)');gg.addColorStop(.52,'rgba(40,30,20,.08)');gg.addColorStop(.6,'rgba(214,194,154,.8)');gg.addColorStop(1,'rgba(220,200,160,0)');cg.fillStyle=gg;cg.fillRect(0,0,64,2);
+    var ring=new T.Mesh(rg,new T.MeshBasicMaterial({map:new T.CanvasTexture(cv),side:T.DoubleSide,transparent:true,depthWrite:false}));ring.rotation.x=Math.PI/2-.47;m.add(ring)}
+   for(e=0;e<2;e++){var pts=[],inr=e===1,k2;for(k2=0;k2<=120;k2++){var E=k2/120*Math.PI*2,aa=rmap(PL[i][1],inr),x=aa*(Math.cos(E)-PL[i][2]),zz=aa*Math.sqrt(1-PL[i][2]*PL[i][2])*Math.sin(E),inc=PL[i][3]*Math.PI/180;pts.push(new T.Vector3(x,zz*Math.sin(inc)*.9,zz*Math.cos(inc)))}
+    var ln=new T.Line(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:new T.Color(PL[i][5]),transparent:true,opacity:.5}));D.orb[e].add(ln)}}
+  /* خط نصف القطر (شمس ← أرض) */
+  D.rv=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(1,0,0)]),new T.LineBasicMaterial({color:0x22d3ee,transparent:true,opacity:.7}));W.add(D.rv);
+  D.cam=new T.PerspectiveCamera(24,2,.1,300);
+  D.r=r}
+ function prj(x,y,z){var q=new D.T.Vector3(x,y,z);D.w.localToWorld(q);q.project(D.cam);return[(q.x+1)/2*640,(1-q.y)/2*320]}
+ function draw(v,t){
+  var day=typeof window.__solarDay==='number'?window.__solarDay:0,inner=v.s>=1,pr=D.pr,en=window.YQ_LANG==='en',list=inner?4:8,i;
+  var yaw=Q3.yaw,pt=Math.max(.12,Math.min(1.45,Q3.pitch)),zm=Math.max(.6,Math.min(2.2,Q3.zoom||1)),DS=(inner?7.8:20.3)/zm;
+  var rs=inner?.8:1,sr=inner?.27:.34;
+  D.sun.scale.set(sr,sr,sr);D.glow.scale.set(sr*5.2,sr*5.2,1);
+  D.orb[0].visible=!inner&&v.o>=1;D.orb[1].visible=inner&&v.o>=1;
+  var P=[],rr=[];
+  for(i=0;i<PL.length;i++){var m=D.pm[i];m.visible=i<list;if(i>=list){P.push(null);rr.push(0);continue}
+   var q=pos(i,day,inner),r0=(PL[i][6]*.14+.06)*rs;P.push(q);rr.push(r0);m.position.set(q.x,q.y,q.z);m.scale.set(r0,r0,r0);m.rotation.y=t*.6+i}
+  var E1=P[2],ea=new D.T.Vector3(E1.x,E1.y,E1.z);
+  var a=D.rv.geometry.attributes.position;a.setXYZ(0,0,0,0);a.setXYZ(1,E1.x,E1.y,E1.z);a.needsUpdate=true;D.rv.geometry.computeBoundingSphere();
+  D.w.rotation.y=yaw;D.cam.position.set(0,Math.sin(pt)*DS,Math.cos(pt)*DS);D.cam.lookAt(0,0,0);D.cam.setViewOffset(640,320,320-232,160-172,640,320);D.cam.updateMatrixWorld();D.cam.updateProjectionMatrix();D.w.updateMatrixWorld();
+  D.r.setViewport(0,0,D.r.domElement.width,D.r.domElement.height);D.r.render(D.sc,D.cam);
+  var cm=cx.__noMat;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent';cx.setLineDash([]);
+  /* المنطقة اليسرى فقط: اللوحات اليمنى تبقى كما رسمها الكود الأصلي */
+  cx.beginPath();cx.rect(0,0,448,320);cx.clip();cx.drawImage(D.r.domElement,0,0,640,320);
+  /* الأسماء مع تفادي التراكب */
+  var box=[],s0=prj(0,0,0);box.push([s0[0]-22,s0[1]-22,44,44]);
+  function hit(x,y,w,h){for(var k=0;k<box.length;k++){var b=box[k];if(x<b[0]+b[2]&&x+w>b[0]&&y<b[1]+b[3]&&y+h>b[1])return true}return false}
+  var wpx=320/(2*DS*Math.tan(12*Math.PI/180));
+  for(i=0;i<list;i++){var p=P[i],s=prj(p.x,p.y,p.z),rp=Math.max(3,rr[i]*wpx),nm=L(PL[i][0],PL[i][7]);cx.font='700 11px Cairo,Tajawal,Tahoma,sans-serif';
+   var w=cx.measureText(nm).width+10,h=16,cs=[[0,-rp-12],[0,rp+12],[w/2+rp+4,0],[-w/2-rp-4,0],[0,-rp-28],[0,rp+28]],k;
+   for(k=0;k<cs.length;k++){var x=s[0]+cs[k][0],y=s[1]+cs[k][1];if(!hit(x-w/2,y-h/2,w,h)&&x-w/2>2&&x+w/2<446&&y>8&&y<300){box.push([x-w/2,y-h/2,w,h]);QT(nm,x,y+3,'#e2e8f0',10);break}}}
+  /* مسافة الأرض عن الشمس (r = a(1−e cosE)) تتغير فعلاً خلال السنة */
+  var pe=PL[2],rE=pe[1]*(1-pe[2]*Math.cos(E1.E));
+  QT(L('بعد الأرض عن الشمس r = ','Earth–Sun distance r = ')+rE.toFixed(3)+' AU',330,18,'#67e8f9',9.5);
+  QT('3D',20,18,'#67e8f9',10);
+  if(typeof Qhint3==='function')Qhint3(L('اسحب لتدوير النظام الشمسي · العجلة للتكبير','Drag to rotate · wheel to zoom'),225);
+  cx.restore();cx.__noMat=cm}
+ S.x3_solar.f=function(v,t){
+  var res=old.apply(this,arguments); /* اللوحات والقراءات والنص كما هي */
+  if(!window.YQ_3D_SOLAR||D.fail)return res;
+  try{
+   D.last=performance.now();if(document.hidden)return res;load();if(!D.T)return res;if(!D.r)init(D.T);
+   draw(v,typeof t==='number'?t:0);
+  }catch(err){console.warn('3D solar fallback',err);D.fail=1;kill()}
+  return res};
+ S.x3_solar.__d3=1;S.x3_solar.f0=old;
+})();
+
+/* ================= 2) G9-PHY-18: انكسار الضوء وقانون سنيل — جبهات الموجة، فرينل، رسم sinθ₁–sinθ₂ ================= */
+(function(){
+ if(typeof S==='undefined'||!S.refr||S.refr.__jl)return;
+ var old=S.refr.f;
+ window.YQ_JL_SNELL=true; /* false للرجوع للرسم القديم */
+ function L(a,e){return window.YQ_LANG==='en'?e:a}
+ var D2R=Math.PI/180,LAM=20,SPD=26,CX0=208,CY0=178,RB=112,M={ph:0,paused:false,step:0,last:null,recs:[],key:null,since:0,saved:null};
+ var BT=[[560,6,22,'pause'],[586,6,22,'step'],[612,6,22,'reset']];
+ var cvEl=document.getElementById('cv');
+ function isMine(){try{return typeof cur!=='undefined'&&cur&&cur[3]==='refr'}catch(e){return false}}
+ if(cvEl)cvEl.addEventListener('pointerdown',function(e){
+  if(!window.YQ_JL_SNELL||!isMine())return;var rc=cvEl.getBoundingClientRect(),x=(e.clientX-rc.left)/rc.width*640,y=(e.clientY-rc.top)/rc.height*320;
+  for(var i=0;i<BT.length;i++){var b=BT[i];if(x>=b[0]-2&&x<=b[0]+b[2]+2&&y>=b[1]-4&&y<=b[1]+b[2]+4){
+   if(b[3]==='pause')M.paused=!M.paused;else if(b[3]==='step'){M.paused=true;M.step=1}else{M.ph=0;M.recs=[];M.paused=false;M.saved=null}
+   e.stopPropagation();return}}},true);
+ function seg(x1,y1,x2,y2,c,w,d){cx.strokeStyle=c;cx.lineWidth=w||1;cx.setLineDash(d||[]);cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();cx.setLineDash([])}
+ function box(x,y,w,h){cx.fillStyle='#0b1220';cx.strokeStyle='#243449';cx.lineWidth=1;cx.beginPath();cx.roundRect(x,y,w,h,8);cx.fill();cx.stroke()}
+ function dot(x,y,c,r){cx.fillStyle=c;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill()}
+ function phys(v){
+  var a=v.a*D2R,n=v.n,sb=Math.sin(a)/n,b=Math.asin(Math.min(1,sb)),ci=Math.cos(a),ct=Math.cos(b);
+  var rs=Math.pow((ci-n*ct)/(ci+n*ct),2),rp=Math.pow((ct-n*ci)/(ct+n*ci),2),R=(rs+rp)/2;
+  return{a:a,b:b,sb:sb,R:R,T:1-R}}
+ /* جبهات الموجة المتحركة على الشعاع: تقترب من بعضها في الوسط الأكثف لأن λ₂ = λ₁ / n */
+ function fronts(ox,oy,dx,dy,len,lam,ph,half,col,al){
+  var nx=-dy,ny=dx,s0=((ph%lam)+lam)%lam,s;cx.strokeStyle=col;cx.lineWidth=1.3;
+  for(s=s0;s<len;s+=lam){var px=ox+dx*s,py=oy+dy*s;cx.globalAlpha=al*Math.min(1,s/12,(len-s)/12);cx.beginPath();cx.moveTo(px+nx*half,py+ny*half);cx.lineTo(px-nx*half,py-ny*half);cx.stroke()}
+  cx.globalAlpha=1}
+ function glow(x1,y1,x2,y2,c,al,w){cx.save();cx.globalCompositeOperation='lighter';cx.strokeStyle='rgba('+c+','+(.2*al)+')';cx.lineWidth=w*3.6;cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();cx.strokeStyle='rgba('+c+','+(.95*al)+')';cx.lineWidth=w;cx.stroke();cx.restore()}
+ function draw(v,P){
+  var en=window.YQ_LANG==='en',i,a=P.a,b=P.b,n=v.n,sa=Math.sin(a),ca=Math.cos(a),sbb=Math.sin(b),cb=Math.cos(b);
+  var nm=cx.__noMat;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent';cx.setLineDash([]);cx.fillStyle='#030712';cx.fillRect(0,0,640,320);
+  /* ===== القالب النصف دائري على منقلة ===== */
+  var X=CX0,Y=CY0;
+  cx.fillStyle='rgba(14,24,40,1)';cx.beginPath();cx.arc(X,Y,RB+16,Math.PI,0);cx.fill();
+  var gr=cx.createLinearGradient(0,Y,0,Y+RB);var al0=.16+.1*(n-1),al1=.32+.14*(n-1);gr.addColorStop(0,'rgba(125,211,252,'+al0+')');gr.addColorStop(1,'rgba(165,243,252,'+al1+')');
+  cx.fillStyle=gr;cx.beginPath();cx.arc(X,Y,RB,0,Math.PI);cx.closePath();cx.fill();cx.strokeStyle='rgba(186,230,253,.7)';cx.lineWidth=1.3;cx.stroke();
+  seg(X-RB-16,Y,X+RB+16,Y,'rgba(255,255,255,.55)',1.2);
+  /* تدريج المنقلة (من العمود المقام) */
+  for(i=-90;i<=90;i+=5){var rr=RB+16,len=i%10===0?7:4,ang=i*D2R,ux=Math.sin(ang),uy=-Math.cos(ang);seg(X+ux*rr,Y+uy*rr,X+ux*(rr-len),Y+uy*(rr-len),'#475569',1);
+   if(i%30===0&&i!==0&&Math.abs(i)<=90)QT(String(Math.abs(i)),X+ux*(rr+9),Y+uy*(rr+9)+3,'#64748b',8)}
+  seg(X,Y-RB-24,X,Y+RB+6,'rgba(255,255,255,.4)',1,[5,5]);QT(L('العمود المقام','Normal'),X+34,Y-RB-14,'#94a3b8',9);
+  QT(L('هواء  n = 1.00','Air  n = 1.00'),64,Y-60,'#cbd5e1',10.5);
+  var md=n<1.2?L('هواء','Air'):n<1.4?L('ماء','Water'):n<1.7?L('زجاج','Glass'):n<2.2?L('زجاج كثيف','Dense glass'):L('ألماس','Diamond');
+  QT(md+'  n = '+n.toFixed(2),64,Y+36,'#a5f3fc',10.5);
+  /* ===== الشعاع الساقط والمنعكس والمنكسر ===== */
+  var L1=RB+12,x1=X-sa*L1,y1=Y-ca*L1,dxI=sa,dyI=ca; /* اتجاه الشعاع الساقط (نحو نقطة السقوط) */
+  var xr=X+sa*L1,yr=Y-ca*L1;
+  var LT=RB,xt=X+sbb*LT,yt=Y+cb*LT;
+  /* جبهات موجية (λ₁ في الهواء، λ₂ = λ₁/n في الزجاج) */
+  var ph=M.ph;
+  fronts(x1,y1,dxI,dyI,L1,LAM,ph,12,'rgba(253,224,71,.9)',.9);
+  fronts(X,Y,sbb,cb,LT,LAM/n,ph/n,12,'rgba(134,239,172,.95)',.95);
+  glow(x1,y1,X,Y,'255,70,70',1,2.2);
+  glow(X,Y,xr,yr,'255,120,120',Math.max(.1,Math.min(1,P.R*8+.12)),1.8);
+  glow(X,Y,xt,yt,'255,70,70',Math.max(.25,P.T),2.2);
+  /* مؤشر الليزر */
+  cx.save();cx.translate(x1,y1);cx.rotate(Math.atan2(dyI,dxI)-Math.PI/2);cx.fillStyle='#334155';cx.beginPath();cx.roundRect(-8,-22,16,22,3);cx.fill();cx.fillStyle='#ef4444';cx.fillRect(-3,-2,6,3);cx.restore();
+  QT(L('ليزر','Laser'),x1-(sa>.4?20:0),y1-(sa>.4?4:28),'#fca5a5',9);
+  /* قراءة المنقلة: نقطة تقاطع الشعاع مع حافة القالب */
+  dot(xt,yt,'#86efac',3.4);dot(X,Y,'#fff',3);
+  /* أقواس الزوايا */
+  cx.strokeStyle='#fde047';cx.lineWidth=1.6;cx.beginPath();cx.arc(X,Y,48,-Math.PI/2-a,-Math.PI/2);cx.stroke();
+  cx.strokeStyle='#86efac';cx.beginPath();cx.arc(X,Y,56,Math.PI/2-b,Math.PI/2);cx.stroke();
+  var ma=-Math.PI/2-a/2,mb=Math.PI/2-b/2;
+  QT('θ₁',X+Math.cos(ma)*66,Y+Math.sin(ma)*66+3,'#fde047',10.5);QT('θ₂',X+Math.cos(mb)*74,Y+Math.sin(mb)*74+3,'#86efac',10.5);
+  /* ===== لوحة القراءات ===== */
+  box(416,30,218,76);
+  QT('θ₁ = '+v.a+'°   θ₂ = '+(b/D2R).toFixed(1)+'°',525,46,'#e2e8f0',11);
+  QT('n₁ sinθ₁ = n₂ sinθ₂',525,62,'#cbd5e1',9.5);
+  QT('1.00 × '+sa.toFixed(3)+' = '+n.toFixed(2)+' × '+P.sb.toFixed(3),525,77,'#fde68a',10);
+  QT('v = c/n = '+(3/n).toFixed(2)+'×10⁸ m/s   λ₂ = λ₁/'+n.toFixed(2),525,92,'#a5f3fc',9.5);
+  /* ===== رسم sinθ₂ مقابل sinθ₁ ===== */
+  box(416,110,218,112);QT(L('sinθ₂ مقابل sinθ₁ (الميل = 1/n)','sinθ₂ vs sinθ₁ (slope = 1/n)'),525,124,'#cbd5e1',9.5);
+  var gx0=446,gx1=618,gy0=206,gy1=134;function GX(q){return gx0+q*(gx1-gx0)}function GY(q){return gy0-q*(gy0-gy1)}
+  for(i=0;i<=4;i++){var f=i/4;seg(gx0,GY(f),gx1,GY(f),'rgba(148,163,184,.14)',1);seg(GX(f),gy0,GX(f),gy1,'rgba(148,163,184,.1)',1);QT(f.toFixed(2).replace(/0+$/,'').replace(/\.$/,''),gx0-12,GY(f)+3,'#94a3b8',7.5);if(i>0)QT(f.toFixed(2).replace(/0+$/,'').replace(/\.$/,''),GX(f),gy0+9,'#94a3b8',7.5)}
+  seg(gx0,gy0,gx1,gy0,'#475569',1);seg(gx0,gy0,gx0,gy1,'#475569',1);
+  seg(GX(0),GY(0),GX(1),GY(1/n),'rgba(34,211,238,.85)',1.6);
+  for(i=0;i<M.recs.length;i++){var q=M.recs[i];if(Math.abs(q.n-n)<.005)dot(GX(Math.sin(q.a*D2R)),GY(Math.sin(q.a*D2R)/q.n),'rgba(253,224,71,.7)',3)}
+  dot(GX(sa),GY(P.sb),'#fde047',4.2);seg(GX(sa),gy0,GX(sa),GY(P.sb),'rgba(253,224,71,.4)',1,[3,3]);seg(gx0,GY(P.sb),GX(sa),GY(P.sb),'rgba(253,224,71,.4)',1,[3,3]);
+  QT('1/n = '+(1/n).toFixed(3),590,gy0-6,'#86efac',8.5);
+  /* ===== جدول القياسات ===== */
+  box(416,226,218,86);
+  var hx=[438,478,522,566,610],hd=['θ₁','θ₂','sinθ₁','sinθ₂','sinθ₁/sinθ₂'];
+  for(i=0;i<5;i++)QT(hd[i],hx[i],240,'#7dd3fc',8);
+  seg(422,245,628,245,'#243449',1);
+  var rows=[],k;for(k=M.recs.length-1;k>=0&&rows.length<4;k--)rows.push(M.recs[k]);
+  for(i=0;i<rows.length;i++){var q2=rows[i],t2=Math.asin(Math.sin(q2.a*D2R)/q2.n)/D2R,yy=258+i*13;
+   QT(String(q2.a)+'°',hx[0],yy,'#e2e8f0',8.5);QT(t2.toFixed(1)+'°',hx[1],yy,'#e2e8f0',8.5);QT(Math.sin(q2.a*D2R).toFixed(3),hx[2],yy,'#e2e8f0',8.5);QT((Math.sin(q2.a*D2R)/q2.n).toFixed(3),hx[3],yy,'#e2e8f0',8.5);QT(q2.a>0?q2.n.toFixed(2):'—',hx[4],yy,'#86efac',8.5)}
+  if(!rows.length)QT(L('غيّر زاوية السقوط وستُسجَّل القياسات تلقائيًا','Change the angle and readings are logged automatically'),525,276,'#64748b',8.5);
+  /* ===== نسبتا الانعكاس والنفاذ ===== */
+  QT(L('المنعكس ','Reflected ')+(P.R*100).toFixed(1)+'%',100,Y+RB+22,'#fca5a5',9.5);QT(L('المنكسر ','Refracted ')+(P.T*100).toFixed(1)+'%',316,Y+RB+22,'#86efac',9.5);
+  QT(L('العرض البطيء ×','slow motion ×')+'0.2',470,22,'#64748b',8);
+  var lb=[M.paused?'▶':'⏸','⏭','↺'];for(i=0;i<3;i++){var bt=BT[i];cx.fillStyle='#1e293b';cx.strokeStyle='#475569';cx.lineWidth=1;cx.beginPath();cx.roundRect(bt[0],bt[1],bt[2],bt[2],5);cx.fill();cx.stroke();cx.fillStyle='#e2e8f0';cx.font='12px sans-serif';cx.textAlign='center';cx.fillText(lb[i],bt[0]+bt[2]/2,bt[1]+15)}
+  cx.restore();cx.__noMat=nm}
+ S.refr.f=function(v,t){
+  var res=old.apply(this,arguments);
+  if(!window.YQ_JL_SNELL||!isMine())return res;
+  try{
+   var now=typeof t==='number'?t:performance.now()/1000,dt=M.last==null||document.hidden?0:Math.min(.1,Math.max(0,now-M.last));
+   if(M.last!=null&&now<M.last-.5){M.recs=[];M.ph=0}
+   M.last=now;
+   if(M.paused){dt=0;if(M.step){dt=.05;M.step=0}}
+   M.ph+=dt*SPD;
+   /* تسجيل القياس تلقائيًا بعد استقرار المتغيرات ثانية تقريبًا */
+   var key=v.a+'|'+v.n;if(M.key!==key){M.key=key;M.since=0}else M.since+=document.hidden?0:Math.min(.1,Math.max(0,performance.now()/1000-(M._p||performance.now()/1000)));
+   M._p=performance.now()/1000;
+   if(M.since>.9&&!M.recs.some(function(q){return q.a===v.a&&Math.abs(q.n-v.n)<.005})){M.recs.push({a:+v.a,n:+v.n});if(M.recs.length>12)M.recs.shift()}
+   draw(v,phys(v));
+  }catch(e){console.warn('JavaLab Snell fallback',e);window.YQ_JL_SNELL=false}
+  return res};
+ S.refr.__jl=1;S.refr.f0=old;
 })();
 
 /* ===== 43 تجربة جديدة لدروس لم تكن لها تجارب (10 ديسمبر 2026) — الملف A: أدوات مشتركة + الصفوف 1–4 ===== */
