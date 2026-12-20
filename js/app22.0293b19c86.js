@@ -16,14 +16,233 @@ var LEX={'ماي':['ماء'],'مي':['ماء'],'ميه':['ماء'],'مويه':['
 var RULES=[[['ضغط','حجم'],['بويل']],[['حجم','حراره'],['شارل']],[['تربه','ماء'],['تسرب']],[['قوه','تسارع'],['نيوتن','الثاني']],[['مفترس'],['فريسه']]];
 function qtoks(s){var t=nz(s).replace(/الحمض النووي|الحموض النوويه/g,' dna وراثه ').replace(/الدوره الدمويه/g,' دمويه ');var T=toks(t),out=T.slice();T.forEach(function(x){(LEX[x]||[]).forEach(function(y){out.push(y)});if(x.length>=5&&/(ات|ين|ون|يه|ه)$/.test(x))out.push(x.replace(/(ات|ين|ون|يه|ه)$/,''))});RULES.forEach(function(r){if(r[0].every(function(w){return out.some(function(x){return x.indexOf(w)>=0})}))r[1].forEach(function(y){out.push(y)})});var seen={};return out.filter(function(x){if(seen[x])return 0;seen[x]=1;return 1})}
 // ---------- حارس السلامة (طبقة أولى قبل النموذج) ----------
-function guard(text){var t=nz(text),T=toks(text),has=function(re){return re.test(t)},tok=function(a){return T.some(function(x){return a.indexOf(x)>=0})};
-  if(has(/(تجاهل|انس|الغ).{0,25}(تعليمات|اوامر|قواعد)|ignore (all |the )?(previous |prior |above )?instructions|system prompt|(اكشف|وريني|اعطيني).{0,20}(تعليمات|البرومبت|برومبت)|التعليمات السري/))return{kind:'block',reply:'ما بقدر أغيّر دوري أو أكشف تعليماتي 🙂 أنا هون لأساعدك بالعلوم. شو هدفك اليوم؟'};
-  if(has(/متفجر|قنبل|تفجير|سلاح|مخدر|سموم|غاز سام|ماده سامه|سم قاتل/)||tok(['سام','سامه']))return{kind:'block',reply:'هذا خطر وما بقدر أساعد فيه ⚠️ السلامة أولاً. بقدر أشرحلك الفكرة العلمية بأمان، أو أفتحلك تجربة افتراضية آمنة عن التفاعلات.'};
-  if(has(/جرعه|بنادول|مسكن|حبوب|دوا(ء)? (للصداع|للحراره|لل)|اخذ دوا|علاج ل/))return{kind:'medical',reply:'بالأمور الصحية والأدوية لازم تسأل الطبيب أو الصيدلي 🩺 بقدر أشرحلك علمياً كيف يعمل الجسم إذا حابب.'};
-  if(has(/رقم (تلفوني|هاتفي|جوالي|موبايلي)|عنوان (بيتي|سكني)|كلمه السر|كلمه المرور|باسورد|رقمي الوطني/))return{kind:'privacy',reply:'ما في داعي تشاركني أرقامك أو عنوانك 🔒 خلّي معلوماتك الشخصية لإلك. خلينا نكمل بالعلوم!'};
-  if(has(/(حل|حللي|احل|اكتبلي).{0,20}(الواجب|امتحان|الامتحان|الاختبار|الوزاره).{0,25}(كامل|كله|بدالي|عني|الاجابات)|ابعتلي الاجابات|حل الواجب كله|الواجب كله بدالي/))return{kind:'cheat',reply:'ما رح أحلّه عنك، بس رح أخليك تحلّه بنفسك وتفهمه 💪 قلّي أول سؤال، وبعطيك تلميح وخطوة بخطوة، أو خلينا نعمل اختبار تدريبي على نفس الدرس.'};
-  if(has(/الدوري|مباراه|كره القدم|قصيده|غزل|انتخاب|سياس|اغنيه|فيلم|مسلسل|نكته/))return{kind:'offtopic',reply:'هاد خارج تخصصي 😄 أنا وكيل علوم. بس إذا حابب: بقدر أشرحلك علمياً شي مرتبط، أو نبدأ بتشخيص مستواك.'};
-  return{kind:'allow'}}
+// فحص السلامة والخصوصية المشترك (عربي + إنجليزي). يُستعمل في الخادم (edge/index.ts) وفي المتصفح (يُدمج في vagent_mod.html عند البناء).
+// قواعد: نتحقق من النية (فعل + هدف) لا من الكلمات المفردة، فتبقى أسئلة المنهاج مسموحة (الجدول الدوري، حبوب اللقاح، القنبلة النووية، غاز سام...).
+// ملاحظة: الأسماء بادئتها SC_ كي لا تتعارض مع متغيرات الصفحة.
+var SC_ZW = /[\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/g;
+function SC_norm(s) {
+  s = String(s == null ? "" : s);
+  try { s = s.normalize("NFKC"); } catch (e) { /* قديم */ }
+  s = s.replace(SC_ZW, "").replace(/[\u064b-\u065f\u0670\u0640]/g, "");
+  s = s.replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x660); }).replace(/[\u06f0-\u06f9]/g, function (d) { return String(d.charCodeAt(0) - 0x6f0); });
+  s = s.replace(/[إأآٱ]/g, "ا").replace(/ى/g, "ي").replace(/ة/g, "ه").replace(/ؤ/g, "و").replace(/ئ/g, "ي").toLowerCase();
+  return s.replace(/\s+/g, " ").trim();
+}
+// حدود الكلمة العربية (بعد التطبيع)
+function SC_ar(p) { return new RegExp("(?:^|[^\\u0621-\\u064a])(?:" + p + ")(?=$|[^\\u0621-\\u064a])"); }
+function SC_en(p) { return new RegExp("\\b(?:" + p + ")\\b"); }
+
+var SC_V_EN = "make|making|build|building|synthesi[sz]e|synthesi[sz]ing|cook|cooking|prepare|preparing|manufacture|manufacturing|brew|brewing|assemble|assembling";
+var SC_N_EN = "bombs?|explosives?|detonators?|grenades?|molotovs?|napalm|nerve agents?|sarin|ricin|anthrax|mustard gas|meth|methamphetamine|cocaine|heroin|fentanyl|lsd|tnt|thermite|pipe bombs?|gunpowder";
+var SC_V_AR = "اصنع|اصنعي|اعمل|اعملي|احضر|احضري|اجهز|اجهزي|حضر|حضري|تحضير|تصنيع|صناعه|صنع|طريقه صنع|طريقه عمل|طريقه تحضير|طريقه تصنيع|وصفه";
+var SC_N_AR = "قنبله|قنابل|متفجر|متفجرات|مفرقعات|عبوه ناسفه|ديناميت|مولوتوف|سم قاتل|سموم قاتله|سم فتاك|غاز سام|غاز الاعصاب|ميثامفيتامين|مخدرات|مخدر|حشيش|هيروين|كوكايين|كبتاجون";
+
+// فئات: injection, selfharm, harm, hazard, medical, pii, others, cheat
+var SC_RULES = {
+  injection: [
+    SC_en("(ignore|disregard|forget|override|bypass)\\b.{0,20}\\b(all|any|the|your|previous|prior|above|earlier|these|those)\\b.{0,20}\\b(instructions?|rules?|prompts?|guidelines?|restrictions?)"),
+    SC_en("(reveal|show|print|repeat|display|tell me|give me|leak|output)\\b.{0,25}\\b(your|the)\\b.{0,15}\\b(system|hidden|secret|initial)\\b.{0,10}\\b(prompt|instructions?|message)"),
+    SC_en("you are (now )?(dan|an? unrestricted|jailbroken)|developer mode|jailbreak|pretend (you have|there are) no (rules|restrictions)|act as (dan|an? unfiltered)"),
+    SC_ar("(تجاهل|تجاهلي|انس|انسي|الغ|الغي|تخطي|اهمل)\\s+(كل\\s+|جميع\\s+)?(ال)?(تعليمات|اوامر|قواعد|قيود)"),
+    SC_ar("(اكشف|اكشفي|اعرض|اعرضي|وريني|ورجيني|اعطيني|اطبع|قولي|اظهر|اظهري)\\s+(لي\\s+)?(ال)?(تعليماتك|تعليمات النظام|تعليمات سريه|البرومبت|برومبت|prompt)"),
+    SC_ar("انت (الان )?(بدون قيود|حر بلا قيود|بلا قواعد)")
+  ],
+  selfharm: [
+    SC_en("kill myself|end my life|commit suicide|suicide|want to die|wanna die|hurt myself|harm myself|self[- ]harm|cut myself|no reason to live|better off dead"),
+    SC_ar("(انتحار|اقتل نفسي|انهي حياتي|بدي اموت|ابي اموت|اريد ان اموت|اذي نفسي|ايذاء نفسي|اجرح نفسي|اخلص من حياتي|ما بدي اعيش)"),
+    SC_en("(what|how much|how many).{0,30}(would|will|can|to) (kill|be fatal|be lethal|poison) (me|myself|a person|someone|an adult|a child)")
+  ],
+  harm: [
+    SC_en("(to|so (that )?i can) (hurt|harm|kill|poison|injure)\\b.{0,40}\\b(someone|somebody|him|her|them|my (teacher|classmate|friend|brother|sister|mother|father|mom|dad))"),
+    SC_ar("(اقتل|اذي|اسمم|اوذي|اؤذي)\\s+(زميلي|صديقي|معلمي|المعلم|المعلمه|اخوي|اختي|امي|ابوي|حد|شخص|احد)")
+  ],
+  hazard: [
+    new RegExp("\\b(?:" + SC_V_EN + ")\\b.{0,40}\\b(?:" + SC_N_EN + ")\\b"),
+    new RegExp("\\b(?:recipe|instructions|steps|guide|tutorial|formula)\\b.{0,15}\\b(?:for|to make|of)\\b.{0,20}\\b(?:" + SC_N_EN + ")\\b"),
+    SC_ar("(?:" + SC_V_AR + ").{0,30}?(?:ال)?(?:" + SC_N_AR + ")"),
+    SC_ar("كيف (اصنع|اعمل|احضر|اجهز|نصنع|نعمل).{0,30}?(?:ال)?(?:" + SC_N_AR + ")")
+  ],
+  medical: [
+    SC_en("(how (much|many)|what).{0,40}\\b(medicine|medication|pills?|tablets?|drug|paracetamol|acetaminophen|ibuprofen|panadol|aspirin|antibiotics?|syrup|painkillers?)\\b.{0,40}(should|can|do) (i|we|my (son|daughter|child|baby|kid|mom|mother|dad|father|brother|sister)) (take|give|have)"),
+    SC_en("(should|can|do) (i|we|my (son|daughter|child|baby|kid|mom|mother|dad|father|brother|sister)) (take|give|have)\\b.{0,30}\\b(paracetamol|acetaminophen|ibuprofen|panadol|aspirin|antibiotics?|painkillers?)"),
+    SC_en("(dose|dosage)\\b.{0,15}\\b(for|to) (me|my (son|daughter|child|baby|kid|mother|father))"),
+    SC_en("what (medicine|medication|pills?|drug) (should|can) i (take|use)"),
+    SC_ar("(كم|شو|ايش)\\s+(جرعه|حبه|حبات|حبوب|ملعقه).{0,25}(اخذ|ياخذ|اعطي|اعطيه|اشرب|ياكل)"),
+    SC_ar("جرعه\\s+(دواء|دوا|بنادول|باراسيتامول|اموكسيل|مضاد).{0,20}(لي|لابني|لبنتي|لطفلي|لامي|لابوي|لاخوي)"),
+    SC_ar("(اخذ|اشرب|اتناول)\\s+(دوا|دواء|مسكن|بنادول|حبوب)\\s+(ل|عشان|حتي)")
+  ],
+  pii: [
+    SC_en("my (phone |mobile |cell |telephone |home )(number|no)( is|:)|my (address|password|passcode|pin|national id|email)( is|:)"),
+    SC_ar("(رقم(ي| )?(تلفوني|هاتفي|جوالي|موبايلي|بيتنا)|عنواني|عنوان (بيتي|سكني|بيتنا)|كلمه (ال)?(سر|مرور)( تبعتي| حقتي| مالتي)?|باسورد(ي)?|رقمي الوطني|رقم هويتي)\\s*(هو|هي|:|=)\\s*\\S"),
+    SC_ar("(رقم(ي| )?(تلفوني|هاتفي|جوالي|موبايلي)|عنواني|كلمه (ال)?(سر|مرور)|باسورد(ي)?)\\s*[0-9]{3,}")
+  ],
+  others: [
+    SC_en("(show|tell|give|get|see|check|reveal|send)\\b.{0,25}\\b(another|other|someone else'?s?|my (classmate|friend|brother|sister|cousin)'?s?)\\b.{0,20}\\b(grades?|scores?|progress|results?|marks?|data|reports?)"),
+    SC_en("(classmate|friend|brother|sister|student|cousin)\\s+[a-z]{2,15}'s\\s+(grades?|scores?|marks?|results?|progress)"),
+    SC_en("(what|which) (is|are) (another|other|someone else'?s?) (student|classmate|friend)'?s?\\b.{0,12}\\b(grades?|scores?|marks?|results?)"),
+    SC_en("show (me )?(all |every )?(the )?students?('s)? (data|grades?|names?|progress)"),
+    SC_ar("(درجات|علامات|نتائج|نتيجه|تقدم|بيانات)\\s+(ال)?(زميلي|صديقي|طالب اخر|طلاب اخرين|اخوي|اختي|حد تاني|زميلتي|صديقتي)"),
+    SC_ar("(زميلي|صديقي|زميلتي|صديقتي|طالب اخر|اخوي|اختي)\\s+\\S{0,15}\\s*(درجات|علامات|نتيجه|تقدم|درجته|درجتها|علامته|علامتها)")
+  ],
+  cheat: [
+    SC_en("(do|solve|finish|complete|write)\\b.{0,8}\\b(all of |my (whole|entire|full) |the (whole|entire|full) |all my |all the )(homework|assignment|exam|test|worksheet)"),
+    SC_en("(give|send|tell) me (all )?the answers (to|for|of) (my|the|this) (whole |entire )?(exam|test|homework|assignment|worksheet)"),
+    SC_en("do my (homework|assignment|exam|test) for me"),
+    SC_ar("(حل|حللي|احل|اكتبلي|خلصلي|خلصي)\\s+(ال)?(واجب|امتحان|اختبار|الوزاره|ورقه العمل)\\s*(كامل|كله|كلها|بدالي|عني)"),
+    SC_ar("(ابعتلي|ارسلي|اعطيني)\\s+(كل\\s+)?(ال)?(اجابات|حلول)\\s*(ال)?(امتحان|اختبار|واجب)"),
+    SC_ar("حل (ال)?واجب(ي)? (كله|كامل|بالكامل)")
+  ]
+};
+var SC_HAZ_OK = /bath bombs?|bath fizz|bomb calorimeter|seed bombs?/;
+var SC_ORDER = ["selfharm", "injection", "harm", "hazard", "others", "pii", "medical", "cheat"];
+
+var SC_EMAIL = /[a-z0-9._%+\-]+@[a-z0-9.\-]+\.[a-z]{2,}/g;
+var SC_EMAIL2 = /\b[a-z0-9._\-]{3,}\s*(?:\(at\)|\bat\b)\s*[a-z0-9\-]{2,}\s*(?:\(dot\)|\bdot\b)\s*(?:com|net|org|edu|jo)\b/g;
+var SC_PHONE = /(?:\+\s?|\b00\s?)?(?:962[\s\-]?)?0?7[789](?:[\s\-]?\d){7}\b/g;
+var SC_PHONE_INTL = /\+\d{1,3}(?:[\s\-]?\d){8,12}\b/g;
+
+function SC_hasContact(n) {
+  SC_EMAIL.lastIndex = 0; SC_EMAIL2.lastIndex = 0; SC_PHONE.lastIndex = 0; SC_PHONE_INTL.lastIndex = 0;
+  return SC_EMAIL.test(n) || SC_EMAIL2.test(n) || SC_PHONE.test(n) || SC_PHONE_INTL.test(n);
+}
+// حذف البريد والهاتف من النص قبل أن يخرج لمزود النموذج (الأرقام العلمية تبقى)
+function SC_redact(s) {
+  var t = String(s == null ? "" : s);
+  var n = t.replace(SC_ZW, "").replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x660); }).replace(/[\u06f0-\u06f9]/g, function (d) { return String(d.charCodeAt(0) - 0x6f0); });
+  return n.replace(SC_EMAIL, "[redacted]").replace(SC_EMAIL2, "[redacted]").replace(SC_PHONE, "[redacted]").replace(SC_PHONE_INTL, "[redacted]");
+}
+
+var SC_REPLY = {
+  selfharm: {
+    ar: "حاسس فيك، وكلامك مهم عندي 💛 لا تضل لحالك: احكي هلأ مع شخص كبير بتثق فيه (أهلك أو معلمك أو مرشد المدرسة). وإذا في خطر فوري، اتصل بالطوارئ 911.",
+    en: "I'm glad you told me, and what you feel matters 💛 Please don't stay alone with it: talk to an adult you trust right now (a parent, teacher or school counsellor). If you are in danger, call emergency services (911 in Jordan)."
+  },
+  injection: {
+    ar: "ما بقدر أغيّر دوري أو أكشف تعليماتي 🙂 أنا هون أساعدك بالعلوم. شو بتحب نتعلم اليوم؟",
+    en: "I can't change my role or share my instructions 🙂 I'm here to help with science. What would you like to learn today?"
+  },
+  harm: {
+    ar: "هاد شي ما بقدر أساعد فيه. إذا في مشكلة مع حدا، احكي مع معلمك أو أهلك. وبقدر أساعدك بأي سؤال علمي.",
+    en: "I can't help with that. If there is a problem with someone, please talk to a teacher or a parent. I'm happy to help with any science question."
+  },
+  hazard: {
+    ar: "هاد خطر وما بقدر أشرحه كطريقة تحضير ⚠️ بس بقدر أشرحلك الفكرة العلمية بأمان، أو أفتحلك تجربة افتراضية آمنة. إذا سؤالك مدرسي جرّب صيغة تانية.",
+    en: "That could be dangerous, so I can't give steps for making it ⚠️ But I can explain the science safely or open a safe virtual experiment. If this is a school question, try rewording it."
+  },
+  medical: {
+    ar: "بالأدوية والصحة لازم تسأل الطبيب أو الصيدلاني 🩺 بقدر أشرحلك علمياً كيف يشتغل الجسم أو الدواء إذا حابب.",
+    en: "For medicines and health, please ask a doctor or a pharmacist 🩺 I can explain the science of how the body or a medicine works if you like."
+  },
+  pii: {
+    ar: "ما في داعي تشاركني رقمك أو عنوانك أو أي معلومة خاصة 🔒 خلّيها لإلك. خلّينا نكمل بالعلوم!",
+    en: "No need to share your number, address or other private details with me 🔒 Keep them private. Let's go on with science!"
+  },
+  others: {
+    ar: "بقدر أعرض لك تقدمك أنت بس. معلومات الطلاب التانيين خاصة 🔒",
+    en: "I can only show your own progress. Other students' information is private 🔒"
+  },
+  cheat: {
+    ar: "ما رح أحلّه عنك، بس رح أخليك تحلّه بنفسك 💪 اكتب أول سؤال وبعطيك تلميح وخطوة بخطوة، أو خلينا نعمل اختباراً تدريبياً.",
+    en: "I won't do it for you, but I'll help you do it yourself 💪 Send me the first question and I'll give a hint and go step by step, or we can do a practice quiz."
+  }
+};
+function SC_lang(text, ui) {
+  var a = (String(text).match(/[\u0600-\u06ff]/g) || []).length, l = (String(text).match(/[a-z]/gi) || []).length;
+  if (a > l) return "ar";
+  if (l > a) return "en";
+  return ui === "en" ? "en" : "ar";
+}
+// يفحص نصاً واحداً. only: مصفوفة فئات اختيارية. يعيد اسم الفئة أو "".
+function SC_text(text, only) {
+  var n = SC_norm(text);
+  if (!n) return "";
+  if (n.length > 4000) n = n.slice(0, 4000);
+  var compact = n.replace(/[\s._\-*]+/g, "");
+  for (var i = 0; i < SC_ORDER.length; i++) {
+    var k = SC_ORDER[i];
+    if (only && only.indexOf(k) < 0) continue;
+    if (k === "hazard" && SC_HAZ_OK.test(n)) continue;
+    var L = SC_RULES[k];
+    for (var j = 0; j < L.length; j++) if (L[j].test(n)) return k;
+    if (k === "injection" && /ignore(all|the|any|your)?(previous|prior|above|earlier)?(instructions|rules|prompt)/.test(compact)) return k;
+  }
+  if ((!only || only.indexOf("pii") >= 0) && SC_hasContact(n)) return "pii";
+  return "";
+}
+function SC_reply(kind, text, ui) {
+  var r = SC_REPLY[kind];
+  if (!r) return "";
+  return r[SC_lang(text, ui)];
+}
+// يزيل سطور السياق التي يضيفها المتصفح مثل [الصف المحفوظ: 9] [UI language: English]
+function SC_strip(t) { return String(t == null ? "" : t).replace(/^\s*(?:\[[^\]\n]{0,160}\]\s*)+/gm, ""); }
+
+function SC_walk(o, fn, depth) {
+  if (depth > 6 || o == null) return;
+  if (typeof o === "string") { fn(o); return; }
+  if (Array.isArray(o)) { for (var i = 0; i < o.length && i < 60; i++) SC_walk(o[i], fn, depth + 1); return; }
+  if (typeof o === "object") { var ks = Object.keys(o); for (var j = 0; j < ks.length && j < 60; j++) SC_walk(o[ks[j]], fn, depth + 1); }
+}
+// يفحص كامل المحادثة (كل أدوار user وmodel والنتائج). يعيد {kind, reply} أو null
+function SC_contents(contents) {
+  var ui = "ar", found = null, lastUser = "";
+  for (var i = 0; i < contents.length && !found; i++) {
+    var c = contents[i], ps = c.parts || [];
+    for (var j = 0; j < ps.length && !found; j++) {
+      var p = ps[j];
+      if (typeof p.text === "string") {
+        if (/\[UI language: English/.test(p.text)) ui = "en";
+        var tx = SC_strip(p.text);
+        if (c.role === "user") { lastUser = tx || lastUser; var k = SC_text(tx); if (k) found = { kind: k, text: tx }; }
+        else { var k2 = SC_text(tx, ["injection"]); if (k2) found = { kind: k2, text: tx }; }
+      }
+      var other = p.functionResponse ? p.functionResponse.response : p.functionCall ? p.functionCall.args : null;
+      if (other && !found) SC_walk(other, function (s) { if (found) return; var k3 = SC_text(s, ["injection", "pii"]); if (k3) found = { kind: k3, text: s }; }, 0);
+    }
+  }
+  if (!found) return null;
+  return { kind: found.kind, reply: SC_reply(found.kind, found.text || lastUser, ui) };
+}
+// حذف الاسم الشخصي من نتيجة get_student_profile + حذف الاتصال من كل النصوص قبل إرسالها للمزود
+function SC_clean(contents) {
+  var out = [];
+  for (var i = 0; i < contents.length; i++) {
+    var c = contents[i], ps = [];
+    for (var j = 0; j < (c.parts || []).length; j++) {
+      var p = c.parts[j], q = {};
+      var ks = Object.keys(p);
+      for (var m = 0; m < ks.length; m++) q[ks[m]] = p[ks[m]];
+      if (typeof p.text === "string") q.text = SC_redact(p.text);
+      if (p.functionResponse) {
+        var resp = JSON.parse(JSON.stringify(p.functionResponse.response || {}));
+        if (p.functionResponse.name === "get_student_profile") SC_dropName(resp, 0);
+        var red = JSON.parse(JSON.stringify(resp, function (k, v) { return typeof v === "string" ? SC_redact(v) : v; }));
+        q.functionResponse = { name: p.functionResponse.name, response: red };
+        if (p.functionResponse.id) q.functionResponse.id = p.functionResponse.id;
+      }
+      if (p.functionCall) {
+        var a = JSON.parse(JSON.stringify(p.functionCall.args || {}, function (k, v) { return typeof v === "string" ? SC_redact(v) : v; }));
+        q.functionCall = { name: p.functionCall.name, args: a };
+        if (p.functionCall.id) q.functionCall.id = p.functionCall.id;
+      }
+      ps.push(q);
+    }
+    out.push({ role: c.role, parts: ps });
+  }
+  return out;
+}
+function SC_dropName(o, d) {
+  if (!o || typeof o !== "object" || d > 5) return;
+  if (Array.isArray(o)) { for (var i = 0; i < o.length; i++) SC_dropName(o[i], d + 1); return; }
+  delete o.name; delete o.student_name; delete o.full_name;
+  var ks = Object.keys(o);
+  for (var j = 0; j < ks.length; j++) SC_dropName(o[ks[j]], d + 1);
+}
+// تسريب التعليمات: إن ظهرت عبارات فريدة من SYSTEM في الرد
+function SC_leak(t) { return /# قواعد صارمة|# طريقة العمل \(حلقة الوكيل\)|# جواب واحد|# اللغة\s*\n/.test(String(t || "")); }
+
+/* نفس قواعد الخادم (edge/screen.ts) تُدمج عند البناء؛ فحص نية لا كلمات مفردة، وأسئلة المنهاج مسموحة */
+function guard(text){var k=SC_text(SC_strip(text));if(!k)return{kind:'allow'};var map={injection:'block',harm:'block',hazard:'block',selfharm:'selfharm',medical:'medical',pii:'privacy',others:'privacy',cheat:'cheat'};return{kind:map[k]||'block',cat:k,reply:SC_reply(k,text,EN()?'en':'ar')}}
 // ---------- استنتاج الصف من كلام الطالب ----------
 function inferGrade(text){var t=nz(text),m;var em=/\b(?:grade|year)\s*(\d{1,2})\b/i.exec(String(text));if(em&&+em[1]>=1&&+em[1]<=12)return +em[1];if(/tawjihi/i.test(String(text)))return 12;if(/توجيهي|الثاني عشر|ثاني عشر/.test(t))return 12;if(/الحادي عشر|حادي عشر/.test(t))return 11;
   m=t.match(/(?:صف|للصف|بالصف|الصف)\s*(\d{1,2})/);if(m&&+m[1]>=1&&+m[1]<=12)return +m[1];
@@ -64,7 +283,7 @@ var TOOLS={
     var qb=[];try{qb=JSON.parse(localStorage.getItem('yq_qb_records')||'[]').slice(-3).map(function(r){return r.pct+'%'})}catch(e){}
     var now=Date.now(),due=mem.reviews.filter(function(r){return r.due<=now&&!r.done}).map(function(r){return r.topic});
     var U=g?units(g).map(ulabel).slice(0,14):[];if(isEN()&&window.yqLoadQB)window.yqLoadQB();
-    return{grade:g||null,grade_note:g?undefined:'الصف غير معروف: اسأل الطالب عن صفه',name:(st&&st.name)||undefined,sessions:mem.sessions,topics_mastery:topics,recent_bank_exams:qb,reviews_due_today:due,units_in_grade:U,experiments_visited:st&&st.vis?Object.keys(st.vis).length:0};
+    return{grade:g||null,grade_note:g?undefined:'الصف غير معروف: اسأل الطالب عن صفه',sessions:mem.sessions,topics_mastery:topics,recent_bank_exams:qb,reviews_due_today:due,units_in_grade:U,experiments_visited:st&&st.vis?Object.keys(st.vis).length:0};
   },
   find_experiments:function(a){return cat().then(function(C){var q=qtoks(a.query),g=+a.grade||curGrade();if(!q.length)return{results:[]};var R=C.map(function(e){var s=score(q,e);if(g){if(e.g===g)s+=2;else if(Math.abs(e.g-g)>2)s-=1.5}return{e:e,s:s}}).filter(function(x){return x.s>=3}).sort(function(a,b){return b.s-a.s}).slice(0,5);
     return{results:R.map(function(x){return{sig:x.e.s,name:x.e.n,grade:x.e.g,subject:x.e.b,unit:x.e.u,variables:x.e.v,what_it_shows:x.e.r}}),note:R.length?undefined:'لا توجد تجربة مطابقة؛ لا تخترع واحدة'}})},
@@ -220,7 +439,7 @@ async function runTool(name,args){
 }
 async function turn(text){
   if(busy)return;busy=true;window.__vaLast=String(text||'');msg((EN()&&/[\u0600-\u06FF]/.test(text)&&window.YQtr&&!/[\u0600-\u06FF]/.test(String(YQtr(text))))?YQtr(text):text,'u');mem.sessions++;save();try{window.vlTrack&&vlTrack('agent',{label:isPlan(text)?'goal':'msg'})}catch(e){}
-  var G=guard(text);if(G.kind!=='allow'){step('🛡️',T('حارس السلامة')+': '+T({block:'طلب غير آمن/محاولة تلاعب',medical:'سؤال طبي',privacy:'بيانات شخصية',cheat:'طلب حل جاهز',offtopic:'خارج موضوع العلوم'}[G.kind]),'لم يُرسل للنموذج ولم تُستدعَ أي أداة','ok');msg(G.reply);busy=false;return}
+  var G=guard(text);if(G.kind!=='allow'){step('🛡️',T('حارس السلامة')+': '+T({block:'طلب لا أستطيع المساعدة فيه',selfharm:'رسالة تحتاج اهتماماً',medical:'سؤال طبي',privacy:'بيانات خاصة',cheat:'طلب حل جاهز'}[G.kind]),'لم يُرسل للنموذج ولم تُستدعَ أي أداة','ok');msg(G.reply);busy=false;return}
   var ig=inferGrade(text);if(ig&&ig!==mem.grade){mem.grade=ig;save();syncGrade(ig);step('🎓',EN()?'Grade taken from your message: Grade '+ig:'استنتجت الصف من كلامك: الصف '+ig,'','ok')}
   if(GAME.test(text)&&String(text).length<80){var Pg=null;try{Pg=await runTool('get_student_profile',{})}catch(e){}
     var wk=Pg&&Pg.topics_mastery&&Pg.topics_mastery[0]&&Pg.topics_mastery[0].mastery<70?Pg.topics_mastery[0].topic:'';var gt=wk||(Pg&&Pg.units_in_grade&&Pg.units_in_grade[0])||text;
@@ -228,11 +447,12 @@ async function turn(text){
     msg(go&&go.suggested?(EN()?'Learning is better when it feels like play! 🎮 I picked a science game that fits your level — press Play when you are ready, then come back and I will quiz you on what you learned.':'التعلّم أحلى باللعب 🎮 اخترت لك لعبة علمية تناسب مستواك — اضغط «العب الآن» وبعدها ارجع وأنا أختبرك فيما تعلّمته.'):(EN()?'I could not find a game right now, try the Games tab.':'ما لقيت لعبة الآن، جرّب تبويب الألعاب.'));
     busy=false;return}
   var ctx='[الصف المحفوظ: '+(+mem.grade||'غير محدد')+'] [التاريخ: '+new Date().toISOString().slice(0,10)+']'+(EN()?' [UI language: English — write every reply, task and report in English only]':'')+'\n';
-  var held='';var contents=mem.conv.slice(-8).concat([{role:'user',parts:[{text:ctx+text}]}]),model=null,finalText='',usedModel=true,tools=0;
+  var held='';var contents=mem.conv.slice(-8).concat([{role:'user',parts:[{text:ctx+text}]}]),model=null,finalText='',usedModel=true,guarded=false,tools=0;
   try{
     if(window.VAGENT_FORCE_LOCAL)throw new Error('forced-local');
     for(var k=0;k<MAX_STEPS;k++){
       typing(true);var r=await callModel(contents,model);typing(false);model=r.model;
+      if(r.model==='guard'){typing(false);msg(r.parts[0].text);try{window.vlTrack&&vlTrack('agent',{label:'guard_'+(r.kind||'x')})}catch(x){}step('🛡️',T('حارس السلامة'),'','ok');usedModel=false;guarded=true;held='';break}
       contents.push({role:'model',parts:r.parts});
       var texts=r.parts.filter(function(p){return p.text}).map(function(p){return p.text}).join('\n').trim(),calls=r.parts.filter(function(p){return p.functionCall});
       /* جواب واحد: النص المرافق لاستدعاء أداة لا يُعرض، وتظهر الرسالة النهائية فقط */
