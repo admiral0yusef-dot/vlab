@@ -275,6 +275,8 @@ function pickGame(topic){var L=gameList();if(!L.length)return null;var q=String(
  L.forEach(function(g,ix){var hay=(g.n+' '+g.s+' '+T(g.n+' '+g.s)).toLowerCase(),sc=0;q.forEach(function(w){if(hay.indexOf(w)>=0)sc+=3});if(want&&gameCat(g.s)===want)sc+=2;sc+=((ix*7+(mem.sessions||0))%5)/10;if(sc>bs){bs=sc;best=g}});return best}
 function openGame(g){try{var c=document.querySelector('#tabs .chip[data-v="gm"]');if(c)c.click()}catch(e){}
  var tries=0,iv=setInterval(function(){tries++;var b=document.querySelector('.yh-card[data-id="s'+g.k+'"]')||document.querySelector('#sgGrid .game-card[data-k="'+g.k+'"]');if(b){clearInterval(iv);try{b.click()}catch(e){}}else if(tries>25)clearInterval(iv)},200)}
+function recurring(){memInit();return Object.keys(mem.wrong).map(function(k){return mem.wrong[k]}).filter(function(r){return r.w>=2}).sort(function(a,b){return b.w-a.w}).slice(0,5).map(function(r){return{unit:r.u,concept:r.h,times_missed:r.w,correct_answer:r.c,student_chose:r.x}})}
+function weakConcepts(){memInit();return Object.keys(mem.cm).map(function(k){var c=mem.cm[k];return{unit:k.split('|')[0],concept:k.split('|').slice(1).join('|'),answered:c.n,rate:Math.round(c.ok/c.n*100)}}).filter(function(c){return c.answered>=2&&c.rate<50}).sort(function(a,b){return a.rate-b.rate}).slice(0,5)}
 var TOOLS={
   get_student_profile:function(){
     var g=curGrade(),st=null;try{st=window.yqAgent&&yqAgent.state()}catch(e){}
@@ -283,7 +285,7 @@ var TOOLS={
     var qb=[];try{qb=JSON.parse(localStorage.getItem('yq_qb_records')||'[]').slice(-3).map(function(r){return r.pct+'%'})}catch(e){}
     var now=Date.now(),due=mem.reviews.filter(function(r){return r.due<=now&&!r.done}).map(function(r){return r.topic});
     var U=g?units(g).map(ulabel).slice(0,14):[];if(isEN()&&window.yqLoadQB)window.yqLoadQB();
-    return{grade:g||null,grade_note:g?undefined:'الصف غير معروف: اسأل الطالب عن صفه',sessions:mem.sessions,topics_mastery:topics,recent_bank_exams:qb,reviews_due_today:due,units_in_grade:U,experiments_visited:st&&st.vis?Object.keys(st.vis).length:0};
+    return{grade:g||null,grade_note:g?undefined:'الصف غير معروف: اسأل الطالب عن صفه',sessions:mem.sessions,topics_mastery:topics,recent_bank_exams:qb,reviews_due_today:due,units_in_grade:U,recurring_errors:recurring(),weak_concepts:weakConcepts(),experiments_visited:st&&st.vis?Object.keys(st.vis).length:0};
   },
   find_experiments:function(a){return cat().then(function(C){var q=qtoks(a.query),g=+a.grade||curGrade();if(!q.length)return{results:[]};var R=C.map(function(e){var s=score(q,e);if(g){if(e.g===g)s+=2;else if(Math.abs(e.g-g)>2)s-=1.5}return{e:e,s:s}}).filter(function(x){return x.s>=3}).sort(function(a,b){return b.s-a.s}).slice(0,5);
     return{results:R.map(function(x){return{sig:x.e.s,name:x.e.n,grade:x.e.g,subject:x.e.b,unit:x.e.u,variables:x.e.v,what_it_shows:x.e.r}}),note:R.length?undefined:'لا توجد تجربة مطابقة؛ لا تخترع واحدة'}})},
@@ -323,6 +325,14 @@ function enQ(Q){var CK='yq_qen_v1',C={};try{C=JSON.parse(localStorage.getItem(CK
   return fetch(URL,{method:'POST',signal:ctl.signal,headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:JSON.stringify({translate:need})}).then(function(r){return r.ok?r.json():null}).then(function(d){
     if(d&&Array.isArray(d.out)&&d.out.length===need.length){need.forEach(function(t,k){if(d.out[k])C[t]=String(d.out[k])});try{var ks=Object.keys(C);if(ks.length>600)ks.slice(0,ks.length-600).forEach(function(k){delete C[k]});localStorage.setItem(CK,JSON.stringify(C))}catch(e){}}
     return done()}).catch(function(){return done()})}
+/* ---- ذاكرة الأخطاء والأسئلة (المرحلة 2): معرّف السؤال = هاش نصه؛ كله محلي على جهاز الطالب ---- */
+function qid(x){var t=String(x.q),h=5381,i;for(i=0;i<t.length;i++)h=((h<<5)+h+t.charCodeAt(i))|0;return 'q'+(h>>>0).toString(36)}
+function qhead(x){return String(x.q).split(' — ')[0].slice(0,60)}
+function memInit(){mem.seen=mem.seen||{};mem.wrong=mem.wrong||{};mem.cm=mem.cm||{};mem.pp=mem.pp||{}}
+function memTrim(){['seen','wrong'].forEach(function(k){var ks=Object.keys(mem[k]);if(ks.length>300){ks.sort(function(a,b){return (mem[k][a].t||0)-(mem[k][b].t||0)}).slice(0,ks.length-300).forEach(function(z){delete mem[k][z]})}})}
+/* أولوية الاختيار: أسئلة جديدة أولاً، ثم ما أخطأ فيه سابقاً، ثم الأقدم رؤية */
+function pri(x){memInit();var r=mem.seen[qid(x)];if(!r)return 0;return (r.last===0?1:2)+Math.min(r.n,5)/10}
+function byPri(L){return L.map(function(x,i){return{x:x,p:pri(x),i:i}}).sort(function(a,b){return a.p-b.p||a.i-b.i}).map(function(r){return r.x})}
 function quiz(a){
   if(isEN()&&!window.YQ_QBEN&&window.yqLoadQB)return window.yqLoadQB().then(function(d){return d?quizRun(a):{error:'no_bank',note:'The English question bank could not be loaded.'}});
   return quizRun(a)}
@@ -333,18 +343,22 @@ function quizRun(a){
     var P=shuf(poolFor(g,pu.u)),n=Math.max(2,Math.min(5,+a.n||3));
     /* نقدّم أسئلة المفهوم الذي ذكره الطالب (عنوان التجربة أولاً ثم الكلمات المفتاحية) على باقي أسئلة الوحدة */
     var tq=qtoks(a.topic||'').filter(function(w){return w.length>=3&&!/^(مش|فاهم|ليش|ليه|كيف|محلول|سؤال|درس|الوحده|وحده)$/.test(w)}),rank=function(x){var h=nz(x.q.split(' — ')[0]),b=nz(x.q),sc=0;tq.forEach(function(w){if(h.indexOf(w)>=0)sc+=3;else if(b.indexOf(w)>=0)sc+=1});return sc};
-    var R=P.map(function(x){return{x:x,s:rank(x)}}),F=R.filter(function(r){return r.s>=3}).sort(function(a,b){return b.s-a.s}).map(function(r){return r.x}),Q=F.slice(0,n);
-    if(Q.length<n)Q=Q.concat(P.filter(function(x){return Q.indexOf(x)<0}).slice(0,n-Q.length));if(!Q.length)return{error:'no_questions'};var focused=Math.min(F.length,n);
+    memInit();var R=P.map(function(x){return{x:x,s:rank(x)}}),F=byPri(R.filter(function(r){return r.s>=3}).sort(function(a,b){return b.s-a.s}).map(function(r){return r.x})),Q=F.slice(0,n);
+    if(Q.length<n)Q=Q.concat(byPri(P.filter(function(x){return Q.indexOf(x)<0})).slice(0,n-Q.length));var fresh=Q.filter(function(x){return!mem.seen[qid(x)]}).length;if(!Q.length)return{error:'no_questions'};var focused=Math.min(F.length,n);
     var label=ulabel(pu.u);
     return new Promise(function(res){
       var c=card(),i=0,ok=0,missed=[],LB=T(label);
       function show(){var x=Q[i],ops=shuf(x.o.map(function(o,k){return{t:o,c:k===x.a}}));
         c.innerHTML='<h5>📝 '+esc(LB)+' — '+(EN()?'Question '+(i+1)+' of ':'سؤال '+(i+1)+' من ')+Q.length+'</h5><div class="va-bar"><i style="width:'+(i/Q.length*100)+'%"></i></div><div class="va-q">'+esc(x.q)+'</div>'+ops.map(function(o,k){return'<button class="va-opt" data-k="'+k+'">'+esc(o.t)+'</button>'}).join('');
-        c.querySelectorAll('.va-opt').forEach(function(b){b.onclick=function(){if(c._lock)return;c._lock=1;var k=+b.dataset.k,good=ops[k].c;b.classList.add(good?'ok':'no');if(!good){c.querySelectorAll('.va-opt').forEach(function(z){if(ops[+z.dataset.k].c)z.classList.add('ok')});missed.push({question:x.q.slice(0,160),correct:String(x.o[x.a]).slice(0,80),chosen:String(ops[k].t).slice(0,80)})}else ok++;
+        c.querySelectorAll('.va-opt').forEach(function(b){b.onclick=function(){if(c._lock)return;c._lock=1;var k=+b.dataset.k,good=ops[k].c;b.classList.add(good?'ok':'no');var id=qid(x),sr=mem.seen[id]||(mem.seen[id]={n:0,w:0,last:1}),cn=mem.cm[label+'|'+qhead(x)]||(mem.cm[label+'|'+qhead(x)]={n:0,ok:0});sr.n++;sr.t=Date.now();cn.n++;if(!good){sr.w++;sr.last=0;mem.wrong[id]={u:label,h:qhead(x),q:x.q.slice(0,160),c:String(x.o[x.a]).slice(0,80),x:String(ops[k].t).slice(0,80),w:sr.w,t:Date.now()};c.querySelectorAll('.va-opt').forEach(function(z){if(ops[+z.dataset.k].c)z.classList.add('ok')});missed.push({question:x.q.slice(0,160),correct:String(x.o[x.a]).slice(0,80),chosen:String(ops[k].t).slice(0,80),times_missed:sr.w})}else{ok++;sr.last=1;cn.ok++;if(mem.wrong[id])delete mem.wrong[id]}
           try{window.YQ_SFX&&YQ_SFX[good?'ok':'no']&&YQ_SFX[good?'ok':'no']()}catch(e){}
           setTimeout(function(){c._lock=0;i++;if(i<Q.length)show();else end()},good?650:1300)}});scrollDown()}
-      function end(){var m=mem.mastery[label]||(mem.mastery[label]={n:0,ok:0});m.n+=Q.length;m.ok+=ok;mem.log.unshift({t:Date.now(),topic:label,score:ok,total:Q.length});mem.log.length=Math.min(mem.log.length,50);save();
-        c.innerHTML='<h5>'+(EN()?'✅ Score: '+ok+' of ':'✅ النتيجة: '+ok+' من ')+Q.length+'</h5><div class="va-bar"><i style="width:'+(ok/Q.length*100)+'%"></i></div>';res({unit:label,score:ok,total:Q.length,focused_on_topic:focused,missed:missed,mastery_now:Math.round(pm(label)*100)})}
+      function end(){var m=mem.mastery[label]||(mem.mastery[label]={n:0,ok:0});m.n+=Q.length;m.ok+=ok;mem.log.unshift({t:Date.now(),topic:label,score:ok,total:Q.length});mem.log.length=Math.min(mem.log.length,50);var pp=mem.pp[label]||(mem.pp[label]={}),ppr=null,rec=missed.filter(function(z){return z.times_missed>=2}).length;
+        if(!pp.pre)pp.pre={ok:ok,n:Q.length,t:Date.now()};
+        else if(!pp.post&&mem.iv&&mem.iv.t>pp.pre.t&&fresh>=Math.ceil(Q.length/2)){pp.post={ok:ok,n:Q.length,t:Date.now(),fresh:fresh};ppr={pre_pct:Math.round(pp.pre.ok/pp.pre.n*100),post_pct:Math.round(ok/Q.length*100),change_points:Math.round(ok/Q.length*100)-Math.round(pp.pre.ok/pp.pre.n*100),fresh_questions:fresh,note:'قياس بعد التدخّل بأسئلة جديدة معظمها'}}
+        else if(pp.post&&mem.iv&&mem.iv.t>pp.post.t){pp.pre=pp.post;pp.post=null;mem.iv=null}
+        memTrim();save();
+        c.innerHTML='<h5>'+(EN()?'✅ Score: '+ok+' of ':'✅ النتيجة: '+ok+' من ')+Q.length+'</h5><div class="va-bar"><i style="width:'+(ok/Q.length*100)+'%"></i></div>';res({unit:label,score:ok,total:Q.length,focused_on_topic:focused,missed:missed,mastery_now:Math.round(pm(label)*100),new_questions:fresh,repeated_mistakes:rec,pre_post:ppr||(pp.pre&&!pp.post?{stage:'pre',pct:Math.round(pp.pre.ok/pp.pre.n*100),note:'قياس أولي؛ بعد الشرح والتجربة أعد اختباراً بأسئلة جديدة للمقارنة'}:undefined)})}
       show();
     });
   }
@@ -434,7 +448,7 @@ async function callModel(contents,model){
 async function runTool(name,args){
   if(name==='give_quiz'&&args&&args.topic)lastTopic=String(args.topic);if(name==='find_experiments'&&args&&args.query)lastTopic=String(args.query);var L=LBL[name]||['🔧',name],s=step(L[0],L[1],argSum(args),'run'),out;
   try{out=await Promise.resolve(TOOLS[name]?TOOLS[name](args||{}):{error:'unknown_tool'})}catch(e){out={error:'tool_failed'}}
-  s.classList.remove('run');s.classList.add('ok');var em=s.querySelector('em')||s.querySelector('.tx').appendChild(document.createElement('em'));em.textContent='← '+T(resSum(name,out));
+  if((name==='explain_concept'||name==='open_experiment')&&out&&!out.error){mem.iv={t:Date.now()};save()}s.classList.remove('run');s.classList.add('ok');var em=s.querySelector('em')||s.querySelector('.tx').appendChild(document.createElement('em'));em.textContent='← '+T(resSum(name,out));
   return out;
 }
 async function turn(text){
