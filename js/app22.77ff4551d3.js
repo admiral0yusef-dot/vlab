@@ -248,7 +248,14 @@ function inferGrade(text){var t=nz(text),m;var em=/\b(?:grade|year)\s*(\d{1,2})\
   m=t.match(/(?:صف|للصف|بالصف|الصف)\s*(\d{1,2})/);if(m&&+m[1]>=1&&+m[1]<=12)return +m[1];
   var O={'العاشر':10,'التاسع':9,'الثامن':8,'السابع':7,'السادس':6,'الخامس':5,'الرابع':4,'الثالث':3,'الثاني':2,'الاول':1};for(var k in O)if(new RegExp('(صف|للصف|بالصف|الصف)\\s*'+k).test(t))return O[k];return 0}
 var CAT=null,catP=null;function cat(){if(CAT)return Promise.resolve(CAT);if(!catP)catP=fetch('/agent/catalog.json').then(function(r){return r.json()}).then(function(d){CAT=d;return d}).catch(function(){CAT=[];return CAT});return catP}
-function score(q,e){var s=0,n=nz(e.n),u=nz(e.u),r=nz(e.r),b=nz(e.b),hits=0;q.forEach(function(t){var h=0;if(n.indexOf(t)>=0){s+=4;h=1}if(u.indexOf(t)>=0){s+=1.5;h=1}if(r.indexOf(t)>=0){s+=1;h=1}if(b.indexOf(t)>=0)s+=3;hits+=h});return s+(hits>1?hits*1.5:0)}
+/* مطابقة ثنائية اللغة: الكلمة الإنجليزية تطابق من بداية الكلمة، والعربية تطابق جزءاً من النص؛ والكلمات العامة لا تُحسب */
+var GEN_RE=/^(the|an|of|on|in|to|and|or|for|is|are|am|be|me|my|im|we|you|it|with|about|what|how|why|get|got|wrong|right|help|prepare|ready|teach|learn|study|quiz|test|exam|lesson|unit|grade|year|topic|subject|question|questions|please|want|need|have|has|can|do|does|some|this|that|review|general|weak|weakness|points|spots|areas|diagnose|level|improve|understand|science|chemistry|chemical|physics|physical|biology|earth|كيمياء|فيزياء|احياء|علوم|الارض|ارض|اختبار|امتحان|سؤال|اسئله|وحده|ماده|مادتي|حضرني|اختبرني|علمني|مستواي|ضعفي|نقاط|قريب|عندي|بدي|مش|فاهم|ليش|ليه|كيف|راجعني|شخص|انا|توجيهي|التوجيهي|توجيهيه|صف|الصف|صفي|طالب|طالبه|لي|في|عن|مع|على|من|الى|او|هذا|هاد|تبع|اختبار|امتحان|لامتحان|لاختبار|باختبار|بامتحان)$/;
+function keys(q){return q.filter(function(t){return !GEN_RE.test(t)}).map(function(t){return /^[a-z]{5,}s$/.test(t)?t.slice(0,-1):t})}
+function has(txt,t){return /^[a-z0-9]+$/.test(t)?new RegExp('(^|[^a-z0-9])'+t+(t.length<4?'($|[^a-z0-9])':'')).test(txt):txt.indexOf(t)>=0}
+function subjOf(t){t=nz(t);return /كيمياء|\bchem(istry|ical)?\b/.test(t)?'chem':/فيزياء|\bphysics\b/.test(t)?'phys':/احياء|\bbiology\b/.test(t)?'bio':/علوم الارض|\bearth science\b|\bgeology\b/.test(t)?'earth':''}
+var SUBJ_B={chem:/كيمياء/,phys:/فيزياء/,bio:/احياء/,earth:/الارض/};
+function both(t){var a=nz(t),b=nz(trEN(t));return a===b?a:a+' '+b}
+function score(q,e){var s=0,n=both(e.n),u=both(e.u),r=both(e.r),b=both(e.b),hits=0;q.forEach(function(t){var h=0;if(has(n,t)){s+=4;h=1}if(has(u,t)){s+=1.5;h=1}if(has(r,t)){s+=1;h=1}hits+=h});return s+(hits>1?hits*1.5:0)}
 // ---------- context helpers ----------
 function curGrade(a){var g=+(a&&a.grade)||+mem.grade||0;if(!g&&window.yqAgent){try{g=+yqAgent.state().g||0}catch(e){}}return g>=1&&g<=12?g:0}
 function units(g){try{var U=window.YQ_UNITQUIZ;if(!U)return[];var subs=g<=8?[null]:['phys','chem','bio','earth'],out=[];subs.forEach(function(s){(U.units(g,s)||[]).forEach(function(u){out.push({k:u.k,l:u.l,rows:u.rows||[],s:s,g:g})})});return out}catch(e){return[]}}
@@ -257,8 +264,19 @@ var SUBEN={phys:'Physics',chem:'Chemistry',bio:'Biology',earth:'Earth Science'};
 function isEN(){return window.YQ_LANG==='en'}
 function trEN(t){try{return isEN()&&window.YQtr&&t?String(YQtr(String(t))):String(t||'')}catch(e){return String(t||'')}}
 function ulabel(u){var l=String(u.l||u.k||'').replace(/✨/g,'').trim();if(isEN())return trEN(l)+(u.s?' ('+SUBEN[u.s]+')':'');return l+(u.s?' ('+SUBAR[u.s]+')':'')}
-function uexp(u){return(u.rows||[]).map(function(i){return CAT&&CAT[i]?CAT[i].n:''}).join(' ')}
-function pickUnit(g,topic){var L=units(g);if(isEN())L=L.filter(function(u){return poolFor(g,u).length});if(!L.length)return null;var q=qtoks(topic),best=null,bs=-1;L.forEach(function(u){var txt=nz(ulabel(u)+' '+(isEN()?trEN(uexp(u))+' '+poolFor(g,u).map(function(x){return x.q+' '+x.o[x.a]}).join(' '):uexp(u))),s=0;q.forEach(function(t){if(txt.indexOf(t)>=0)s+=1});if(s>bs){bs=s;best=u}});return{u:best,match:bs>0}}
+function uexpL(g,u){var re=new RegExp('الوحده '+u.k+':');return(CAT||[]).filter(function(e){return e.g===g&&(!u.s||SUBJ_B[u.s].test(nz(e.b)))&&re.test(nz(e.u))}).map(function(e){return e.n})}
+/* كلمة كاملة (مع أل التعريف وحروف العطف) حتى لا تطابق «انا» كلمة «الاناء» */
+function hasW(txt,t){if(/^[a-z0-9]+$/.test(t))return has(txt,t);return new RegExp('(^|[^ء-ي])(و|ف)?(ب|ل|ك)?(ال|ل)?'+t+'($|[^ء-ي]|ات|ين|ون|يه|ه)').test(txt)}
+function arPool(g,u){try{var r=YQ_UNITQUIZ.pool(g,u.s,u.k);return(r&&r.all)||[]}catch(e){return[]}}
+function qtext(x){return String(x.q)+' '+String(x.o&&x.o[x.a]!=null?x.o[x.a]:'')}
+/* الوحدة تُختار من اسمها وأسماء تجاربها (وزن 3) ثم أسئلتها (وزن 1)، بالعربية والإنجليزية معاً.
+   لا نعطي اختباراً من وحدة أو مادة لا علاقة لها بالطلب: عند عدم التطابق نرجع فارغاً ليُسأل الطالب. */
+function pickUnit(g,topic){var L=units(g);if(isEN())L=L.filter(function(u){return poolFor(g,u).length});if(!L.length)return null;
+  var said=window.__vaLast||'',subj=g>8?(subjOf(topic)||subjOf(said)):'';if(subj){var S=L.filter(function(u){return u.s===subj});if(S.length)L=S;else return{u:null}}
+  var find=function(q){var best=null,bs=0;L.forEach(function(u){var head=both(String(u.l||u.k))+' '+uexpL(g,u).map(both).join(' '),body=nz(arPool(g,u).map(qtext).join(' ')+' '+(isEN()?poolFor(g,u).map(qtext).join(' '):'')),s=0;q.forEach(function(t){if(hasW(head,t))s+=3;else if(hasW(body,t))s+=1});if(s>bs){bs=s;best=u}});return best};
+  var q=keys(qtoks(topic)),best=q.length?find(q):null;if(!best){var m=keys(qtoks(said));if(m.length)best=find(m);if(!best&&(q.length||m.length))return{u:null}}
+  if(!best){if(g>8&&!subj)return{u:null};best=L[0]}
+  return{u:best,match:true}}
 function poolFor(g,u){if(isEN())return((window.YQ_QBEN||{})[g+(g>8?(u.s||''):'')+'/'+u.k]||[]).map(function(r){return{q:r[0],o:r.slice(1),a:0}});try{var r=YQ_UNITQUIZ.pool(g,u.s,u.k);return(r&&r.all||[]).filter(function(x){return x&&x.o&&x.o.length>=2&&x.o[x.a]!=null})}catch(e){return[]}}
 function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t}return a}
 function pm(k){var x=mem.mastery[k];return x?(x.ok+1)/(x.n+2):.5}
@@ -287,7 +305,7 @@ var TOOLS={
     var U=g?units(g).map(ulabel).slice(0,14):[];if(isEN()&&window.yqLoadQB)window.yqLoadQB();
     return{grade:g||null,grade_note:g?undefined:'الصف غير معروف: اسأل الطالب عن صفه',sessions:mem.sessions,topics_mastery:topics,recent_bank_exams:qb,reviews_due_today:due,units_in_grade:U,recurring_errors:recurring(),weak_concepts:weakConcepts(),experiments_visited:st&&st.vis?Object.keys(st.vis).length:0};
   },
-  find_experiments:function(a){return cat().then(function(C){var q=qtoks(a.query),g=+a.grade||curGrade();if(!q.length)return{results:[]};var R=C.map(function(e){var s=score(q,e);if(g){if(e.g===g)s+=2;else if(Math.abs(e.g-g)>2)s-=1.5}return{e:e,s:s}}).filter(function(x){return x.s>=3}).sort(function(a,b){return b.s-a.s}).slice(0,5);
+  find_experiments:function(a){return cat().then(function(C){var g=+a.grade||curGrade(),said=window.__vaLast||'',sj=subjOf(a.query)||subjOf(said),q=keys(qtoks(a.query));if(!q.length||!C.some(function(e){return score(q,e)>=3}))q=keys(qtoks(said));var only=!q.length&&sj&&g;if(!q.length&&!only)return{results:[]};var R=C.filter(function(e){return(!sj||SUBJ_B[sj].test(nz(e.b)))&&(!only||e.g===g)}).map(function(e){var s=only?3:score(q,e);if(g&&s>0){if(e.g===g)s+=2;else if(Math.abs(e.g-g)>2)s-=1.5}return{e:e,s:s}}).filter(function(x){return x.s>=3}).sort(function(a,b){return b.s-a.s}).slice(0,5);
     return{results:R.map(function(x){return{sig:x.e.s,name:x.e.n,grade:x.e.g,subject:x.e.b,unit:x.e.u,variables:x.e.v,what_it_shows:x.e.r}}),note:R.length?undefined:'لا توجد تجربة مطابقة؛ لا تخترع واحدة'}})},
   open_experiment:function(a){
     var sig=String(a.sig||''),e=(CAT||[]).find(function(x){return x.s===sig});
@@ -339,10 +357,11 @@ function quiz(a){
 function quizRun(a){
   {
     var g=+mem.grade||curGrade(null);if(!g&&a&&a.grade){var LT=window.__vaLast||'';if(inferGrade(LT)||/(^|\D)(1[0-2]|[1-9])(\D|$)/.test(LT)||/[١-٩]/.test(LT))g=+a.grade}if(!g)return{error:'grade_unknown',note:'اسأل الطالب عن صفه أولاً'};
-    var pu=pickUnit(g,a.topic);if(!pu||!pu.u)return{error:'no_bank',note:isEN()?'English questions for this grade are not ready yet. Say so in English and offer an experiment instead.':'لا يوجد بنك أسئلة لهذا الصف'};
+    var pu=pickUnit(g,a.topic);if(!pu)return{error:'no_bank',note:isEN()?'English questions for this grade are not ready yet. Say so in English and offer an experiment instead.':'لا يوجد بنك أسئلة لهذا الصف'};
+    if(!pu.u)return{error:'topic_not_found',units:units(g).map(ulabel),note:isEN()?'No quiz matches this topic yet. Please tell me the subject and unit.':'ما لقيت أسئلة تطابق هذا الموضوع. اذكر المادة والوحدة.'};
     var P=shuf(poolFor(g,pu.u)),n=Math.max(2,Math.min(5,+a.n||3));
     /* نقدّم أسئلة المفهوم الذي ذكره الطالب (عنوان التجربة أولاً ثم الكلمات المفتاحية) على باقي أسئلة الوحدة */
-    var tq=qtoks(a.topic||'').filter(function(w){return w.length>=3&&!/^(مش|فاهم|ليش|ليه|كيف|محلول|سؤال|درس|الوحده|وحده)$/.test(w)}),rank=function(x){var h=nz(x.q.split(' — ')[0]),b=nz(x.q),sc=0;tq.forEach(function(w){if(h.indexOf(w)>=0)sc+=3;else if(b.indexOf(w)>=0)sc+=1});return sc};
+    var tq=keys(qtoks((a.topic||'')+' '+(window.__vaLast||''))).filter(function(w){return w.length>=3&&w!=='محلول'&&w!=='solution'&&w!=='درس'}),rank=function(x){var h=nz(x.q.split(' — ')[0]),b=nz(qtext(x)),sc=0;tq.forEach(function(w){if(has(h,w))sc+=3;else if(has(b,w))sc+=1});return sc};
     memInit();var R=P.map(function(x){return{x:x,s:rank(x)}}),F=byPri(R.filter(function(r){return r.s>=3}).sort(function(a,b){return b.s-a.s}).map(function(r){return r.x})),Q=F.slice(0,n);
     if(Q.length<n)Q=Q.concat(byPri(P.filter(function(x){return Q.indexOf(x)<0})).slice(0,n-Q.length));var fresh=Q.filter(function(x){return!mem.seen[qid(x)]}).length;if(!Q.length)return{error:'no_questions'};var focused=Math.min(F.length,n);
     var label=ulabel(pu.u);
@@ -499,7 +518,7 @@ async function localPlan(text){
   var topic=hasTopic?rest:learn?text:((P.reviews_due_today&&P.reviews_due_today[0])||(P.topics_mastery&&P.topics_mastery[0]&&P.topics_mastery[0].mastery<70&&P.topics_mastery[0].topic)||(P.units_in_grade||[])[0]||text);
   if(learn){var E=await runTool('explain_concept',{question:topic});if(E.text)msg(E.text.slice(0,500))}
   var Q=await runTool('give_quiz',{topic:topic,n:3});
-  if(Q.error){msg('ما لقيت بنك أسئلة مناسب لهذا الموضوع، جرّب تكتب اسم الوحدة.');return}
+  if(Q.error){msg(EN()?'I could not find questions for this topic. Please tell me the subject and unit.':'ما لقيت بنك أسئلة مناسب لهذا الموضوع، اذكر المادة واسم الوحدة.');return}
   if(Q.score<Q.total){
     if(!learn){var E2=await runTool('explain_concept',Q.missed[0]?{question:Q.missed[0].question,correct:Q.missed[0].correct}:{question:topic});if(E2.text)msg('خلينا نوضّح النقطة اللي غلطت فيها: '+E2.text.slice(0,420))}
     var X=await runTool('find_experiments',{query:Q.unit+' '+topic,grade:g});
