@@ -469,7 +469,11 @@ function resSum(name,r){try{if(!r)return'';if(name==='play_game')return r.sugges
 // ============================================================
 // AGENT LOOP (model decides → page executes tools → results back)
 // ============================================================
+/* انقطاع قصير في الشبكة لا يُنهي الجلسة: نعيد الطلب مرتين قبل الاستسلام (طلب النموذج لا ينفّذ شيئاً فإعادته آمنة) */
 async function callModel(contents,model){
+  for(var n=0;;n++){try{return await callOnce(contents,model)}catch(e){if(n>=2||/http 4(?!29)/.test(e&&e.message))throw e;await new Promise(function(r){setTimeout(r,n?5000:2000)})}}
+}
+async function callOnce(contents,model){
   var r=await fetch(URL,{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+KEY},body:JSON.stringify({contents:contents,model:model||undefined}),signal:AbortSignal.timeout?AbortSignal.timeout(32000):undefined});
   if(!r.ok)throw new Error('http '+r.status);var d=await r.json();if(!d.parts)throw new Error('bad');return d;
 }
@@ -508,7 +512,8 @@ async function turn(text){
   }catch(e){typing(false);usedModel=false;
     /* English: the local planner reads Arabic only, so it would guess the wrong lesson. Fail politely instead. */
     var lat=(String(text).match(/[a-z]/gi)||[]).length,ara=(String(text).match(/[\u0600-\u06FF]/g)||[]).length;
-    if((EN()&&lat>ara*2)||msgEN()){step('🧭','The AI model is not available right now','No tool was run and nothing was sent','');msg("Sorry, the AI model is busy or unavailable right now, so I can't run your session properly. Please try again in a minute. Nothing was sent to your teacher, and your progress is saved.");try{window.vlTrack&&vlTrack('agent',{label:'model_down_en'})}catch(x){}}
+    if(tools>0){var en=EN()||msgEN();step('🧭',en?'The connection to the AI service dropped':'انقطع الاتصال بخدمة الذكاء الاصطناعي',en?'The steps above are done':'الخطوات أعلاه تمت','');msg(en?"The connection dropped before I could finish. The steps above are done and your progress is saved. Nothing was sent to your teacher. Send your request again to continue.":'انقطع الاتصال قبل أن أكمل. الخطوات أعلاه تمت وتقدّمك محفوظ، ولم يُرسل شيء لمعلمك. أعد إرسال طلبك للمتابعة.')}
+    else if((EN()&&lat>ara*2)||msgEN()){step('🧭','The AI model is not available right now','No tool was run and nothing was sent','');msg("Sorry, the AI model is busy or unavailable right now, so I can't run your session properly. Please try again in a minute. Nothing was sent to your teacher, and your progress is saved.");try{window.vlTrack&&vlTrack('agent',{label:'model_down_en'})}catch(x){}}
     else{step('🧭','النموذج غير متاح الآن — المخطط المحلي يكمل بنفس الأدوات','',"");await localPlan(text)}}
   if(usedModel&&tools>0&&lastTopic&&GAME.test(text)){try{await runTool('play_game',{topic:lastTopic})}catch(e){}}
   if(usedModel){mem.conv=mem.conv.concat([{role:'user',parts:[{text:text}]},{role:'model',parts:[{text:finalText||'تم.'}]}]).slice(-10);save()}
