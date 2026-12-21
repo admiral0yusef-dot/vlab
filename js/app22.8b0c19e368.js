@@ -274,7 +274,8 @@ function qtext(x){return String(x.q)+' '+String(x.o&&x.o[x.a]!=null?x.o[x.a]:'')
 function pickUnit(g,topic){var L=units(g);if(isEN())L=L.filter(function(u){return poolFor(g,u).length});if(!L.length)return null;
   var said=window.__vaLast||'',subj=g>8?(subjOf(topic)||subjOf(said)):'';if(subj){var S=L.filter(function(u){return u.s===subj});if(S.length)L=S;else return{u:null}}
   var find=function(q){var best=null,bs=0;L.forEach(function(u){var head=both(String(u.l||u.k))+' '+uexpL(g,u).map(both).join(' '),body=nz(arPool(g,u).map(qtext).join(' ')+' '+(isEN()?poolFor(g,u).map(qtext).join(' '):'')),s=0;q.forEach(function(t){if(hasW(head,t))s+=3;else if(hasW(body,t))s+=1});if(s>bs){bs=s;best=u}});return best};
-  var q=keys(qtoks(topic)),best=q.length?find(q):null;if(!best){var m=keys(qtoks(said));if(m.length)best=find(m);if(!best&&(q.length||m.length))return{u:null}}
+  /* كلمات الأداة وكلمات الطالب نفسه معاً: لا يكفي أن يصوغ النموذج الموضوع بكلمات أخرى */
+  var q=keys(qtoks(topic)),m=keys(qtoks(said)),all=q.concat(m.filter(function(t){return q.indexOf(t)<0})),best=all.length?find(all):null;if(!best&&all.length)return{u:null}
   if(!best){if(g>8&&!subj)return{u:null};best=L[0]}
   return{u:best,match:true}}
 function poolFor(g,u){if(isEN())return((window.YQ_QBEN||{})[g+(g>8?(u.s||''):'')+'/'+u.k]||[]).map(function(r){return{q:r[0],o:r.slice(1),a:0}});try{var r=YQ_UNITQUIZ.pool(g,u.s,u.k);return(r&&r.all||[]).filter(function(x){return x&&x.o&&x.o.length>=2&&x.o[x.a]!=null})}catch(e){return[]}}
