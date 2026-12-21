@@ -446,7 +446,9 @@ function T(t){try{return EN()&&window.YQtr&&t?String(YQtr(String(t))):t}catch(e)
 var AR_RE=/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
 var GLOS={'الكتلة':'mass','الوزن':'weight','القوة':'force','السرعة':'speed','التسارع':'acceleration','الطاقة':'energy','الشغل':'work','القدرة':'power','الضغط':'pressure','الحرارة':'heat','درجة الحرارة':'temperature','الذرة':'atom','الجزيء':'molecule','العنصر':'element','المركب':'compound','المحلول':'solution','الحمض':'acid','القاعدة':'base','الأس الهيدروجيني':'pH','التفاعل':'reaction','المول':'mole','الخلية':'cell','البناء الضوئي':'photosynthesis','التنفس الخلوي':'cellular respiration','الوراثة':'genetics','الصخور':'rocks','الزلازل':'earthquakes','الدارة الكهربائية':'electric circuit','التيار':'current','الجهد':'voltage','المقاومة':'resistance','الموجة':'wave','الضوء':'light','العدسة':'lens','المرآة':'mirror'};
 function ENS(t,fb){t=String(t==null?'':t);if(!EN()||!AR_RE.test(t))return t;try{if(window.YQtr)t=String(YQtr(t))}catch(e){}if(AR_RE.test(t)){Object.keys(GLOS).sort(function(a,b){return b.length-a.length}).forEach(function(k){t=t.split(k).join(GLOS[k])})}return AR_RE.test(t)?(fb==null?"Sorry, I could not put that answer into clear English. Please ask again, or try a different topic.":fb):t}
-function msg(t,who){if(who!=='u')t=ENS(T(t));var d=document.createElement('div');d.className='m '+(who||'a')+' va-m';d.textContent=t;B.appendChild(d);scrollDown();return d}
+/* النموذج يكتب أحياناً صيغاً بنمط LaTeX أو Markdown؛ نحولها لنص مقروء */
+function plain(t){var SUB='₀₁₂₃₄₅₆₇₈₉';return String(t==null?'':t).replace(/\$\$?([^$\n]{1,200}?)\$\$?/g,function(m,f){return f.replace(/\\(rightarrow|to)\b/g,'→').replace(/\\(rightleftharpoons|leftrightarrow)\b/g,'⇌').replace(/\\(text|mathrm|ce)\{([^}]*)\}/g,'$2').replace(/_\{?(\d+)\}?/g,function(x,d){return d.replace(/\d/g,function(c){return SUB.charAt(+c)})}).replace(/\^\{?([0-9]*[+\-])\}?/g,function(x,c){return c.replace(/\d/g,function(n){return '⁰¹²³⁴⁵⁶⁷⁸⁹'.charAt(+n)}).replace('+','⁺').replace('-','⁻')}).replace(/\\[,; ]/g,' ').replace(/[{}]/g,'')}).replace(/\*\*([^*\n]+)\*\*/g,'$1')}
+function msg(t,who){if(who!=='u')t=ENS(T(plain(t)));var d=document.createElement('div');d.className='m '+(who||'a')+' va-m';d.textContent=t;B.appendChild(d);scrollDown();return d}
 function card(){var d=document.createElement('div');d.className='va-card va-live';B.appendChild(d);scrollDown();return d}
 function step(icon,title,detail,cls){var d=document.createElement('div');d.className='va-step '+(cls||'');d.innerHTML='<span class="ic">'+icon+'</span><span class="tx"><b>'+esc(ENS(T(title),'Working on it'))+'</b>'+(detail?'<em>'+esc(ENS(T(detail),''))+'</em>':'')+'</span>';B.appendChild(d);scrollDown();return d}
 function typing(on){var t=B.querySelector('.va-typing');if(on&&!t){t=document.createElement('div');t.className='va-typing';t.innerHTML='<i></i><i></i><i></i>';B.appendChild(t);scrollDown()}if(!on&&t)t.remove()}
@@ -491,7 +493,7 @@ async function turn(text){
       typing(true);var r=await callModel(contents,model);typing(false);model=r.model;
       if(r.model==='guard'){typing(false);msg(r.parts[0].text);try{window.vlTrack&&vlTrack('agent',{label:'guard_'+(r.kind||'x')})}catch(x){}step('🛡️',T('حارس السلامة'),'','ok');usedModel=false;guarded=true;held='';break}
       contents.push({role:'model',parts:r.parts});
-      var texts=r.parts.filter(function(p){return p.text}).map(function(p){return p.text}).join('\n').trim(),calls=r.parts.filter(function(p){return p.functionCall});
+      var texts=r.parts.filter(function(p){return p.text}).map(function(p){return p.text}).join('').trim(),calls=r.parts.filter(function(p){return p.functionCall});
       /* جواب واحد: النص المرافق لاستدعاء أداة لا يُعرض، وتظهر الرسالة النهائية فقط */
       if(!calls.length){if(texts||held){finalText=texts||held;held='';msg(finalText)}break}
       if(texts)held=texts;
