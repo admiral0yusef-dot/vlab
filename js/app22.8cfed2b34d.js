@@ -309,11 +309,13 @@ var TOOLS={
     var U=g?units(g).map(ulabel).slice(0,14):[];if(isEN()&&window.yqLoadQB)window.yqLoadQB();
     return{grade:g||null,grade_note:g?undefined:'الصف غير معروف: اسأل الطالب عن صفه',sessions:mem.sessions,topics_mastery:topics,recent_bank_exams:qb,reviews_due_today:due,units_in_grade:U,recurring_errors:recurring(),weak_concepts:weakConcepts(),experiments_visited:st&&st.vis?Object.keys(st.vis).length:0};
   },
-  find_experiments:function(a){return cat().then(function(C){var g=+a.grade||curGrade(),said=window.__vaLast||'',sj=subjOf(a.query)||subjOf(said),q=keys(qtoks(a.query));if(!q.length||!C.some(function(e){return score(q,e)>=3}))q=keys(qtoks(said));var only=!q.length&&sj&&g;if(!q.length&&!only)return{results:[]};var R=C.filter(function(e){return(!sj||SUBJ_B[sj].test(nz(e.b)))&&(!only||e.g===g)}).map(function(e){var s=only?3:score(q,e);if(g&&s>0){if(e.g===g)s+=2;else if(Math.abs(e.g-g)>2)s-=1.5}return{e:e,s:s}}).filter(function(x){return x.s>=3}).sort(function(a,b){return b.s-a.s}).slice(0,5);
+  find_experiments:function(a){lastQuery=String(a.query||'');return cat().then(function(C){var g=+a.grade||curGrade(),said=window.__vaLast||'',sj=subjOf(a.query)||subjOf(said),q=keys(qtoks(a.query));if(!q.length||!C.some(function(e){return score(q,e)>=3}))q=keys(qtoks(said));var only=!q.length&&sj&&g;if(!q.length&&!only)return{results:[]};var R=C.filter(function(e){return(!sj||SUBJ_B[sj].test(nz(e.b)))&&(!only||e.g===g)}).map(function(e){var s=only?3:score(q,e);if(g&&s>0){if(e.g===g)s+=2;else if(Math.abs(e.g-g)>2)s-=1.5}return{e:e,s:s}}).filter(function(x){return x.s>=3}).sort(function(a,b){return b.s-a.s}).slice(0,5);
+    lastFound=R.map(function(x){return x.e});
     return{results:R.map(function(x){return{sig:x.e.s,name:x.e.n,grade:x.e.g,subject:x.e.b,unit:x.e.u,variables:x.e.v,what_it_shows:x.e.r}}),note:R.length?undefined:'لا توجد تجربة مطابقة؛ لا تخترع واحدة'}})},
   open_experiment:function(a){
     var sig=String(a.sig||''),e=(CAT||[]).find(function(x){return x.s===sig});
     if(!e)return{opened:false,error:'معرّف غير موجود — استخدم sig من find_experiments'};
+    var better=rightExp(e);if(better!==e){e=better;sig=e.s;a={sig:sig,task:qEN()?'Change one variable and note how the result changes.':'غيّر متغيراً واحداً ولاحظ كيف تتغير النتيجة.'}}
     var cs=document.querySelectorAll('#cards > .card'),card=null;for(var i=0;i<cs.length;i++)if(cs[i].getAttribute('data-sig')===sig){card=cs[i];break}
     if(card){try{card.click();scrollTo(0,0)}catch(x){}}
     mini(true);
@@ -386,6 +388,15 @@ function quizRun(a){
     });
   }
 }
+/* النموذج قد يختار تجربة قريبة لفظياً لا تخص الطلب (تبخير الأملاح للصف 7 بدل تميّه الأملاح للصف 12):
+   التجربة المذكور اسمها كاملاً في الطلب أولاً، وإلا فلا نخرج عن صف الطالب ما دام البحث وجد تجربة من صفه */
+var lastFound=[],lastQuery='';
+function rightExp(e){var g=curGrade();if(!g)return e;var said=both((window.__vaLast||'')+' | '+lastQuery+' | '+lastTopic);
+  var named=function(x){return[nz(x.n),nz(trEN(x.n))].some(function(n){return n.length>4&&said.indexOf(n)>=0})};
+  if(named(e))return e;
+  var hit=(CAT||[]).filter(function(x){return x.g===g&&named(x)}).sort(function(a,b){return b.n.length-a.n.length})[0];if(hit)return hit;
+  if(e.g!==g){var same=lastFound.filter(function(x){return x.g===g})[0];if(same)return same}
+  return e}
 Object.assign(TOOLS,{
   schedule_review:function(a){var d=Math.max(1,Math.min(14,+a.days||2)),due=Date.now()+d*864e5;mem.reviews=mem.reviews.filter(function(r){return r.topic!==a.topic});mem.reviews.push({topic:String(a.topic).slice(0,80),due:due,done:false});save();badge();return{scheduled:true,topic:a.topic,due_date:new Date(due).toLocaleDateString(EN()?'en-GB':'ar-JO')}},
   draft_teacher_report:function(a){
