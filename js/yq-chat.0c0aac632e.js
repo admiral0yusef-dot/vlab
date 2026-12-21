@@ -34,8 +34,8 @@ function zoom(d){z=Math.min(1.8,Math.max(.9,Math.round((z+d)*100)/100));c.style.
 zoom(0);
 var tools=document.createElement('span');tools.id='yqChatTools';
 function btn(t,l,f){var b=document.createElement('button');b.type='button';b.textContent=t;b.title=l;b.setAttribute('aria-label',l);b.onclick=function(e){e.stopPropagation();f(b)};tools.appendChild(b)}
-btn('أ−','تصغير الخط',function(){zoom(-.15)});
-btn('أ+','تكبير الخط',function(){zoom(.15)});
+btn((function(){try{return document.documentElement.lang==='en'||get('yq_lang')==='en'}catch(e){return false}})()?'A−':'أ−','تصغير الخط',function(){zoom(-.15)});
+btn((function(){try{return document.documentElement.lang==='en'||get('yq_lang')==='en'}catch(e){return false}})()?'A+':'أ+','تكبير الخط',function(){zoom(.15)});
 btn('⛶','تكبير النافذة أو تصغيرها',function(){c.classList.toggle('yq-max')});
 function mount(){var h=c.firstElementChild;if(!h||tools.parentNode===h)return;var x=h.querySelector('.yq-chat-close,button[aria-label="إغلاق المساعد العلمي"]');if(x&&x.parentNode===h)h.insertBefore(tools,x);else h.appendChild(tools)}
 /* على اللمس: تتقلص النافذة فوق لوحة المفاتيح */

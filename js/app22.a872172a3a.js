@@ -423,9 +423,12 @@ var hidByTask=false;function mini(on){if(!P)return;if(on){hidByTask=P.classList.
 function scrollDown(){B.scrollTop=B.scrollHeight}
 function EN(){try{return document.documentElement.lang==='en'||localStorage.getItem('yq_lang')==='en'}catch(e){return false}}
 function T(t){try{return EN()&&window.YQtr&&t?String(YQtr(String(t))):t}catch(e){return t}}
-function msg(t,who){if(who!=='u')t=T(t);var d=document.createElement('div');d.className='m '+(who||'a')+' va-m';d.textContent=t;B.appendChild(d);scrollDown();return d}
+var AR_RE=/[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/;
+var GLOS={'الكتلة':'mass','الوزن':'weight','القوة':'force','السرعة':'speed','التسارع':'acceleration','الطاقة':'energy','الشغل':'work','القدرة':'power','الضغط':'pressure','الحرارة':'heat','درجة الحرارة':'temperature','الذرة':'atom','الجزيء':'molecule','العنصر':'element','المركب':'compound','المحلول':'solution','الحمض':'acid','القاعدة':'base','الأس الهيدروجيني':'pH','التفاعل':'reaction','المول':'mole','الخلية':'cell','البناء الضوئي':'photosynthesis','التنفس الخلوي':'cellular respiration','الوراثة':'genetics','الصخور':'rocks','الزلازل':'earthquakes','الدارة الكهربائية':'electric circuit','التيار':'current','الجهد':'voltage','المقاومة':'resistance','الموجة':'wave','الضوء':'light','العدسة':'lens','المرآة':'mirror'};
+function ENS(t,fb){t=String(t==null?'':t);if(!EN()||!AR_RE.test(t))return t;try{if(window.YQtr)t=String(YQtr(t))}catch(e){}if(AR_RE.test(t)){Object.keys(GLOS).sort(function(a,b){return b.length-a.length}).forEach(function(k){t=t.split(k).join(GLOS[k])})}return AR_RE.test(t)?(fb==null?"Sorry, I could not put that answer into clear English. Please ask again, or try a different topic.":fb):t}
+function msg(t,who){if(who!=='u')t=ENS(T(t));var d=document.createElement('div');d.className='m '+(who||'a')+' va-m';d.textContent=t;B.appendChild(d);scrollDown();return d}
 function card(){var d=document.createElement('div');d.className='va-card va-live';B.appendChild(d);scrollDown();return d}
-function step(icon,title,detail,cls){var d=document.createElement('div');d.className='va-step '+(cls||'');d.innerHTML='<span class="ic">'+icon+'</span><span class="tx"><b>'+esc(T(title))+'</b>'+(detail?'<em>'+esc(T(detail))+'</em>':'')+'</span>';B.appendChild(d);scrollDown();return d}
+function step(icon,title,detail,cls){var d=document.createElement('div');d.className='va-step '+(cls||'');d.innerHTML='<span class="ic">'+icon+'</span><span class="tx"><b>'+esc(ENS(T(title),'Working on it'))+'</b>'+(detail?'<em>'+esc(ENS(T(detail),''))+'</em>':'')+'</span>';B.appendChild(d);scrollDown();return d}
 function typing(on){var t=B.querySelector('.va-typing');if(on&&!t){t=document.createElement('div');t.className='va-typing';t.innerHTML='<i></i><i></i><i></i>';B.appendChild(t);scrollDown()}if(!on&&t)t.remove()}
 function chips(list){var c=document.createElement('div');c.className='yqai-b va-chips va-plan';list.forEach(function(x){var b=document.createElement('button');b.className='g';b.type='button';b.textContent=x[0];b.setAttribute('data-va-goal',x[1]);c.appendChild(b)});B.appendChild(c);scrollDown()}
 function greet(){
@@ -448,7 +451,7 @@ async function callModel(contents,model){
 async function runTool(name,args){
   if(name==='give_quiz'&&args&&args.topic)lastTopic=String(args.topic);if(name==='find_experiments'&&args&&args.query)lastTopic=String(args.query);var L=LBL[name]||['🔧',name],s=step(L[0],L[1],argSum(args),'run'),out;
   try{out=await Promise.resolve(TOOLS[name]?TOOLS[name](args||{}):{error:'unknown_tool'})}catch(e){out={error:'tool_failed'}}
-  if((name==='explain_concept'||name==='open_experiment')&&out&&!out.error){mem.iv={t:Date.now()};save()}s.classList.remove('run');s.classList.add('ok');var em=s.querySelector('em')||s.querySelector('.tx').appendChild(document.createElement('em'));em.textContent='← '+T(resSum(name,out));
+  if((name==='explain_concept'||name==='open_experiment')&&out&&!out.error){mem.iv={t:Date.now()};save()}s.classList.remove('run');s.classList.add('ok');var em=s.querySelector('em')||s.querySelector('.tx').appendChild(document.createElement('em'));em.textContent='← '+ENS(T(resSum(name,out)),'done');
   return out;
 }
 async function turn(text){
