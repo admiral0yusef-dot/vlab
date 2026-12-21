@@ -6601,6 +6601,264 @@ window.__jlP12=window.__jlP12||(function(){
  S[KEY].__jl=1;
 })();
 
+/* ===== الجولة السابعة عشرة (22 ديسمبر 2026): استبدال محاكاتي فيت المدمجتين بمحاكاة JavaLab من تصميمنا =====
+   P5 G11-PHY-06 تداخل الموجات · P6 G12-PHY-39 الشحنات والمجالات
+   الإطار القديم (phet) يبقى في الكود: window.YQ_JL_WAV=false أو YQ_JL_CHG=false يعيدان المدخل القديم عند التحميل */
+
+/* ================= P5) G11-PHY-06: تداخل موجتين من مصدرين نقطيين ================= */
+(function(){
+ if(typeof S==='undefined'||S.jlwav||window.YQ_JL_WAV===false||!window.__jlP12)return;
+ var H=window.__jlP12,L=H.L,seg=H.seg,box=H.box,dot=H.dot,KEY='jlwav',F=1.5,TP=Math.PI*2;
+ window.YQ_JL_WAV=true;
+ H.later('wav',KEY,{lam:2.5,d:10,phi:0,yp:6,mode:0},'YQ_JL_WAV');
+ var M={t:0,paused:false,step:0,last:null,hist:[],pk:null,pkKey:null,iy:null,reset:function(){M.t=0;M.hist=[];M.paused=false}};
+ var FX0=8,FY0=34,GW=100,GH=68,CELL=4,SC=8,SX=30,XS=396,CY=170,SW=272;
+ var gc=document.createElement('canvas');gc.width=GW;gc.height=GH;var gx=gc.getContext('2d'),img=gx.createImageData(GW,GH);
+ function f2(x,d){return x.toFixed(d)}
+ function ph(v){return{lam:+v.lam,d:+v.d,phi:+v.phi*Math.PI/180,phiDeg:+v.phi,yp:+v.yp,mode:Math.round(+v.mode)}}
+ function rr(P,x,y){var s1=CY-P.d*SC/2,s2=CY+P.d*SC/2;return[Math.hypot(x-SX,y-s1)/SC,Math.hypot(x-SX,y-s2)/SC]}
+ /* الشدة المتوسطة (0..1) على خط الشاشة بدقة بكسل واحد، وأماكن القمم */
+ function scan(P){
+  var key=P.lam+'|'+P.d+'|'+P.phiDeg;if(M.pkKey===key)return;M.pkKey=key;
+  var I=[],k=TP/P.lam,j,r,y,pk=[];
+  for(j=0;j<=SW;j++){y=FY0+j;r=rr(P,XS,y);I.push(Math.pow(Math.cos((k*(r[0]-r[1])-P.phi)/2),2))}
+  for(j=1;j<SW;j++){if(I[j]>.85&&I[j]>I[j-1]&&I[j]>=I[j+1]){
+    y=FY0+j;r=rr(P,XS,y);var dl=r[1]-r[0],m=Math.round(dl/P.lam+P.phi/TP),ycm=(CY-y)/SC,L0=(XS-SX)/SC;
+    var sn=(m-P.phi/TP)*P.lam/P.d;
+    pk.push({m:m,y:ycm,th:Math.atan2(ycm,L0)*180/Math.PI,tt:Math.abs(sn)<=1?Math.asin(sn)*180/Math.PI:null})}}
+  M.iy=I;M.pk=pk}
+ function draw(v,P){
+  var i,j,nm=cx.__noMat;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent';cx.setLineDash([]);cx.fillStyle='#030712';cx.fillRect(0,0,640,320);
+  var k=TP/P.lam,w=TP*F,t=M.t,d=img.data,s1=CY-P.d*SC/2,s2=CY+P.d*SC/2,px,py,r1,r2,val,p,a;
+  for(j=0;j<GH;j++){py=FY0+(j+.5)*CELL;for(i=0;i<GW;i++){px=FX0+(i+.5)*CELL;
+   r1=Math.hypot(px-SX,py-s1)/SC;r2=Math.hypot(px-SX,py-s2)/SC;p=(j*GW+i)*4;
+   if(P.mode===0){val=(Math.cos(k*r1-w*t)+Math.cos(k*r2-w*t+P.phi))/2;
+    if(val>=0){d[p]=3+val*53;d[p+1]=7+val*182;d[p+2]=18+val*230}else{a=-val;d[p]=3+a*248;d[p+1]=7+a*143;d[p+2]=18+a*60}}
+   else{val=Math.pow(Math.cos((k*(r1-r2)-P.phi)/2),2);d[p]=3+val*250;d[p+1]=7+val*217;d[p+2]=18+val*53}
+   d[p+3]=255}}
+  gx.putImageData(img,0,0);cx.imageSmoothingEnabled=true;cx.drawImage(gc,FX0,FY0,GW*CELL,GH*CELL);
+  cx.strokeStyle='#243449';cx.lineWidth=1;cx.strokeRect(FX0,FY0,GW*CELL,GH*CELL);
+  /* المحور والمصدران وشاشة القياس */
+  seg(SX,CY,XS,CY,'rgba(226,232,240,.35)',1,[4,4]);seg(XS,FY0,XS,FY0+SW,'#e2e8f0',1.4);
+  dot(SX,s1,'#f8fafc',4.5);dot(SX,s2,'#f8fafc',4.5);QT('S₁',SX-13,s1+3,'#e2e8f0',9);QT('S₂',SX-13,s2+3,'#e2e8f0',9);
+  seg(SX,s1,SX,s2,'rgba(250,204,21,.8)',1);QT('d = '+f2(P.d,1)+' cm',SX+30,CY+3,'#fde68a',8);
+  /* مسطرة الطول الموجي */
+  var bx=FX0+10,by=FY0+SW-12,lp=P.lam*SC;seg(bx,by,bx+lp,by,'#fde047',2);seg(bx,by-4,bx,by+4,'#fde047',1.4);seg(bx+lp,by-4,bx+lp,by+4,'#fde047',1.4);
+  QT('λ = '+f2(P.lam,1)+' cm',bx+lp/2,by-7,'#fde047',8.5);
+  /* المسبار */
+  var ypx=CY-P.yp*SC;dot(XS,ypx,'#f43f5e',4.2);QT('P',XS-9,ypx-6,'#fda4af',9);
+  /* شريط الشدة المتوسطة على الشاشة */
+  scan(P);box(412,34,78,SW);var ix0=416,iw=70,I=M.iy;
+  cx.strokeStyle='#fde047';cx.lineWidth=1.4;cx.beginPath();for(j=0;j<I.length;j++){var xx=ix0+I[j]*iw,yy=FY0+j;if(j)cx.lineTo(xx,yy);else cx.moveTo(xx,yy)}cx.stroke();
+  seg(ix0,FY0,ix0,FY0+SW,'#475569',1);QT(L('الشدة','Intensity'),451,FY0+12,'#cbd5e1',8.5);
+  var jp=Math.max(0,Math.min(SW,Math.round(ypx-FY0)));seg(XS,ypx,ix0+I[jp]*iw,ypx,'rgba(244,63,94,.7)',1,[3,3]);dot(ix0+I[jp]*iw,ypx,'#f43f5e',3);
+  /* قراءات المسبار */
+  var pr=rr(P,XS,ypx),dl=pr[1]-pr[0],q=dl/P.lam+P.phi/TP,fr=Math.abs(q-Math.round(q)),A=2*Math.abs(Math.cos(Math.PI*q)),nmax=Math.floor(P.d/P.lam+1e-9);
+  var typ=fr<.08?L('بنّاء','Constructive'):(Math.abs(fr-.5)<.08?L('هدّام','Destructive'):L('جزئي','Partial'));
+  box(494,34,140,102);
+  QT('v = f·λ = '+f2(F,1)+' × '+f2(P.lam,1)+' = '+f2(F*P.lam,1)+' cm/s',564,49,'#a5f3fc',8);
+  QT('r₁ = '+f2(pr[0],1)+'   r₂ = '+f2(pr[1],1)+' cm',564,63,'#e2e8f0',8.5);
+  QT('Δ = r₂ − r₁ = '+f2(dl,2)+' cm',564,77,'#86efac',8.5);
+  QT('Δ/λ + φ/2π = '+f2(q,2),564,91,'#fde68a',8.5);
+  QT(L('عند P: ','At P: ')+typ+'  A = '+f2(A,2),564,106,A>1.6?'#4ade80':A<.4?'#f87171':'#fbbf24',9);
+  QT(L('أعلى رتبة m ≤ d/λ = ','Max order m ≤ d/λ = ')+nmax,564,121,'#94a3b8',8);
+  /* رسم الإزاحة عند P مقابل الزمن */
+  box(494,140,140,76);QT(L('الإزاحة عند P','Displacement at P'),564,152,'#cbd5e1',8.5);
+  var gx0=502,gx1=628,gy0=210,gy1=160,gm=(gy0+gy1)/2;
+  seg(gx0,gm,gx1,gm,'#475569',1);seg(gx0,gy0,gx0,gy1,'#475569',1);
+  var HS=4;cx.strokeStyle='#38bdf8';cx.lineWidth=1.5;cx.beginPath();
+  for(i=0;i<M.hist.length;i++){var hx=gx0+(M.hist[i][0]-(t-HS))/HS*(gx1-gx0),hy=gm-M.hist[i][1]/2*(gy0-gy1)/2;if(i)cx.lineTo(hx,hy);else cx.moveTo(hx,hy)}cx.stroke();
+  QT('t (s)',gx1-8,gy0+3,'#64748b',7);
+  /* جدول القمم المضيئة */
+  box(494,220,140,94);var tx=[512,540,578,614],hd=['m','y (cm)','θ '+L('مقاس','meas.'),'θ '+L('نظري','theory')];
+  for(i=0;i<4;i++)QT(hd[i],tx[i],232,'#7dd3fc',7.5);seg(498,237,630,237,'#243449',1);
+  var rows=M.pk.slice().sort(function(a,b){return b.m-a.m}),sh=rows.length>5?rows.slice(Math.max(0,Math.floor((rows.length-5)/2)),Math.max(0,Math.floor((rows.length-5)/2))+5):rows;
+  for(i=0;i<sh.length;i++){var o=sh[i],yy2=249+i*13;
+   QT(String(o.m),tx[0],yy2,'#e2e8f0',8.5);QT(f2(o.y,1),tx[1],yy2,'#e2e8f0',8.5);QT(f2(o.th,1)+'°',tx[2],yy2,'#fde68a',8.5);QT(o.tt===null?'—':f2(o.tt,1)+'°',tx[3],yy2,'#a5f3fc',8.5)}
+  H.btns(M.paused);
+  cx.restore();cx.__noMat=nm}
+ S[KEY]={c:[H.ctl('lam','الطول الموجي λ (cm)',1.5,5,.1,2.5,'Wavelength λ (cm)'),H.ctl('d','المسافة بين المصدرين d (cm)',3,12,.5,10,'Source separation d (cm)'),
+    H.ctl('phi','فرق الطور الابتدائي φ (°)',0,180,15,0,'Initial phase difference φ (°)'),H.ctl('yp','موضع المسبار P (cm)',-13,13,.5,6,'Probe position P (cm)'),
+    H.ctl('mode','العرض: 0 موجات · 1 شدة متوسطة',0,1,1,0,'View: 0 waves · 1 mean intensity')],
+  f:function(v,t){
+   H.bank(cur[0]+"|"+cur[2],BANK);
+   var P=ph(v),res=L('التداخل: عند نقطة فرق المسير Δ = r₂ − r₁. التداخل بنّاء إذا كان Δ = (m − φ/2π)·λ وهدّام إذا كان Δ = (m − ½ − φ/2π)·λ · λ = '+f2(P.lam,1)+' cm · d = '+f2(P.d,1)+' cm · أعلى رتبة m ≤ d/λ = '+Math.floor(P.d/P.lam+1e-9)+' · سرعة الموجة v = f·λ = '+f2(F*P.lam,1)+' cm/s',
+    'Interference: at a point the path difference is Δ = r₂ − r₁. It is constructive when Δ = (m − φ/2π)·λ and destructive when Δ = (m − ½ − φ/2π)·λ · λ = '+f2(P.lam,1)+' cm · d = '+f2(P.d,1)+' cm · highest order m ≤ d/λ = '+Math.floor(P.d/P.lam+1e-9)+' · wave speed v = f·λ = '+f2(F*P.lam,1)+' cm/s');
+   try{
+    var now=typeof t==='number'?t:performance.now()/1000,dt=M.last==null||document.hidden?0:Math.min(.1,Math.max(0,now-M.last));
+    M.last=now;if(M.paused){dt=0;if(M.step){dt=.05;M.step=0}}
+    M.t+=dt;
+    var r=rr(P,XS,CY-P.yp*SC),u=Math.cos(TP/P.lam*r[0]-TP*F*M.t)+Math.cos(TP/P.lam*r[1]-TP*F*M.t+P.phi);
+    if(dt>0||!M.hist.length){M.hist.push([M.t,u]);while(M.hist.length&&M.hist[0][0]<M.t-4)M.hist.shift()}
+    draw(v,P);
+   }catch(e){console.warn('JavaLab Wave',e);cx.fillStyle='#0b2d4a';cx.fillRect(0,0,640,320);QT('Δ = (m − φ/2π)·λ',320,160,'#fff',16)}
+   return res}};
+ var BANK=[
+  ['يحدث التداخل البنّاء عند نقطة إذا كان فرق المسير بين الموجتين:','عددًا صحيحًا من الأطوال الموجية','عددًا فرديًا من أنصاف الأطوال الموجية','صفرًا فقط'],
+  ['عند التداخل الهدّام التام لموجتين متساويتين في السعة تكون السعة المحصّلة:','صفرًا','ضعف السعة','السعة نفسها'],
+  ['عند زيادة الطول الموجي مع ثبات المسافة بين المصدرين فإن الخطوط المضيئة:','تتباعد','تتقارب','لا تتغير'],
+  ['عند زيادة المسافة d بين المصدرين مع ثبات λ فإن عدد الخطوط المضيئة:','يزداد','يقل','لا يتغير'],
+  ['للمصدرين المتفقين في الطور تتحقق الخطوط المضيئة عندما:','d sinθ = mλ','d sinθ = (m + ½)λ','d sinθ = λ/m'],
+  ['سرعة الموجة v تساوي:','f × λ','f ÷ λ','λ ÷ f'],
+  ['إذا كان المصدران في الطور نفسه فإن نقطة محور التماثل تكون:','مضيئة (تداخل بنّاء)','معتمة (تداخل هدّام)','نصف مضيئة'],
+  ['عدد الخطوط المضيئة الممكنة مرتبط بالنسبة:','d/λ','λ/d','d·λ']];
+ H.hook(KEY,M,'YQ_JL_WAV');
+ S[KEY].__jl=1;
+})();
+
+/* ================= P6) G12-PHY-39: الشحنات والمجالات — شحنتان نقطيتان قابلتان للسحب، خطوط المجال، تساوي الجهد، شحنة اختبار ================= */
+(function(){
+ if(typeof S==='undefined'||S.jlchg||window.YQ_JL_CHG===false||!window.__jlP12)return;
+ var H=window.__jlP12,L=H.L,seg=H.seg,box=H.box,dot=H.dot,KEY='jlchg',KC=8.99e9;
+ window.YQ_JL_CHG=true;
+ H.later('chg',KEY,{q1:3,q2:-3,d:10,mode:2},'YQ_JL_CHG');
+ var FX0=8,FY0=34,FW=400,FH=270,PXCM=8;
+ var M={ph:0,paused:false,step:0,last:null,recs:[],dKey:null,p1:null,p2:null,P:{x:312,y:98},drag:null,lines:null,lKey:null,eq:null,eKey:null,pq:null,pqKey:null,
+  reset:function(){M.dKey=null;M.P={x:312,y:98};M.recs=[];M.paused=false;M.lKey=null}};
+ function f2(x,d){return x.toFixed(d)}
+ var SUP={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹','-':'⁻','+':''};
+ function eng(x){if(!isFinite(x)||x===0)return '0';var e=Math.floor(Math.log(Math.abs(x))/Math.LN10),m=x/Math.pow(10,e),s=String(e).replace(/./g,function(c){return SUP[c]||c});
+  if(e>=-1&&e<=2)return f2(x,e>=2?0:e===1?1:2);return f2(m,2)+'×10'+s}
+ function chs(P){return[{x:M.p1.x,y:M.p1.y,q:P.q1},{x:M.p2.x,y:M.p2.y,q:P.q2}]}
+ function field(C,x,y){var ex=0,ey=0,i,dx,dy,r2,r,f;
+  for(i=0;i<C.length;i++){if(!C[i].q)continue;dx=(x-C[i].x)/PXCM/100;dy=(y-C[i].y)/PXCM/100;r2=Math.max(dx*dx+dy*dy,2.5e-7);r=Math.sqrt(r2);f=KC*C[i].q*1e-9/r2;ex+=f*dx/r;ey+=f*dy/r}
+  return[ex,ey]}
+ function pot(C,x,y){var v=0,i,r;for(i=0;i<C.length;i++){r=Math.max(Math.hypot(x-C[i].x,y-C[i].y)/PXCM/100,5e-4);v+=KC*C[i].q*1e-9/r}return v}
+ function inF(x,y){return x>=FX0&&x<=FX0+FW&&y>=FY0&&y<=FY0+FH}
+ /* تتبّع خطوط المجال */
+ function trace(C,sx,sy,sg){var pts=[[sx,sy]],x=sx,y=sy,n,e,m,i,hit=false;
+  for(n=0;n<700;n++){e=field(C,x,y);m=Math.hypot(e[0],e[1]);if(m<1e-6)break;x+=sg*e[0]/m*3;y+=sg*e[1]/m*3;pts.push([x,y]);
+   if(!inF(x,y))break;for(i=0;i<C.length;i++)if(C[i].q&&Math.hypot(x-C[i].x,y-C[i].y)<7){hit=true;break}if(hit)break}
+  return pts}
+ function buildLines(C){
+  var pos=C.filter(function(c){return c.q>0}),src=pos.length?pos:C.filter(function(c){return c.q<0}),sg=pos.length?1:-1,out=[],i,j,n,a;
+  for(i=0;i<src.length;i++){n=Math.round(Math.abs(src[i].q)*4);for(j=0;j<n;j++){a=j/n*Math.PI*2+.2;
+    var pl=trace(C,src[i].x+Math.cos(a)*8,src[i].y+Math.sin(a)*8,sg);if(sg<0)pl.reverse();if(pl.length>3)out.push(pl)}}
+  return out}
+ /* مربعات السير (marching squares) لرسم خطوط تساوي الجهد */
+ var CS=5,GX=Math.floor(FW/CS),GY=Math.floor(FH/CS);
+ function grid(C){var g=[],i,j;for(j=0;j<=GY;j++){var row=[];for(i=0;i<=GX;i++)row.push(pot(C,FX0+i*CS,FY0+j*CS));g.push(row)}return g}
+ function contour(g,lv,out){var i,j,a,b,c,d,pts,ip=function(p,q,x1,y1,x2,y2){var t=(lv-p)/(q-p);return[x1+(x2-x1)*t,y1+(y2-y1)*t]};
+  for(j=0;j<GY;j++)for(i=0;i<GX;i++){a=g[j][i];b=g[j][i+1];c=g[j+1][i+1];d=g[j+1][i];
+   var x=FX0+i*CS,y=FY0+j*CS;pts=[];
+   if((a-lv)*(b-lv)<0)pts.push(ip(a,b,x,y,x+CS,y));
+   if((b-lv)*(c-lv)<0)pts.push(ip(b,c,x+CS,y,x+CS,y+CS));
+   if((d-lv)*(c-lv)<0)pts.push(ip(d,c,x,y+CS,x+CS,y+CS));
+   if((a-lv)*(d-lv)<0)pts.push(ip(a,d,x,y,x,y+CS));
+   if(pts.length===2)out.push([pts[0],pts[1]]);else if(pts.length===4){out.push([pts[0],pts[3]]);out.push([pts[1],pts[2]])}}}
+ var LV=[40,80,150,250,400,600,900,1400,2200];
+ function arrow(x1,y1,x2,y2,c,w){seg(x1,y1,x2,y2,c,w);var an=Math.atan2(y2-y1,x2-x1);cx.fillStyle=c;cx.beginPath();cx.moveTo(x2,y2);cx.lineTo(x2-8*Math.cos(an-.4),y2-8*Math.sin(an-.4));cx.lineTo(x2-8*Math.cos(an+.4),y2-8*Math.sin(an+.4));cx.closePath();cx.fill()}
+ function sgn(q){return (q>0?'+':q<0?'−':'')+Math.abs(q)}
+ function phys(v){return{q1:+v.q1,q2:+v.q2,d:+v.d,mode:Math.round(+v.mode)}}
+ function draw(v,P){
+  var i,j,nm=cx.__noMat;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent';cx.setLineDash([]);cx.fillStyle='#030712';cx.fillRect(0,0,640,320);
+  var C=chs(P);
+  cx.fillStyle='#050b16';cx.fillRect(FX0,FY0,FW,FH);
+  cx.save();cx.beginPath();cx.rect(FX0,FY0,FW,FH);cx.clip();
+  /* خطوط تساوي الجهد */
+  if(P.mode!==0){
+   var key=P.q1+'|'+P.q2+'|'+M.p1.x+'|'+M.p1.y+'|'+M.p2.x+'|'+M.p2.y;
+   if(M.eKey!==key){M.eKey=key;var g=grid(C),segs=[],lv,ls;
+    for(i=-1;i<LV.length;i++){ls=[];lv=i<0?.0001:LV[i];contour(g,lv,ls);segs.push({lv:lv,s:ls});if(i>=0){ls=[];contour(g,-lv,ls);segs.push({lv:-lv,s:ls})}}
+    M.eq=segs;M.g=g}
+   for(i=0;i<M.eq.length;i++){var e1=M.eq[i];cx.strokeStyle=Math.abs(e1.lv)<.01?'rgba(148,163,184,.7)':e1.lv>0?'rgba(248,113,113,.5)':'rgba(96,165,250,.5)';cx.lineWidth=1;cx.beginPath();
+    for(j=0;j<e1.s.length;j++){cx.moveTo(e1.s[j][0][0],e1.s[j][0][1]);cx.lineTo(e1.s[j][1][0],e1.s[j][1][1])}cx.stroke()}
+   /* خط تساوي الجهد المارّ بالمسبار */
+   var Vp=pot(C,M.P.x,M.P.y),ps=[],gp=M.g;contour(gp,Vp,ps);cx.strokeStyle='#fde047';cx.lineWidth=1.8;cx.setLineDash([4,3]);cx.beginPath();
+   for(j=0;j<ps.length;j++){cx.moveTo(ps[j][0][0],ps[j][0][1]);cx.lineTo(ps[j][1][0],ps[j][1][1])}cx.stroke();cx.setLineDash([])}
+  /* خطوط المجال وجسيمات تتحرك على امتدادها */
+  if(P.mode!==1){
+   var lk=P.q1+'|'+P.q2+'|'+M.p1.x+'|'+M.p1.y+'|'+M.p2.x+'|'+M.p2.y;if(M.lKey!==lk){M.lKey=lk;M.lines=buildLines(C)}
+   cx.strokeStyle='rgba(148,163,184,.75)';cx.lineWidth=1.1;
+   for(i=0;i<M.lines.length;i++){var pl=M.lines[i];cx.beginPath();cx.moveTo(pl[0][0],pl[0][1]);for(j=1;j<pl.length;j++)cx.lineTo(pl[j][0],pl[j][1]);cx.stroke();
+    var mid=pl[Math.floor(pl.length/2)],mi=Math.floor(pl.length/2);if(pl.length>12){arrow(pl[mi-1][0],pl[mi-1][1],pl[mi][0],pl[mi][1],'#cbd5e1',1.1)}
+    for(j=0;j<2;j++){var idx=Math.floor((M.ph*14+j*pl.length/2)%pl.length);if(pl[idx])dot(pl[idx][0],pl[idx][1],'rgba(253,224,71,.9)',1.8)}}}
+  /* قوة كولوم بين الشحنتين */
+  var r12=Math.hypot(M.p1.x-M.p2.x,M.p1.y-M.p2.y)/PXCM/100,Fc=KC*Math.abs(P.q1*P.q2)*1e-18/Math.max(r12*r12,1e-6),att=P.q1*P.q2<0;
+  if(P.q1&&P.q2){var ux=(M.p2.x-M.p1.x)/(r12*PXCM*100),uy=(M.p2.y-M.p1.y)/(r12*PXCM*100),al=Math.max(14,Math.min(46,10+Math.log(Fc*1e6+1)*7));
+   var s1=att?1:-1;arrow(M.p1.x+ux*16*s1*0,M.p1.y,M.p1.x+s1*ux*al,M.p1.y+s1*uy*al,'#4ade80',2);arrow(M.p2.x,M.p2.y,M.p2.x-s1*ux*al,M.p2.y-s1*uy*al,'#4ade80',2)}
+  /* الشحنات */
+  for(i=0;i<2;i++){var c=C[i],col=c.q>0?'#ef4444':c.q<0?'#3b82f6':'#64748b',rad=9+Math.min(5,Math.abs(c.q));
+   cx.fillStyle=col;cx.strokeStyle='#f8fafc';cx.lineWidth=1.6;cx.beginPath();cx.arc(c.x,c.y,rad,0,7);cx.fill();cx.stroke();
+   QT(c.q>0?'+':c.q<0?'−':'0',c.x,c.y+4,'#fff',13);QT('q'+(i+1)+' = '+sgn(c.q)+' nC',c.x,c.y-rad-5,'#e2e8f0',8.5)}
+  /* المسبار: شحنة اختبار +1 nC مع سهم المجال */
+  var pe=field(C,M.P.x,M.P.y),pm=Math.hypot(pe[0],pe[1]),Vp2=pot(C,M.P.x,M.P.y);
+  if(pm>1){var len=Math.max(10,Math.min(70,Math.log(pm/50+1)*16));arrow(M.P.x,M.P.y,M.P.x+pe[0]/pm*len,M.P.y+pe[1]/pm*len,'#22d3ee',2.4);QT('E',M.P.x+pe[0]/pm*(len+9),M.P.y+pe[1]/pm*(len+9)+3,'#22d3ee',9)}
+  dot(M.P.x,M.P.y,'#fde047',5.2);cx.strokeStyle='#92400e';cx.lineWidth=1;cx.beginPath();cx.arc(M.P.x,M.P.y,5.2,0,7);cx.stroke();QT('+',M.P.x,M.P.y+3.5,'#7c2d12',9);
+  cx.restore();cx.strokeStyle='#243449';cx.lineWidth=1;cx.strokeRect(FX0,FY0,FW,FH);
+  QT(L('اسحب الشحنتين أو المسبار',"Drag the charges or the probe"),208,FY0+FH+11,'#64748b',8);
+  /* القراءات */
+  var d1=Math.hypot(M.P.x-C[0].x,M.P.y-C[0].y)/PXCM,d2=Math.hypot(M.P.x-C[1].x,M.P.y-C[1].y)/PXCM;
+  box(416,30,218,114);
+  QT('q₁ = '+sgn(P.q1)+' nC     q₂ = '+sgn(P.q2)+' nC',525,45,'#e2e8f0',9.5);
+  QT('d = '+f2(r12*100,1)+' cm   '+(P.q1&&P.q2?'F = '+eng(Fc*1e6)+' µN':L('لا قوة (شحنة صفر)','No force (zero charge)')),525,59,'#86efac',9);
+  QT(L('عند المسبار: ','At probe: ')+'r₁ = '+f2(d1,1)+'  r₂ = '+f2(d2,1)+' cm',525,76,'#fde68a',9);
+  QT('E = kq/r² = '+eng(pm)+' N/C',525,91,'#67e8f9',9.5);
+  QT('V = Σkq/r = '+(Vp2>=0?'+':'')+eng(Vp2)+' V',525,106,Vp2>=0?'#fca5a5':'#93c5fd',9.5);
+  QT(L('القوة على شحنة الاختبار = ','Force on test charge = ')+eng(pm*1e-9*1e6)+' µN',525,121,'#a5f3fc',9);
+  QT((P.q1&&P.q2?(att?L('القوة بين الشحنتين: جذب','Force between charges: attraction'):L('القوة بين الشحنتين: تنافر','Force between charges: repulsion')):L('خطوط المجال من + إلى −','Field lines: from + to −')),525,136,'#64748b',8);
+  /* رسم الجهد V(x) على الخط الأفقي المارّ بالمسبار */
+  box(416,148,218,86);QT(L('V مقابل x على خط المسبار','V vs x along the probe line'),525,160,'#cbd5e1',8.5);
+  var gx0=426,gx1=626,gy0=226,gy1=170,gm=(gy0+gy1)/2,VM=1500;seg(gx0,gm,gx1,gm,'#475569',1);seg(gx0,gy0,gx0,gy1,'#475569',1);
+  QT('+'+VM,gx0+14,gy1+6,'#64748b',7);QT('−'+VM,gx0+14,gy0-1,'#64748b',7);
+  cx.strokeStyle='#fde047';cx.lineWidth=1.4;cx.beginPath();var st=0;
+  for(i=0;i<=100;i++){var xx=FX0+i*FW/100,vv=pot(C,xx,M.P.y),cl=Math.max(-VM,Math.min(VM,vv)),gxp=gx0+i/100*(gx1-gx0),gyp=gm-cl/VM*(gy0-gy1)/2;if(!st){cx.moveTo(gxp,gyp);st=1}else cx.lineTo(gxp,gyp)}cx.stroke();
+  var pxg=gx0+(M.P.x-FX0)/FW*(gx1-gx0),pyg=gm-Math.max(-VM,Math.min(VM,Vp2))/VM*(gy0-gy1)/2;seg(pxg,gy1,pxg,gy0,'rgba(34,211,238,.4)',1,[3,3]);dot(pxg,pyg,'#22d3ee',3.4);
+  QT('x',gx1-4,gm-4,'#64748b',7.5);
+  /* جدول القراءات المسجّلة */
+  box(416,238,218,78);var tx=[446,490,550,606],hd=['r₁ (cm)','r₂ (cm)','E (N/C)','V (V)'];
+  for(i=0;i<4;i++)QT(hd[i],tx[i],250,'#7dd3fc',7.5);seg(422,255,628,255,'#243449',1);
+  var rows=[],k2;for(k2=M.recs.length-1;k2>=0&&rows.length<4;k2--)rows.push(M.recs[k2]);
+  for(i=0;i<rows.length;i++){var q=rows[i],yy=267+i*12;
+   QT(f2(q.r1,1),tx[0],yy,'#e2e8f0',8.5);QT(f2(q.r2,1),tx[1],yy,'#e2e8f0',8.5);QT(eng(q.E),tx[2],yy,'#67e8f9',8.5);QT(eng(q.V),tx[3],yy,'#fde68a',8.5)}
+  if(!rows.length)QT(L('أفلت المسبار ليُسجَّل قياس','Release the probe to log a reading'),525,286,'#64748b',8.5);
+  H.btns(M.paused);
+  cx.restore();cx.__noMat=nm}
+ /* السحب بالفأرة أو اللمس */
+ var cv=document.getElementById('cv');
+ function pos(e){var rc=cv.getBoundingClientRect();return{x:(e.clientX-rc.left)/rc.width*640,y:(e.clientY-rc.top)/rc.height*320}}
+ function active(){return window.YQ_JL_CHG&&typeof cur!=='undefined'&&cur&&cur[3]===KEY&&M.p1}
+ if(cv){
+  cv.addEventListener('pointerdown',function(e){
+   if(!active())return;var p=pos(e),t=null;
+   if(p.y<30&&p.x>550)return;
+   if(Math.hypot(p.x-M.P.x,p.y-M.P.y)<16)t='P';else if(Math.hypot(p.x-M.p1.x,p.y-M.p1.y)<18)t='p1';else if(Math.hypot(p.x-M.p2.x,p.y-M.p2.y)<18)t='p2';
+   if(t){M.drag=t;try{cv.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()}});
+  cv.addEventListener('pointermove',function(e){
+   if(!M.drag||!active())return;var p=pos(e),x=Math.max(FX0+10,Math.min(FX0+FW-10,p.x)),y=Math.max(FY0+10,Math.min(FY0+FH-10,p.y));
+   if(M.drag==='P'){M.P.x=x;M.P.y=y}else{M[M.drag].x=x;M[M.drag].y=y}e.preventDefault()});
+  var up=function(){if(M.drag==='P'&&M.last!=null&&M.rec)M.rec();M.drag=null};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',function(){M.drag=null});
+  setInterval(function(){if(cv.style.touchAction==='none'&&!active())cv.style.touchAction=''},500)}
+ S[KEY]={c:[H.ctl('q1','الشحنة q₁ (nC)',-5,5,1,3,'Charge q₁ (nC)'),H.ctl('q2','الشحنة q₂ (nC)',-5,5,1,-3,'Charge q₂ (nC)'),
+    H.ctl('d','المسافة بين الشحنتين d (cm)',4,30,1,10,'Distance between charges d (cm)'),H.ctl('mode','العرض: 0 خطوط مجال · 1 تساوي جهد · 2 كلاهما',0,2,1,2,'View: 0 field lines · 1 equipotentials · 2 both')],
+  f:function(v,t){
+   H.bank(cur[0]+"|"+cur[2],BANK);
+   var P=phys(v);if(cv&&cv.style.touchAction!=='none')cv.style.touchAction='none';
+   var res=L('قانون كولوم: F = k·q₁·q₂/r² · المجال E = k·q/r² (يخرج من الموجبة ويدخل في السالبة) · الجهد V = k·q/r · خطوط تساوي الجهد تتعامد مع خطوط المجال · q₁ = '+sgn(P.q1)+' nC و q₂ = '+sgn(P.q2)+' nC',
+    'Coulomb\'s law: F = k·q₁·q₂/r² · field E = k·q/r² (leaves + and enters −) · potential V = k·q/r · equipotentials are perpendicular to field lines · q₁ = '+sgn(P.q1)+' nC, q₂ = '+sgn(P.q2)+' nC');
+   try{
+    var now=typeof t==='number'?t:performance.now()/1000,dt=M.last==null||document.hidden?0:Math.min(.1,Math.max(0,now-M.last));
+    M.last=now;if(M.paused){dt=0;if(M.step){dt=.05;M.step=0}}
+    M.ph+=dt;
+    if(M.dKey!==P.d||!M.p1){M.dKey=P.d;var h=P.d*PXCM/2,cy=FY0+FH/2+12;M.p1={x:FX0+FW/2-h,y:cy};M.p2={x:FX0+FW/2+h,y:cy};M.lKey=null;M.eKey=null}
+    M.rec=function(){var C=chs(P),e=field(C,M.P.x,M.P.y);M.recs.push({r1:Math.hypot(M.P.x-C[0].x,M.P.y-C[0].y)/PXCM,r2:Math.hypot(M.P.x-C[1].x,M.P.y-C[1].y)/PXCM,E:Math.hypot(e[0],e[1]),V:pot(C,M.P.x,M.P.y)});if(M.recs.length>10)M.recs.shift()};
+    draw(v,P);
+   }catch(e){console.warn('JavaLab Charges',e);cx.fillStyle='#0b2d4a';cx.fillRect(0,0,640,320);QT('E = kq/r²',320,160,'#fff',16)}
+   return res}};
+ var BANK=[
+  ['خطوط المجال الكهربائي تخرج من:','الشحنة الموجبة وتدخل في السالبة','الشحنة السالبة وتدخل في الموجبة','كلتا الشحنتين'],
+  ['عند مضاعفة المسافة بين شحنتين نقطيتين فإن القوة بينهما:','تصبح ربع قيمتها','تصبح نصف قيمتها','تتضاعف'],
+  ['خطوط تساوي الجهد تتعامد دائمًا مع:','خطوط المجال الكهربائي','محور x فقط','خطوط تساوي الجهد الأخرى'],
+  ['شحنتان متماثلتان في الإشارة:','تتنافران','تتجاذبان','لا تتأثران'],
+  ['كثافة خطوط المجال في منطقة ما تدل على:','شدة المجال','الجهد فقط','كتلة الشحنة'],
+  ['شحنة اختبار موجبة وُضعت في مجال كهربائي، فإن القوة عليها تكون:','في اتجاه المجال','عكس اتجاه المجال','عمودية على المجال'],
+  ['شدة المجال لشحنة نقطية q عند المسافة r تساوي:','kq/r²','kq/r','kq²/r'],
+  ['الجهد الكهربائي قرب شحنة نقطية سالبة يكون:','سالبًا','موجبًا','صفرًا']];
+ H.hook(KEY,M,'YQ_JL_CHG');
+ S[KEY].__jl=1;
+})();
+
 /* ===== 43 تجربة جديدة لدروس لم تكن لها تجارب (10 ديسمبر 2026) — الملف A: أدوات مشتركة + الصفوف 1–4 ===== */
 const N4EN=(function(){try{return /[?&]lang=en\b/.test(location.search)||(!/[?&]lang=ar\b/.test(location.search)&&localStorage.getItem('yq_lang')==='en')}catch(e){return false}})();
 const N4L=(a,e)=>N4EN?e:a;
