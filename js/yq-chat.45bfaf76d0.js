@@ -41,7 +41,7 @@ function mount(){var h=c.firstElementChild;if(!h||tools.parentNode===h)return;va
 /* على اللمس: تتقلص النافذة فوق لوحة المفاتيح */
 var vv=window.visualViewport,kb=false;
 function fit(){if(!vv)return;var on=c.classList.contains('open')&&vv.scale<1.05&&innerHeight-vv.height>120&&c.contains(document.activeElement);
- if(on){kb=true;c.classList.add('yq-kb');c.style.setProperty('top',(vv.offsetTop+4)+'px','important');c.style.setProperty('height',(vv.height-8)+'px','important');c.style.setProperty('max-height','none','important');c.style.setProperty('bottom','auto','important')}
+ if(on){kb=true;if(!c.classList.contains('yq-kb'))c.classList.add('yq-kb');c.style.setProperty('top',(vv.offsetTop+4)+'px','important');c.style.setProperty('height',(vv.height-8)+'px','important');c.style.setProperty('max-height','none','important');c.style.setProperty('bottom','auto','important')}
  else if(kb){kb=false;c.classList.remove('yq-kb');['top','height','max-height','bottom'].forEach(function(p){c.style.removeProperty(p)})}}
 if(vv){vv.addEventListener('resize',fit);vv.addEventListener('scroll',fit);c.addEventListener('focusout',function(){setTimeout(fit,250)})}
 new MutationObserver(function(){mount();fit()}).observe(c,{attributes:true,attributeFilter:['class']});
