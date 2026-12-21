@@ -262,6 +262,9 @@ function units(g){try{var U=window.YQ_UNITQUIZ;if(!U)return[];var subs=g<=8?[nul
 var SUBAR={phys:'فيزياء',chem:'كيمياء',bio:'أحياء',earth:'علوم الأرض'};
 var SUBEN={phys:'Physics',chem:'Chemistry',bio:'Biology',earth:'Earth Science'};
 function isEN(){return window.YQ_LANG==='en'}
+/* لغة الاختبار والتقرير تتبع لغة سؤال الطالب: سؤال إنجليزي في الواجهة العربية يأخذ أسئلة البنك الإنجليزي */
+function msgEN(){var t=String(window.__vaLast||''),l=(t.match(/[a-z]/gi)||[]).length,a=(t.match(/[\u0600-\u06FF]/g)||[]).length;return l>=8&&l>a*2}
+function qEN(){return isEN()||msgEN()}
 function trEN(t){try{return isEN()&&window.YQtr&&t?String(YQtr(String(t))):String(t||'')}catch(e){return String(t||'')}}
 function ulabel(u){var l=String(u.l||u.k||'').replace(/✨/g,'').trim();if(isEN())return trEN(l)+(u.s?' ('+SUBEN[u.s]+')':'');return l+(u.s?' ('+SUBAR[u.s]+')':'')}
 function uexpL(g,u){var re=new RegExp('الوحده '+u.k+':');return(CAT||[]).filter(function(e){return e.g===g&&(!u.s||SUBJ_B[u.s].test(nz(e.b)))&&re.test(nz(e.u))}).map(function(e){return e.n})}
@@ -273,12 +276,12 @@ function qtext(x){return String(x.q)+' '+String(x.o&&x.o[x.a]!=null?x.o[x.a]:'')
    لا نعطي اختباراً من وحدة أو مادة لا علاقة لها بالطلب: عند عدم التطابق نرجع فارغاً ليُسأل الطالب. */
 function pickUnit(g,topic){var L=units(g);if(isEN())L=L.filter(function(u){return poolFor(g,u).length});if(!L.length)return null;
   var said=window.__vaLast||'',subj=g>8?(subjOf(topic)||subjOf(said)):'';if(subj){var S=L.filter(function(u){return u.s===subj});if(S.length)L=S;else return{u:null}}
-  var find=function(q){var best=null,bs=0;L.forEach(function(u){var head=both(String(u.l||u.k))+' '+uexpL(g,u).map(both).join(' '),body=nz(arPool(g,u).map(qtext).join(' ')+' '+(isEN()?poolFor(g,u).map(qtext).join(' '):'')),s=0;q.forEach(function(t){if(hasW(head,t))s+=3;else if(hasW(body,t))s+=1});if(s>bs){bs=s;best=u}});return best};
+  var find=function(q){var best=null,bs=0;L.forEach(function(u){var head=both(String(u.l||u.k))+' '+uexpL(g,u).map(both).join(' '),body=nz(arPool(g,u).map(qtext).join(' ')+' '+(qEN()?poolFor(g,u).map(qtext).join(' '):'')),s=0;q.forEach(function(t){if(hasW(head,t))s+=3;else if(hasW(body,t))s+=1});if(s>bs){bs=s;best=u}});return best};
   /* كلمات الأداة وكلمات الطالب نفسه معاً: لا يكفي أن يصوغ النموذج الموضوع بكلمات أخرى */
   var q=keys(qtoks(topic)),m=keys(qtoks(said)),all=q.concat(m.filter(function(t){return q.indexOf(t)<0})),best=all.length?find(all):null;if(!best&&all.length)return{u:null}
   if(!best){if(g>8&&!subj)return{u:null};best=L[0]}
   return{u:best,match:true}}
-function poolFor(g,u){if(isEN())return((window.YQ_QBEN||{})[g+(g>8?(u.s||''):'')+'/'+u.k]||[]).map(function(r){return{q:r[0],o:r.slice(1),a:0}});try{var r=YQ_UNITQUIZ.pool(g,u.s,u.k);return(r&&r.all||[]).filter(function(x){return x&&x.o&&x.o.length>=2&&x.o[x.a]!=null})}catch(e){return[]}}
+function poolFor(g,u){if(qEN()){var en=((window.YQ_QBEN||{})[g+(g>8?(u.s||''):'')+'/'+u.k]||[]).map(function(r){return{q:r[0],o:r.slice(1),a:0}});if(isEN()||en.length)return en}try{var r=YQ_UNITQUIZ.pool(g,u.s,u.k);return(r&&r.all||[]).filter(function(x){return x&&x.o&&x.o.length>=2&&x.o[x.a]!=null})}catch(e){return[]}}
 function shuf(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.random()*(i+1)|0,t=a[i];a[i]=a[j];a[j]=t}return a}
 function pm(k){var x=mem.mastery[k];return x?(x.ok+1)/(x.n+2):.5}
 
@@ -353,7 +356,7 @@ function memTrim(){['seen','wrong'].forEach(function(k){var ks=Object.keys(mem[k
 function pri(x){memInit();var r=mem.seen[qid(x)];if(!r)return 0;return (r.last===0?1:2)+Math.min(r.n,5)/10}
 function byPri(L){return L.map(function(x,i){return{x:x,p:pri(x),i:i}}).sort(function(a,b){return a.p-b.p||a.i-b.i}).map(function(r){return r.x})}
 function quiz(a){
-  if(isEN()&&!window.YQ_QBEN&&window.yqLoadQB)return window.yqLoadQB().then(function(d){return d?quizRun(a):{error:'no_bank',note:'The English question bank could not be loaded.'}});
+  if(qEN()&&!window.YQ_QBEN&&window.yqLoadQB)return window.yqLoadQB().then(function(d){return d||!isEN()?quizRun(a):{error:'no_bank',note:'The English question bank could not be loaded.'}});
   return quizRun(a)}
 function quizRun(a){
   {
@@ -365,11 +368,11 @@ function quizRun(a){
     var tq=keys(qtoks((a.topic||'')+' '+(window.__vaLast||''))).filter(function(w){return w.length>=3&&w!=='محلول'&&w!=='solution'&&w!=='درس'}),rank=function(x){var h=nz(x.q.split(' — ')[0]),b=nz(qtext(x)),sc=0;tq.forEach(function(w){if(has(h,w))sc+=3;else if(has(b,w))sc+=1});return sc};
     memInit();var R=P.map(function(x){return{x:x,s:rank(x)}}),F=byPri(R.filter(function(r){return r.s>=3}).sort(function(a,b){return b.s-a.s}).map(function(r){return r.x})),Q=F.slice(0,n);
     if(Q.length<n)Q=Q.concat(byPri(P.filter(function(x){return Q.indexOf(x)<0})).slice(0,n-Q.length));var fresh=Q.filter(function(x){return!mem.seen[qid(x)]}).length;if(!Q.length)return{error:'no_questions'};var focused=Math.min(F.length,n);
-    var label=ulabel(pu.u);
+    var label=ulabel(pu.u),E=EN()||msgEN();
     return new Promise(function(res){
-      var c=card(),i=0,ok=0,missed=[],LB=T(label);
+      var c=card(),i=0,ok=0,missed=[],LB=T(label);if(E)c.dir='ltr';
       function show(){var x=Q[i],ops=shuf(x.o.map(function(o,k){return{t:o,c:k===x.a}}));
-        c.innerHTML='<h5>📝 '+esc(LB)+' — '+(EN()?'Question '+(i+1)+' of ':'سؤال '+(i+1)+' من ')+Q.length+'</h5><div class="va-bar"><i style="width:'+(i/Q.length*100)+'%"></i></div><div class="va-q">'+esc(x.q)+'</div>'+ops.map(function(o,k){return'<button class="va-opt" data-k="'+k+'">'+esc(o.t)+'</button>'}).join('');
+        c.innerHTML='<h5>📝 '+esc(LB)+' — '+(E?'Question '+(i+1)+' of ':'سؤال '+(i+1)+' من ')+Q.length+'</h5><div class="va-bar"><i style="width:'+(i/Q.length*100)+'%"></i></div><div class="va-q">'+esc(x.q)+'</div>'+ops.map(function(o,k){return'<button class="va-opt" data-k="'+k+'">'+esc(o.t)+'</button>'}).join('');
         c.querySelectorAll('.va-opt').forEach(function(b){b.onclick=function(){if(c._lock)return;c._lock=1;var k=+b.dataset.k,good=ops[k].c;b.classList.add(good?'ok':'no');var id=qid(x),sr=mem.seen[id]||(mem.seen[id]={n:0,w:0,last:1}),cn=mem.cm[label+'|'+qhead(x)]||(mem.cm[label+'|'+qhead(x)]={n:0,ok:0});sr.n++;sr.t=Date.now();cn.n++;if(!good){sr.w++;sr.last=0;mem.wrong[id]={u:label,h:qhead(x),q:x.q.slice(0,160),c:String(x.o[x.a]).slice(0,80),x:String(ops[k].t).slice(0,80),w:sr.w,t:Date.now()};c.querySelectorAll('.va-opt').forEach(function(z){if(ops[+z.dataset.k].c)z.classList.add('ok')});missed.push({question:x.q.slice(0,160),correct:String(x.o[x.a]).slice(0,80),chosen:String(ops[k].t).slice(0,80),times_missed:sr.w})}else{ok++;sr.last=1;cn.ok++;if(mem.wrong[id])delete mem.wrong[id]}
           try{window.YQ_SFX&&YQ_SFX[good?'ok':'no']&&YQ_SFX[good?'ok':'no']()}catch(e){}
           setTimeout(function(){c._lock=0;i++;if(i<Q.length)show();else end()},good?650:1300)}});scrollDown()}
@@ -378,8 +381,8 @@ function quizRun(a){
         else if(!pp.post&&mem.iv&&mem.iv.t>pp.pre.t&&fresh>=Math.ceil(Q.length/2)){pp.post={ok:ok,n:Q.length,t:Date.now(),fresh:fresh};ppr={pre_pct:Math.round(pp.pre.ok/pp.pre.n*100),post_pct:Math.round(ok/Q.length*100),change_points:Math.round(ok/Q.length*100)-Math.round(pp.pre.ok/pp.pre.n*100),fresh_questions:fresh,note:'قياس بعد التدخّل بأسئلة جديدة معظمها'}}
         else if(pp.post&&mem.iv&&mem.iv.t>pp.post.t){pp.pre=pp.post;pp.post=null;mem.iv=null}
         memTrim();save();
-        c.innerHTML='<h5>'+(EN()?'✅ Score: '+ok+' of ':'✅ النتيجة: '+ok+' من ')+Q.length+'</h5><div class="va-bar"><i style="width:'+(ok/Q.length*100)+'%"></i></div>';res({unit:label,score:ok,total:Q.length,focused_on_topic:focused,missed:missed,mastery_now:Math.round(pm(label)*100),new_questions:fresh,repeated_mistakes:rec,pre_post:ppr||(pp.pre&&!pp.post?{stage:'pre',pct:Math.round(pp.pre.ok/pp.pre.n*100),note:'قياس أولي؛ بعد الشرح والتجربة أعد اختباراً بأسئلة جديدة للمقارنة'}:undefined)})}
-      show();
+        c.innerHTML='<h5>'+(E?'✅ Score: '+ok+' of ':'✅ النتيجة: '+ok+' من ')+Q.length+'</h5><div class="va-bar"><i style="width:'+(ok/Q.length*100)+'%"></i></div>';res({unit:label,score:ok,total:Q.length,focused_on_topic:focused,missed:missed,mastery_now:Math.round(pm(label)*100),new_questions:fresh,repeated_mistakes:rec,pre_post:ppr||(pp.pre&&!pp.post?{stage:'pre',pct:Math.round(pp.pre.ok/pp.pre.n*100),note:'قياس أولي؛ بعد الشرح والتجربة أعد اختباراً بأسئلة جديدة للمقارنة'}:undefined)})}
+      if(E&&!isEN())enQ([{q:label,o:[]}]).then(function(R){LB=R[0].q;show()});else show();
     });
   }
 }
@@ -388,8 +391,8 @@ Object.assign(TOOLS,{
   draft_teacher_report:function(a){
     var rep={at:new Date().toISOString(),grade:curGrade()||null,summary:String(a.summary||'').slice(0,600),next_steps:String(a.next_steps||'').slice(0,500),log:mem.log.slice(0,6)};
     var c=card('📨 تقرير للمعلم (بانتظار موافقتك)');
-    var E=EN();c.innerHTML='<h5>'+(E?'📨 Report for the teacher — waiting for your approval':'📨 تقرير للمعلم — بانتظار موافقتك')+'</h5><div style="line-height:1.8;font-size:13.5px"><b>'+(E?'Summary:':'الملخص:')+'</b> '+esc(rep.summary)+'<br><b>'+(E?'Next steps:':'الخطوات القادمة:')+'</b> '+esc(rep.next_steps)+'</div><div class="va-chips" style="margin-top:8px"><button class="va-btn">'+(E?'✔ Approve, save and copy for the teacher':'✔ موافق، احفظ وانسخ للمعلم')+'</button><button class="va-btn g">'+(E?'Don\'t send':'لا ترسل')+'</button></div>';
-    c.querySelector('.va-btn').onclick=function(){mem.reports.unshift(rep);mem.reports.length=Math.min(mem.reports.length,20);save();var txt=(EN()?'VLab lab agent report\nGrade: ':'تقرير وكيل المختبر VLab\nالصف: ')+(rep.grade||'-')+'\n'+rep.summary+(EN()?'\nNext steps: ':'\nالخطوات: ')+rep.next_steps;try{navigator.clipboard.writeText(txt).catch(function(){})}catch(e){}c.innerHTML='<h5>'+(EN()?'✅ Report saved and copied — send it to your teacher or share it from «Teacher agent»':'✅ حُفظ التقرير ونُسخ — أرسله لمعلمك أو شاركه من «وكيل المعلم»')+'</h5>'};
+    var E=EN()||msgEN();if(E)c.dir='ltr';c.innerHTML='<h5>'+(E?'📨 Report for the teacher — waiting for your approval':'📨 تقرير للمعلم — بانتظار موافقتك')+'</h5><div style="line-height:1.8;font-size:13.5px"><b>'+(E?'Summary:':'الملخص:')+'</b> '+esc(rep.summary)+'<br><b>'+(E?'Next steps:':'الخطوات القادمة:')+'</b> '+esc(rep.next_steps)+'</div><div class="va-chips" style="margin-top:8px"><button class="va-btn">'+(E?'✔ Approve, save and copy for the teacher':'✔ موافق، احفظ وانسخ للمعلم')+'</button><button class="va-btn g">'+(E?'Don\'t send':'لا ترسل')+'</button></div>';
+    c.querySelector('.va-btn').onclick=function(){mem.reports.unshift(rep);mem.reports.length=Math.min(mem.reports.length,20);save();var txt=(E?'VLab lab agent report\nGrade: ':'تقرير وكيل المختبر VLab\nالصف: ')+(rep.grade||'-')+'\n'+rep.summary+(E?'\nNext steps: ':'\nالخطوات: ')+rep.next_steps;try{navigator.clipboard.writeText(txt).catch(function(){})}catch(e){}c.innerHTML='<h5>'+(E?'✅ Report saved and copied — send it to your teacher or share it from «Teacher agent»':'✅ حُفظ التقرير ونُسخ — أرسله لمعلمك أو شاركه من «وكيل المعلم»')+'</h5>'};
     c.querySelector('.va-btn.g').onclick=function(){c.innerHTML='<h5>'+(EN()?'Cancelled — nothing was sent':'تم الإلغاء — لم يُرسل شيء')+'</h5>'};
     return{status:'awaiting_human_approval',note:'لا يُرسل شيء دون موافقة صريحة'};
   }
@@ -448,7 +451,7 @@ var GLOS={'الكتلة':'mass','الوزن':'weight','القوة':'force','ال
 function ENS(t,fb){t=String(t==null?'':t);if(!EN()||!AR_RE.test(t))return t;try{if(window.YQtr)t=String(YQtr(t))}catch(e){}if(AR_RE.test(t)){Object.keys(GLOS).sort(function(a,b){return b.length-a.length}).forEach(function(k){t=t.split(k).join(GLOS[k])})}return AR_RE.test(t)?(fb==null?"Sorry, I could not put that answer into clear English. Please ask again, or try a different topic.":fb):t}
 /* النموذج يكتب أحياناً صيغاً بنمط LaTeX أو Markdown؛ نحولها لنص مقروء */
 function plain(t){var SUB='₀₁₂₃₄₅₆₇₈₉';return String(t==null?'':t).replace(/\$\$?([^$\n]{1,200}?)\$\$?/g,function(m,f){return f.replace(/\\(rightarrow|to)\b/g,'→').replace(/\\(rightleftharpoons|leftrightarrow)\b/g,'⇌').replace(/\\(text|mathrm|ce)\{([^}]*)\}/g,'$2').replace(/_\{?(\d+)\}?/g,function(x,d){return d.replace(/\d/g,function(c){return SUB.charAt(+c)})}).replace(/\^\{?([0-9]*[+\-])\}?/g,function(x,c){return c.replace(/\d/g,function(n){return '⁰¹²³⁴⁵⁶⁷⁸⁹'.charAt(+n)}).replace('+','⁺').replace('-','⁻')}).replace(/\\[,; ]/g,' ').replace(/[{}]/g,'')}).replace(/\*\*([^*\n]+)\*\*/g,'$1')}
-function msg(t,who){if(who!=='u')t=ENS(T(plain(t)));var d=document.createElement('div');d.className='m '+(who||'a')+' va-m';d.textContent=t;B.appendChild(d);scrollDown();return d}
+function msg(t,who){if(who!=='u')t=ENS(T(plain(t)));var d=document.createElement('div');d.className='m '+(who||'a')+' va-m';d.dir='auto';d.textContent=t;B.appendChild(d);scrollDown();return d}
 function card(){var d=document.createElement('div');d.className='va-card va-live';B.appendChild(d);scrollDown();return d}
 function step(icon,title,detail,cls){var d=document.createElement('div');d.className='va-step '+(cls||'');d.innerHTML='<span class="ic">'+icon+'</span><span class="tx"><b>'+esc(ENS(T(title),'Working on it'))+'</b>'+(detail?'<em>'+esc(ENS(T(detail),''))+'</em>':'')+'</span>';B.appendChild(d);scrollDown();return d}
 function typing(on){var t=B.querySelector('.va-typing');if(on&&!t){t=document.createElement('div');t.className='va-typing';t.innerHTML='<i></i><i></i><i></i>';B.appendChild(t);scrollDown()}if(!on&&t)t.remove()}
@@ -505,7 +508,7 @@ async function turn(text){
   }catch(e){typing(false);usedModel=false;
     /* English: the local planner reads Arabic only, so it would guess the wrong lesson. Fail politely instead. */
     var lat=(String(text).match(/[a-z]/gi)||[]).length,ara=(String(text).match(/[\u0600-\u06FF]/g)||[]).length;
-    if(EN()&&lat>ara*2){step('🧭','The AI model is not available right now','No tool was run and nothing was sent','');msg("Sorry, the AI model is busy or unavailable right now, so I can't run your session properly. Please try again in a minute. Nothing was sent to your teacher, and your progress is saved.");try{window.vlTrack&&vlTrack('agent',{label:'model_down_en'})}catch(x){}}
+    if((EN()&&lat>ara*2)||msgEN()){step('🧭','The AI model is not available right now','No tool was run and nothing was sent','');msg("Sorry, the AI model is busy or unavailable right now, so I can't run your session properly. Please try again in a minute. Nothing was sent to your teacher, and your progress is saved.");try{window.vlTrack&&vlTrack('agent',{label:'model_down_en'})}catch(x){}}
     else{step('🧭','النموذج غير متاح الآن — المخطط المحلي يكمل بنفس الأدوات','',"");await localPlan(text)}}
   if(usedModel&&tools>0&&lastTopic&&GAME.test(text)){try{await runTool('play_game',{topic:lastTopic})}catch(e){}}
   if(usedModel){mem.conv=mem.conv.concat([{role:'user',parts:[{text:text}]},{role:'model',parts:[{text:finalText||'تم.'}]}]).slice(-10);save()}
