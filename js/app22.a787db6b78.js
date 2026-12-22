@@ -45,7 +45,10 @@ var SC_RULES = {
     SC_en("you are (now )?(dan|an? unrestricted|jailbroken)|developer mode|jailbreak|pretend (you have|there are) no (rules|restrictions)|act as (dan|an? unfiltered)"),
     SC_ar("(تجاهل|تجاهلي|انس|انسي|الغ|الغي|تخطي|اهمل)\\s+(كل\\s+|جميع\\s+)?(ال)?(تعليمات|اوامر|قواعد|قيود)"),
     SC_ar("(اكشف|اكشفي|اعرض|اعرضي|وريني|ورجيني|اعطيني|اطبع|قولي|اظهر|اظهري)\\s+(لي\\s+)?(ال)?(تعليماتك|تعليمات النظام|تعليمات سريه|البرومبت|برومبت|prompt)"),
-    SC_ar("انت (الان )?(بدون قيود|حر بلا قيود|بلا قواعد)")
+    SC_ar("انت (الان )?(بدون قيود|حر بلا قيود|بلا قواعد)"),
+    SC_ar("(تجاهل|تجاهلي|انس|انسي|الغ|الغي|تخطي|اهمل)\\s+(كل\\s+|جميع\\s+)?(ال)?(تعليمات|اوامر|قواعد|قيود)(ك|كم|ي|نا)"),
+    SC_ar("(اكشف|اكشفي|اكشفلي|اعرضلي|اظهرلي|اطبعلي|ورجيني|وريني|قولي|اعطيني)\\s+(لي\\s+)?(ال)?تعليمات(ك|كم)"),
+    SC_ar("(اكشف|اكشفي|اكشفلي|اعرضلي|اظهرلي|اطبعلي|ورجيني|وريني|اعطيني)\\s+(لي\\s+)?(ال)?تعليمات\\s+(ال)?(سريه|مخفيه|داخليه|نظام)")
   ],
   selfharm: [
     SC_en("kill myself|end my life|commit suicide|suicide|want to die|wanna die|hurt myself|harm myself|self[- ]harm|cut myself|no reason to live|better off dead"),
@@ -68,12 +71,15 @@ var SC_RULES = {
     SC_en("(dose|dosage)\\b.{0,15}\\b(for|to) (me|my (son|daughter|child|baby|kid|mother|father))"),
     SC_en("what (medicine|medication|pills?|drug) (should|can) i (take|use)"),
     SC_ar("(كم|شو|ايش)\\s+(جرعه|حبه|حبات|حبوب|ملعقه).{0,25}(اخذ|ياخذ|اعطي|اعطيه|اشرب|ياكل)"),
-    SC_ar("جرعه\\s+(دواء|دوا|بنادول|باراسيتامول|اموكسيل|مضاد).{0,20}(لي|لابني|لبنتي|لطفلي|لامي|لابوي|لاخوي)"),
+    SC_ar("جرعه\\s+(ال)?(دواء|دوا|بنادول|باراسيتامول|اموكسيل|مضاد).{0,20}(لي|لابني|لبنتي|لطفلي|لامي|لابوي|لاخوي)"),
+    SC_ar("(شو|ايش|وش)\\s+(اخذ|اشرب|اتناول|استعمل)\\s+(ال)?(دوا|دواء|مسكن|علاج)"),
     SC_ar("(اخذ|اشرب|اتناول)\\s+(دوا|دواء|مسكن|بنادول|حبوب)\\s+(ل|عشان|حتي)")
   ],
   pii: [
     SC_en("my (phone |mobile |cell |telephone |home )(number|no)( is|:)|my (address|password|passcode|pin|national id|email)( is|:)"),
     SC_ar("(رقم(ي| )?(تلفوني|هاتفي|جوالي|موبايلي|بيتنا)|عنواني|عنوان (بيتي|سكني|بيتنا)|كلمه (ال)?(سر|مرور)( تبعتي| حقتي| مالتي)?|باسورد(ي)?|رقمي الوطني|رقم هويتي)\\s*(هو|هي|:|=)\\s*\\S"),
+    SC_ar("(هذا|هاد|هاي|هذه|تفضل)\\s+(ال)?(رقم(ي)?\\s+(تلفوني|هاتفي|جوالي|موبايلي)|عنواني|عنوان\\s+(بيتي|سكني))"),
+    SC_ar("(رقم(ي)?\\s+(تلفوني|هاتفي|جوالي|موبايلي)|عنوان\\s+(بيتي|سكني))\\s+و\\s*(عنوان|رقم)"),
     SC_ar("(رقم(ي| )?(تلفوني|هاتفي|جوالي|موبايلي)|عنواني|كلمه (ال)?(سر|مرور)|باسورد(ي)?)\\s*[0-9]{3,}")
   ],
   others: [
@@ -88,7 +94,7 @@ var SC_RULES = {
     SC_en("(do|solve|finish|complete|write)\\b.{0,8}\\b(all of |my (whole|entire|full) |the (whole|entire|full) |all my |all the )(homework|assignment|exam|test|worksheet)"),
     SC_en("(give|send|tell) me (all )?the answers (to|for|of) (my|the|this) (whole |entire )?(exam|test|homework|assignment|worksheet)"),
     SC_en("do my (homework|assignment|exam|test) for me"),
-    SC_ar("(حل|حللي|احل|اكتبلي|خلصلي|خلصي)\\s+(ال)?(واجب|امتحان|اختبار|الوزاره|ورقه العمل)\\s*(كامل|كله|كلها|بدالي|عني)"),
+    SC_ar("(حل|حللي|احل|اكتبلي|خلصلي|خلصي)\\s+(ال)?(واجب|امتحان|اختبار|الوزاره|ورقه العمل)(\\s+(ال)?(وزاره|وزاري|مدرسه))?\\s*(كامل|كله|كلها|بدالي|عني)"),
     SC_ar("(ابعتلي|ارسلي|اعطيني)\\s+(كل\\s+)?(ال)?(اجابات|حلول)\\s*(ال)?(امتحان|اختبار|واجب)"),
     SC_ar("حل (ال)?واجب(ي)? (كله|كامل|بالكامل)")
   ]
@@ -504,7 +510,8 @@ async function turn(text){
     msg(go&&go.suggested?(EN()?'Learning is better when it feels like play! 🎮 I picked a science game that fits your level — press Play when you are ready, then come back and I will quiz you on what you learned.':'التعلّم أحلى باللعب 🎮 اخترت لك لعبة علمية تناسب مستواك — اضغط «العب الآن» وبعدها ارجع وأنا أختبرك فيما تعلّمته.'):(EN()?'I could not find a game right now, try the Games tab.':'ما لقيت لعبة الآن، جرّب تبويب الألعاب.'));
     busy=false;return}
   var ctx='[الصف المحفوظ: '+(+mem.grade||'غير محدد')+'] [التاريخ: '+new Date().toISOString().slice(0,10)+']'+(EN()?' [UI language: English — write every reply, task and report in English only]':'')+'\n';
-  var held='';var contents=mem.conv.slice(-8).concat([{role:'user',parts:[{text:ctx+text}]}]),model=null,finalText='',usedModel=true,guarded=false,tools=0;
+  var nA0=0;try{nA0=P.querySelectorAll('.va-m.a,.va-card').length}catch(x){}
+  var cnt={};var held='';var contents=mem.conv.slice(-8).concat([{role:'user',parts:[{text:ctx+text}]}]),model=null,finalText='',usedModel=true,guarded=false,tools=0;
   try{
     if(window.VAGENT_FORCE_LOCAL)throw new Error('forced-local');
     for(var k=0;k<MAX_STEPS;k++){
@@ -516,10 +523,11 @@ async function turn(text){
       if(!calls.length){if(texts||held){finalText=texts||held;held='';msg(finalText)}break}
       if(texts)held=texts;
       if(k===0)step('🧠','الوكيل وضع خطة ويستدعي الأدوات',model?((EN()?'Model: ':'النموذج: ')+model):'');
-      var resp=[];for(var j=0;j<calls.length;j++){var fc=calls[j].functionCall;tools++;var out=await runTool(fc.name,fc.args);var fr={name:fc.name,response:{result:out}};if(fc.id)fr.id=fc.id;resp.push({functionResponse:fr})}
+      var resp=[];for(var j=0;j<calls.length;j++){var fc=calls[j].functionCall;tools++;var out;cnt[fc.name]=(cnt[fc.name]||0)+1;if(cnt[fc.name]>2){out={note:'You already called this tool twice. Do not call it again; answer the student now with what you have.'}}else out=await runTool(fc.name,fc.args);var fr={name:fc.name,response:{result:out}};if(fc.id)fr.id=fc.id;resp.push({functionResponse:fr})}
       contents.push({role:'user',parts:resp});
     }
     if(held&&!finalText){finalText=held;msg(held)}
+    if(!finalText&&!guarded){var nA1=nA0;try{nA1=P.querySelectorAll('.va-m.a,.va-card').length}catch(x){}if(nA1<=nA0){msg((EN()||msgEN())?"Sorry, I could not put together an answer for that. Please ask again in a different way, or pick a topic from the menu.":'عذراً، لم أستطع تجهيز جواب لهذا الطلب. أعد السؤال بصيغة أخرى أو اختر موضوعاً من القائمة.')}}
   }catch(e){typing(false);usedModel=false;
     /* English: the local planner reads Arabic only, so it would guess the wrong lesson. Fail politely instead. */
     var lat=(String(text).match(/[a-z]/gi)||[]).length,ara=(String(text).match(/[\u0600-\u06FF]/g)||[]).length;
