@@ -6859,6 +6859,261 @@ window.__jlP12=window.__jlP12||(function(){
  S[KEY].__jl=1;
 })();
 
+/* ===== الجولة الثامنة عشرة (23 ديسمبر 2026): استبدال محاكاتي فيت المدمجتين بمحاكاة JavaLab من تصميمنا =====
+   P7 G12-PHY-40 مختبر فاراداي الكهرومغناطيسي · P8 G12-PHY-41 مولد كهربائي
+   الإطار القديم (phet) يبقى في الكود: window.YQ_JL_FAR=false أو YQ_JL_GEN=false يعيدان المدخل القديم عند التحميل */
+
+/* ================= P7) G12-PHY-40: مغناطيس يتحرك داخل ملف — التدفق والقوة الدافعة المستحثة ================= */
+(function(){
+ if(typeof S==='undefined'||S.jlfar||window.YQ_JL_FAR===false||!window.__jlP12)return;
+ var H=window.__jlP12,L=H.L,seg=H.seg,box=H.box,dot=H.dot,KEY='jlfar',TP=Math.PI*2;
+ window.YQ_JL_FAR=true;
+ H.later('far',KEY,{N:4,PM:2,f:.4,mode:0},'YQ_JL_FAR');
+ var CXP=206,CYP=104,SC=12,AMP=11,RA=3.2,HL=2,RL=20,RC=34,ZMAX=14,HS=4;
+ var M={t:0,z:0,ph:0,zp:0,v:0,vs:0,phi:0,dphi:0,emf:0,paused:false,step:0,last:null,hist:[],rows:[],pk:0,vk:0,sg:0,drag:false,
+  reset:function(){M.t=0;M.z=0;M.ph=0;M.zp=0;M.v=0;M.vs=0;M.hist=[];M.rows=[];M.pk=0;M.vk=0;M.sg=0;M.phi=0;M.dphi=0;M.emf=0;M.paused=false;M.last=null}};
+ function f2(x,d){return x.toFixed(d)}
+ function G(z){return Math.pow(RA*RA/(RA*RA+z*z),1.5)}
+ function dG(z){return -3*z*Math.pow(RA,3)*Math.pow(RA*RA+z*z,-2.5)}
+ var KMX=0;(function(){for(var a=0;a<TP;a+=.01){KMX=Math.max(KMX,Math.abs(dG(AMP*Math.sin(a))*AMP*TP*Math.cos(a)))}})();
+ function nice(x){if(!(x>0))return 1;var e=Math.pow(10,Math.floor(Math.log(x)/Math.LN10)),m=x/e;return(m<=1?1:m<=2?2:m<=5?5:10)*e}
+ function ph(v){return{N:Math.round(+v.N),PM:+v.PM,f:+v.f,mode:Math.round(+v.mode)}}
+ function commit(P){if(M.pk>.3&&M.vk>1){M.rows.push({N:P.N,PM:P.PM,v:M.vk,e:M.pk});if(M.rows.length>4)M.rows.shift()}M.pk=0;M.vk=0}
+ function draw(v,P,FS){
+  var i,nm=cx.__noMat;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent';cx.setLineDash([]);cx.fillStyle='#030712';cx.fillRect(0,0,640,320);
+  var mx=CXP+M.z*SC,N=P.N,i0,xs=[],hl=HL*SC,ab=Math.abs(M.emf)/FS;
+  box(8,34,396,150);
+  /* خطوط مجال المغناطيس (نمط ثنائي القطب) */
+  cx.strokeStyle='rgba(56,189,248,.35)';cx.lineWidth=1;
+  var ks=[10,18,28],k,sgn;cx.save();cx.beginPath();cx.rect(9,35,394,148);cx.clip();
+  for(k=0;k<ks.length;k++)for(sgn=-1;sgn<=1;sgn+=2){cx.beginPath();cx.moveTo(mx+hl,CYP+sgn*3);cx.bezierCurveTo(mx+hl+ks[k]*1.5,CYP+sgn*ks[k]*2.2,mx-hl-ks[k]*1.5,CYP+sgn*ks[k]*2.2,mx-hl,CYP+sgn*3);cx.stroke()}
+  cx.restore();
+  /* الملف: النصف الخلفي أولًا ثم المغناطيس ثم النصف الأمامي */
+  for(i0=0;i0<N;i0++)xs.push(CXP+(i0-(N-1)/2)*5);
+  var cc=ab>.05?'#fb923c':'#f59e0b';
+  cx.lineWidth=2.2;cx.strokeStyle=cc;
+  for(i0=0;i0<N;i0++){cx.beginPath();cx.ellipse(xs[i0],CYP,3,RC,0,Math.PI,TP);cx.stroke()}
+  cx.fillStyle='#ef4444';cx.beginPath();cx.roundRect(mx,CYP-9,hl,18,3);cx.fill();
+  cx.fillStyle='#3b82f6';cx.beginPath();cx.roundRect(mx-hl,CYP-9,hl,18,3);cx.fill();
+  QT('S',mx-hl/2,CYP+4,'#fff',10);QT('N',mx+hl/2,CYP+4,'#fff',10);
+  cx.strokeStyle=cc;cx.lineWidth=2.2;
+  for(i0=0;i0<N;i0++){cx.beginPath();cx.ellipse(xs[i0],CYP,3,RC,0,0,Math.PI);cx.stroke()}
+  /* سهم اتجاه التيار المستحث على الملف */
+  if(ab>.04){var dirUp=M.emf>0;cx.fillStyle='#fde047';var ax=xs[N-1]+10;cx.beginPath();if(dirUp){cx.moveTo(ax,CYP-8);cx.lineTo(ax-5,CYP+2);cx.lineTo(ax+5,CYP+2)}else{cx.moveTo(ax,CYP+8);cx.lineTo(ax-5,CYP-2);cx.lineTo(ax+5,CYP-2)}cx.closePath();cx.fill();QT('I',ax+12,CYP+3,'#fde047',9)}
+  QT(L('ملف','Coil')+' N = '+N,CXP,CYP-RC-8,'#fbbf24',9);
+  /* مسطرة الموضع */
+  var ry=168;seg(CXP-ZMAX*SC,ry,CXP+ZMAX*SC,ry,'#475569',1);
+  for(i=-ZMAX;i<=ZMAX;i+=2){seg(CXP+i*SC,ry-3,CXP+i*SC,ry+3,'#475569',1);if(i%4===0)QT(String(i),CXP+i*SC,ry+12,'#64748b',7)}
+  cx.fillStyle='#f43f5e';cx.beginPath();cx.moveTo(mx,ry-2);cx.lineTo(mx-4,ry-9);cx.lineTo(mx+4,ry-9);cx.closePath();cx.fill();
+  QT('z (cm)',CXP+ZMAX*SC-4,ry-8,'#64748b',7.5);
+  if(M.drag)QT(L('اسحب المغناطيس','Drag the magnet'),CXP,50,'#7dd3fc',8.5);else QT(L('اسحب المغناطيس بالفأرة أو اللمس','Drag the magnet with mouse or touch'),CXP,50,'#64748b',8);
+  /* دائرة القياس: مقياس جهد وفانوس على التوازي */
+  var lx=Math.min(xs[0],CXP-6),rx=Math.max(xs[N-1],CXP+6),vx=64,vy=262,bx=156,by=248;
+  var wc='#64748b';seg(lx,CYP+RC,lx,196,wc,1.6);seg(lx,196,vx,196,wc,1.6);seg(vx,196,vx,vy-34,wc,1.6);seg(bx,196,bx,by-16,wc,1.6);
+  seg(rx,CYP+RC,rx,306,wc,1.6);seg(rx,306,vx,306,wc,1.6);seg(vx,306,vx,vy+4,wc,1.6);seg(bx,306,bx,by+26,wc,1.6);
+  /* مقياس الجهد */
+  cx.fillStyle='#0b1220';cx.strokeStyle='#4ade80';cx.lineWidth=1.6;cx.beginPath();cx.arc(vx,vy,34,Math.PI*1.0,TP);cx.lineTo(vx+34,vy+8);cx.lineTo(vx-34,vy+8);cx.closePath();cx.fill();cx.stroke();
+  var a0=-Math.PI/2,sp=1.0,t5;
+  for(t5=-2;t5<=2;t5++){var aa=a0+t5/2*sp;seg(vx+Math.cos(aa)*26,vy+Math.sin(aa)*26,vx+Math.cos(aa)*31,vy+Math.sin(aa)*31,'#94a3b8',1)}
+  var cl=Math.max(-1,Math.min(1,M.emf/FS)),an=a0+cl*sp;seg(vx,vy,vx+Math.cos(an)*28,vy+Math.sin(an)*28,'#f87171',2);dot(vx,vy,'#e2e8f0',2.6);
+  QT('mV',vx,vy-12,'#4ade80',8.5);QT('±'+FS+' mV',vx,vy+7,'#94a3b8',7.5);
+  /* الفانوس */
+  var br=Math.min(1,ab*1.6);
+  if(br>.03){var gr=cx.createRadialGradient(bx,by,2,bx,by,34);gr.addColorStop(0,'rgba(253,224,71,'+(.75*br)+')');gr.addColorStop(1,'rgba(253,224,71,0)');cx.fillStyle=gr;cx.beginPath();cx.arc(bx,by,34,0,7);cx.fill()}
+  cx.fillStyle='rgba(253,224,71,'+(.08+.85*br)+')';cx.strokeStyle='#94a3b8';cx.lineWidth=1.6;cx.beginPath();cx.arc(bx,by,13,0,7);cx.fill();cx.stroke();
+  seg(bx-5,by+4,bx,by-4,'#64748b',1.2);seg(bx,by-4,bx+5,by+4,'#64748b',1.2);seg(bx-8,by+14,bx+8,by+14,'#64748b',3);
+  QT(L('مصباح','Bulb')+' R = '+RL+' Ω',bx,by+36,'#94a3b8',8);
+  /* جدول القياسات */
+  box(222,190,182,126);var tx=[244,284,330,378],hd=['N','Φmax','v max','ε max'],un=['','mWb','cm/s','mV'];
+  for(i=0;i<4;i++){QT(hd[i],tx[i],205,'#7dd3fc',8);if(un[i])QT(un[i],tx[i],215,'#64748b',6.5)}seg(228,219,398,219,'#243449',1);
+  for(i=0;i<M.rows.length;i++){var o=M.rows[i],yy=233+i*15;QT(String(o.N),tx[0],yy,'#e2e8f0',9);QT(f2(o.PM,1),tx[1],yy,'#e2e8f0',9);QT(f2(o.v,0),tx[2],yy,'#a5f3fc',9);QT(f2(o.e,1),tx[3],yy,'#fde68a',9)}
+  if(!M.rows.length)QT(L('تُسجَّل القمة بعد كل مرور للمغناطيس','Peak is logged after each sweep'),313,258,'#64748b',8);
+  QT(L('ε max يزداد مع N و Φmax والسرعة','ε max grows with N, Φmax and speed'),313,300,'#94a3b8',7.5);
+  /* القراءات */
+  box(412,34,222,86);var cxr=523;
+  QT('z = '+f2(M.z,1)+' cm    v = '+f2(M.v,0)+' cm/s',cxr,48,'#e2e8f0',8.5);
+  QT('Φ = Φmax·G(z) = '+f2(M.phi,2)+' mWb',cxr,61,'#67e8f9',8.5);
+  QT('dΦ/dt = '+f2(M.dphi,1)+' mWb/s',cxr,74,'#e2e8f0',8.5);
+  QT('ε = −N·dΦ/dt = '+f2(M.emf,1)+' mV',cxr,88,'#fde68a',9);
+  QT('I = ε/R = '+f2(M.emf/RL,2)+' mA',cxr,102,'#86efac',8.5);
+  QT(ab<.02?L('لا تغيّر في التدفق ← لا تيار','No flux change → no current'):L('التيار يعاكس التغيّر (قانون لنز)','Current opposes the change (Lenz)'),cxr,115,ab<.02?'#64748b':'#fbbf24',8);
+  /* رسم التدفق مقابل الزمن */
+  var t=M.t,gx0=420,gx1=628,j,hx,hy;
+  box(412,124,222,78);QT('Φ (mWb)',452,136,'#67e8f9',8);
+  var gy0=196,gy1=142;seg(gx0,gy0,gx1,gy0,'#475569',1);seg(gx0,gy0,gx0,gy1,'#475569',1);
+  cx.strokeStyle='#22d3ee';cx.lineWidth=1.5;cx.beginPath();
+  for(j=0;j<M.hist.length;j++){hx=gx0+(M.hist[j][0]-(t-HS))/HS*(gx1-gx0);hy=gy0-M.hist[j][1]/Math.max(.1,P.PM)*(gy0-gy1);if(j)cx.lineTo(hx,hy);else cx.moveTo(hx,hy)}cx.stroke();
+  QT(f2(P.PM,1),gx0+10,gy1+4,'#64748b',7);
+  /* رسم القوة الدافعة مقابل الزمن */
+  box(412,206,222,78);QT('ε (mV)',448,218,'#fde047',8);
+  var hy0=278,hy1=224,hm=(hy0+hy1)/2;seg(gx0,hm,gx1,hm,'#475569',1);seg(gx0,hy0,gx0,hy1,'#475569',1);
+  cx.strokeStyle='#fde047';cx.lineWidth=1.5;cx.beginPath();
+  for(j=0;j<M.hist.length;j++){hx=gx0+(M.hist[j][0]-(t-HS))/HS*(gx1-gx0);hy=hm-Math.max(-1,Math.min(1,M.hist[j][2]/FS))*(hy0-hy1)/2;if(j)cx.lineTo(hx,hy);else cx.moveTo(hx,hy)}cx.stroke();
+  QT('+'+FS,gx0+12,hy1+4,'#64748b',7);QT('−'+FS,gx0+12,hy0-1,'#64748b',7);QT('t (s)',gx1-8,hm-5,'#64748b',7.5);
+  QT('ε = −N·dΦ/dt',523,300,'#94a3b8',8.5);
+  H.btns(M.paused);
+  cx.restore();cx.__noMat=nm}
+ /* السحب بالفأرة أو اللمس */
+ var cv=document.getElementById('cv');
+ function pos(e){var rc=cv.getBoundingClientRect();return{x:(e.clientX-rc.left)/rc.width*640,y:(e.clientY-rc.top)/rc.height*320}}
+ function active(){return window.YQ_JL_FAR&&typeof cur!=='undefined'&&cur&&cur[3]===KEY}
+ if(cv){
+  cv.addEventListener('pointerdown',function(e){
+   if(!active())return;var p=pos(e);if(p.y<30&&p.x>550)return;
+   var mx=CXP+M.z*SC;if(Math.abs(p.x-mx)<46&&p.y>34&&p.y<184){M.drag=true;M.last=null;try{cv.setPointerCapture(e.pointerId)}catch(x){}e.preventDefault()}});
+  cv.addEventListener('pointermove',function(e){
+   if(!M.drag||!active())return;var p=pos(e);M.z=Math.max(-ZMAX,Math.min(ZMAX,(p.x-CXP)/SC));e.preventDefault()});
+  var up=function(){if(M.drag){M.drag=false;M.ph=Math.asin(Math.max(-1,Math.min(1,M.z/AMP)));M.commit&&M.commit()}};
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  setInterval(function(){if(cv.style.touchAction==='none'&&!active())cv.style.touchAction=''},500)}
+ S[KEY]={c:[H.ctl('N','عدد لفات الملف N',1,10,1,4,'Coil turns N'),H.ctl('PM','قوة المغناطيس: أقصى تدفق Φmax (mWb)',.5,4,.5,2,'Magnet strength: max flux Φmax (mWb)'),
+    H.ctl('f','تردد حركة المغناطيس f (Hz)',.1,1,.05,.4,'Magnet motion frequency f (Hz)'),H.ctl('mode','الحركة: 0 تلقائية · 1 سحب باليد',0,1,1,0,'Motion: 0 automatic · 1 drag by hand')],
+  f:function(v,t){
+   H.bank(cur[0]+"|"+cur[2],BANK);
+   var P=ph(v);if(cv&&cv.style.touchAction!=='none')cv.style.touchAction='none';
+   var FS=nice(P.N*P.PM*KMX*P.f*1.1);
+   M.commit=function(){commit(P)};
+   var res=L('قانون فاراداي: ε = −N·ΔΦ/Δt. تتغير القوة الدافعة المستحثة بتغيّر التدفق عبر الملف: تزداد مع عدد اللفات N وقوة المغناطيس وسرعة حركته، وتنعدم عندما لا يتغير التدفق (مغناطيس ساكن أو عند القمة). يعاكس التيار المستحث التغيّر الذي سبّبه (قانون لنز) · N = '+P.N+' · Φmax = '+f2(P.PM,1)+' mWb · ε الآن = '+f2(M.emf,1)+' mV',
+    'Faraday\'s law: ε = −N·ΔΦ/Δt. The induced emf grows with the number of turns N, the magnet strength and its speed, and is zero when the flux does not change (still magnet or at the peak). The induced current opposes the change that causes it (Lenz\'s law) · N = '+P.N+' · Φmax = '+f2(P.PM,1)+' mWb · ε now = '+f2(M.emf,1)+' mV');
+   try{
+    var now=typeof t==='number'?t:performance.now()/1000,dt=M.last==null||document.hidden?0:Math.min(.1,Math.max(0,now-M.last));
+    M.last=now;if(M.paused){dt=0;if(M.step){dt=.05;M.step=0}}
+    M.t+=dt;var vel=0;
+    if(M.drag){if(dt>0){vel=(M.z-M.zp)/dt;M.vs+=(vel-M.vs)*.35}vel=M.vs}
+    else if(P.mode===0){M.ph+=TP*P.f*dt;M.z=AMP*Math.sin(M.ph);vel=dt>0?AMP*TP*P.f*Math.cos(M.ph):0;M.vs=vel}
+    else{vel=0;M.vs=0}
+    M.zp=M.z;M.v=vel;
+    M.phi=P.PM*G(M.z);M.dphi=P.PM*dG(M.z)*vel;M.emf=-P.N*M.dphi;
+    if(dt>0){M.hist.push([M.t,M.phi,M.emf]);while(M.hist.length&&M.hist[0][0]<M.t-HS)M.hist.shift();
+     M.pk=Math.max(M.pk,Math.abs(M.emf));M.vk=Math.max(M.vk,Math.abs(vel));
+     if(!M.drag&&P.mode===0){var sg=vel>0?1:vel<0?-1:0;if(sg!==0&&M.sg!==0&&sg!==M.sg)commit(P);if(sg!==0)M.sg=sg}}
+    draw(v,P,FS);
+   }catch(e){console.warn('JavaLab Faraday',e);cx.fillStyle='#0b2d4a';cx.fillRect(0,0,640,320);QT('ε = −N·dΦ/dt',320,160,'#fff',16)}
+   return res}};
+ var BANK=[
+  ['يتولد تيار مستحث في الملف عندما:','يتغير التدفق المغناطيسي خلاله','يوضع مغناطيس ساكن بجانبه','يزداد طول الملف فقط'],
+  ['عند مضاعفة عدد لفات الملف مع ثبات بقية العوامل فإن القوة الدافعة المستحثة:','تتضاعف','تصبح نصف قيمتها','لا تتغير'],
+  ['عند إيقاف المغناطيس داخل الملف فإن التيار المستحث:','ينعدم','يتضاعف','يبقى كما كان'],
+  ['عند تحريك المغناطيس أسرع نحو الملف فإن القوة الدافعة المستحثة:','تزداد','تقل','لا تتغير'],
+  ['ينص قانون لنز على أن التيار المستحث:','يعاكس التغيّر الذي سبّبه','يزيد التغيّر الذي سبّبه','لا علاقة له بالتغيّر'],
+  ['تعطى القوة الدافعة المستحثة في ملف عدد لفاته N بالعلاقة:','ε = −N·ΔΦ/Δt','ε = N·Φ·Δt','ε = −Φ/(N·Δt)'],
+  ['عند دفع القطب الشمالي للمغناطيس نحو الملف ثم سحبه بعيدًا فإن اتجاه التيار المستحث:','ينعكس','يبقى ثابتًا','ينعدم دائمًا'],
+  ['وحدة قياس التدفق المغناطيسي هي:','الويبر (Wb)','التسلا (T)','الفولت (V)']];
+ H.hook(KEY,M,'YQ_JL_FAR');
+ S[KEY].__jl=1;
+})();
+
+/* ================= P8) G12-PHY-41: المولد الكهربائي — ملف يدور في مجال مغناطيسي ================= */
+(function(){
+ if(typeof S==='undefined'||S.jlgen||window.YQ_JL_GEN===false||!window.__jlP12)return;
+ var H=window.__jlP12,L=H.L,seg=H.seg,box=H.box,dot=H.dot,KEY='jlgen',TP=Math.PI*2;
+ window.YQ_JL_GEN=true;
+ H.later('gen',KEY,{N:10,B:.5,A:100,f:1,mode:0},'YQ_JL_GEN');
+ var M={t:0,th:0,paused:false,step:0,last:null,hist:[],e:0,ph:0,reset:function(){M.t=0;M.th=0;M.hist=[];M.paused=false;M.last=null}};
+ var SCX=138,SCY=134,RR=46;
+ function f2(x,d){return x.toFixed(d)}
+ function ph(v){return{N:Math.round(+v.N),B:+v.B,A:+v.A,f:+v.f,mode:Math.round(+v.mode)}}
+ function arrow(x1,y1,x2,y2,c,w){seg(x1,y1,x2,y2,c,w);var a=Math.atan2(y2-y1,x2-x1);cx.fillStyle=c;cx.beginPath();cx.moveTo(x2,y2);cx.lineTo(x2-7*Math.cos(a-.4),y2-7*Math.sin(a-.4));cx.lineTo(x2-7*Math.cos(a+.4),y2-7*Math.sin(a+.4));cx.closePath();cx.fill()}
+ function cond(x,y,sgn,r,c){/* ⊙ خارج الصفحة (sgn>0) و ⊗ داخلها */
+  cx.fillStyle='#0b1220';cx.strokeStyle=c;cx.lineWidth=1.6;cx.beginPath();cx.arc(x,y,r,0,7);cx.fill();cx.stroke();
+  if(sgn>0)dot(x,y,c,r*.38);else{var q=r*.55;seg(x-q,y-q,x+q,y+q,c,1.6);seg(x-q,y+q,x+q,y-q,c,1.6)}}
+ function draw(v,P,W){
+  var i,nm=cx.__noMat;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent';cx.setLineDash([]);cx.fillStyle='#030712';cx.fillRect(0,0,640,320);
+  var th=M.th,om=W.om,Aq=P.A*1e-4,Em=P.N*P.B*Aq*om,Phm=P.N*P.B*Aq,sn=Math.sin(th),cs=Math.cos(th),eAC=Em*sn,eD=P.mode===1?Math.abs(eAC):eAC,phi=Phm*cs;
+  /* ===== المشهد: منظر نهاية الملف بين قطبي المغناطيس ===== */
+  box(8,34,262,214);
+  cx.fillStyle='#7f1d1d';cx.beginPath();cx.roundRect(16,70,38,130,5);cx.fill();cx.fillStyle='#1e3a8a';cx.beginPath();cx.roundRect(224,70,38,130,5);cx.fill();
+  QT('N',35,140,'#fecaca',16);QT('S',243,140,'#bfdbfe',16);
+  for(i=0;i<5;i++){var by=82+i*26;arrow(58,by,220,by,'rgba(56,189,248,.45)',1)}
+  QT('B',138,74,'#38bdf8',10);
+  cx.strokeStyle='#243449';cx.lineWidth=1;cx.setLineDash([3,4]);cx.beginPath();cx.arc(SCX,SCY,RR,0,7);cx.stroke();cx.setLineDash([]);
+  /* الملف (يُرى من حافته) */
+  var dx=-sn*RR,dy=-cs*RR;/* d = (−sinθ, cosθ) بمحور y لأعلى → على الشاشة y معكوس */
+  var p1x=SCX+dx,p1y=SCY+dy,p2x=SCX-dx,p2y=SCY-dy;
+  seg(p1x,p1y,p2x,p2y,'#f59e0b',3);dot(SCX,SCY,'#94a3b8',3);
+  /* العمودي n = (cosθ, sinθ) نحو الأعلى على الشاشة */
+  var nx=SCX+cs*38,ny=SCY-sn*38;arrow(SCX,SCY,nx,ny,'#4ade80',1.8);QT('n',nx+(cs>=0?8:-8),ny-4,'#4ade80',9);
+  /* قوس الزاوية θ */
+  cx.strokeStyle='#fde047';cx.lineWidth=1.3;cx.beginPath();cx.arc(SCX,SCY,22,-(((th%TP)+TP)%TP),0,false);cx.stroke();
+  QT('θ',SCX+30,SCY-9,'#fde047',9);
+  /* الموصلان: ⊙ / ⊗ حسب إشارة sinθ وسهما السرعة */
+  var cc=Math.abs(sn)<.05?'#64748b':'#fb923c',sg=sn>=0?1:-1;
+  cond(p1x,p1y,sg,6.5,cc);cond(p2x,p2y,-sg,6.5,cc);
+  var vlen=16;/* السرعة المماسية: p1 يتحرك عكس n ،p2 مع n */
+  arrow(p1x,p1y,p1x-cs*vlen,p1y+sn*vlen,'#a78bfa',1.4);arrow(p2x,p2y,p2x+cs*vlen,p2y-sn*vlen,'#a78bfa',1.4);
+  QT('v',p1x-cs*(vlen+8),p1y+sn*(vlen+8),'#a78bfa',8);
+  QT(L('منظر من الحافة — الملف يدور بسرعة زاوية ω','Edge view — the coil rotates with angular speed ω'),139,236,'#94a3b8',7.5);
+  /* ===== الدائرة الخارجية: الحلقتان أو العاكس + المصباح ===== */
+  box(8,252,262,64);
+  var rx=62,ry=284;
+  if(P.mode===0){cx.lineWidth=3;cx.strokeStyle='#38bdf8';cx.beginPath();cx.arc(rx,ry,15,0,7);cx.stroke();cx.strokeStyle='#4ade80';cx.beginPath();cx.arc(rx,ry,9,0,7);cx.stroke();QT(L('حلقتان انزلاقيتان','Slip rings'),rx,ry+28,'#94a3b8',7.5)}
+  else{cx.lineWidth=4;cx.strokeStyle='#38bdf8';cx.beginPath();cx.arc(rx,ry,13,-th+.15,-th+Math.PI-.15);cx.stroke();cx.strokeStyle='#4ade80';cx.beginPath();cx.arc(rx,ry,13,-th+Math.PI+.15,-th+TP-.15);cx.stroke();QT(L('عاكس التيار','Commutator'),rx,ry+28,'#94a3b8',7.5)}
+  cx.fillStyle='#e2e8f0';cx.fillRect(rx+16,ry-3,10,6);cx.fillRect(rx-26,ry-3,10,6);
+  seg(rx+26,ry,185,ry,'#64748b',1.6);seg(rx-26,ry,rx-26,ry-20,'#64748b',1.6);seg(rx-26,ry-20,196,ry-20,'#64748b',1.6);seg(196,ry-20,196,ry-11,'#64748b',1.6);
+  var pw=Em>0?Math.min(1,(eD*eD)/(Em*Em)):0,gx=196,gy=ry;
+  if(pw>.03){var gr=cx.createRadialGradient(gx,gy,2,gx,gy,30);gr.addColorStop(0,'rgba(253,224,71,'+(.7*pw)+')');gr.addColorStop(1,'rgba(253,224,71,0)');cx.fillStyle=gr;cx.beginPath();cx.arc(gx,gy,30,0,7);cx.fill()}
+  cx.fillStyle='rgba(253,224,71,'+(.08+.85*pw)+')';cx.strokeStyle='#94a3b8';cx.lineWidth=1.6;cx.beginPath();cx.arc(gx,gy,11,0,7);cx.fill();cx.stroke();
+  QT(L('مصباح','Bulb'),gx+28,ry+4,'#94a3b8',8);
+  /* ===== القراءات ===== */
+  box(276,34,358,84);var cxr=455;
+  QT('θ = '+f2(((th*180/Math.PI)%360+360)%360,0)+'°    ω = 2πf = '+f2(om,2)+' rad/s    T = '+f2(1/P.f,2)+' s',cxr,48,'#e2e8f0',8.5);
+  QT('Φ = N·B·A·cosθ = '+f2(phi,3)+' Wb',cxr,62,'#67e8f9',8.5);
+  QT('ε = N·B·A·ω·sinθ = '+f2(eD,3)+' V'+(P.mode===1?'  (|ε|)':''),cxr,76,'#fde68a',9);
+  QT('ε max = N·B·A·ω = '+f2(Em,3)+' V',cxr,90,'#fb923c',8.5);
+  QT(P.mode===0?('ε rms = ε max/√2 = '+f2(Em/Math.SQRT2,3)+' V'):(L('المتوسط = 2ε max/π = ','Mean = 2ε max/π = ')+f2(2*Em/Math.PI,3)+' V'),cxr,104,'#86efac',8.5);
+  QT(P.mode===0?L('تيار متناوب AC','Alternating current AC'):L('تيار مستمر نابض DC','Pulsating direct current DC'),cxr,115,'#fbbf24',8);
+  /* ===== الرسم البياني ===== */
+  box(276,122,358,118);var gx0=300,gx1=626,gy0=232,gy1=134,gm=(gy0+gy1)/2,Wt=2/P.f,t=M.t,j,hx,hy;
+  QT(L('ε و Φ مقابل الزمن (نافذة دورتين)','ε and Φ vs time (two periods)'),455,131,'#cbd5e1',8);
+  seg(gx0,gm,gx1,gm,'#475569',1);seg(gx0,gy0,gx0,gy1,'#475569',1);
+  cx.strokeStyle='#22d3ee';cx.lineWidth=1.2;cx.setLineDash([3,3]);cx.beginPath();
+  for(j=0;j<M.hist.length;j++){hx=gx0+(M.hist[j][0]-(t-Wt))/Wt*(gx1-gx0);hy=gm-M.hist[j][2]*(gm-gy1-6);if(j)cx.lineTo(hx,hy);else cx.moveTo(hx,hy)}cx.stroke();cx.setLineDash([]);
+  cx.strokeStyle='#fde047';cx.lineWidth=1.7;cx.beginPath();
+  for(j=0;j<M.hist.length;j++){hx=gx0+(M.hist[j][0]-(t-Wt))/Wt*(gx1-gx0);hy=gm-M.hist[j][1]*(gm-gy1-6);if(j)cx.lineTo(hx,hy);else cx.moveTo(hx,hy)}cx.stroke();
+  var cyn=gm-(eD/Em||0)*(gm-gy1-6);dot(gx1,cyn,'#fde047',3.4);
+  QT('+ε max',gx0+18,gy1+4,'#64748b',7);QT('−ε max',gx0+18,gy0+1,'#64748b',7);QT('t',gx1-6,gm-5,'#64748b',7.5);
+  QT('— ε',gx0+250,gy1+6,'#fde047',8);QT('- - Φ',gx0+290,gy1+6,'#22d3ee',8);
+  /* ===== جدول الأوضاع الأربعة ===== */
+  box(276,244,358,72);var tx=[308,390,470,556],hd=['θ',L('Φ (Wb)','Φ (Wb)'),'ε (V)',L('المصباح','Bulb')],ang=[0,90,180,270];
+  for(i=0;i<4;i++)QT(hd[i],tx[i],257,'#7dd3fc',8);seg(282,262,628,262,'#243449',1);
+  var cur4=Math.floor((((th*180/Math.PI)%360+360)%360+45)/90)%4;
+  for(i=0;i<4;i++){var a=ang[i]*Math.PI/180,pe=Em*Math.sin(a),pf=Phm*Math.cos(a),yy=275+i*11.5;
+   if(i===cur4){cx.fillStyle='rgba(56,189,248,.14)';cx.fillRect(280,yy-9,350,11.5)}
+   var ev=P.mode===1?Math.abs(pe):pe,lamp=Math.abs(ev)<Em*.2?L('مطفأ','Off'):Math.abs(ev)>Em*.8?L('ساطع','Bright'):L('خافت','Dim');
+   QT(ang[i]+'°',tx[0],yy,'#e2e8f0',8.5);QT(f2(pf,3),tx[1],yy,'#67e8f9',8.5);QT(f2(ev,3),tx[2],yy,'#fde68a',8.5);QT(lamp,tx[3],yy,'#94a3b8',8)}
+  H.btns(M.paused);
+  cx.restore();cx.__noMat=nm}
+ S[KEY]={c:[H.ctl('N','عدد لفات الملف N',1,20,1,10,'Coil turns N'),H.ctl('B','المجال المغناطيسي B (T)',.1,1,.1,.5,'Magnetic field B (T)'),
+    H.ctl('A','مساحة الملف A (cm²)',20,200,10,100,'Coil area A (cm²)'),H.ctl('f','تردد الدوران f (Hz)',.2,3,.1,1,'Rotation frequency f (Hz)'),
+    H.ctl('mode','النوع: 0 متناوب (حلقتان) · 1 مستمر (عاكس)',0,1,1,0,'Type: 0 AC (slip rings) · 1 DC (commutator)')],
+  f:function(v,t){
+   H.bank(cur[0]+"|"+cur[2],BANK);
+   var P=ph(v),W={om:TP*P.f};
+   var Em=P.N*P.B*P.A*1e-4*W.om;
+   var res=L('المولد الكهربائي يحوّل الطاقة الحركية إلى كهربائية: عند دوران ملف في مجال مغناطيسي يتغير التدفق Φ = N·B·A·cosθ فتتولد قوة دافعة ε = N·B·A·ω·sinθ. القيمة العظمى ε max = N·B·A·ω = '+f2(Em,3)+' V تزداد بزيادة N وB وA والتردد f. الحلقتان الانزلاقيتان تعطيان تيارًا متناوبًا والعاكس يعطي تيارًا مستمرًا نابضًا · N = '+P.N+' · B = '+f2(P.B,1)+' T · A = '+P.A+' cm² · f = '+f2(P.f,1)+' Hz',
+    'The generator turns kinetic energy into electrical energy: a coil rotating in a magnetic field has flux Φ = N·B·A·cosθ, so the emf is ε = N·B·A·ω·sinθ. The peak value ε max = N·B·A·ω = '+f2(Em,3)+' V grows with N, B, A and frequency f. Slip rings give alternating current and a commutator gives pulsating direct current · N = '+P.N+' · B = '+f2(P.B,1)+' T · A = '+P.A+' cm² · f = '+f2(P.f,1)+' Hz');
+   try{
+    var now=typeof t==='number'?t:performance.now()/1000,dt=M.last==null||document.hidden?0:Math.min(.1,Math.max(0,now-M.last));
+    M.last=now;if(M.paused){dt=0;if(M.step){dt=.05;M.step=0}}
+    M.t+=dt;M.th+=W.om*dt;if(M.th>1e4)M.th-=TP*Math.floor(M.th/TP);
+    var e=Em*Math.sin(M.th),en=Em>0?e/Em:0,pn=Math.cos(M.th);if(P.mode===1)en=Math.abs(en);
+    if(dt>0||!M.hist.length){M.hist.push([M.t,en,pn]);var Wt=2/P.f;while(M.hist.length&&M.hist[0][0]<M.t-Wt)M.hist.shift()}
+    draw(v,P,W);
+   }catch(x){console.warn('JavaLab Generator',x);cx.fillStyle='#0b2d4a';cx.fillRect(0,0,640,320);QT('ε = N·B·A·ω·sinθ',320,160,'#fff',16)}
+   return res}};
+ var BANK=[
+  ['يحوّل المولد الكهربائي:','الطاقة الحركية إلى كهربائية','الطاقة الكهربائية إلى حركية','الطاقة الحرارية إلى ضوئية'],
+  ['تكون القوة الدافعة المستحثة في المولد أكبر ما يمكن عندما يكون مستوى الملف:','موازيًا للمجال المغناطيسي','عموديًا على المجال المغناطيسي','ثابتًا دون دوران'],
+  ['عند مضاعفة تردد دوران الملف مع ثبات بقية العوامل فإن القيمة العظمى للقوة الدافعة:','تتضاعف','تصبح نصفها','لا تتغير'],
+  ['الحلقتان الانزلاقيتان في المولد تعطيان تيارًا:','متناوبًا','مستمرًا ثابتًا','منعدمًا'],
+  ['وظيفة العاكس (الحلقة المشقوقة) أن:','يجعل اتجاه التيار الخارجي ثابتًا','يضاعف الجهد','يزيد سرعة الدوران'],
+  ['القيمة العظمى للقوة الدافعة للمولد تساوي:','N·B·A·ω','N·B·A/ω','B·A·ω/N'],
+  ['عندما يكون مستوى الملف عموديًا على المجال المغناطيسي فإن التدفق:','أكبر ما يمكن والقوة الدافعة صفر','صفر والقوة الدافعة أكبر ما يمكن','صفر والقوة الدافعة صفر'],
+  ['زيادة عدد لفات الملف في المولد تؤدي إلى:','زيادة القوة الدافعة العظمى','نقصانها','عدم تغيّرها']];
+ H.hook(KEY,M,'YQ_JL_GEN');
+ S[KEY].__jl=1;
+})();
+
 /* ===== 43 تجربة جديدة لدروس لم تكن لها تجارب (10 ديسمبر 2026) — الملف A: أدوات مشتركة + الصفوف 1–4 ===== */
 const N4EN=(function(){try{return /[?&]lang=en\b/.test(location.search)||(!/[?&]lang=ar\b/.test(location.search)&&localStorage.getItem('yq_lang')==='en')}catch(e){return false}})();
 const N4L=(a,e)=>N4EN?e:a;
