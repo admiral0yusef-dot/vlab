@@ -7114,6 +7114,271 @@ window.__jlP12=window.__jlP12||(function(){
  S[KEY].__jl=1;
 })();
 
+/* ===== الجولة التاسعة عشرة (24 ديسمبر 2026): استبدال محاكاتي فيت المدمجتين بمحاكاة JavaLab من تصميمنا =====
+   P9 G12-CHM-04 خصائص الغازات · P10 G12-CHM-10 المولارية
+   الإطار القديم (phet) يبقى في الكود: window.YQ_JL_GAS=false أو YQ_JL_MLR=false يعيدان المدخل القديم عند التحميل */
+
+/* ================= P9) G12-CHM-04: خصائص الغازات — جسيمات في أسطوانة ذات مكبس، ضغط من الاصطدامات الفعلية ================= */
+(function(){
+ if(typeof S==='undefined'||S.jlgas||window.YQ_JL_GAS===false||!window.__jlP12)return;
+ var H=window.__jlP12,L=H.L,seg=H.seg,box=H.box,dot=H.dot,KEY='jlgas';
+ window.YQ_JL_GAS=true;
+ H.later('gas',KEY,{N:50,T:300,V:25},'YQ_JL_GAS');
+ /* ثوابت النموذج: غاز N₂ في أسطوانة ثنائية الأبعاد، كل جسيم = 0.02 mol */
+ var X0=24,YT=68,HH=140,KW=7,R=2.4,RG=8.314,UN=0.02,VMAX=1500,NB=15;
+ var SPS=0.4*Math.sqrt(1.380649e-23/4.65e-26);/* px/s لكل √K: 0.4 px لكل m/s */
+ var CAL=UN*RG*KW*HH/(SPS*SPS);/* من p=N·σ²/A (ثنائي البعد) إلى kPa = nRT/V */
+ var M={t:0,V:25,vp:0,paused:false,step:0,last:null,parts:[],imps:[],isum:0,pm:0,pd:0,hist:[],rows:[],key:'',still:0,logged:'',ready:false,P:null,
+  reset:function(){M.t=0;M.hist=[];M.rows=[];M.imps=[];M.isum=0;M.pm=0;M.pd=0;M.still=0;M.logged='';M.key='';M.paused=false;M.last=null;M.ready=false;M.parts=[]}};
+ function f0(x){return x.toFixed(0)}function f1(x){return x.toFixed(1)}function f2(x){return x.toFixed(2)}
+ function ph(v){return{N:Math.round(+v.N),T:+v.T,V:+v.V}}
+ function nice(x){if(!(x>0))return 1;var e=Math.pow(10,Math.floor(Math.log(x)/Math.LN10)),m=x/e;return(m<=1?1:m<=2?2:m<=5?5:10)*e}
+ function gauss(){var u=1-Math.random(),w=Math.random();return Math.sqrt(-2*Math.log(u))*Math.cos(2*Math.PI*w)}
+ function spawn(P,w){var s=SPS*Math.sqrt(P.T);return{x:Math.random()*w,y:Math.random()*HH,vx:gauss()*s,vy:gauss()*s}}
+ function sync(P){
+  var w=M.V*KW,i;
+  if(!M.ready){M.parts=[];for(i=0;i<P.N;i++)M.parts.push(spawn(P,w));M.ready=true}
+  while(M.parts.length<P.N)M.parts.push(spawn(P,w));
+  while(M.parts.length>P.N)M.parts.splice(Math.floor(Math.random()*M.parts.length),1)}
+ function advance(P,dt){
+  var tv=P.V,dV=tv-M.V,mv=8*dt,old=M.V;
+  if(Math.abs(dV)<=mv)M.V=tv;else M.V+=dV>0?mv:-mv;
+  M.vp=dt>0?(M.V-old)*KW/dt:0;
+  sync(P);
+  /* حمّام حراري (Andersen): كل جسيم يُعاد توزيع سرعته على توزيع ماكسويل عند T بمعدل 3 مرات في الثانية تقريبًا،
+     فتتبع الجسيمات درجة الحرارة المضبوطة وتبقى السرعات متساوية الخواص بعد حركة المكبس */
+  var s=SPS*Math.sqrt(P.T),k,i,p,np=M.parts.length,pr=Math.min(1,3*dt);
+  for(i=0;i<np;i++)if(Math.random()<pr){p=M.parts[i];p.vx=gauss()*s;p.vy=gauss()*s}
+  var sub=3,h=dt/sub,w=M.V*KW,imp=0;
+  for(k=0;k<sub;k++){
+   w=(M.V-(sub-1-k)/sub*(M.V-old))*KW;
+   for(i=0;i<np;i++){
+    p=M.parts[i];p.x+=p.vx*h;p.y+=p.vy*h;
+    if(p.x<0){p.x=0;if(p.vx<0){imp+=-2*p.vx;p.vx=-p.vx}}
+    if(p.x>w){p.x=w;var rel=p.vx-M.vp;if(rel>0){imp+=2*rel;p.vx-=2*rel}}
+    if(p.y<0){p.y=0;if(p.vy<0){imp+=-2*p.vy;p.vy=-p.vy}}
+    if(p.y>HH){p.y=HH;if(p.vy>0){imp+=2*p.vy;p.vy=-p.vy}}}}
+  M.imps.push([M.t,imp,2*(M.V*KW+HH)]);M.isum+=imp;
+  /* نافذة قياس طولها 1.5 ثانية (الجسيمات نقطية: الجدران عند حدود الأسطوانة تمامًا، ويُرسم الزجاج خارجها بنصف قطر الجسيم) */
+  while(M.imps.length&&M.imps[0][0]<M.t-1.5){M.isum-=M.imps[0][1];M.imps.shift()}
+  var win=Math.max(.3,Math.min(1.5,M.t-(M.imps.length?M.imps[0][0]:M.t)+dt)),per=2*(M.V*KW+HH);
+  M.pm=CAL*Math.max(0,M.isum)/(win*per);
+  M.pd+=(M.pm-M.pd)*Math.min(1,dt/.4)}
+ function draw(P,pt){
+  var i,nm=cx.__noMat;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent';cx.setLineDash([]);cx.fillStyle='#030712';cx.fillRect(0,0,640,320);
+  var w=M.V*KW,np=M.parts.length,n=P.N*UN,sg=SPS*Math.sqrt(P.T);
+  /* ===== المشهد: أسطوانة بمكبس متحرك ===== */
+  box(8,34,322,196);
+  QT('T = '+f0(P.T)+' K',X0,47,'#fca5a5',8.5,'left');
+  cx.fillStyle='#1e293b';cx.fillRect(X0+66,43,238,6);
+  var tg=cx.createLinearGradient(X0+66,0,X0+304,0);tg.addColorStop(0,'#38bdf8');tg.addColorStop(1,'#ef4444');cx.fillStyle=tg;cx.fillRect(X0+66,43,238*Math.min(1,P.T/600),6);
+  cx.fillStyle='#08111f';cx.fillRect(X0-R,YT-R,w+2*R,HH+2*R);
+  var cols=['#38bdf8','#34d399','#fbbf24','#f87171'],b,pp,sp;
+  for(b=0;b<4;b++){cx.fillStyle=cols[b];cx.beginPath();
+   for(i=0;i<np;i++){pp=M.parts[i];sp=Math.sqrt(pp.vx*pp.vx+pp.vy*pp.vy)/(sg*1.6);if(Math.min(3,Math.floor(sp*4))!==b)continue;cx.moveTo(X0+pp.x+R,YT+pp.y);cx.arc(X0+pp.x,YT+pp.y,R,0,7)}
+   cx.fill()}
+  cx.strokeStyle='#94a3b8';cx.lineWidth=2;cx.beginPath();cx.moveTo(X0+w+R,YT-R);cx.lineTo(X0-R,YT-R);cx.lineTo(X0-R,YT+HH+R);cx.lineTo(X0+w+R,YT+HH+R);cx.stroke();
+  cx.fillStyle='#cbd5e1';cx.beginPath();cx.roundRect(X0+w+R,YT-R-3,7,HH+2*R+6,2);cx.fill();
+  seg(X0+w+R+7,YT+HH/2,X0+w+R+24,YT+HH/2,'#94a3b8',3);cx.fillStyle='#94a3b8';cx.beginPath();cx.roundRect(X0+w+R+24,YT+HH/2-15,5,30,2);cx.fill();
+  /* مسطرة الحجم */
+  var ry=YT+HH+9;seg(X0,ry,X0+40*KW,ry,'#475569',1);
+  for(i=0;i<=40;i+=5){seg(X0+i*KW,ry-3,X0+i*KW,ry+3,'#475569',1);QT(String(i),X0+i*KW,ry+12,'#64748b',7)}
+  cx.fillStyle='#f43f5e';cx.beginPath();cx.moveTo(X0+w,ry-2);cx.lineTo(X0+w-4,ry-9);cx.lineTo(X0+w+4,ry-9);cx.closePath();cx.fill();
+  QT('V (L)',X0+40*KW+4,ry+12,'#64748b',7.5,'right');
+  /* ===== توزيع السرعات ===== */
+  box(8,234,322,82);
+  QT(L('توزيع سرعات الجسيمات (m/s) — الخط الأصفر: التوزيع النظري','Particle speeds (m/s) — yellow: theory'),20,246,'#cbd5e1',7.5,'left');
+  var hx0=34,hx1=322,hy0=298,hy1=254,bw=(hx1-hx0)/NB,bins=[],mx=0,sgm=sg/0.4,tot=0,vs;
+  for(i=0;i<NB;i++)bins.push(0);
+  for(i=0;i<np;i++){pp=M.parts[i];vs=Math.sqrt(pp.vx*pp.vx+pp.vy*pp.vy)/0.4;tot+=vs;bins[Math.min(NB-1,Math.floor(vs/(VMAX/NB)))]++}
+  var dv=VMAX/NB,ray=function(v){return np*dv*(v/(sgm*sgm))*Math.exp(-v*v/(2*sgm*sgm))},pk=ray(sgm);
+  for(i=0;i<NB;i++)mx=Math.max(mx,bins[i]);mx=Math.max(4,mx,pk)*1.15;
+  cx.fillStyle='rgba(56,189,248,.55)';
+  for(i=0;i<NB;i++){var bh=bins[i]/mx*(hy0-hy1);cx.fillRect(hx0+i*bw+1,hy0-bh,bw-2,bh)}
+  seg(hx0,hy0,hx1,hy0,'#475569',1);seg(hx0,hy0,hx0,hy1,'#475569',1);
+  cx.strokeStyle='#fde047';cx.lineWidth=1.4;cx.beginPath();
+  for(var v2=0;v2<=VMAX;v2+=25){var yy=hy0-ray(v2)/mx*(hy0-hy1),xx=hx0+v2/VMAX*(hx1-hx0);if(v2)cx.lineTo(xx,yy);else cx.moveTo(xx,yy)}cx.stroke();
+  for(i=0;i<=3;i++)QT(String(i*500),hx0+i*500/VMAX*(hx1-hx0),hy0+9,'#64748b',7);
+  if(np)QT(L('المتوسط','mean')+' = '+f0(tot/np)+' m/s',hx1-4,hy1+4,'#a5f3fc',8,'right');
+  /* ===== القراءات والمقياس ===== */
+  box(338,34,296,100);var pth=n*RG*P.T/M.V,tx=346;
+  QT('n = N × 0.02 = '+f2(n)+' mol',tx,48,'#e2e8f0',8.5,'left');
+  QT('T = '+f0(P.T)+' K     V = '+f1(M.V)+' L',tx,61,'#e2e8f0',8.5,'left');
+  QT('P = '+f1(M.pd)+' kPa',tx,76,'#67e8f9',9,'left');QT(L('← المقيس من الاصطدامات','← measured from collisions'),tx+84,76,'#94a3b8',7.5,'left');
+  QT('P = nRT/V = '+f1(pth)+' kPa',tx,90,'#fde68a',9,'left');QT(L('← النظري','← theory'),tx+120,90,'#94a3b8',7.5,'left');
+  QT('P·V = '+f0(pth*M.V)+' kPa·L',tx,104,'#86efac',8.5,'left');
+  var mv=Math.abs(P.V-M.V)>.05;
+  QT(mv?L('المكبس يتحرك: الحجم يتغير','Piston is moving: volume changes'):L('جرّب تغيير متغير واحد وثبّت الباقي','Change one variable, keep the rest fixed'),tx,120,mv?'#fbbf24':'#64748b',7.5,'left');
+  var gcx=590,gcy=104,gr=31,gmax=nice(Math.max(pth,M.pd)*1.35),an,fr=Math.max(0,Math.min(1,M.pd/gmax));
+  cx.strokeStyle='#4ade80';cx.lineWidth=1.6;cx.beginPath();cx.arc(gcx,gcy,gr,Math.PI,Math.PI*2);cx.stroke();
+  for(i=0;i<=4;i++){an=Math.PI+i/4*Math.PI;seg(gcx+Math.cos(an)*(gr-5),gcy+Math.sin(an)*(gr-5),gcx+Math.cos(an)*gr,gcy+Math.sin(an)*gr,'#94a3b8',1)}
+  an=Math.PI+fr*Math.PI;seg(gcx,gcy,gcx+Math.cos(an)*(gr-4),gcy+Math.sin(an)*(gr-4),'#f87171',2);dot(gcx,gcy,'#e2e8f0',2.6);
+  QT('0',gcx-gr,gcy+9,'#64748b',7);QT(String(gmax),gcx+gr,gcy+9,'#64748b',7);QT('kPa',gcx,gcy-11,'#4ade80',8.5);QT(f0(M.pd),gcx,gcy+11,'#e2e8f0',8.5);
+  /* ===== الرسم البياني: P مقابل الزمن ===== */
+  box(338,138,296,98);QT('P (kPa) — t (s)',346,150,'#cbd5e1',8,'left');
+  var gx0=372,gx1=626,gy0=226,gy1=158,Wt=12,t=M.t,j,hxx,hyy,ymx=0;
+  for(j=0;j<M.hist.length;j++)ymx=Math.max(ymx,M.hist[j][1],M.hist[j][2]);ymx=nice(Math.max(pth,ymx)*1.15);
+  seg(gx0,gy0,gx1,gy0,'#475569',1);seg(gx0,gy0,gx0,gy1,'#475569',1);
+  QT('0',gx0-4,gy0+3,'#64748b',7,'right');QT(String(ymx),gx0-4,gy1+4,'#64748b',7,'right');
+  cx.strokeStyle='#fde047';cx.lineWidth=1.2;cx.setLineDash([4,3]);cx.beginPath();
+  for(j=0;j<M.hist.length;j++){hxx=gx0+(M.hist[j][0]-(t-Wt))/Wt*(gx1-gx0);hyy=gy0-Math.min(1,M.hist[j][2]/ymx)*(gy0-gy1);if(j)cx.lineTo(hxx,hyy);else cx.moveTo(hxx,hyy)}cx.stroke();cx.setLineDash([]);
+  cx.strokeStyle='#22d3ee';cx.lineWidth=1.6;cx.beginPath();
+  for(j=0;j<M.hist.length;j++){hxx=gx0+(M.hist[j][0]-(t-Wt))/Wt*(gx1-gx0);hyy=gy0-Math.min(1,M.hist[j][1]/ymx)*(gy0-gy1);if(j)cx.lineTo(hxx,hyy);else cx.moveTo(hxx,hyy)}cx.stroke();
+  QT(L('— المقيس','— measured'),gx1-4,gy1-5,'#22d3ee',7.5,'right');QT(L('- - النظري','- - theory'),gx1-70,gy1-5,'#fde047',7.5,'right');
+  /* ===== جدول القياسات ===== */
+  box(338,240,296,76);var cxs=[366,412,458,516,590],hd=['n (mol)','T (K)','V (L)','P (kPa)','nRT/V'];
+  for(i=0;i<5;i++)QT(hd[i],cxs[i],254,'#7dd3fc',7.5);seg(344,258,628,258,'#243449',1);
+  for(i=0;i<M.rows.length;i++){var o=M.rows[i],y2=270+i*12;QT(f2(o.n),cxs[0],y2,'#e2e8f0',8.5);QT(f0(o.T),cxs[1],y2,'#e2e8f0',8.5);QT(f1(o.V),cxs[2],y2,'#e2e8f0',8.5);QT(f1(o.p),cxs[3],y2,'#a5f3fc',8.5);QT(f1(o.pt),cxs[4],y2,'#fde68a',8.5)}
+  if(!M.rows.length)QT(L('تُسجَّل القراءة تلقائيًا بعد ثبات المتغيرات 3 ثوانٍ','A row is logged after 3 s without changes'),486,286,'#64748b',8);
+  H.btns(M.paused);
+  cx.restore();cx.__noMat=nm}
+ S[KEY]={c:[H.ctl('N','عدد الجسيمات N (كل جسيم = 0.02 mol)',10,100,5,50,'Number of particles N (each = 0.02 mol)'),H.ctl('T','درجة الحرارة T (K)',100,600,10,300,'Temperature T (K)'),
+    H.ctl('V','حجم الأسطوانة V (L)',8,40,1,25,'Cylinder volume V (L)')],
+  f:function(v,t){
+   H.bank(cur[0]+"|"+cur[2],BANK);
+   var P=ph(v),n=P.N*UN,pt=n*RG*P.T/P.V;
+   var res=L('قانون الغاز المثالي: P·V = n·R·T. ينشأ ضغط الغاز من اصطدام جسيماته بجدران الوعاء؛ يزداد الضغط عند تصغير الحجم (بويل) أو رفع درجة الحرارة (جاي-لوساك) أو زيادة عدد الجسيمات · n = '+n.toFixed(2)+' mol · T = '+P.T+' K · V = '+P.V+' L · P = nRT/V = '+pt.toFixed(1)+' kPa · الضغط المقيس من الاصطدامات الآن = '+M.pd.toFixed(1)+' kPa',
+    'Ideal gas law: P·V = n·R·T. Gas pressure comes from particles hitting the walls; it rises when the volume shrinks (Boyle), when the temperature rises (Gay-Lussac) or when more particles are added · n = '+n.toFixed(2)+' mol · T = '+P.T+' K · V = '+P.V+' L · P = nRT/V = '+pt.toFixed(1)+' kPa · pressure measured from collisions now = '+M.pd.toFixed(1)+' kPa');
+   try{
+    var now=typeof t==='number'?t:performance.now()/1000,dt=M.last==null||document.hidden?0:Math.min(.05,Math.max(0,now-M.last));
+    M.last=now;if(M.paused){dt=0;if(M.step){dt=.05;M.step=0}}
+    if(!M.ready){M.V=P.V;sync(P)}
+    if(dt>0){
+     M.t+=dt;advance(P,dt);
+     M.hist.push([M.t,M.pd,n*RG*P.T/M.V]);while(M.hist.length&&M.hist[0][0]<M.t-12)M.hist.shift();
+     var key=P.N+'|'+P.T+'|'+P.V;
+     if(key!==M.key||Math.abs(P.V-M.V)>.05){M.key=key;M.still=0}else M.still+=dt;
+     if(M.still>=3&&M.logged!==key){
+      var a=0,c=0,q;for(q=0;q<M.hist.length;q++)if(M.hist[q][0]>M.t-2){a+=M.hist[q][1];c++}
+      M.rows.push({n:n,T:P.T,V:M.V,p:c?a/c:M.pd,pt:n*RG*P.T/M.V});if(M.rows.length>4)M.rows.shift();M.logged=key}}
+    draw(P,pt);
+   }catch(e){console.warn('JavaLab Gas',e);cx.fillStyle='#0b2d4a';cx.fillRect(0,0,640,320);QT('P·V = n·R·T',320,160,'#fff',16)}
+   return res}};
+ var BANK=[
+  ['عند ضغط غاز في حجم أصغر مع ثبات درجة الحرارة وعدد المولات فإن الضغط:','يزداد','يقل','لا يتغير'],
+  ['ينشأ ضغط الغاز من:','اصطدام جسيمات الغاز بجدران الوعاء','وزن الغاز فقط','تجاذب الجسيمات بعضها ببعض'],
+  ['رفع درجة حرارة غاز في وعاء ثابت الحجم:','يزيد الضغط','يقلل الضغط','لا يؤثر في الضغط'],
+  ['عند مضاعفة عدد جسيمات الغاز مع ثبات T وV فإن الضغط:','يتضاعف','يصبح نصفه','لا يتغير'],
+  ['العلاقة التي تجمع P وV وn وT للغاز المثالي هي:','PV = nRT','P/V = nRT','PT = nRV'],
+  ['عند رفع درجة حرارة الغاز فإن متوسط سرعة جسيماته:','يزداد','يقل','لا يتغير'],
+  ['إذا زاد حجم غاز إلى الضعف عند ثبات T وn فإن ضغطه:','يصبح نصفه','يتضاعف','لا يتغير'],
+  ['ثابت الغازات R يساوي تقريبًا:','8.314 J/(mol·K)','0.0821 mol/L','22.4 L/mol']];
+ H.hook(KEY,M,'YQ_JL_GAS');
+ S[KEY].__jl=1;
+})();
+
+/* ================= P10) G12-CHM-10: المولارية — كأس بجسيمات مذاب، M = n ÷ V مع حد الذائبية ================= */
+(function(){
+ if(typeof S==='undefined'||S.jlmlr||window.YQ_JL_MLR===false||!window.__jlP12)return;
+ var H=window.__jlP12,L=H.L,seg=H.seg,box=H.box,dot=H.dot,KEY='jlmlr';
+ window.YQ_JL_MLR=true;
+ H.later('mlr',KEY,{sol:0,m:16,V:500},'YQ_JL_MLR');
+ var BX=56,BW=148,FY=262,PXML=.18,UN=.005,VMIN=200,VMX=1000;
+ /* الذائبية تقريبية عند 20–25 °C بوحدة g لكل 100 mL من المحلول */
+ var SOL=[
+  {n:'كبريتات النحاس CuSO₄',e:'Copper(II) sulfate CuSO₄',mr:159.61,sat:20.7,rgb:'37,128,235',pc:'#60a5fa',ref:1.0,clr:1},
+  {n:'برمنغنات البوتاسيوم KMnO₄',e:'Potassium permanganate KMnO₄',mr:158.03,sat:6.4,rgb:'147,51,234',pc:'#c084fc',ref:.15,clr:1},
+  {n:'كلوريد الصوديوم NaCl',e:'Sodium chloride NaCl',mr:58.44,sat:36,rgb:'148,163,184',pc:'#e2e8f0',ref:6,clr:0},
+  {n:'هيدروكسيد الصوديوم NaOH',e:'Sodium hydroxide NaOH',mr:40.00,sat:111,rgb:'148,163,184',pc:'#fda4af',ref:6,clr:0}];
+ var M={t:0,V:500,paused:false,step:0,last:null,parts:[],rows:[],key:'',still:0,logged:'',ready:false,reset:function(){M.t=0;M.rows=[];M.key='';M.still=0;M.logged='';M.paused=false;M.last=null;M.ready=false;M.parts=[]}};
+ function f2(x){return x.toFixed(2)}function f3(x){return x.toFixed(3)}function f1(x){return x.toFixed(1)}function f0(x){return x.toFixed(0)}
+ function ph(v){return{sol:Math.max(0,Math.min(3,Math.round(+v.sol))),m:+v.m,V:+v.V}}
+ function nice(x){if(!(x>0))return 1;var e=Math.pow(10,Math.floor(Math.log(x)/Math.LN10)),m=x/e;return(m<=1?1:m<=2?2:m<=5?5:10)*e}
+ /* n = m/Mr ثم الذائب فعلًا nd = min(n, الذائبية·V) والباقي يترسب */
+ function conc(m,V,sol){var s=SOL[sol],n=m/s.mr,cap=s.sat/100*V/s.mr,nd=Math.min(n,cap);return{n:n,nd:nd,M:nd/(V/1000),sat:n>cap+1e-9,exc:Math.max(0,m-s.sat/100*V)}}
+ function spawn(yS){return{x:BX+4+Math.random()*(BW-8),y:yS+3,vx:0,vy:12}}
+ function advance(P,dt){
+  var dV=P.V-M.V,mv=320*dt;if(Math.abs(dV)<=mv)M.V=P.V;else M.V+=dV>0?mv:-mv;
+  var c=conc(P.m,M.V,P.sol),tgt=c.nd>1e-6?Math.max(1,Math.round(c.nd/UN)):0,yS=FY-M.V*PXML,i,p,q=0;
+  if(!M.ready){M.parts=[];for(i=0;i<tgt;i++){p=spawn(yS);p.y=yS+3+Math.random()*(FY-yS-8);M.parts.push(p)}M.ready=true}
+  while(M.parts.length<tgt&&q++<3)M.parts.push(spawn(yS));q=0;
+  while(M.parts.length>tgt&&q++<3)M.parts.splice(Math.floor(Math.random()*M.parts.length),1);
+  var lo=BX+3,hi=BX+BW-3,top=yS+3,bot=FY-4;
+  for(i=0;i<M.parts.length;i++){p=M.parts[i];
+   p.vx+=(Math.random()-.5)*160*dt;p.vy+=(Math.random()-.5)*160*dt;
+   p.vx*=1-2*dt;p.vy*=1-2*dt;p.vx=Math.max(-26,Math.min(26,p.vx));p.vy=Math.max(-26,Math.min(26,p.vy));
+   p.x+=p.vx*dt;p.y+=p.vy*dt;
+   if(p.x<lo){p.x=lo;p.vx=Math.abs(p.vx)}if(p.x>hi){p.x=hi;p.vx=-Math.abs(p.vx)}
+   if(p.y<top){p.y=top;p.vy=Math.abs(p.vy)}if(p.y>bot){p.y=bot;p.vy=-Math.abs(p.vy)}}}
+ function draw(P){
+  var i,nm=cx.__noMat;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent';cx.setLineDash([]);cx.fillStyle='#030712';cx.fillRect(0,0,640,320);
+  var s=SOL[P.sol],c=conc(P.m,M.V,P.sol),yS=FY-M.V*PXML,fr=Math.min(1,c.M/s.ref);
+  /* ===== المشهد: كأس زجاجية مدرّجة ===== */
+  box(8,34,236,254);
+  QT('m = '+f1(P.m)+' g',152,50,'#fde68a',9);QT(L('كتلة المذاب','Solute mass'),98,50,'#94a3b8',8);
+  var al=s.clr?(.1+.78*fr):(.08+.3*fr);
+  cx.fillStyle='rgba('+s.rgb+','+al.toFixed(3)+')';cx.fillRect(BX,yS,BW,FY-yS);
+  cx.strokeStyle='rgba(125,211,252,.7)';cx.lineWidth=1.4;cx.beginPath();cx.moveTo(BX,yS);cx.lineTo(BX+BW,yS);cx.stroke();
+  /* راسب المذاب غير الذائب */
+  if(c.sat){var ph2=Math.min(30,5+c.exc*1.1);cx.fillStyle=s.pc;cx.beginPath();cx.moveTo(BX+8,FY);cx.lineTo(BX+BW*.32,FY-ph2*.7);cx.lineTo(BX+BW*.5,FY-ph2);cx.lineTo(BX+BW*.7,FY-ph2*.6);cx.lineTo(BX+BW-8,FY);cx.closePath();cx.fill()}
+  cx.fillStyle=s.pc;cx.beginPath();
+  for(i=0;i<M.parts.length;i++){cx.moveTo(M.parts[i].x+2.1,M.parts[i].y);cx.arc(M.parts[i].x,M.parts[i].y,2.1,0,7)}cx.fill();cx.strokeStyle='rgba(255,255,255,.85)';cx.lineWidth=.8;cx.stroke();
+  cx.strokeStyle='#cbd5e1';cx.lineWidth=2;cx.beginPath();cx.moveTo(BX-3,72);cx.lineTo(BX-3,FY+3);cx.lineTo(BX+BW+3,FY+3);cx.lineTo(BX+BW+3,72);cx.stroke();
+  for(i=1;i<=10;i++){var ty=FY-i*100*PXML;seg(BX-3,ty,BX+(i%2?5:10),ty,'#94a3b8',1);if(i%2===0)QT(String(i*100),BX-8,ty+2.5,'#94a3b8',7,'right')}
+  QT('mL',BX-8,76,'#94a3b8',7,'right');
+  /* مؤشر مستوى الحجم الحالي */
+  cx.fillStyle='#f43f5e';cx.beginPath();cx.moveTo(BX+BW+4,yS);cx.lineTo(BX+BW+12,yS-4);cx.lineTo(BX+BW+12,yS+4);cx.closePath();cx.fill();
+  QT(f0(M.V),BX+BW+14,yS-6,'#f43f5e',8,'left');
+  if(!s.clr)QT(L('المحلول عديم اللون — الظل الخفيف يمثّل التركيز','Colourless solution — the faint tint shows concentration'),126,271,'#64748b',7);
+  dot(70,282,s.pc,2.6);QT('= '+UN+' mol',78,285,s.pc,7.5,'left');QT(L('(كل نقطة جسيم مذاب)','(1 dot = 1 particle)'),180,285,'#64748b',7,'left');
+  if(c.sat){QT(L('ترسّب','Undissolved'),BX+BW/2+16,FY-40,'#fbbf24',8);QT(f1(c.exc)+' g',BX+BW/2-22,FY-40,'#fbbf24',8)}
+  /* ===== القراءات ===== */
+  box(252,34,382,92);var cxr=443,Vl=M.V/1000;
+  QT(L(s.n,s.e)+'  ·  Mr = '+f2(s.mr)+' g/mol',cxr,48,'#e2e8f0',8.5);
+  QT('n = m ÷ Mr = '+f1(P.m)+' ÷ '+f2(s.mr)+' = '+f3(c.n)+' mol',cxr,62,'#67e8f9',8.5);
+  QT('V = '+f0(M.V)+' mL = '+f3(Vl)+' L',cxr,76,'#e2e8f0',8.5);
+  QT('M = n ÷ V = '+f3(c.nd)+' ÷ '+f3(Vl)+' = '+f3(c.M)+' mol/L',cxr,93,'#fde68a',10);
+  QT(c.sat?L('المحلول مشبع: الذائب '+f3(c.nd)+' mol والباقي يترسب','Saturated: '+f3(c.nd)+' mol dissolved, the rest settles'):(c.n>0?L('M × V = n ثابت: زيادة الماء تخفّف المحلول','M × V = n is constant: adding water dilutes'):L('أضف مذابًا لترى التركيز','Add solute to see the concentration')),cxr,111,c.sat?'#fbbf24':'#86efac',8);
+  /* ===== الرسم: M مقابل V (التخفيف) ===== */
+  box(252,130,382,100);QT(L('M مقابل V — المولات ثابتة، التخفيف يقلل التركيز','M vs V — fixed moles: dilution lowers concentration'),260,142,'#cbd5e1',8,'left');
+  var gx0=292,gx1=622,gy0=212,gy1=154,k,ymx=nice(Math.max(.05,conc(P.m,VMIN,P.sol).M*1.1)),px,py;
+  seg(gx0,gy0,gx1,gy0,'#475569',1);seg(gx0,gy0,gx0,gy1,'#475569',1);
+  QT('0',gx0-4,gy0+3,'#64748b',7,'right');QT(String(ymx),gx0-4,gy1+4,'#64748b',7,'right');QT('M',gx0+8,gy1-1,'#fde047',7.5);
+  for(k=VMIN;k<=VMX;k+=200)QT(String(k),gx0+(k-VMIN)/(VMX-VMIN)*(gx1-gx0),gy0+11,'#64748b',7);
+  QT('V (mL)',gx1-2,gy0+22,'#64748b',7.5,'right');
+  cx.strokeStyle='#22d3ee';cx.lineWidth=1.7;cx.beginPath();
+  for(k=VMIN;k<=VMX;k+=10){px=gx0+(k-VMIN)/(VMX-VMIN)*(gx1-gx0);py=gy0-Math.min(1,conc(P.m,k,P.sol).M/ymx)*(gy0-gy1);if(k>VMIN)cx.lineTo(px,py);else cx.moveTo(px,py)}cx.stroke();
+  px=gx0+(M.V-VMIN)/(VMX-VMIN)*(gx1-gx0);py=gy0-Math.min(1,c.M/ymx)*(gy0-gy1);
+  seg(px,py,px,gy0,'#64748b',1,[3,3]);seg(gx0,py,px,py,'#64748b',1,[3,3]);dot(px,py,'#fde047',4);
+  /* ===== جدول القياسات ===== */
+  box(252,234,382,82);var cxs=[290,360,432,508,590],hd=['m (g)','n (mol)','V (mL)','M (mol/L)',L('المذاب','Solute')],ab=['CuSO₄','KMnO₄','NaCl','NaOH'];
+  for(i=0;i<5;i++)QT(hd[i],cxs[i],248,'#7dd3fc',7.5);seg(258,252,628,252,'#243449',1);
+  for(i=0;i<M.rows.length;i++){var o=M.rows[i],y2=265+i*12;QT(f1(o.m),cxs[0],y2,'#e2e8f0',8.5);QT(f3(o.n),cxs[1],y2,'#67e8f9',8.5);QT(f0(o.V),cxs[2],y2,'#e2e8f0',8.5);QT(f3(o.M),cxs[3],y2,'#fde68a',8.5);QT(ab[o.sol],cxs[4],y2,'#94a3b8',8)}
+  if(!M.rows.length)QT(L('تُسجَّل القراءة تلقائيًا بعد ثبات المتغيرات 3 ثوانٍ','A row is logged after 3 s without changes'),443,282,'#64748b',8);
+  H.btns(M.paused);
+  cx.restore();cx.__noMat=nm}
+ S[KEY]={c:[H.ctl('sol','المذاب: 0 CuSO₄ · 1 KMnO₄ · 2 NaCl · 3 NaOH',0,3,1,0,'Solute: 0 CuSO₄ · 1 KMnO₄ · 2 NaCl · 3 NaOH'),H.ctl('m','كتلة المذاب m (g)',0,30,.5,16,'Solute mass m (g)'),
+    H.ctl('V','حجم المحلول V (mL)',VMIN,VMX,50,500,'Solution volume V (mL)')],
+  f:function(v,t){
+   H.bank(cur[0]+"|"+cur[2],BANK);
+   var P=ph(v),s=SOL[P.sol],c=conc(P.m,P.V,P.sol);
+   var res=L('المولارية M هي عدد مولات المذاب في لتر واحد من المحلول: M = n ÷ V(L)، حيث n = m ÷ Mr. عند التخفيف بإضافة ماء يبقى عدد المولات ثابتًا فيقل التركيز (M₁V₁ = M₂V₂). فوق حد الذائبية يترسب الفائض ولا يزيد التركيز · المذاب: '+s.n+' (Mr = '+s.mr+') · m = '+P.m+' g · n = '+c.n.toFixed(3)+' mol · V = '+P.V+' mL · M = '+c.M.toFixed(3)+' mol/L',
+    'Molarity M is the moles of solute in one litre of solution: M = n ÷ V(L), with n = m ÷ Mr. Adding water keeps the moles constant so the concentration drops (M₁V₁ = M₂V₂). Above the solubility limit the excess settles and the concentration stops rising · Solute: '+s.e+' (Mr = '+s.mr+') · m = '+P.m+' g · n = '+c.n.toFixed(3)+' mol · V = '+P.V+' mL · M = '+c.M.toFixed(3)+' mol/L');
+   try{
+    var now=typeof t==='number'?t:performance.now()/1000,dt=M.last==null||document.hidden?0:Math.min(.1,Math.max(0,now-M.last));
+    M.last=now;if(M.paused){dt=0;if(M.step){dt=.05;M.step=0}}
+    if(!M.ready){M.V=P.V;advance(P,0)}
+    if(dt>0){
+     M.t+=dt;advance(P,dt);
+     var key=P.sol+'|'+P.m+'|'+P.V;
+     if(key!==M.key||Math.abs(P.V-M.V)>.5){M.key=key;M.still=0}else M.still+=dt;
+     if(M.still>=3&&M.logged!==key&&P.m>0){var cc=conc(P.m,P.V,P.sol);M.rows.push({sol:P.sol,m:P.m,n:cc.n,V:P.V,M:cc.M});if(M.rows.length>4)M.rows.shift();M.logged=key}}
+    draw(P);
+   }catch(e){console.warn('JavaLab Molarity',e);cx.fillStyle='#0b2d4a';cx.fillRect(0,0,640,320);QT('M = n ÷ V',320,160,'#fff',16)}
+   return res}};
+ var BANK=[
+  ['المولارية =','عدد المولات ÷ حجم المحلول (لتر)','الكتلة ÷ الحجم','حجم المحلول ÷ عدد المولات'],
+  ['عند تخفيف محلول بإضافة ماء يصبح تركيزه:','أقل','أكبر','نفسه'],
+  ['عند إذابة 0.2 mol من مادة في 500 mL من المحلول تكون المولارية:','0.4 M','0.1 M','0.2 M'],
+  ['عند مضاعفة عدد مولات المذاب مع ثبات حجم المحلول فإن المولارية:','تتضاعف','تصبح نصفها','لا تتغير'],
+  ['عند مضاعفة حجم المحلول بإضافة ماء مع ثبات مولات المذاب فإن المولارية:','تصبح نصفها','تتضاعف','لا تتغير'],
+  ['عدد مولات 11.7 g من NaCl (Mr = 58.44) يساوي تقريبًا:','0.2 mol','0.5 mol','2 mol'],
+  ['علاقة التخفيف الصحيحة هي:','M₁V₁ = M₂V₂','M₁M₂ = V₁V₂','M₁/V₁ = M₂·V₂'],
+  ['عند إضافة مذاب إلى محلول مشبع فإن الفائض:','يترسب ولا يزيد التركيز','يذوب ويزيد التركيز','يختفي']];
+ H.hook(KEY,M,'YQ_JL_MLR');
+ S[KEY].__jl=1;
+})();
+
 /* ===== 43 تجربة جديدة لدروس لم تكن لها تجارب (10 ديسمبر 2026) — الملف A: أدوات مشتركة + الصفوف 1–4 ===== */
 const N4EN=(function(){try{return /[?&]lang=en\b/.test(location.search)||(!/[?&]lang=ar\b/.test(location.search)&&localStorage.getItem('yq_lang')==='en')}catch(e){return false}})();
 const N4L=(a,e)=>N4EN?e:a;
