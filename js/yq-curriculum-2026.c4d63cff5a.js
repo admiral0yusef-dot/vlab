@@ -7379,6 +7379,300 @@ window.__jlP12=window.__jlP12||(function(){
  S[KEY].__jl=1;
 })();
 
+/* ===== الجولة العشرون (25 ديسمبر 2026): استبدال محاكاتي فيت المدمجتين بنسخ من تصميمنا =====
+   P11 G9-CHM-09 مقياس pH (JavaLab) · P12 G8-CHM-02 بناء الذرة (three.js)
+   الإطار القديم (phet) يبقى في الكود: window.YQ_JL_PHS=false أو YQ_3D_ATOM8=false يعيدان المدخل القديم عند التحميل */
+
+/* ================= P11) G9-CHM-09: مقياس pH — مسبار في محاليل، جسيمات H₃O⁺ وOH⁻، مقياس لوغاريتمي، أثر التخفيف ================= */
+(function(){
+ if(typeof S==='undefined'||S.jlphs||window.YQ_JL_PHS===false||!window.__jlP12)return;
+ var H=window.__jlP12,L=H.L,seg=H.seg,box=H.box,dot=H.dot,KEY='jlphs';
+ window.YQ_JL_PHS=true;
+ H.later('phs',KEY,{sol:1,dil:0},'YQ_JL_PHS');
+ var KW=1e-14;
+ /* المحاليل: pH الأصلي، النوع: s قوي (كل عشرة أضعاف تخفيف = وحدة pH) · w ضعيف (نصف وحدة) · b منظّم أو ماء (لا يتغير) */
+ var SOL=[
+  {n:'عصارة المعدة',e:'Stomach acid',a:'معدة',b:'Stomach',ph:1.5,t:'s'},
+  {n:'عصير الليمون',e:'Lemon juice',a:'ليمون',b:'Lemon',ph:2.2,t:'w'},
+  {n:'الخل',e:'Vinegar',a:'خل',b:'Vinegar',ph:2.9,t:'w'},
+  {n:'عصير البرتقال',e:'Orange juice',a:'برتقال',b:'Orange',ph:3.5,t:'w'},
+  {n:'القهوة',e:'Coffee',a:'قهوة',b:'Coffee',ph:5.0,t:'w'},
+  {n:'الحليب',e:'Milk',a:'حليب',b:'Milk',ph:6.5,t:'w'},
+  {n:'الماء النقي',e:'Pure water',a:'ماء',b:'Water',ph:7.0,t:'b'},
+  {n:'الدم',e:'Blood',a:'دم',b:'Blood',ph:7.4,t:'b'},
+  {n:'محلول صودا الخبز',e:'Baking soda solution',a:'صودا',b:'Soda',ph:8.3,t:'w'},
+  {n:'محلول الصابون',e:'Soap solution',a:'صابون',b:'Soap',ph:10.0,t:'w'},
+  {n:'النشادر المنزلي',e:'Household ammonia',a:'نشادر',b:'Ammonia',ph:11.5,t:'w'},
+  {n:'منظّف المجاري',e:'Drain cleaner',a:'منظف',b:'Drain',ph:13.5,t:'s'}];
+ var M={t:0,paused:false,step:0,last:null,parts:[],rows:[],key:'',still:0,logged:'',dip:0,sel:-1,reset:function(){M.t=0;M.rows=[];M.key='';M.still=0;M.logged='';M.paused=false;M.last=null;M.parts=[];M.dip=0;M.sel=-1}};
+ var SUP={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+ function sup(n){var s=String(n),o='',i;for(i=0;i<s.length;i++)o+=SUP[s.charAt(i)]||s.charAt(i);return o}
+ function f1(x){return x.toFixed(1)}function f2(x){return x.toFixed(2)}
+ function sci(x){if(!(x>0))return '0';var e=Math.floor(Math.log(x)/Math.LN10+1e-9),m=x/Math.pow(10,e);if(m>=9.995){m=1;e++}return m.toFixed(1)+'×10'+sup(e)}
+ function ph(v){return{sol:Math.max(0,Math.min(SOL.length-1,Math.round(+v.sol))),dil:Math.max(0,Math.min(5,+v.dil))}}
+ /* النموذج: صافي الحمض/القاعدة يتخفف، ثم يُحلّ التوازن مع تأين الماء x − Kw/x = c */
+ function chem(i,k){
+  var s=SOL[i],H0,OH0,c,Hh,OH;
+  if(s.t==='b'){Hh=Math.pow(10,-s.ph);OH=KW/Hh}
+  else{var f=s.t==='s'?1:.5,dk=Math.pow(10,-f*k);
+   if(s.ph<7){H0=Math.pow(10,-s.ph);OH0=KW/H0;c=(H0-OH0)*dk;Hh=(c+Math.sqrt(c*c+4*KW))/2;OH=KW/Hh}
+   else{OH0=Math.pow(10,-(14-s.ph));H0=KW/OH0;c=(OH0-H0)*dk;OH=(c+Math.sqrt(c*c+4*KW))/2;Hh=KW/OH}}
+  var p=-Math.log(Hh)/Math.LN10,po=-Math.log(OH)/Math.LN10;
+  return{H:Hh,OH:OH,pH:p,pOH:po}}
+ var STOPS=[[0,[239,68,68]],[2,[249,115,22]],[4,[250,204,21]],[6,[163,230,53]],[7,[34,197,94]],[8,[20,184,166]],[10,[59,130,246]],[12,[99,102,241]],[14,[124,58,237]]];
+ function pcol(p,a){p=Math.max(0,Math.min(14,p));var i=0;while(i<STOPS.length-2&&p>STOPS[i+1][0])i++;var s0=STOPS[i],s1=STOPS[i+1],t=(p-s0[0])/(s1[0]-s0[0]),c=[0,1,2].map(function(j){return Math.round(s0[1][j]+(s1[1][j]-s0[1][j])*t)});return a==null?'rgb('+c.join(',')+')':'rgba('+c.join(',')+','+a+')'}
+ function cls(p){return p<6.95?L('حمضي','Acidic'):p>7.05?L('قاعدي','Basic'):L('متعادل','Neutral')}
+ function ccol(p){return p<6.95?'#fca5a5':p>7.05?'#93c5fd':'#86efac'}
+ var BX=44,BW=156,FY=280,YS=150;
+ function cnt(c){return Math.max(0,Math.min(60,Math.round(4*(Math.log(c)/Math.LN10+14))))}
+ function spawn(kind){return{k:kind,x:BX+5+Math.random()*(BW-10),y:YS+5+Math.random()*(FY-YS-12),vx:0,vy:0}}
+ function advance(C,dt){
+  var tn=[cnt(C.H),cnt(C.OH)],kd=['H','O'],q,i,have;
+  for(q=0;q<2;q++){have=0;for(i=0;i<M.parts.length;i++)if(M.parts[i].k===kd[q])have++;
+   var guard=0;while(have<tn[q]&&guard++<4){M.parts.push(spawn(kd[q]));have++}
+   guard=0;while(have>tn[q]&&guard++<4){for(i=M.parts.length-1;i>=0;i--)if(M.parts[i].k===kd[q]){M.parts.splice(i,1);have--;break}}}
+  var lo=BX+4,hi=BX+BW-4,top=YS+4,bot=FY-5,p;
+  for(i=0;i<M.parts.length;i++){p=M.parts[i];
+   p.vx+=(Math.random()-.5)*200*dt;p.vy+=(Math.random()-.5)*200*dt;p.vx*=1-2*dt;p.vy*=1-2*dt;
+   p.vx=Math.max(-30,Math.min(30,p.vx));p.vy=Math.max(-30,Math.min(30,p.vy));p.x+=p.vx*dt;p.y+=p.vy*dt;
+   if(p.x<lo){p.x=lo;p.vx=Math.abs(p.vx)}if(p.x>hi){p.x=hi;p.vx=-Math.abs(p.vx)}
+   if(p.y<top){p.y=top;p.vy=Math.abs(p.vy)}if(p.y>bot){p.y=bot;p.vy=-Math.abs(p.vy)}}}
+ function draw(P,C){
+  var i,nm=cx.__noMat,s=SOL[P.sol];cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent';cx.setLineDash([]);cx.fillStyle='#030712';cx.fillRect(0,0,640,320);
+  /* ===== المشهد: كأس ومسبار pH ===== */
+  box(8,34,236,282);
+  QT(L(s.n,s.e),126,49,'#e2e8f0',9.5);
+  cx.fillStyle=pcol(C.pH,.62);cx.fillRect(BX,YS,BW,FY-YS);
+  cx.strokeStyle='rgba(125,211,252,.7)';cx.lineWidth=1.4;cx.beginPath();cx.moveTo(BX,YS);cx.lineTo(BX+BW,YS);cx.stroke();
+  var kinds=['H','O'],cl=['#fb7185','#60a5fa'],q,pp;
+  for(q=0;q<2;q++){cx.fillStyle=cl[q];cx.beginPath();
+   for(i=0;i<M.parts.length;i++){pp=M.parts[i];if(pp.k!==kinds[q])continue;cx.moveTo(pp.x+2.8,pp.y);cx.arc(pp.x,pp.y,2.8,0,7)}
+   cx.fill();cx.strokeStyle='rgba(255,255,255,.8)';cx.lineWidth=.7;cx.stroke()}
+  cx.strokeStyle='#cbd5e1';cx.lineWidth=2;cx.beginPath();cx.moveTo(BX-3,100);cx.lineTo(BX-3,FY+3);cx.lineTo(BX+BW+3,FY+3);cx.lineTo(BX+BW+3,100);cx.stroke();
+  for(i=1;i<=6;i++){var ty=FY-i*22;seg(BX-3,ty,BX+(i%2?5:9),ty,'#94a3b8',1)}
+  /* المسبار: يُرفع ثم يُغمر عند تغيير المحلول */
+  var off=(1-M.dip)*64,px=BX+BW*.7;
+  cx.fillStyle='#475569';cx.beginPath();cx.roundRect(px-5,112+off,10,104,3);cx.fill();
+  cx.fillStyle='#cbd5e1';cx.beginPath();cx.roundRect(px-3,216+off,6,16,3);cx.fill();
+  cx.fillStyle='#0f172a';cx.strokeStyle='#fde047';cx.lineWidth=1.4;cx.beginPath();cx.roundRect(px-26,76+off,52,26,5);cx.fill();cx.stroke();
+  QT(M.dip>.85?'pH '+f2(C.pH):'pH ---',px,93+off,'#fde047',9.5);
+  seg(px,102+off,px,112+off,'#475569',3);
+  QT(L('مسبار pH','pH probe'),px,66+off,'#94a3b8',7.5);
+  /* مفتاح الجسيمات */
+  dot(34,298,cl[0],3);QT('H₃O⁺',42,301,'#fda4af',8,'left');dot(96,298,cl[1],3);QT('OH⁻',104,301,'#93c5fd',8,'left');
+  QT(L('كل 4 جسيمات ≈ ×10 في التركيز (مقياس لوغاريتمي)','Every 4 particles ≈ ×10 concentration (log scale)'),126,311,'#64748b',6.5);
+  QT(L('لون الكاشف العام','Universal indicator colour'),236,301,'#94a3b8',6.5,'right');
+  if(P.dil>0)QT(L('مخفّف ×10','Diluted ×10')+sup(f1(P.dil).replace('.0','')),BX+BW/2,132,'#fbbf24',8);
+  /* ===== القراءات ===== */
+  box(252,34,382,82);var tx=262,cc=ccol(C.pH);
+  QT(L(s.n,s.e)+'  ·  '+cls(C.pH),tx,48,cc,9,'left');
+  QT('pH = −log[H₃O⁺] = '+f2(C.pH),tx,62,'#fde68a',9.5,'left');
+  QT('[H₃O⁺] = '+sci(C.H)+' mol/L',tx,76,'#fda4af',8.5,'left');
+  QT('[OH⁻] = '+sci(C.OH)+' mol/L',tx,90,'#93c5fd',8.5,'left');
+  QT('pH + pOH = '+f2(C.pH)+' + '+f2(C.pOH)+' = '+f2(C.pH+C.pOH),tx,104,'#86efac',8.5,'left');
+  QT('[H₃O⁺][OH⁻] = '+sci(C.H*C.OH),tx+232,104,'#94a3b8',8,'left');
+  /* ===== مقياس pH الملوّن مع مواضع المحاليل ===== */
+  box(252,120,382,58);var bx0=270,bx1=620,by0=146,by1=157,g=cx.createLinearGradient(bx0,0,bx1,0);
+  for(i=0;i<STOPS.length;i++)g.addColorStop(STOPS[i][0]/14,'rgb('+STOPS[i][1].join(',')+')');
+  QT(L('مقياس pH','pH scale'),262,133,'#cbd5e1',8,'left');
+  cx.fillStyle=g;cx.beginPath();cx.roundRect(bx0,by0,bx1-bx0,by1-by0,3);cx.fill();
+  for(i=0;i<SOL.length;i++){var sx=bx0+SOL[i].ph/14*(bx1-bx0);dot(sx,by0-4,i===P.sol?'#ffffff':'#64748b',i===P.sol?2.4:1.6)}
+  for(i=0;i<=14;i+=2){var tx2=bx0+i/14*(bx1-bx0);seg(tx2,by1,tx2,by1+3,'#64748b',1);QT(String(i),tx2,by1+11,'#64748b',7)}
+  var mx=bx0+Math.max(0,Math.min(14,C.pH))/14*(bx1-bx0);
+  cx.fillStyle='#fff';cx.beginPath();cx.moveTo(mx,by1+1);cx.lineTo(mx-4,by1+8);cx.lineTo(mx+4,by1+8);cx.closePath();cx.fill();
+  QT(L('حمضي','acidic'),bx0+120,133,'#fca5a5',7);QT(L('متعادل','neutral'),(bx0+bx1)/2,133,'#86efac',7);QT(L('قاعدي','basic'),bx1-40,133,'#93c5fd',7);
+  /* ===== أعمدة التركيز بمقياس لوغاريتمي ===== */
+  box(252,182,382,56);var lx0=310,lx1=616,lg=[Math.log(C.H)/Math.LN10,Math.log(C.OH)/Math.LN10],cn=['[H₃O⁺]','[OH⁻]'],ccn=['#fb7185','#60a5fa'];
+  for(q=0;q<2;q++){var yy=192+q*18,len=Math.max(1,(lg[q]+14)/14*(lx1-lx0));QT(cn[q],300,yy+8,ccn[q],8.5,'right');
+   cx.fillStyle='#1e293b';cx.fillRect(lx0,yy,lx1-lx0,10);cx.fillStyle=ccn[q];cx.fillRect(lx0,yy,len,10);
+   QT(sci(q?C.OH:C.H),Math.min(lx1-26,lx0+len+30),yy+8,'#e2e8f0',7.5)}
+  QT('10⁻¹⁴',lx0,234,'#64748b',7);QT('10⁻⁷',(lx0+lx1)/2,234,'#64748b',7);QT('1',lx1,234,'#64748b',7);
+  /* ===== الرسم: pH مقابل التخفيف ===== */
+  box(252,242,190,74);QT(L('pH مقابل التخفيف k (×10ᵏ)','pH vs dilution k (×10ᵏ)'),260,253,'#cbd5e1',7.5,'left');
+  var gx0=278,gx1=434,gy0=306,gy1=260,k,gxx,gyy;
+  seg(gx0,gy0,gx1,gy0,'#475569',1);seg(gx0,gy0,gx0,gy1,'#475569',1);seg(gx0,gy0-7/14*(gy0-gy1),gx1,gy0-7/14*(gy0-gy1),'#334155',1,[3,3]);
+  QT('0',gx0-4,gy0+3,'#64748b',6.5,'right');QT('14',gx0-4,gy1+3,'#64748b',6.5,'right');QT('7',gx0-4,gy0-7/14*(gy0-gy1)+3,'#64748b',6.5,'right');
+  for(k=0;k<=5;k++)QT(String(k),gx0+k/5*(gx1-gx0),gy0+8,'#64748b',6.5);
+  cx.strokeStyle='#22d3ee';cx.lineWidth=1.6;cx.beginPath();
+  for(k=0;k<=5.001;k+=.1){gxx=gx0+k/5*(gx1-gx0);gyy=gy0-chem(P.sol,k).pH/14*(gy0-gy1);if(k>0)cx.lineTo(gxx,gyy);else cx.moveTo(gxx,gyy)}cx.stroke();
+  gxx=gx0+P.dil/5*(gx1-gx0);gyy=gy0-C.pH/14*(gy0-gy1);seg(gxx,gyy,gxx,gy0,'#64748b',1,[3,3]);dot(gxx,gyy,'#fde047',3.6);
+  /* ===== جدول القياسات ===== */
+  box(446,242,188,74);var cxs=[458,516,550,598],hd=[L('المحلول','Solution'),'k','pH','[H₃O⁺]'];
+  for(i=0;i<4;i++)QT(hd[i],cxs[i],254,'#7dd3fc',7,i?'center':'left');seg(452,258,628,258,'#243449',1);
+  for(i=0;i<M.rows.length;i++){var o=M.rows[i],y2=270+i*11;QT(L(SOL[o.sol].a,SOL[o.sol].b),cxs[0],y2,'#e2e8f0',7.5,'left');QT(f1(o.k).replace('.0',''),cxs[1],y2,'#e2e8f0',7.5);QT(f2(o.pH),cxs[2],y2,'#fde68a',7.5);QT(sci(o.H),cxs[3],y2,'#fda4af',7)}
+  if(!M.rows.length)QT(L('تُسجَّل القراءة بعد ثبات المتغيرات 3 ثوانٍ','A row is logged after 3 s without changes'),540,286,'#64748b',7);
+  H.btns(M.paused);
+  cx.restore();cx.__noMat=nm}
+ S[KEY]={c:[H.ctl('sol','المحلول: 0 معدة · 1 ليمون · 2 خل · 3 برتقال · 4 قهوة · 5 حليب · 6 ماء · 7 دم · 8 صودا · 9 صابون · 10 نشادر · 11 منظف مجارٍ',0,11,1,1,'Solution: 0 stomach · 1 lemon · 2 vinegar · 3 orange · 4 coffee · 5 milk · 6 water · 7 blood · 8 baking soda · 9 soap · 10 ammonia · 11 drain cleaner'),
+    H.ctl('dil','التخفيف بالماء k (تخفيف ×10ᵏ)',0,5,.5,0,'Dilution with water k (×10ᵏ dilution)')],
+  f:function(v,t){
+   H.bank(cur[0]+"|"+cur[2],BANK);
+   var P=ph(v),C=chem(P.sol,P.dil),s=SOL[P.sol];
+   var res=L('الرقم الهيدروجيني pH = −log[H₃O⁺]. المحلول الحمضي تزيد فيه [H₃O⁺] عن [OH⁻] فيكون pH أقل من 7، والقاعدي العكس، والمتعادل pH = 7. دائمًا pH + pOH = 14 و [H₃O⁺][OH⁻] = 10⁻¹⁴ عند 25°C. كل وحدة pH تعني تغيّرًا مقداره عشرة أضعاف في [H₃O⁺] · المحلول: '+s.n+' · pH = '+f2(C.pH)+' · [H₃O⁺] = '+sci(C.H)+' mol/L · [OH⁻] = '+sci(C.OH)+' mol/L (نموذج مبسّط للتخفيف: الأحماض والقواعد الضعيفة تتغير بنصف وحدة لكل ×10).',
+    'pH = −log[H₃O⁺]. In an acidic solution [H₃O⁺] is larger than [OH⁻] so pH < 7; the opposite for a basic one; neutral pH = 7. Always pH + pOH = 14 and [H₃O⁺][OH⁻] = 10⁻¹⁴ at 25°C. One pH unit means a ten-fold change in [H₃O⁺] · Solution: '+s.e+' · pH = '+f2(C.pH)+' · [H₃O⁺] = '+sci(C.H)+' mol/L · [OH⁻] = '+sci(C.OH)+' mol/L (simplified dilution model: weak acids and bases change by half a unit per ×10).');
+   try{
+    var now=typeof t==='number'?t:performance.now()/1000,dt=M.last==null||document.hidden?0:Math.min(.1,Math.max(0,now-M.last));
+    M.last=now;if(M.paused){dt=0;if(M.step){dt=.05;M.step=0}}
+    if(M.sel!==P.sol){M.sel=P.sol;M.dip=0}
+    if(!M.parts.length&&dt===0)advance(C,.02);
+    if(dt>0){
+     M.t+=dt;M.dip=Math.min(1,M.dip+dt/1.1);advance(C,dt);
+     var key=P.sol+'|'+P.dil;
+     if(key!==M.key){M.key=key;M.still=0}else M.still+=dt;
+     if(M.still>=3&&M.logged!==key){M.rows.push({sol:P.sol,k:P.dil,pH:C.pH,H:C.H});if(M.rows.length>4)M.rows.shift();M.logged=key}}
+    draw(P,C);
+   }catch(e){console.warn('JavaLab pH',e);cx.fillStyle='#0b2d4a';cx.fillRect(0,0,640,320);QT('pH = −log[H₃O⁺]',320,160,'#fff',16)}
+   return res}};
+ var BANK=[
+  ['محلول pH له يساوي 3 يكون:','حمضيًا','قاعديًا','متعادلًا'],
+  ['pH الماء النقي عند 25°C يساوي:','7','0','14'],
+  ['إذا انخفض pH محلول من 5 إلى 3 فإن [H₃O⁺] فيه:','تزداد 100 مرة','تزداد مرتين','تقل 100 مرة'],
+  ['العلاقة الصحيحة عند 25°C هي:','pH + pOH = 14','pH − pOH = 14','pH × pOH = 14'],
+  ['المحلول الذي فيه [OH⁻] أكبر من [H₃O⁺] يكون:','قاعديًا','حمضيًا','متعادلًا'],
+  ['عند تخفيف حمض قوي بالماء يصبح pH:','أكبر (يقترب من 7)','أقل','ثابتًا دائمًا'],
+  ['حاصل الضرب [H₃O⁺][OH⁻] عند 25°C يساوي:','10⁻¹⁴','10⁻⁷','1'],
+  ['إذا كان [H₃O⁺] = 10⁻⁴ mol/L فإن pH يساوي:','4','10','−4']];
+ H.hook(KEY,M,'YQ_JL_PHS');
+ S[KEY].__jl=1;
+})();
+
+/* ================= P12) G8-CHM-02: بناء الذرة — نواة وأغلفة إلكترونية بمشهد three.js ================= */
+(function(){
+ if(typeof S==='undefined'||S.x3_atom8||window.YQ_3D_ATOM8===false||!window.__jlP12)return;
+ var H=window.__jlP12,L=H.L,seg=H.seg,box=H.box,dot=H.dot,KEY='x3_atom8';
+ window.YQ_3D_ATOM8=true; /* false قبل التحميل يعيد إطار فيت القديم */
+ H.later('atm',KEY,{p:6,n:6,e:6},'YQ_3D_ATOM8');
+ var D={T:null,loading:0,fail:0,r:null,last:0,ds:16,key:''},M={t:0};
+ /* العناصر العشرون الأولى: الرمز، الاسم، الاسم بالإنجليزية، العدد الكتلي للنظير الأشيع */
+ var EL=[['H','هيدروجين','Hydrogen',1],['He','هيليوم','Helium',4],['Li','ليثيوم','Lithium',7],['Be','بيريليوم','Beryllium',9],['B','بورون','Boron',11],['C','كربون','Carbon',12],
+  ['N','نيتروجين','Nitrogen',14],['O','أكسجين','Oxygen',16],['F','فلور','Fluorine',19],['Ne','نيون','Neon',20],['Na','صوديوم','Sodium',23],['Mg','مغنيسيوم','Magnesium',24],
+  ['Al','ألومنيوم','Aluminium',27],['Si','سيليكون','Silicon',28],['P','فسفور','Phosphorus',31],['S','كبريت','Sulfur',32],['Cl','كلور','Chlorine',35],['Ar','أرغون','Argon',40],
+  ['K','بوتاسيوم','Potassium',39],['Ca','كالسيوم','Calcium',40]];
+ var CAP=[2,8,8,2],RAD=[2.6,3.7,4.8,5.9],TILT=[[.35,0,0],[-.55,.9,0],[.8,-.5,0],[.15,1.4,0]];
+ function cfg(e){var o=[],i,r=e;for(i=0;i<4;i++){var q=Math.min(CAP[i],r);o.push(q);r-=q}return o}
+ function ph(v){return{p:Math.max(1,Math.min(20,Math.round(+v.p))),n:Math.max(0,Math.min(24,Math.round(+v.n))),e:Math.max(0,Math.min(20,Math.round(+v.e)))}}
+ var SUPS={'0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+ function sup(n){var s=String(n),o='',i;for(i=0;i<s.length;i++)o+=SUPS[s.charAt(i)]||s.charAt(i);return o}
+ function ionTxt(q){return q===0?'':(Math.abs(q)>1?sup(Math.abs(q)):'')+(q>0?'⁺':'⁻')}
+ function isMine(){try{return typeof cur!=='undefined'&&cur&&cur[3]===KEY}catch(e){return false}}
+ function load(){if(D.T||D.loading||D.fail)return;D.loading=1;
+  try{import('/offroad/lib/three.module.min.js').then(function(m){D.T=m;D.loading=0}).catch(function(e){D.fail=1;D.loading=0;console.warn('3D atom',e)})}catch(e){D.fail=1;D.loading=0}}
+ function kill(){try{if(D.sc)D.sc.traverse(function(q){if(q.geometry)q.geometry.dispose();if(q.material){if(q.material.map)q.material.map.dispose();q.material.dispose()}});if(D.r){D.r.dispose();if(D.r.forceContextLoss)D.r.forceContextLoss()}}catch(e){}D.r=D.sc=null;D.key=''}
+ setInterval(function(){if(D.r&&(!isMine()||performance.now()-D.last>8000))kill()},3000);
+ function glowTex(T,c0,c1){var c=document.createElement('canvas');c.width=c.height=128;var g=c.getContext('2d'),gr=g.createRadialGradient(64,64,2,64,64,64);gr.addColorStop(0,c0);gr.addColorStop(.35,c1);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);var t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
+ function init(T){
+  var mob=/Mobi|Android/i.test(navigator.userAgent),k=Math.min(window.devicePixelRatio||1,mob?1.5:2),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+  r.setPixelRatio(1);r.setSize(Math.round(640*k*1.1),Math.round(320*k*1.1),false);D.pr=Math.round(640*k*1.1)/640;
+  var sc=D.sc=new T.Scene();sc.background=new T.Color(0x01030d);
+  var i,sp=[];for(i=0;i<260;i++){var a=Math.sin(i*78.233)*43758.5453;a=(a-Math.floor(a))*6.283;var z=Math.sin(i*39.346)*43758.5453;z=(z-Math.floor(z))*2-1;var q=Math.sqrt(1-z*z);sp.push(60*q*Math.cos(a),60*z,60*q*Math.sin(a))}
+  var sgm=new T.BufferGeometry();sgm.setAttribute('position',new T.Float32BufferAttribute(sp,3));sc.add(new T.Points(sgm,new T.PointsMaterial({color:0xffffff,size:1.4,sizeAttenuation:false,transparent:true,opacity:.5})));
+  var W=D.w=new T.Group();sc.add(W);
+  sc.add(new T.AmbientLight(0xffffff,.55));var dl=new T.DirectionalLight(0xffffff,2.1);dl.position.set(4,7,6);sc.add(dl);var bl=new T.PointLight(0xfff0d0,2.2,0,0);W.add(bl);
+  /* النواة: أحجام مشتركة، بروتونات حمراء ونيوترونات رمادية */
+  var sg=new T.SphereGeometry(1,22,16),pm=new T.MeshStandardMaterial({color:0xef4444,emissive:0x3b0a0a,roughness:.32,metalness:.05}),nmat=new T.MeshStandardMaterial({color:0xcbd5e1,emissive:0x1b2230,roughness:.45,metalness:.05});
+  D.nuc=[];for(i=0;i<46;i++){var m=new T.Mesh(sg,i%2?nmat:pm);m.visible=false;W.add(m);D.nuc.push(m)}D.pm=pm;D.nm=nmat;
+  D.halo=new T.Sprite(new T.SpriteMaterial({map:glowTex(T,'rgba(255,255,255,.55)','rgba(255,255,255,.12)'),depthWrite:false,transparent:true,blending:T.AdditiveBlending,color:0x86efac}));W.add(D.halo);
+  /* الأغلفة والإلكترونات */
+  D.ring=[];D.rg=[];
+  for(i=0;i<4;i++){var pts=[],j;for(j=0;j<=96;j++){var an=j/96*Math.PI*2;pts.push(new T.Vector3(Math.cos(an)*RAD[i],0,Math.sin(an)*RAD[i]))}
+   var g=new T.Group();g.rotation.set(TILT[i][0],TILT[i][1],TILT[i][2]);W.add(g);D.rg.push(g);
+   var ln=new T.LineLoop(new T.BufferGeometry().setFromPoints(pts),new T.LineBasicMaterial({color:0x38bdf8,transparent:true,opacity:.5}));g.add(ln);D.ring.push(ln)}
+  var eg=new T.SphereGeometry(.22,16,12),em=new T.MeshStandardMaterial({color:0x38bdf8,emissive:0x0b5a86,roughness:.25,metalness:.1});
+  D.el=[];D.eh=[];for(i=0;i<20;i++){var e=new T.Mesh(eg,em);e.visible=false;W.add(e);D.el.push(e);var h=new T.Sprite(new T.SpriteMaterial({map:glowTex(T,'rgba(186,230,253,.9)','rgba(56,189,248,.28)'),depthWrite:false,transparent:true,blending:T.AdditiveBlending}));h.scale.set(.95,.95,1);h.visible=false;W.add(h);D.eh.push(h)}
+  D.cam=new T.PerspectiveCamera(24,2,.1,300);D.r=r}
+ /* ترتيب النواة: بروتونات ونيوترونات موزّعة بالتساوي على كرة فيبوناتشي */
+ function layNuc(P){
+  var A=P.p+P.n,i,R=A<=1?0:A===2?.36:.36*Math.pow(A,1/3)*1.02,pc=0,rs=.33;
+  for(i=0;i<D.nuc.length;i++){var m=D.nuc[i];if(i>=A){m.visible=false;continue}
+   var isP=Math.floor((i+1)*P.p/A)>Math.floor(i*P.p/A),x,y,z;
+   if(A===1){x=y=z=0}else if(A===2){x=i?R:-R;y=z=0}else{var yy=1-(i+.5)/A*2,rr=Math.sqrt(Math.max(0,1-yy*yy)),th=i*2.399963;x=Math.cos(th)*rr*R;y=yy*R;z=Math.sin(th)*rr*R}
+   m.material=isP?D.pm:D.nm;m.position.set(x,y,z);m.scale.set(rs,rs,rs);m.visible=true;if(isP)pc++}
+  D.nr=Math.max(.5,R+rs)}
+ function draw3(P,t,dt){
+  var c=cfg(P.e),q=P.p-P.e,key=P.p+'|'+P.n,i,j;
+  if(D.key!==key){D.key=key;layNuc(P)}
+  var outer=1;for(i=0;i<4;i++)if(c[i]>0)outer=i+1;
+  var rmax=Math.max(RAD[outer-1],D.nr+1.2),tds=(rmax*1.12+.5)/(Math.tan(12*Math.PI/180))*.93;
+  D.ds+=(tds-D.ds)*Math.min(1,dt*3+.001);
+  var zm=Math.max(.6,Math.min(2.2,Q3.zoom||1)),DS=D.ds/zm,yaw=Q3.yaw,pt=Math.max(.12,Math.min(1.45,Q3.pitch));
+  var hc=q===0?0x86efac:q>0?0xf87171:0x60a5fa;D.halo.material.color.setHex(hc);var hs=Math.max(2.4,D.nr*2.6);D.halo.scale.set(hs,hs,1);
+  var k=0,sh;
+  for(sh=0;sh<4;sh++){
+   D.ring[sh].visible=c[sh]>0;D.ring[sh].material.opacity=sh===outer-1?.95:.38;D.ring[sh].material.color.setHex(sh===outer-1?0x7dd3fc:0x38bdf8);
+   var cn=c[sh],w=1.7/(sh+1)*(sh<1?1.2:1);
+   for(j=0;j<cn;j++){var a=j/cn*Math.PI*2+t*w+sh*.7,v=new D.T.Vector3(Math.cos(a)*RAD[sh],0,Math.sin(a)*RAD[sh]);v.applyEuler(D.rg[sh].rotation);
+    D.el[k].position.copy(v);D.el[k].visible=true;D.eh[k].position.copy(v);D.eh[k].visible=true;k++}}
+  for(;k<20;k++){D.el[k].visible=false;D.eh[k].visible=false}
+  D.w.rotation.y=yaw;D.cam.position.set(0,Math.sin(pt)*DS,Math.cos(pt)*DS);D.cam.lookAt(0,0,0);
+  D.cam.setViewOffset(640,320,320-226,160-170,640,320);D.cam.updateMatrixWorld();D.cam.updateProjectionMatrix();D.w.updateMatrixWorld();
+  D.r.setViewport(0,0,D.r.domElement.width,D.r.domElement.height);D.r.render(D.sc,D.cam)}
+ function prj(x,y,z){var v=new D.T.Vector3(x,y,z);D.w.localToWorld(v);v.project(D.cam);return[(v.x+1)/2*640,(1-v.y)/2*320]}
+ /* الرسم القديم المسطّح: يُستعمل إذا تعذّر WebGL */
+ function draw2(P,t){
+  var c=cfg(P.e),i,cx0=226,cy0=172,total=P.p+P.n,rad=Math.min(11,70/Math.sqrt(Math.max(total,1)));
+  cx.strokeStyle='#3b617a';cx.lineWidth=1.4;
+  for(i=0;i<4;i++){if(c[i]<=0)continue;var r=30+i*30;cx.beginPath();cx.ellipse(cx0,cy0,r,r*.8,0,0,7);cx.stroke();
+   for(var j=0;j<c[i];j++){var a=j/c[i]*Math.PI*2+t*(1.4/(i+1));dot(cx0+Math.cos(a)*r,cy0+Math.sin(a)*r*.8,'#38bdf8',4.5)}}
+  for(i=0;i<total;i++){var an=i*2.399,rr=rad*Math.sqrt(i),isP=Math.floor((i+1)*P.p/total)>Math.floor(i*P.p/total);dot(cx0+Math.cos(an)*rr,cy0+Math.sin(an)*rr*.9,isP?'#ef4444':'#94a3b8',rad*.9)}}
+ function panels(P,e0,q){
+  var c=cfg(P.e),A=P.p+P.n,s=EL[P.p-1],i,ion=q===0?L('ذرة متعادلة','Neutral atom'):q>0?L('أيون موجب (كاتيون)','Positive ion (cation)'):L('أيون سالب (أنيون)','Negative ion (anion)'),
+   cc=q===0?'#86efac':q>0?'#fca5a5':'#93c5fd';
+  /* بطاقة العنصر */
+  box(452,34,182,86);cx.fillStyle='#111c30';cx.strokeStyle='#38bdf8';cx.lineWidth=1.4;cx.beginPath();cx.roundRect(460,42,64,70,6);cx.fill();cx.stroke();
+  QT(String(P.p),468,55,'#fca5a5',9,'left');QT(String(A),516,55,'#cbd5e1',8.5,'right');QT(s[0],492,88,'#f8fafc',26);
+  QT(L(s[1],s[2]),492,106,'#7dd3fc',8);
+  QT('Z = '+P.p,534,58,'#fca5a5',9,'left');QT('A = '+A,534,74,'#cbd5e1',9,'left');QT('N = '+P.n,534,90,'#94a3b8',8.5,'left');
+  QT(L(s[1],s[2])+'-'+A,534,106,A===s[3]?'#86efac':'#fbbf24',8,'left');
+  /* الشحنة */
+  box(452,124,182,62);
+  QT(L('الشحنة','Charge')+' = p − e = '+P.p+' − '+P.e+' = '+(q>0?'+':'')+q,462,138,cc,8.5,'left');
+  QT(ion,462,152,cc,8.5,'left');
+  QT(L('الرمز','Symbol')+':  \u202A'+s[0]+ionTxt(q)+'\u202C',462,168,'#e2e8f0',9,'left');
+  QT(A===s[3]?L('نظير شائع','Common isotope'):L('نظير غير شائع','Uncommon isotope'),462,181,A===s[3]?'#86efac':'#fbbf24',7.5,'left');
+  /* الأغلفة */
+  box(452,190,182,126);
+  QT(L('التوزيع الإلكتروني','Electron configuration')+':',462,204,'#7dd3fc',8,'left');
+  var ct=[],oc=0;for(i=0;i<4;i++)if(c[i]>0){ct.push(c[i]);oc=c[i]}
+  QT(ct.length?ct.join(' , '):'—',620,204,'#fde68a',9.5,'right');
+  for(i=0;i<4;i++){var y=218+i*15,fr=c[i]/CAP[i];QT('n='+(i+1),462,y+7,'#94a3b8',7.5,'left');
+   cx.fillStyle='#1e293b';cx.fillRect(490,y,110,9);cx.fillStyle=c[i]===CAP[i]?'#34d399':'#38bdf8';cx.fillRect(490,y,110*fr,9);QT(c[i]+'/'+CAP[i],620,y+8,'#e2e8f0',7.5,'right')}
+  var last=0;for(i=0;i<4;i++)if(c[i]>0)last=i;
+  QT(L('إلكترونات التكافؤ','Valence electrons')+' = '+(P.e?oc:0),462,288,'#fde68a',8.5,'left');
+  QT(P.e===0?L('لا إلكترونات: نواة فقط','No electrons: bare nucleus'):oc===CAP[last]&&(last>0||P.e===2)?L('الغلاف الأخير ممتلئ: مستقر','Outer shell full: stable'):L('الغلاف الأخير غير ممتلئ','Outer shell not full'),462,302,'#94a3b8',7.5,'left')}
+ S[KEY]={c:[H.ctl('p','عدد البروتونات Z',1,20,1,6,'Number of protons Z'),H.ctl('n','عدد النيوترونات N',0,24,1,6,'Number of neutrons N'),H.ctl('e','عدد الإلكترونات e',0,20,1,6,'Number of electrons e')],
+  f:function(v,t){
+   H.bank(cur[0]+"|"+cur[2],BANK);
+   var P=ph(v),A=P.p+P.n,q=P.p-P.e,s=EL[P.p-1],c=cfg(P.e);
+   var res=L('العنصر '+s[1]+' ('+s[0]+') · العدد الذري Z = '+P.p+' = عدد البروتونات، والعدد الكتلي A = p + n = '+A+'. الشحنة = عدد البروتونات − عدد الإلكترونات = '+(q>0?'+':'')+q+(q===0?' فالذرة متعادلة.':q>0?': أيون موجب لأنه فقد إلكترونات.':': أيون سالب لأنه اكتسب إلكترونات.')+' التوزيع الإلكتروني: '+(c.filter(function(x){return x>0}).join(' , ')||'—')+' (الغلاف الأول يتّسع لإلكترونين والثاني والثالث لثمانية). تغيير عدد النيوترونات يعطي نظيرًا للعنصر نفسه ولا يغيّر نوعه.',
+    'Element '+s[2]+' ('+s[0]+') · atomic number Z = '+P.p+' = number of protons, mass number A = p + n = '+A+'. Charge = protons − electrons = '+(q>0?'+':'')+q+(q===0?', so the atom is neutral.':q>0?': a positive ion that lost electrons.':': a negative ion that gained electrons.')+' Electron configuration: '+(c.filter(function(x){return x>0}).join(' , ')||'—')+' (first shell holds 2 electrons, the second and third hold 8). Changing the neutrons gives an isotope of the same element; it does not change its identity.');
+   try{
+    Q3.use();var now=typeof t==='number'?t:performance.now()/1000,dt=Math.min(.1,Math.max(0,now-(M.last==null?now:M.last)));M.last=now;M.t+=document.hidden?0:dt;Q3.tick(document.hidden?0:dt);
+    D.last=performance.now();
+    var nm=cx.__noMat;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent';cx.setLineDash([]);cx.fillStyle='#030712';cx.fillRect(0,0,640,320);
+    var ok=false;
+    if(window.YQ_3D_ATOM8&&!D.fail&&!document.hidden){load();if(D.T){if(!D.r)init(D.T);try{draw3(P,M.t,dt);cx.save();cx.beginPath();cx.rect(0,0,448,320);cx.clip();cx.drawImage(D.r.domElement,0,0,640,320);cx.restore();ok=true}catch(er){console.warn('3D atom fallback',er);D.fail=1;kill()}}}
+    if(!ok){cx.save();cx.beginPath();cx.rect(0,0,448,320);cx.clip();cx.fillStyle='#050b18';cx.fillRect(0,0,448,320);if(D.fail||!D.loading)draw2(P,M.t);cx.restore()}
+    /* تسميات على المشهد */
+    if(ok){var lc=cfg(P.e),sh,ox=[0,1,2,3];for(sh=0;sh<4;sh++){if(lc[sh]<=0)continue;var pv=new D.T.Vector3(RAD[sh],0,0);pv.applyEuler(D.rg[sh].rotation);var sp2=prj(pv.x,pv.y,pv.z),tx=Math.max(14,Math.min(436,sp2[0])),ty=Math.max(14,Math.min(306,sp2[1]));
+      cx.fillStyle='rgba(15,23,42,.82)';cx.strokeStyle='rgba(56,189,248,.8)';cx.lineWidth=1;cx.beginPath();cx.roundRect(tx-18,ty-8,36,15,7);cx.fill();cx.stroke();QT('n='+(sh+1)+' · '+lc[sh],tx,ty+3,'#e0f2fe',7.5)}}
+    QT(L('اسحب للتدوير · العجلة أو القرصة للتكبير','Drag to rotate · wheel or pinch to zoom'),224,313,'#64748b',7);
+    dot(18,296,'#ef4444',4);QT(L('بروتون (+)','Proton (+)'),26,299,'#fca5a5',8,'left');dot(100,296,'#cbd5e1',4);QT(L('نيوترون','Neutron'),108,299,'#cbd5e1',8,'left');dot(178,296,'#38bdf8',4);QT(L('إلكترون (−)','Electron (−)'),186,299,'#7dd3fc',8,'left');
+    panels(P,P.e,q);
+    cx.restore();cx.__noMat=nm;
+   }catch(err){console.warn('Atom builder',err);try{cx.restore()}catch(x){}cx.fillStyle='#0b2d4a';cx.fillRect(0,0,640,320);QT(s[0],320,170,'#fff',40)}
+   return res}};
+ var BANK=[
+  ['العدد الذري يساوي عدد:','البروتونات','النيوترونات','الإلكترونات فقط'],
+  ['العدد الكتلي A يساوي:','عدد البروتونات + عدد النيوترونات','عدد البروتونات فقط','عدد الإلكترونات + النيوترونات'],
+  ['ذرة فيها 6 بروتونات و6 إلكترونات تكون:','متعادلة','موجبة الشحنة','سالبة الشحنة'],
+  ['عند فقد الذرة إلكترونًا واحدًا تصبح:','أيونًا موجبًا','أيونًا سالبًا','ذرة متعادلة'],
+  ['تغيير عدد النيوترونات مع ثبات عدد البروتونات ينتج:','نظيرًا للعنصر نفسه','عنصرًا مختلفًا','أيونًا'],
+  ['أقصى عدد من الإلكترونات في الغلاف الأول يساوي:','2','8','18'],
+  ['ما عدد الإلكترونات في ذرة الصوديوم Na (Z = 11) المتعادلة؟','11','12','23'],
+  ['التوزيع الإلكتروني لذرة الأكسجين (Z = 8) هو:','2 , 6','2 , 8','6 , 2']];
+ S[KEY].__d3=1;
+})();
+
 /* ===== 43 تجربة جديدة لدروس لم تكن لها تجارب (10 ديسمبر 2026) — الملف A: أدوات مشتركة + الصفوف 1–4 ===== */
 const N4EN=(function(){try{return /[?&]lang=en\b/.test(location.search)||(!/[?&]lang=ar\b/.test(location.search)&&localStorage.getItem('yq_lang')==='en')}catch(e){return false}})();
 const N4L=(a,e)=>N4EN?e:a;
@@ -8485,7 +8779,7 @@ function annotate(){const c=document.getElementById('cards');if(!c)return;c.quer
  const first={},old={},px=u=>u.indexOf(' — ')>0?u.split(' — ')[0]:'';list.forEach((i,j)=>{const u=UNITS[i]||'';if(!(u in first))first[u]=(isX(u)?100000:0)+2*j;if(i<629&&!isX(u))old[u]=1});Object.keys(first).forEach(u=>{if(old[u]||isX(u)||!px(u))return;const same=Object.keys(old).filter(v=>px(v)===px(u)).map(v=>first[v]);if(same.length)first[u]=Math.max.apply(null,same)+1});const done=new Set();cards.forEach((d,j)=>{const i=list[j],u=UNITS[i]||'',e=E[i];d.style.order=g?first[u]:'';d.dataset.sig=e[0]+'|'+e[2];d.dataset.unit=u;
   if(!d.querySelector('.yqUT')){const t=document.createElement('span');t.className='yqUT'+(isX(u)?' x':'')+(String(e[3]).startsWith('c_')?' n':'');t.textContent=(String(e[3]).startsWith('c_')?'✨ ':'')+(g?u.replace(/^[^—]+—\s*/,''):u);const h=d.querySelector('h3');d.insertBefore(t,h||null)}
   if(g&&!done.has(u)){done.add(u);const cnt=list.slice(j).filter(k=>UNITS[k]===u).length;const h=document.createElement('div');h.style.order=first[u];h.dataset.unit=u;h.className='yqUnitH'+(isX(u)?' x':'');h.innerHTML='<span>'+(isX(u)?'🌟':'📘')+'</span><span></span><small></small>';h.children[1].textContent=u;h.children[2].textContent=cnt+(cnt>10?' تجربة':cnt>2?' تجارب':cnt==2?' تجربتان':' تجربة');c.insertBefore(h,d)}});fixCount();setTimeout(fixCount,40);setTimeout(fixCount,350);}
-function fixCount(){const c=document.getElementById('cards');if(!c)return;const q=((document.getElementById('labSearch')||{}).value||'').trim();let hs=[...c.children],vis=0;const by={};hs.forEach(x=>{if(x.classList.contains('card')&&!x.hidden){vis++;by[x.dataset.unit]=(by[x.dataset.unit]||0)+1}});hs.forEach(x=>{if(x.classList.contains('yqUnitH'))x.hidden=!by[x.dataset.unit]});const ct=document.getElementById('resultCount');const tot=c.querySelectorAll(':scope>.card').length;if(ct)ct.textContent=q?'نتائج البحث: '+vis:tot+' تجربة ضمن الاختيار الحالي'}
+function fixCount(){const c=document.getElementById('cards');if(!c)return;const q=((document.getElementById('labSearch')||{}).value||'').trim();let hs=[...c.children],vis=0;const by={};hs.forEach(x=>{if(x.classList.contains('card')&&!x.hidden){vis++;by[x.dataset.unit]=(by[x.dataset.unit]||0)+1}});hs.forEach(x=>{if(x.classList.contains('yqUnitH'))x.hidden=!by[x.dataset.unit]});const ct=document.getElementById('resultCount');const tot=c.querySelectorAll(':scope>.card').length;if(ct)ct.textContent=q?'نتائج البحث: '+vis:(tot===E.length-window.YQ_HIDE.size?(window.YQ_LANG==='en'?tot+' by grade + '+(window.YQ_FUN_N||27)+' in the Lab of Wonder = '+(tot+(window.YQ_FUN_N||27)):tot+' تجربة ضمن الصفوف + '+(window.YQ_FUN_N||27)+' في مختبر الدهشة = '+(tot+(window.YQ_FUN_N||27))):tot+' تجربة ضمن الاختيار الحالي')}
 const sx=document.getElementById('labSearch');if(sx)sx.addEventListener('input',()=>setTimeout(fixCount,0));const cs=document.getElementById('clearSearch');if(cs)cs.addEventListener('click',()=>setTimeout(fixCount,0));
 const m1=window.mk;window.mk=function(){const r=m1.apply(this,arguments);try{annotate()}catch(e){}return r};
 try{window.mk()}catch(e){}
@@ -8498,7 +8792,7 @@ function fixAbout(){const ab=document.getElementById('ab');if(!ab)return;const p
  const old=[...p.querySelectorAll(':scope>p')].find(x=>/يوسف القاق|معلم مادة الكيمياء/.test(x.textContent));const tag=p.querySelector(':scope>span.tag');if(tag)tag.textContent='خبير العلوم لجميع الصفوف · مدرّس الكيمياء لطلاب التوجيهي على موقع حصص أونلاين';
  const h2=p.querySelector(':scope>h2');const box=document.createElement('div');box.className='yqAbout';box.innerHTML=ABOUT;
  if(old)old.replaceWith(box);else if(h2)h2.after(box);else p.prepend(box);
- const chips=p.querySelectorAll('.chips .tag');chips.forEach(t=>{if(/تجربة تفاعلية/.test(t.textContent))t.textContent='🧪 '+(E.length-window.YQ_HIDE.size)+' تجربة تفاعلية';if(/لعبة/.test(t.textContent))t.textContent='🎮 31 لعبة تفاعلية'});
+ const chips=p.querySelectorAll('.chips .tag');chips.forEach(t=>{if(/تجربة تفاعلية/.test(t.textContent))t.textContent='🧪 '+(E.length-window.YQ_HIDE.size+27)+' تجربة تفاعلية';if(/لعبة/.test(t.textContent))t.textContent='🎮 31 لعبة تفاعلية'});
  p.dataset.yqAbout='2'}
 function fixAll(){try{fixTabs();fixAbout()}catch(e){}}
 fixAll();[300,900,1600,3000].forEach(t=>setTimeout(fixAll,t));
