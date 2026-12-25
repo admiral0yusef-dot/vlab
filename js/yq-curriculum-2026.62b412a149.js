@@ -7673,6 +7673,465 @@ window.__jlP12=window.__jlP12||(function(){
  S[KEY].__d3=1;
 })();
 
+/* ===== الجولة الحادية والعشرون (26 ديسمبر 2026): استبدال محاكاتي فيت المدمجتين بمحاكاة JavaLab من تصميمنا =====
+   P13 G10-CHM-05 نماذج ذرة الهيدروجين · P14 G12-BIO-37 الانتخاب الطبيعي
+   الإطار القديم (phet) يبقى في الكود: window.YQ_JL_HYD=false أو YQ_JL_NAT=false يعيدان المدخل القديم عند التحميل */
+
+/* ================= P13) G10-CHM-05: نماذج ذرة الهيدروجين — طومسون ورذرفورد وبور وشرودنجر مع الانتقالات والطيف ================= */
+(function(){
+ if(typeof S==='undefined'||S.jlhyd||window.YQ_JL_HYD===false||!window.__jlP12)return;
+ var H=window.__jlP12,L=H.L,seg=H.seg,box=H.box,dot=H.dot,KEY='jlhyd';
+ window.YQ_JL_HYD=true;
+ H.later('hyd',KEY,{model:2,ni:3,nf:2},'YQ_JL_HYD');
+ /* ثوابت حقيقية */
+ var RY=13.606,HC=1239.84,A0=.529177,EV_HZ=2.417989e14,ELQ=1.602177e-19,EPS0=8.854188e-12,ME=9.10938e-31,CC=2.99792e8,RE=2.8179403e-15;
+ var NAMES=['طومسون (الكعكة بالزبيب)','رذرفورد (النواة)','بور (مستويات الطاقة)','شرودنجر (سحابة الاحتمال)'],NAMEE=['Thomson (plum pudding)','Rutherford (nucleus)','Bohr (energy levels)','Schrödinger (probability cloud)'];
+ var SER=[['','',''],['ليمان','Lyman','UV'],['بالمر','Balmer','vis'],['باشن','Paschen','IR'],['براكيت','Brackett','IR'],['فوند','Pfund','IR']];
+ var TC=a0Collapse();
+ /* زمن الانهيار الكلاسيكي لإلكترون يدور على نصف قطر بور: t = a0³ / (4 re² c) */
+ function a0Collapse(){var a=A0*1e-10;return a*a*a/(4*RE*RE*CC)}
+ var M={t:0,paused:false,step:0,last:null,ph:0,pt:0,ang:0,phot:[],rows:[],seen:{},cnt:0,key:'',flash:0,rt:0,rcol:0,trail:[],tr:[],reset:function(){M.t=0;M.paused=false;M.last=null;M.ph=0;M.pt=0;M.ang=0;M.phot=[];M.rows=[];M.seen={};M.cnt=0;M.key='';M.flash=0;M.rt=0;M.rcol=0;M.trail=[];M.tr=[]}};
+ var CL={};/* توزيعات القطر الشعاعي لمدارات s لكل n */
+ function lag(k,al,x){var a=1,b=1+al-x,i,c;if(k===0)return 1;for(i=1;i<k;i++){c=((2*i+1+al-x)*b-(i+al)*a)/(i+1);a=b;b=c}return b}
+ function radial(n){
+  if(CL[n])return CL[n];
+  var N=700,rmax=4.2*n*n+9,dr=rmax/N,P=[],cum=[],i,s=0,r,v,R99=rmax;
+  for(i=0;i<=N;i++){r=i*dr;v=lag(n-1,1,2*r/n);P.push(r*r*v*v*Math.exp(-2*r/n))}
+  for(i=0;i<=N;i++){s+=P[i]*dr;cum.push(s)}
+  for(i=0;i<=N;i++){P[i]/=s;cum[i]/=s}
+  for(i=0;i<=N;i++)if(cum[i]>=.99){R99=i*dr;break}
+  var pk=0;for(i=0;i<=N;i++)if(P[i]>P[pk])pk=i;
+  return CL[n]={P:P,cum:cum,dr:dr,N:N,R99:R99,rmax:rmax,pmax:P[pk],peak:pk*dr}}
+ function sampleR(n){var c=radial(n),u=Math.random(),lo=0,hi=c.N,m;while(hi-lo>1){m=(lo+hi)>>1;if(c.cum[m]<u)lo=m;else hi=m}return hi*c.dr}
+ window.__jlHydRadial=radial; /* للاختبار: ∫P dr = 1 وقمة 1s عند a0 */
+ function ph(v){var m=Math.max(0,Math.min(3,Math.round(+v.model))),ni=Math.max(2,Math.min(6,Math.round(+v.ni))),nf=Math.max(1,Math.min(5,Math.round(+v.nf)));if(nf>=ni)nf=ni-1;return{model:m,ni:ni,nf:nf}}
+ function En(n){return-RY/(n*n)}
+ function dE(ni,nf){return RY*(1/(nf*nf)-1/(ni*ni))}
+ function lam(ni,nf){return HC/dE(ni,nf)}
+ function reg(l){return l<380?'UV':l>750?'IR':'vis'}
+ function regTxt(l){var r=reg(l);return r==='UV'?L('فوق بنفسجي','Ultraviolet'):r==='IR'?L('تحت أحمر','Infrared'):L('مرئي','Visible')}
+ function wl2rgb(w){var r=0,g=0,b=0,f;
+  if(w>=380&&w<440){r=-(w-440)/60;b=1}else if(w>=440&&w<490){g=(w-440)/50;b=1}else if(w>=490&&w<510){g=1;b=-(w-510)/20}else if(w>=510&&w<580){r=(w-510)/70;g=1}else if(w>=580&&w<645){r=1;g=-(w-645)/65}else if(w>=645&&w<=750){r=1}
+  f=w<420?.3+.7*(w-380)/40:w>700?.3+.7*(750-w)/50:1;if(w<380||w>750)f=0;
+  return[Math.round(255*Math.pow(r*f,.8)),Math.round(255*Math.pow(g*f,.8)),Math.round(255*Math.pow(b*f,.8))]}
+ function lcol(w,a){var r=reg(w),c;if(r==='UV')c=[167,139,250];else if(r==='IR')c=[220,38,38];else c=wl2rgb(w);return a==null?'rgb('+c.join(',')+')':'rgba('+c.join(',')+','+a+')'}
+ var SUPS={'-':'⁻','0':'⁰','1':'¹','2':'²','3':'³','4':'⁴','5':'⁵','6':'⁶','7':'⁷','8':'⁸','9':'⁹'};
+ function sup(n){var s=String(n),o='',i;for(i=0;i<s.length;i++)o+=SUPS[s.charAt(i)]||s.charAt(i);return o}
+ function sci(x,d){if(!(x>0))return'0';var e=Math.floor(Math.log(x)/Math.LN10+1e-9),m=x/Math.pow(10,e);if(m>=9.995){m=1;e++}return m.toFixed(d==null?1:d)+'×10'+sup(e)}
+ function f1(x){return x.toFixed(1)}function f2(x){return x.toFixed(2)}
+ /* ثوابت طومسون: ω = √(e²/(4πε₀ m R³)) لكرة نصف قطرها 1 Å */
+ var TH_R=1e-10,TH_W=Math.sqrt(ELQ*ELQ/(4*Math.PI*EPS0*ME*TH_R*TH_R*TH_R)),TH_F=TH_W/(2*Math.PI),TH_L=CC/TH_F*1e9;
+ var CX=124,CY=134,RS=80;
+ /* آلة الحالة: بقاء في المستوى العالي ← هبوط وإصدار فوتون ← بقاء في المستوى المنخفض ← إثارة وصعود */
+ var T_HI=2.2,T_DN=.9,T_LO=1.6,T_UP=.9;
+ function lvl(P){var f,s=M.pt;
+  if(M.ph===0)return P.ni;
+  if(M.ph===1){f=Math.min(1,s/T_DN);f=f*f*(3-2*f);return P.ni+(P.nf-P.ni)*f}
+  if(M.ph===2)return P.nf;
+  f=Math.min(1,s/T_UP);f=f*f*(3-2*f);return P.nf+(P.ni-P.nf)*f}
+ function mix(P){/* وزن الحالة العليا: 1 عند ni و0 عند nf */var f;if(M.ph===0)return 1;if(M.ph===2)return 0;f=Math.min(1,M.pt/(M.ph===1?T_DN:T_UP));f=f*f*(3-2*f);return M.ph===1?1-f:f}
+ function emit(P){
+  var l=lam(P.ni,P.nf),pos=elecPos(P);
+  M.phot.push({x:pos[0],y:pos[1],t0:M.t,l:l});
+  M.seen[P.ni]=1;M.cnt++;M.flash=1;
+  M.rows.push({ni:P.ni,nf:P.nf,l:l,e:dE(P.ni,P.nf)});if(M.rows.length>4)M.rows.shift()}
+ function sc2(P){return P.model===3?RS/Math.max(radial(P.ni).R99,radial(P.nf).R99):RS/(P.ni*P.ni)}
+ function elecPos(P){var n=lvl(P),r=n*n*sc2(P);return[CX+Math.cos(M.ang)*r,CY+Math.sin(M.ang)*r]}
+ function advance(P,dt){
+  M.t+=dt;
+  if(P.model>=2){
+   M.pt+=dt;
+   var lim=M.ph===0?T_HI:M.ph===1?T_DN:M.ph===2?T_LO:T_UP;
+   if(M.pt>=lim){M.pt-=lim;M.ph=(M.ph+1)&3;if(M.ph===1)emit(P)}
+   var n=lvl(P);M.ang+=dt*6/Math.pow(Math.max(1,n),1.5);
+   if(M.ph===3&&M.pt<.05)M.flash=0}
+  else if(P.model===1){
+   /* انهيار كلاسيكي: r = a0 (1 − t/Tc)^(1/3) ؛ كل 6 ثوانٍ مرسومة تمثل Tc الحقيقي */
+   M.rt+=dt;var fr=Math.min(1,M.rt/6),r=Math.pow(Math.max(0,1-fr),1/3);
+   if(M.rt<6){M.ang+=dt*2.4/Math.pow(Math.max(.05,r),1.5);M.trail.push([Math.cos(M.ang)*r,Math.sin(M.ang)*r]);if(M.trail.length>420)M.trail.shift();
+    M.tr.push([M.rt/6,r]);if(M.tr.length>600)M.tr.shift();
+    if(Math.random()<dt*3)M.phot.push({x:CX+Math.cos(M.ang)*r*RS,y:CY+Math.sin(M.ang)*r*RS,t0:M.t,l:90+(1-r)*200,cont:1})}
+   else if(M.rt>7.2){M.rt=0;M.trail=[];M.tr=[];M.ang=0}}
+  else{M.ang+=dt*TH_VIS;M.tr.push([M.t,Math.cos(M.ang)]);if(M.tr.length>260)M.tr.shift()}
+  var i;for(i=M.phot.length-1;i>=0;i--)if(M.t-M.phot[i].t0>(M.phot[i].cont?1.1:3.1))M.phot.splice(i,1);
+  if(M.flash>0)M.flash=Math.max(0,M.flash-dt*.9)}
+ var TH_VIS=7;/* تردد الرسم لاهتزاز طومسون (للتوضيح، والقيمة الحقيقية في القراءات) */
+ /* ===== سحابة الاحتمال ===== */
+ var DOTS=[];function newDot(n){var r=sampleR(n),a=Math.random()*2-1,b=Math.random()*6.2832,q=Math.sqrt(1-a*a);return{r:r,ux:q*Math.cos(b),uy:a}}
+ var dotState=null;
+ function cloud(P){
+  var n1=P.ni,n0=P.nf,w=mix(P),i,k=DOTS.length<520?520:16,sc=sc2(P),key=P.ni+'|'+P.nf;
+  if(dotState!==key){dotState=key;DOTS=[]}
+  if(!DOTS.length)for(i=0;i<520;i++)DOTS.push(newDot(Math.random()<w?n1:n0));
+  else for(i=0;i<16;i++)DOTS[Math.floor(Math.random()*DOTS.length)]=newDot(Math.random()<w?n1:n0);
+  cx.fillStyle='rgba(56,189,248,.8)';cx.beginPath();
+  for(i=0;i<DOTS.length;i++){var d=DOTS[i],x=CX+d.ux*d.r*sc,y=CY+d.uy*d.r*sc;cx.moveTo(x+1.7,y);cx.arc(x,y,1.7,0,7)}
+  cx.fill()}
+ function drawPhotons(){
+  var i,p,rr,sp,c;
+  for(i=0;i<M.phot.length;i++){p=M.phot[i];rr=(M.t-p.t0)*(p.cont?60:75);sp=Math.max(5,Math.min(26,6+14*Math.log(p.l/90)/Math.log(1900/90)));
+   c=lcol(p.l);var j;
+   for(j=0;j<4;j++){var r2=rr-j*sp;if(r2<2)continue;var al=Math.max(0,(1-(M.t-p.t0)/(p.cont?1.1:3.1)))*(1-j*.22);
+    cx.strokeStyle=reg(p.l)==='UV'?'rgba(167,139,250,'+al+')':reg(p.l)==='IR'?'rgba(220,38,38,'+al+')':lcol(p.l,al);cx.lineWidth=1.8-j*.3;cx.setLineDash(reg(p.l)==='vis'?[]:[4,3]);
+    cx.save();cx.beginPath();cx.rect(10,36,228,202);cx.clip();cx.beginPath();cx.arc(p.x,p.y,r2,0,7);cx.stroke();cx.restore();cx.setLineDash([])}}}
+ function chips(P){
+  var m=P.model,v=[[0,1,0],[1,0,0],[1,1,1],[1,1,1]][m],lb=[L('نواة صغيرة','Small nucleus'),L('ذرة مستقرة','Stable atom'),L('طيف خطي','Line spectrum')],i,x=14;
+  for(i=0;i<3;i++){var w=i===1?66:i===0?72:70;cx.fillStyle=v[i]?'rgba(22,163,74,.25)':'rgba(220,38,38,.22)';cx.strokeStyle=v[i]?'#22c55e':'#ef4444';cx.lineWidth=1;cx.beginPath();cx.roundRect(x,224,w,13,6);cx.fill();cx.stroke();
+   QT((v[i]?'✓ ':'✗ ')+lb[i],x+w/2,233.5,v[i]?'#bbf7d0':'#fecaca',6.5);x+=w+4}}
+ /* ===== المشاهد ===== */
+ function sceneThomson(P){
+  var g=cx.createRadialGradient(CX,CY,6,CX,CY,RS+4);g.addColorStop(0,'rgba(244,114,182,.55)');g.addColorStop(1,'rgba(190,24,93,.28)');
+  cx.fillStyle=g;cx.beginPath();cx.arc(CX,CY,RS,0,7);cx.fill();cx.strokeStyle='rgba(251,113,133,.8)';cx.lineWidth=1.4;cx.stroke();
+  var i;cx.fillStyle='rgba(255,255,255,.55)';for(i=0;i<22;i++){var a=i*2.399,r=Math.sqrt((i+.5)/22)*(RS-10);QT('+',CX+Math.cos(a)*r,CY+Math.sin(a)*r+3,'rgba(254,205,211,.7)',8)}
+  var A=RS*.42,ex=CX+Math.cos(M.ang)*A,ey=CY;
+  seg(CX-A,CY,CX+A,CY,'rgba(148,163,184,.4)',1,[3,3]);
+  dot(ex,ey,'#60a5fa',5);cx.strokeStyle='#fff';cx.lineWidth=1;cx.beginPath();cx.arc(ex,ey,5,0,7);cx.stroke();QT('−',ex,ey+2.6,'#fff',8);
+  QT(L('كرة موجبة موزّعة · الإلكترون يهتز بتردد واحد','Diffuse positive sphere · the electron vibrates at one frequency'),CX,CY+RS+13,'#fda4af',6.8)}
+ function sceneRuth(P){
+  var i,n=M.trail.length;
+  seg(CX-RS-4,CY,CX+RS+4,CY,'rgba(148,163,184,.18)',1);
+  cx.lineWidth=1.2;for(i=1;i<n;i++){cx.strokeStyle='rgba(56,189,248,'+(.12+.55*i/n)+')';cx.beginPath();cx.moveTo(CX+M.trail[i-1][0]*RS,CY+M.trail[i-1][1]*RS);cx.lineTo(CX+M.trail[i][0]*RS,CY+M.trail[i][1]*RS);cx.stroke()}
+  dot(CX,CY,'#ef4444',4.5);
+  if(M.rt<6&&n){var q=M.trail[n-1];dot(CX+q[0]*RS,CY+q[1]*RS,'#60a5fa',4.5);cx.strokeStyle='#fff';cx.lineWidth=.8;cx.beginPath();cx.arc(CX+q[0]*RS,CY+q[1]*RS,4.5,0,7);cx.stroke()}
+  else{var fl=Math.max(0,1-(M.rt-6)/1.2);if(fl>0){cx.fillStyle='rgba(254,240,138,'+fl*.9+')';cx.beginPath();cx.arc(CX,CY,6+(1-fl)*30,0,7);cx.fill()}QT(L('الإلكترون سقط في النواة!','The electron falls into the nucleus!'),CX,CY-RS+10,'#fde047',9)}
+  QT(L('مدار كلاسيكي يفقد طاقته بالإشعاع فيتقارب لولبيًا','A classical orbit radiates energy and spirals inwards'),CX,CY+RS+13,'#7dd3fc',6.8)}
+ function sceneBohr(P){
+  var n,sc=sc2(P),pos=elecPos(P),cur=lvl(P);
+  for(n=1;n<=P.ni;n++){var hi=n===P.ni||n===P.nf;cx.strokeStyle=hi?'rgba(125,211,252,.85)':'rgba(100,116,139,.45)';cx.lineWidth=hi?1.4:1;cx.setLineDash(hi?[]:[3,3]);cx.beginPath();cx.arc(CX,CY,n*n*sc,0,7);cx.stroke();cx.setLineDash([]);
+   if(n>=P.nf)QT('n='+n,CX+n*n*sc*.72+6,CY-n*n*sc*.72-3,hi?'#7dd3fc':'#64748b',6.5,'left')}
+  dot(CX,CY,'#ef4444',2.6);
+  drawPhotons();
+  cx.fillStyle='#60a5fa';cx.beginPath();cx.arc(pos[0],pos[1],4.2,0,7);cx.fill();cx.strokeStyle='#fff';cx.lineWidth=.9;cx.stroke();
+  if(M.ph===3){var rr=Math.max(0,(1-M.pt/T_UP))*120;if(rr>2){cx.strokeStyle='rgba(255,255,255,.55)';cx.lineWidth=1.2;cx.setLineDash([4,3]);cx.beginPath();cx.arc(pos[0],pos[1],rr,0,7);cx.stroke();cx.setLineDash([]);QT('hf',pos[0],pos[1]-rr-3,'#e2e8f0',8)}}
+  /* مقياس الطول */
+  var bl=sc;seg(14,214,14+bl,214,'#94a3b8',1.4);seg(14,211,14,217,'#94a3b8',1);seg(14+bl,211,14+bl,217,'#94a3b8',1);QT('a₀ = '+A0.toFixed(3)+' Å',16+bl,217,'#94a3b8',6.5,'left');
+  QT('r = n² a₀',226,50,'#94a3b8',6.8,'right');
+  void cur}
+ function sceneQuantum(P){
+  cloud(P);drawPhotons();
+  var sc=sc2(P),n,i;
+  for(i=0;i<2;i++){n=i?P.nf:P.ni;cx.strokeStyle=i?'rgba(251,191,36,.6)':'rgba(125,211,252,.55)';cx.lineWidth=1;cx.setLineDash([3,3]);cx.beginPath();cx.arc(CX,CY,n*n*sc,0,7);cx.stroke();cx.setLineDash([])}
+  dot(CX,CY,'#ef4444',2.8);
+  QT(L('الدائرة المنقّطة = نصف قطر بور n²a₀ · النقاط = أماكن محتملة للإلكترون','Dashed circle = Bohr radius n²a₀ · dots = likely places of the electron'),CX,CY+RS+13,'#7dd3fc',6.4);
+  var bl=sc;seg(14,214,14+bl,214,'#94a3b8',1.4);QT('a₀ = '+A0.toFixed(3)+' Å',16+bl,217,'#94a3b8',6.5,'left')}
+ /* ===== مخطط مستويات الطاقة ===== */
+ function levels(P){
+  box(244,34,196,206);
+  QT(L('مستويات الطاقة Eₙ = −13.6/n² eV','Energy levels Eₙ = −13.6/n² eV'),342,48,'#cbd5e1',7.8);
+  var x0=258,x1=366,y0=62,y1=224,n,yy=function(e){return y0+(-e)/RY*(y1-y0)},ly={6:68,5:77,4:86,3:95,2:0,1:0};
+  seg(x0,y0,x1,y0,'#475569',1,[2,3]);QT('n=∞  0 eV',x0,y0-4,'#64748b',6.5,'left');
+  for(n=1;n<=6;n++){var e=En(n),y=yy(e),on=n===P.ni||n===P.nf&&P.model>=2;
+   cx.strokeStyle=on?'#7dd3fc':'#64748b';cx.lineWidth=on?2:1.2;cx.beginPath();cx.moveTo(x0,y);cx.lineTo(x1,y);cx.stroke();
+   var lyy=n===1?y:n===2?Math.max(y,ly[3]+9):ly[n];if(n>=3)seg(x1,y,x1+4,lyy-2,'#475569',.7);
+   QT('n='+n+'  '+f2(e),x1+6,lyy+3,on?'#e0f2fe':'#94a3b8',6.8,'left')}
+  var xa=x0+34;
+  if(P.model>=2){
+   var cl=lcol(lam(P.ni,P.nf));seg(xa,yy(En(P.ni)),xa,yy(En(P.nf))+(P.ni>P.nf?-6:6),cl,2);
+   cx.fillStyle=cl;cx.beginPath();var ya=yy(En(P.nf));cx.moveTo(xa,ya);cx.lineTo(xa-4,ya-8);cx.lineTo(xa+4,ya-8);cx.closePath();cx.fill();
+   var lv=lvl(P),ye=yy(En(lv));dot(xa+30,ye,'#60a5fa',4.5);cx.strokeStyle='#fff';cx.lineWidth=.8;cx.beginPath();cx.arc(xa+30,ye,4.5,0,7);cx.stroke();
+   QT('ΔE = '+f2(dE(P.ni,P.nf))+' eV',xa+8,(yy(En(P.ni))+yy(En(P.nf)))/2+3,'#e2e8f0',6.8,'left')}
+  else{cx.fillStyle='rgba(3,7,18,.78)';cx.fillRect(246,36,192,202);QT(L('هذا النموذج لا يملك','This model has no'),342,126,'#fca5a5',8.5);QT(L('مستويات طاقة محددة','definite energy levels'),342,140,'#fca5a5',8.5)}}
+ /* ===== القراءات ===== */
+ function readouts(P){
+  box(444,34,190,100);var tx=452,l=lam(P.ni,P.nf),de=dE(P.ni,P.nf),s=SER[P.nf],m=P.model;
+  if(m>=2){
+   QT('n = '+P.ni+' → '+P.nf+'   ·   '+L('متسلسلة','series')+' '+L(s[0],s[1]),tx,48,lcol(l),8.5,'left');
+   QT('ΔE = 13.6(1/'+P.nf+'² − 1/'+P.ni+'²) = '+f2(de)+' eV',tx,62,'#fde68a',8,'left');
+   QT('λ = hc/ΔE = '+f1(l)+' nm',tx,76,'#e2e8f0',9,'left');
+   QT('f = ΔE/h = '+f2(de*EV_HZ/1e14)+' ×10¹⁴ Hz',tx,90,'#93c5fd',8.2,'left');
+   QT('1/λ = R(1/'+P.nf+'² − 1/'+P.ni+'²)',tx,104,'#94a3b8',7.5,'left');
+   QT(regTxt(l)+'  ·  '+L('الفوتونات المنبعثة','photons emitted')+': '+M.cnt,tx,118,lcol(l),7.8,'left')}
+  else if(m===0){
+   QT(L('نموذج طومسون','Thomson model'),tx,48,'#fda4af',8.8,'left');
+   QT('ω = √(e²/4πε₀mR³) = '+sci(TH_W,2)+' rad/s',tx,62,'#fde68a',7.6,'left');
+   QT('f = '+sci(TH_F,2)+' Hz  (R = 1 Å)',tx,76,'#93c5fd',8,'left');
+   QT('λ = c/f = '+Math.round(TH_L)+' nm  → '+L('خط واحد فقط','only ONE line'),tx,90,'#e2e8f0',8.2,'left');
+   QT(L('المرصود للهيدروجين: عدة خطوط محددة!','Hydrogen really shows many sharp lines!'),tx,104,'#fca5a5',7.5,'left');
+   QT(L('فشل في تفسير تجربة رذرفورد (النواة)','Cannot explain the Rutherford scattering'),tx,118,'#94a3b8',7,'left')}
+  else{
+   var fr=Math.min(1,M.rt/6),r=Math.pow(Math.max(0,1-fr),1/3),rA=A0*r,tp=Math.min(1,fr)*TC*1e12,ee=-RY/Math.max(.02,r);
+   QT(L('نموذج رذرفورد (كلاسيكي)','Rutherford (classical)'),tx,48,'#7dd3fc',8.8,'left');
+   QT('r = '+f2(rA)+' Å   ('+f2(r)+' a₀)',tx,62,'#e2e8f0',8.4,'left');
+   QT('t = '+f1(tp)+' ps   '+L('من','of')+' '+f1(TC*1e12)+' ps',tx,76,'#fde68a',8.4,'left');
+   QT('E ≈ '+(r<.03?'−∞':f1(ee)+' eV'),tx,90,'#93c5fd',8.4,'left');
+   QT(L('الإلكترون المتسارع يشعّ فتتناقص طاقته','An accelerating charge radiates energy'),tx,104,'#94a3b8',7.2,'left');
+   QT(L('تنهار الذرة في '+f1(TC*1e12)+' ps ولا طيف خطي','Atom collapses in '+f1(TC*1e12)+' ps · no line spectrum'),tx,118,'#fca5a5',7,'left')}}
+ /* ===== جدول القياسات ===== */
+ function table(P){
+  box(444,138,190,102);var cxs=[452,498,548,596],hd=['n→n','λ (nm)','ΔE (eV)',L('منطقة','Region')],i;
+  for(i=0;i<4;i++)QT(hd[i],cxs[i],151,'#7dd3fc',7,'left');seg(450,155,628,155,'#243449',1);
+  for(i=0;i<M.rows.length;i++){var o=M.rows[i],y=167+i*12;QT(o.ni+' → '+o.nf,cxs[0],y,'#e2e8f0',7.5,'left');QT(f1(o.l),cxs[1],y,lcol(o.l),7.5,'left');QT(f2(o.e),cxs[2],y,'#fde68a',7.5,'left');QT(reg(o.l)==='UV'?'UV':reg(o.l)==='IR'?'IR':L('مرئي','Vis.'),cxs[3],y,'#94a3b8',7,'left')}
+  if(!M.rows.length)QT(P.model>=2?L('تُسجَّل كل قفزة إلكترون هنا','Every electron jump is logged here'):L('هذا النموذج لا يصدر خطوطًا محددة','This model emits no sharp lines'),540,190,'#64748b',7);
+  seg(450,218,628,218,'#243449',1);
+  QT(L('خطوط ممكنة في المتسلسلة','Possible lines in series')+': '+(6-P.nf),452,230,'#94a3b8',7,'left');QT(L('ظهرت','seen')+': '+Object.keys(M.seen).length,628,230,'#86efac',7,'right')}
+ /* ===== الطيف ===== */
+ var SX0=258,SX1=622,LMIN=30,LMAX=2000;
+ function lx(l){return SX0+(Math.log(l)-Math.log(LMIN))/(Math.log(LMAX)-Math.log(LMIN))*(SX1-SX0)}
+ function spectrum(P){
+  box(244,244,390,72);var sy0=270,sy1=288,i,l,x;
+  QT(L('الطيف الذري (λ بمقياس لوغاريتمي)','Atomic spectrum (λ on a log scale)'),250,255,'#cbd5e1',7.6,'left');
+  cx.fillStyle='#0b1020';cx.fillRect(SX0,sy0,SX1-SX0,sy1-sy0);
+  var g=cx.createLinearGradient(lx(380),0,lx(750),0),st=[380,440,490,510,580,645,750];
+  for(i=0;i<st.length;i++)g.addColorStop((lx(st[i])-lx(380))/(lx(750)-lx(380)),lcol(st[i],.9));
+  cx.fillStyle=g;cx.globalAlpha=.32;cx.fillRect(lx(380),sy0,lx(750)-lx(380),sy1-sy0);cx.globalAlpha=1;
+  if(P.model===1){var gg=cx.createLinearGradient(SX0,0,lx(400),0);gg.addColorStop(0,'rgba(226,232,240,.75)');gg.addColorStop(1,'rgba(226,232,240,0)');cx.fillStyle=gg;cx.fillRect(SX0,sy0,lx(400)-SX0,sy1-sy0);QT(L('طيف متصل (تردد يزداد باستمرار)','Continuous spectrum (frequency keeps rising)'),lx(520),sy0+13,'#e2e8f0',7)}
+  else if(P.model===0){x=lx(TH_L);seg(x,sy0,x,sy1,'#fb7185',2);QT(L('الخط الوحيد المتوقع','The only predicted line'),x+6,sy0+10,'#fda4af',6.8,'left');QT(Math.round(TH_L)+' nm',x+6,sy0+20,'#fda4af',6.8,'left')}
+  else{
+   for(var ni=P.nf+1;ni<=6;ni++){l=lam(ni,P.nf);x=lx(l);var on=!!M.seen[ni],cur=ni===P.ni;
+    cx.strokeStyle=lcol(l,on?1:.5);cx.lineWidth=on?2.4:1.4;cx.setLineDash(reg(l)==='vis'?[]:[3,2]);cx.beginPath();cx.moveTo(x,sy0);cx.lineTo(x,sy1);cx.stroke();cx.setLineDash([]);
+    if(cur){cx.strokeStyle='rgba(255,255,255,'+(.35+.55*M.flash)+')';cx.lineWidth=1;cx.beginPath();cx.moveTo(x-3,sy0-2);cx.lineTo(x+3,sy0-2);cx.lineTo(x,sy0+2);cx.closePath();cx.stroke()}
+    if(on)QT(String(ni),x,sy1+8,'#e2e8f0',6.2)}
+   var lm=lam(P.ni,P.nf);if(P.nf===2&&P.ni===3)QT('Hα',lx(lm)+12,sy0+9,'#fca5a5',7,'left')}
+  var tk=[50,100,200,400,700,1000,2000];for(i=0;i<tk.length;i++){x=lx(tk[i]);seg(x,sy1,x,sy1+3,'#64748b',1);if(!(tk[i]===50))QT(String(tk[i]),x,sy1+11,'#64748b',6.2)}
+  QT('nm',SX1+8,sy1+11,'#64748b',6.2,'left');
+  QT(L('فوق بنفسجي','UV'),lx(100),sy0-3,'#a78bfa',6.2);QT(L('مرئي','Visible'),lx(530),sy0-3,'#e2e8f0',6.2);QT(L('تحت أحمر','IR'),lx(1300),sy0-3,'#f87171',6.2);
+  QT(P.model>=2?L('متسلسلة','Series')+' '+L(SER[P.nf][0],SER[P.nf][1])+'  (nf = '+P.nf+')':L(NAMES[P.model],NAMEE[P.model]),SX0,310,'#94a3b8',7,'left')}
+ /* ===== اللوحة السفلية اليسرى ===== */
+ function lowerLeft(P){
+  box(8,244,232,72);var m=P.model,i;
+  if(m===0){QT(L('إزاحة الإلكترون x عبر الزمن','Electron displacement x vs time'),16,256,'#cbd5e1',7.4,'left');
+   var gx0=16,gx1=232,gy=282;seg(gx0,gy,gx1,gy,'#334155',1);seg(gx0,264,gx0,300,'#334155',1);
+   cx.strokeStyle='#fb7185';cx.lineWidth=1.5;cx.beginPath();var n=M.tr.length;
+   for(i=0;i<n;i++){var x=gx0+(i/259)*(gx1-gx0),y=gy-M.tr[i][1]*14;if(i)cx.lineTo(x,y);else cx.moveTo(x,y)}cx.stroke();
+   QT(L('اهتزاز جيبي واحد = لون واحد','One sinusoid = one colour'),124,312,'#64748b',6.5)}
+  else if(m===1){QT(L('نصف القطر r مقابل الزمن (تجربة حيّة)','Radius r vs time (live)'),16,256,'#cbd5e1',7.4,'left');
+   var hx0=34,hx1=228,hy0=308,hy1=264;seg(hx0,hy0,hx1,hy0,'#475569',1);seg(hx0,hy0,hx0,hy1,'#475569',1);
+   QT('1',hx0-4,hy1+3,'#64748b',6.2,'right');QT('0',hx0-4,hy0+2,'#64748b',6.2,'right');QT('r/a₀',hx0-4,hy1-4,'#64748b',6,'right');
+   cx.strokeStyle='rgba(148,163,184,.4)';cx.lineWidth=1;cx.setLineDash([3,3]);cx.beginPath();for(i=0;i<=40;i++){var tt=i/40,rr=Math.pow(1-tt,1/3);var px=hx0+tt*(hx1-hx0),py=hy0-rr*(hy0-hy1);if(i)cx.lineTo(px,py);else cx.moveTo(px,py)}cx.stroke();cx.setLineDash([]);
+   cx.strokeStyle='#22d3ee';cx.lineWidth=1.8;cx.beginPath();for(i=0;i<M.tr.length;i++){px=hx0+M.tr[i][0]*(hx1-hx0);py=hy0-M.tr[i][1]*(hy0-hy1);if(i)cx.lineTo(px,py);else cx.moveTo(px,py)}cx.stroke();
+   QT('0',hx0,hy0+9,'#64748b',6.2);QT(f1(TC*1e12)+' ps',hx1,hy0+9,'#fde68a',6.5)}
+  else if(m===2){QT(L('جدول بور للمستويين','Bohr table for the two levels'),16,256,'#cbd5e1',7.4,'left');
+   var cxs=[18,52,112,170],hd=['n','r = n²a₀ (Å)','E (eV)','v (km/s)'];for(i=0;i<4;i++)QT(hd[i],cxs[i],269,'#7dd3fc',7,'left');seg(14,273,234,273,'#243449',1);
+   var rows=[P.ni,P.nf];for(i=0;i<2;i++){var nn=rows[i],y=287+i*13,cc=i?'#fbbf24':'#7dd3fc';QT(String(nn),cxs[0],y,cc,8,'left');QT(f2(nn*nn*A0),cxs[1],y,'#e2e8f0',8,'left');QT(f2(En(nn)),cxs[2],y,'#fde68a',8,'left');QT(String(Math.round(2187.69/nn)),cxs[3],y,'#93c5fd',8,'left')}
+   QT(L('عزم الزخم L = nħ ؛ الإلكترون يطيع E = −13.6/n²','Angular momentum L = nħ · E = −13.6/n²'),124,310,'#64748b',6.5)}
+  else{QT(L('كثافة الاحتمال الشعاعية P(r) لحالتي s','Radial probability P(r) of the two s states'),16,256,'#cbd5e1',7.4,'left');
+   var c1=radial(P.ni),c0=radial(P.nf),rm=Math.max(c1.R99,c0.R99)*1.05,pm=Math.max(c1.pmax,c0.pmax),qx0=26,qx1=230,qy0=300,qy1=264;
+   seg(qx0,qy0,qx1,qy0,'#475569',1);seg(qx0,qy0,qx0,qy1,'#475569',1);
+   var ds=[[c1,'#38bdf8',P.ni],[c0,'#fbbf24',P.nf]],k;
+   for(k=0;k<2;k++){var cc2=ds[k][0];cx.strokeStyle=ds[k][1];cx.lineWidth=1.6;cx.beginPath();for(i=0;i<=80;i++){var rr2=i/80*rm,idx=Math.min(cc2.N,Math.round(rr2/cc2.dr)),pv=cc2.P[idx]/pm;var px2=qx0+i/80*(qx1-qx0),py2=qy0-Math.min(1,pv)*(qy0-qy1);if(i)cx.lineTo(px2,py2);else cx.moveTo(px2,py2)}cx.stroke();
+    var bx=qx0+ds[k][2]*ds[k][2]/rm*(qx1-qx0);if(bx<qx1){seg(bx,qy0,bx,qy1+8,ds[k][1],1,[2,3])}}
+   QT('r (a₀)',qx1,qy0+8,'#64748b',6.2,'right');QT('0',qx0,qy0+8,'#64748b',6.2);
+   QT(L('الخط المنقّط = r = n²a₀ (بور)','Dotted = r = n²a₀ (Bohr)'),128,312,'#64748b',6.4);
+   QT('n='+P.ni,qx1-10,qy1+4,'#38bdf8',7);QT('n='+P.nf,qx1-10,qy1+14,'#fbbf24',7)}}
+ function draw(P){
+  var nm=cx.__noMat,m=P.model;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent';cx.setLineDash([]);cx.fillStyle='#030712';cx.fillRect(0,0,640,320);
+  box(8,34,232,206);QT(L(NAMES[m],NAMEE[m]),124,48,'#e2e8f0',8.6);
+  cx.save();cx.beginPath();cx.rect(9,52,230,170);cx.clip();
+  if(m===0)sceneThomson(P);else if(m===1){sceneRuth(P);drawPhotons()}else if(m===2)sceneBohr(P);else sceneQuantum(P);
+  cx.restore();chips(P);
+  levels(P);readouts(P);table(P);spectrum(P);lowerLeft(P);H.btns(M.paused);
+  cx.restore();cx.__noMat=nm}
+ S[KEY]={c:[H.ctl('model','النموذج: 0 طومسون · 1 رذرفورد · 2 بور · 3 شرودنجر (كمّي)',0,3,1,2,'Model: 0 Thomson · 1 Rutherford · 2 Bohr · 3 Schrödinger (quantum)'),
+    H.ctl('ni','المستوى الابتدائي nᵢ',2,6,1,3,'Initial level nᵢ'),
+    H.ctl('nf','المستوى النهائي n_f (أقل من nᵢ)',1,5,1,2,'Final level n_f (below nᵢ)')],
+  f:function(v,t){
+   H.bank(cur[0]+"|"+cur[2],BANK);
+   var P=ph(v),l=lam(P.ni,P.nf),de=dE(P.ni,P.nf);
+   var res=L('الهيدروجين: بدأ طومسون بكرة موجبة فيها إلكترونات، ثم أثبتت تجربة رذرفورد وجود نواة صغيرة موجبة، لكن الإلكترون الدائر كلاسيكيًا يشعّ ويسقط في النواة. فسّر بور ذلك بمستويات طاقة محددة Eₙ = −13.6/n² eV، وفسّر شرودنجر الإلكترون بسحابة احتمال. عند هبوط الإلكترون من n = '+P.ni+' إلى n = '+P.nf+' ينبعث فوتون طاقته ΔE = 13.6(1/'+P.nf+'² − 1/'+P.ni+'²) = '+f2(de)+' eV وطوله الموجي λ = hc/ΔE = '+f1(l)+' nm ('+regTxt(l)+'، متسلسلة '+SER[P.nf][0]+'). النموذج المحدد: '+NAMES[P.model]+'.',
+    'Hydrogen: Thomson began with a positive sphere holding electrons; Rutherford showed a tiny positive nucleus, but a classically orbiting electron radiates and falls into it. Bohr explained this with definite energy levels Eₙ = −13.6/n² eV and Schrödinger with a probability cloud. When the electron drops from n = '+P.ni+' to n = '+P.nf+' it emits a photon with ΔE = 13.6(1/'+P.nf+'² − 1/'+P.ni+'²) = '+f2(de)+' eV and wavelength λ = hc/ΔE = '+f1(l)+' nm ('+regTxt(l)+', '+SER[P.nf][1]+' series). Selected model: '+NAMEE[P.model]+'.');
+   try{
+    var now=typeof t==='number'?t:performance.now()/1000,dt=M.last==null||document.hidden?0:Math.min(.1,Math.max(0,now-M.last));
+    M.last=now;if(M.paused){dt=0;if(M.step){dt=.1;M.step=0}}
+    var key=P.model+'|'+P.ni+'|'+P.nf;
+    if(key!==M.key){var ps=M.key.split('|');M.key=key;M.ph=0;M.pt=T_HI-.7;M.phot=[];M.flash=0;
+     if(ps[0]!==String(P.model)){M.tr=[];M.trail=[];M.rt=0;M.ang=0;M.rows=[];M.cnt=0}
+     if(ps[2]!==String(P.nf)||ps[0]!==String(P.model))M.seen={};dotState=null}
+    advance(P,dt);
+    draw(P);
+   }catch(e){console.warn('JavaLab hydrogen',e);cx.fillStyle='#0b2d4a';cx.fillRect(0,0,640,320);QT('E = −13.6 / n² eV',320,160,'#fff',16)}
+   return res}};
+ var BANK=[
+  ['أول من اقترح وجود نواة صغيرة موجبة في مركز الذرة هو:','رذرفورد','طومسون','بور'],
+  ['يفسّر نموذج بور الطيف الخطي للهيدروجين لأن الإلكترون:','ينتقل بين مستويات طاقة محددة','يدور في أي مسار','يسقط في النواة'],
+  ['ينبعث الفوتون عندما ينتقل الإلكترون من:','مستوى أعلى إلى مستوى أدنى','مستوى أدنى إلى مستوى أعلى','مستوى إلى المستوى نفسه'],
+  ['طاقة المستوى الأول في ذرة الهيدروجين بالإلكترون فولت:','−13.6','+13.6','صفر'],
+  ['طاقة الفوتون المنبعث عند الانتقال من n = 3 إلى n = 2 تساوي تقريبًا:','1.89 eV','10.2 eV','12.1 eV'],
+  ['متسلسلة بالمر في الهيدروجين تنتج عند الانتقال إلى المستوى:','n = 2','n = 1','n = 3'],
+  ['كلما زاد الفرق بين المستويين:','قصر الطول الموجي للفوتون','زاد الطول الموجي للفوتون','لم يتغير الطول الموجي'],
+  ['يصف نموذج شرودنجر موضع الإلكترون بأنه:','سحابة احتمال حول النواة','مدار دائري ثابت','نقطة ثابتة على النواة']];
+ H.hook(KEY,M,'YQ_JL_HYD');
+ S[KEY].__jl=1;
+})();
+
+/* ================= P14) G12-BIO-37: الانتخاب الطبيعي — أرانب بأليلات للون الفرو، مفترسات، رسم تكرار الأليلات وتوازن هاردي–واينبرج ================= */
+(function(){
+ if(typeof S==='undefined'||S.jlnat||window.YQ_JL_NAT===false||!window.__jlP12)return;
+ var H=window.__jlP12,L=H.L,seg=H.seg,box=H.box,dot=H.dot,KEY='jlnat';
+ window.YQ_JL_NAT=true;
+ H.later('nat',KEY,{env:1,pred:6,p0:50,mut:1,spd:2},'YQ_JL_NAT');
+ var N0=40,FX0=14,FX1=302,FY0=56,FY1=228;
+ /* الأليل D داكن سائد، والأليل d أبيض متنحٍّ: الأنماط الجينية DD وDd داكنة، وdd بيضاء */
+ var M={t:0,paused:false,step:0,last:null,gen:0,ph:0,pt:0,rab:[],hist:[],th:[],rows:[],caught:0,key:'',pkey:'',hawk:[],newb:[],pairs:[],rngNote:0,
+  reset:function(){M.t=0;M.paused=false;M.last=null;M.gen=0;M.ph=0;M.pt=0;M.rab=[];M.hist=[];M.th=[];M.rows=[];M.caught=0;M.key='';M.pkey='';M.hawk=[];M.newb=[];M.pairs=[]}};
+ function pv(v){return{env:Math.max(0,Math.min(1,Math.round(+v.env))),pred:Math.max(0,Math.min(10,Math.round(+v.pred))),p0:Math.max(10,Math.min(90,Math.round(+v.p0))),mut:Math.max(0,Math.min(5,+v.mut)),spd:Math.max(1,Math.min(4,Math.round(+v.spd)))}}
+ function f1(x){return x.toFixed(1)}function f2(x){return x.toFixed(2)}function pc(x){return Math.round(x*100)+'%'}
+ function dark(r){return r.a+r.b>0}
+ function pos(){return{x:FX0+8+Math.random()*(FX1-FX0-16),y:FY0+14+Math.random()*(FY1-FY0-26)}}
+ function mk(a,b,fresh){var p=pos();return{a:a,b:b,x:p.x,y:p.y,vx:(Math.random()-.5)*10,vy:(Math.random()-.5)*10,hop:Math.random()*6,al:1,age:fresh?0:1,dead:0,gone:0,par:0,face:Math.random()<.5?1:-1}}
+ /* الأفضلية: احتمال الافتراس للأرنب البارز أكبر 4 مرات من المموَّه */
+ function fit(P){var a=P.pred*.02,cam=a,con=Math.min(.95,4*a);return{cam:1-cam,con:1-con,pcam:cam,pcon:con,wD:P.env===0?1-cam:1-con,wd:P.env===0?1-con:1-cam}}
+ function qOf(r){var n=r.length,c=0,i;for(i=0;i<n;i++)c+=r[i].a+r[i].b;return n?c/(2*n):0}
+ function sel(q,F){var wb=F.wD*(1-(1-q)*(1-q))+F.wd*(1-q)*(1-q);return wb>0?q*F.wD/wb:q}
+ function init(P){
+  var i,tot=2*N0,nd=Math.round(tot*P.p0/100),al=[];for(i=0;i<tot;i++)al.push(i<nd?1:0);
+  for(i=tot-1;i>0;i--){var j=Math.floor(Math.random()*(i+1)),t=al[i];al[i]=al[j];al[j]=t}
+  M.rab=[];for(i=0;i<N0;i++)M.rab.push(mk(al[2*i],al[2*i+1],false));
+  M.gen=0;M.ph=0;M.pt=0;M.hist=[];M.th=[];M.rows=[];M.hawk=[];M.newb=[];M.caught=0;record(P)}
+ function geno(r){var d=0,h=0,w=0,i;for(i=0;i<r.length;i++){var s=r[i].a+r[i].b;if(s===2)d++;else if(s===1)h++;else w++}return[d,h,w]}
+ function record(P){
+  var q=qOf(M.rab),g=geno(M.rab),F=fit(P);
+  M.hist.push({q:q,g:g,c:M.caught});
+  if(M.hist.length===1||M.pkey!==P.env+'|'+P.pred)M.th[M.hist.length-1]=q;else M.th[M.hist.length-1]=sel(M.th[M.hist.length-2],F);
+  M.pkey=P.env+'|'+P.pred;void F}
+ /* مرحلة الافتراس: يُحسَم من يُصاد في بدايتها ثم تُعرض الطيور تهبط عليه */
+ function startPred(P){
+  var F=fit(P),i,r,cand=[];
+  for(i=0;i<M.rab.length;i++){r=M.rab[i];r.dead=0;var con=P.env===0?!dark(r):dark(r),pr=con?F.pcon:F.pcam;r.mark=Math.random()<pr?1:0;if(r.mark)cand.push(r)}
+  var surv=M.rab.length-cand.length;
+  while(surv<4&&cand.length){var k=Math.floor(Math.random()*cand.length);cand[k].mark=0;cand.splice(k,1);surv++}
+  cand.sort(function(a,b){return a.x-b.x});
+  M.hawk=cand.map(function(r,j){return{r:r,th:(j+.6)/(cand.length+.6)*2.2}});M.caught=cand.length}
+ function startRepro(P){
+  var par=M.rab.filter(function(r){return!r.mark}),off=[],i,mu=P.mut/100;
+  function pick(){var p=par[Math.floor(Math.random()*par.length)];var al=Math.random()<.5?p.a:p.b;return{al:al,p:p}}
+  for(i=0;i<N0;i++){var A=pick(),B=pick(),a=A.al,b=B.al;if(Math.random()<mu)a=1-a;if(Math.random()<mu)b=1-b;
+   var o=mk(a,b,true);off.push(o)}
+  M.newb=off;M.pairs=[];for(i=0;i<Math.min(7,par.length-1);i++){var u=par[Math.floor(Math.random()*par.length)],w=par[Math.floor(Math.random()*par.length)];M.pairs.push([u,w])}}
+ var T_SHOW=1.1,T_PRED=2.6,T_REP=1.8;
+ function advance(P,dt){
+  var sp=[0,.6,1,1.6,2.4][P.spd],d=dt*sp,i,r;
+  M.t+=d;
+  for(i=0;i<M.rab.length;i++){r=M.rab[i];r.hop+=d*5;r.x+=r.vx*d;r.y+=r.vy*d;r.vx+=(Math.random()-.5)*60*d;r.vy+=(Math.random()-.5)*60*d;r.vx=Math.max(-14,Math.min(14,r.vx));r.vy=Math.max(-14,Math.min(14,r.vy));
+   if(r.x<FX0+8){r.x=FX0+8;r.vx=Math.abs(r.vx)}if(r.x>FX1-8){r.x=FX1-8;r.vx=-Math.abs(r.vx)}if(r.y<FY0+14){r.y=FY0+14;r.vy=Math.abs(r.vy)}if(r.y>FY1-12){r.y=FY1-12;r.vy=-Math.abs(r.vy)}
+   if(r.vx>1)r.face=1;else if(r.vx<-1)r.face=-1;
+   if(r.age<1)r.age=Math.min(1,r.age+d/.8)}
+  var lim=M.ph===0?T_SHOW:M.ph===1?T_PRED:T_REP;
+  if(M.skip){M.pt=lim;M.skip=0}
+  M.pt+=d;
+  if(M.ph===1){for(i=0;i<M.hawk.length;i++){var hk=M.hawk[i];if(!hk.r.dead&&M.pt>=hk.th)hk.r.dead=M.t}}
+  if(M.ph===2){for(i=0;i<M.newb.length;i++){r=M.newb[i];r.hop+=d*5;if(r.age<1)r.age=Math.min(1,r.age+d/.9)}}
+  if(M.pt>=lim){
+   if(M.ph===0){M.ph=1;M.pt=0;startPred(P)}
+   else if(M.ph===1){M.ph=2;M.pt=0;startRepro(P)}
+   else{M.rab=M.newb;M.newb=[];M.pairs=[];M.gen++;M.ph=0;M.pt=0;M.hawk=[];record(P);
+    var h=M.hist[M.hist.length-1];M.rows.push({g:M.gen,d:h.g[0]+h.g[1],w:h.g[2],q:h.q,c:M.caught});if(M.rows.length>4)M.rows.shift()}}}
+ /* ===== رسم الأرنب ===== */
+ function bunny(r,al,sc){
+  var dk=dark(r),hp=Math.abs(Math.sin(r.hop))*3*(r.age<1?0:1),x=r.x,y=r.y-hp,f=r.face,s=sc||1;
+  cx.save();cx.globalAlpha=al;cx.translate(x,y);cx.scale(s*f,s);
+  cx.fillStyle='rgba(0,0,0,.25)';cx.beginPath();cx.ellipse(0,hp+5,7,2.2,0,0,7);cx.fill();
+  var body=dk?'#6b3f1d':'#f8fafc',edge=dk?'#2a1608':'#94a3b8';
+  cx.fillStyle=body;cx.strokeStyle=edge;cx.lineWidth=.9;
+  cx.beginPath();cx.ellipse(0,0,7.5,5,0,0,7);cx.fill();cx.stroke();
+  cx.beginPath();cx.ellipse(6,-3,3.6,3.2,0,0,7);cx.fill();cx.stroke();
+  cx.beginPath();cx.ellipse(5,-9,1.5,4.2,.2,0,7);cx.fill();cx.stroke();cx.beginPath();cx.ellipse(8,-8.6,1.4,3.8,-.1,0,7);cx.fill();cx.stroke();
+  cx.fillStyle=dk?'#f8fafc':'#0f172a';cx.beginPath();cx.arc(7.4,-3.6,.8,0,7);cx.fill();
+  cx.fillStyle=body;cx.beginPath();cx.arc(-7.4,-.6,2.2,0,7);cx.fill();cx.stroke();
+  cx.restore()}
+ function hawkShape(x,y,sz,rot){cx.save();cx.translate(x,y);cx.rotate(rot||0);cx.fillStyle='#7f1d1d';cx.strokeStyle='#fca5a5';cx.lineWidth=.8;cx.beginPath();cx.moveTo(0,sz);cx.lineTo(-sz*1.6,-sz*.5);cx.quadraticCurveTo(0,-sz*.1,sz*1.6,-sz*.5);cx.closePath();cx.fill();cx.stroke();cx.restore()}
+ function scene(P){
+  var soil=P.env===0;
+  cx.fillStyle=soil?'#3a2a1c':'#dbe7f0';cx.fillRect(10,52,296,184);
+  /* نسيج الأرض */
+  var i;cx.fillStyle=soil?'rgba(20,10,4,.35)':'rgba(255,255,255,.65)';for(i=0;i<46;i++){var a=Math.sin(i*91.7)*4375.85,b=Math.sin(i*47.3)*9231.1;var px=12+(a-Math.floor(a))*290,py=54+(b-Math.floor(b))*178;cx.beginPath();cx.ellipse(px,py,5+(i%4)*2,1.6+(i%3),0,0,7);cx.fill()}
+  /* الأرانب */
+  var arr=M.rab.slice().sort(function(u,w){return u.y-w.y}),r,k;
+  for(k=0;k<arr.length;k++){r=arr[k];var al=1;if(r.dead){var fa=Math.max(0,1-(M.t-r.dead)/.6);al=fa;if(fa<=0)continue}
+   else if(M.ph===2&&M.pt>T_REP*.55){al=Math.max(.15,1-(M.pt-T_REP*.55)/(T_REP*.45)*.85)}
+   if(r.mark&&M.ph===1&&!r.dead)cx.globalAlpha=1;
+   bunny(r,al,1);
+   if(r.dead&&al>0){QT('✕',r.x,r.y-10,'rgba(239,68,68,'+al+')',11)}
+   else if(r.mark&&M.ph===1&&!r.dead){cx.strokeStyle='rgba(239,68,68,.7)';cx.lineWidth=1;cx.setLineDash([2,2]);cx.beginPath();cx.arc(r.x,r.y-2,10,0,7);cx.stroke();cx.setLineDash([])}}
+  /* الأبناء الجدد */
+  if(M.ph===2){for(k=0;k<M.newb.length;k++){r=M.newb[k];if(M.pt<.25+k/M.newb.length*.9)continue;bunny(r,Math.min(1,r.age*1.4),.35+.65*Math.min(1,r.age))}
+   cx.strokeStyle='rgba(244,114,182,.5)';cx.lineWidth=1;for(k=0;k<M.pairs.length;k++){var pp=M.pairs[k];cx.beginPath();cx.moveTo(pp[0].x,pp[0].y-6);cx.lineTo(pp[1].x,pp[1].y-6);cx.stroke()}
+   QT('♥',150,60,'#f472b6',12)}
+  /* الطيور المفترسة */
+  if(M.ph===1){var nh=P.pred===0?0:Math.min(4,Math.ceil(P.pred/3));
+   for(k=0;k<M.hawk.length;k++){var hk=M.hawk[k],dtm=M.pt-hk.th,hx,hy,sx=hk.r.x,top=FY0-8;
+    if(dtm>-.45&&dtm<0){var u=(dtm+.45)/.45;hx=sx+(1-u)*30;hy=top+u*(hk.r.y-8-top);hawkShape(hx,hy,5,Math.PI)}
+    else if(dtm>=0&&dtm<.4){var u2=dtm/.4;hx=sx-u2*30;hy=hk.r.y-8-u2*(hk.r.y-8-top);hawkShape(hx,hy,5,0)}}
+   for(k=0;k<nh;k++){var ox=FX0+30+((M.t*(14+k*4)+k*80)%(FX1-FX0-40)),oy=FY0-2+Math.sin(M.t*2+k)*3;hawkShape(ox,oy,4.5,0)}}
+  QT(soil?L('تربة داكنة','Dark soil'):L('أرض ثلجية','Snow'),22,64,soil?'#e2e8f0':'#475569',7.4,'left');
+  var pn=[L('عرض الجيل','Showing the generation'),L('الطيور تصطاد','Predators hunt'),L('التزاوج والتكاثر','Mating and reproduction')][M.ph];
+  QT(pn,296,229,soil?'#fde68a':'#7c2d12',7.4,'right')}
+ /* ===== القراءات والرسوم ===== */
+ function readouts(P){
+  var F=fit(P),h=M.hist[M.hist.length-1]||{q:.5,g:[0,0,0]},dd=h.g[0]+h.g[1],ww=h.g[2],q=h.q;
+  box(312,34,322,82);var tx=322;
+  QT(L('الجيل','Generation')+' '+M.gen+'   ·   N = '+M.rab.length,tx,48,'#e2e8f0',9,'left');
+  QT(L('أرانب داكنة','Dark rabbits')+': '+dd+' (DD '+h.g[0]+' + Dd '+h.g[1]+')   ·   '+L('بيضاء','White')+': '+ww+' (dd)',tx,62,'#fde68a',7.8,'left');
+  QT('q = f(D) = '+f2(q)+'     p = f(d) = '+f2(1-q),tx,76,'#fbbf24',8.6,'left');
+  QT(L('اللياقة','Fitness')+':  w(dark) = '+f2(F.wD)+'    w(white) = '+f2(F.wd),tx,90,'#93c5fd',8.2,'left');
+  QT(L('صِيد في هذا الجيل','Caught this generation')+': '+M.caught+'   ·   '+L('الطفرة','Mutation')+' '+(P.mut)+'%',tx,104,'#fca5a5',7.8,'left');
+  if(P.mut===0&&(q<.001||q>.999))QT(L('تثبّت أحد الأليلين','One allele is fixed'),628,48,'#86efac',7.4,'right')}
+ function graph(P){
+  box(312,120,322,120);var gx0=344,gx1=620,gy0=210,gy1=146,xm=Math.max(20,Math.ceil((M.hist.length+4)/10)*10),i;
+  QT(L('تكرار الأليل D (الداكن) عبر الأجيال (المحور الأفقي: الجيل)','Frequency of the dark allele D vs generation'),322,132,'#cbd5e1',7.6,'left');
+  seg(gx0,gy0,gx1,gy0,'#475569',1);seg(gx0,gy0,gx0,gy1,'#475569',1);
+  for(i=0;i<=4;i++){var yy=gy0-i/4*(gy0-gy1);seg(gx0,yy,gx1,yy,'#1e293b',1);QT(String(i*25),gx0-4,yy+2.5,'#64748b',6.3,'right')}
+  for(i=0;i<=xm;i+=xm/5)QT(String(i),gx0+i/xm*(gx1-gx0),gy0+9,'#64748b',6.3);
+  QT('%',gx0-14,gy1-6,'#64748b',6.3);
+  /* المنحنى النظري (انتخاب فقط بلا انحراف وراثي) */
+  cx.strokeStyle='rgba(34,211,238,.9)';cx.lineWidth=1.3;cx.setLineDash([4,3]);cx.beginPath();
+  for(i=0;i<M.th.length;i++){var X=gx0+i/xm*(gx1-gx0),Y=gy0-M.th[i]*(gy0-gy1);if(i)cx.lineTo(X,Y);else cx.moveTo(X,Y)}cx.stroke();cx.setLineDash([]);
+  cx.strokeStyle='#f59e0b';cx.lineWidth=1.9;cx.beginPath();
+  for(i=0;i<M.hist.length;i++){X=gx0+i/xm*(gx1-gx0);Y=gy0-M.hist[i].q*(gy0-gy1);if(i)cx.lineTo(X,Y);else cx.moveTo(X,Y)}cx.stroke();
+  var lh=M.hist[M.hist.length-1];if(lh){dot(gx0+(M.hist.length-1)/xm*(gx1-gx0),gy0-lh.q*(gy0-gy1),'#fde047',3.4)}
+  cx.strokeStyle='#f59e0b';cx.lineWidth=2;cx.beginPath();cx.moveTo(330,232);cx.lineTo(350,232);cx.stroke();QT(L('المقيس','measured'),354,234,'#cbd5e1',6.6,'left');
+  cx.strokeStyle='#22d3ee';cx.lineWidth=1.4;cx.setLineDash([4,3]);cx.beginPath();cx.moveTo(410,232);cx.lineTo(430,232);cx.stroke();cx.setLineDash([]);QT(L('نظري: q′ = q·w_D / w̄','theory: q′ = q·w_D / w̄'),434,234,'#67e8f9',6.6,'left')}
+ function genobars(P){
+  box(8,240,300,76);var h=M.hist[M.hist.length-1]||{q:.5,g:[0,0,0]},q=h.q,n=Math.max(1,M.rab.length),act=[h.g[0]/n,h.g[1]/n,h.g[2]/n],ex=[q*q,2*q*(1-q),(1-q)*(1-q)],cl=['#92400e','#b45309','#f1f5f9'],lb=['DD','Dd','dd'],r,i;
+  QT(L('الأنماط الجينية: المقيسة مقابل هاردي–واينبرج (q², 2pq, p²)','Genotypes: measured vs Hardy–Weinberg (q², 2pq, p²)'),16,252,'#cbd5e1',7.2,'left');
+  var rw=[[act,L('المقيس','Measured'),266],[ex,L('المتوقع','Expected'),288]];
+  for(r=0;r<2;r++){var x=70,y=rw[r][2]-12,w=224;QT(rw[r][1],64,y+8,'#94a3b8',7,'right');
+   for(i=0;i<3;i++){var ww=rw[r][0][i]*w;cx.fillStyle=cl[i];cx.fillRect(x,y,Math.max(0,ww),11);if(ww>26)QT(lb[i]+' '+pc(rw[r][0][i]),x+ww/2,y+8.5,i===2?'#0f172a':'#fff',6.6);x+=ww}
+   cx.strokeStyle='#334155';cx.lineWidth=1;cx.strokeRect(70,y,224,11)}
+  QT(L('إن اتفق الشريطان فلا انتخاب أو انحراف كبير في هذا الجيل','Matching bars mean random mating with little drift'),158,312,'#64748b',6.4)}
+ function table(P){
+  box(312,242,322,74);var cxs=[322,364,420,484,548],hd=[L('الجيل','Gen'),L('داكن','Dark'),L('أبيض','White'),'q = f(D)',L('صِيد','Caught')],i;
+  for(i=0;i<5;i++)QT(hd[i],cxs[i],254,'#7dd3fc',7,'left');seg(318,258,628,258,'#243449',1);
+  for(i=0;i<M.rows.length;i++){var o=M.rows[i],y=269+i*11;QT(String(o.g),cxs[0],y,'#e2e8f0',7.5,'left');QT(String(o.d),cxs[1],y,'#fbbf24',7.5,'left');QT(String(o.w),cxs[2],y,'#e2e8f0',7.5,'left');QT(f2(o.q),cxs[3],y,'#fde68a',7.5,'left');QT(String(o.c),cxs[4],y,'#fca5a5',7.5,'left')}
+  if(!M.rows.length)QT(L('يُسجَّل كل جيل جديد هنا','Each new generation is logged here'),470,288,'#64748b',7);
+  void P}
+ function draw(P){
+  var nm=cx.__noMat;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent';cx.setLineDash([]);cx.fillStyle='#030712';cx.fillRect(0,0,640,320);
+  box(8,34,300,206);QT(L('جماعة أرانب: D داكن سائد · d أبيض متنحٍّ','Rabbit population: D dark dominant · d white recessive'),158,47,'#e2e8f0',7.8);
+  cx.save();cx.beginPath();cx.roundRect(10,52,296,184,6);cx.clip();scene(P);cx.restore();
+  readouts(P);graph(P);genobars(P);table(P);H.btns(M.paused);
+  cx.restore();cx.__noMat=nm}
+ S[KEY]={c:[H.ctl('env','البيئة: 0 تربة داكنة · 1 أرض ثلجية',0,1,1,1,'Environment: 0 dark soil · 1 snow'),
+    H.ctl('pred','قوة الافتراس (عدد الطيور المفترسة)',0,10,1,6,'Predation strength (number of predators)'),
+    H.ctl('p0','النسبة الابتدائية للأليل الداكن D (%)',10,90,10,50,'Initial frequency of the dark allele D (%)'),
+    H.ctl('mut','معدل الطفرة لكل أليل في الجيل (%)',0,5,.5,1,'Mutation rate per allele per generation (%)'),
+    H.ctl('spd','سرعة الأجيال',1,4,1,2,'Generation speed')],
+  f:function(v,t){
+   H.bank(cur[0]+"|"+cur[2],BANK);
+   var P=pv(v),F=fit(P),h=M.hist[M.hist.length-1]||{q:P.p0/100};
+   var res=L('الانتخاب الطبيعي: الأفراد الأنسب للبيئة (المموّهون) يعيشون ويتكاثرون أكثر، فتزداد نسبة أليلاتهم جيلًا بعد جيل. هنا الأليل D (فرو داكن، سائد) والأليل d (فرو أبيض، متنحٍّ). في '+(P.env===0?'تربة داكنة':'أرض ثلجية')+' تبلغ لياقة الداكن '+f2(F.wD)+' ولياقة الأبيض '+f2(F.wd)+'، وتكرار الأليل D الآن q = '+f2(h.q)+'. تتغير q بالانتخاب (q′ = q·w/w̄) وبالانحراف الوراثي العشوائي وبالطفرة، ويقارن الرسم القيم المقيسة بالتوقع النظري.',
+    'Natural selection: individuals better matched to the environment (camouflaged) survive and reproduce more, so the frequency of their alleles rises over generations. Here allele D gives dark fur (dominant) and d white fur (recessive). On '+(P.env===0?'dark soil':'snow')+' dark fitness is '+f2(F.wD)+' and white fitness '+f2(F.wd)+'; the frequency of D is now q = '+f2(h.q)+'. q changes by selection (q′ = q·w/w̄), random genetic drift and mutation; the graph compares measured values with the theoretical expectation.');
+   try{
+    var now=typeof t==='number'?t:performance.now()/1000,dt=M.last==null||document.hidden?0:Math.min(.1,Math.max(0,now-M.last));
+    M.last=now;if(M.paused){dt=0;if(M.step){M.skip=1;dt=.001;M.step=0}}
+    var key=String(P.p0);
+    if(!M.rab.length||key!==M.key){M.key=key;init(P)}
+    if(dt>0)advance(P,dt);else if(M.skip){advance(P,.001)}
+    draw(P);
+   }catch(e){console.warn('JavaLab natural selection',e);cx.fillStyle='#0b2d4a';cx.fillRect(0,0,640,320);QT('q′ = q·w / w̄',320,160,'#fff',16)}
+   return res}};
+ var BANK=[
+  ['الانتخاب الطبيعي يعني أن الأفراد الأنسب للبيئة:','يتركون نسلًا أكثر','يموتون أولًا','لا يتكاثرون'],
+  ['في أرض ثلجية يكون الأرنب الأبيض:','أقل عرضة للافتراس','أكثر عرضة للافتراس','لا يتأثر بالافتراس'],
+  ['تكرار الأليل هو:','نسبة وجود الأليل بين كل أليلات الجماعة','عدد الأرانب الداكنة','حجم الجماعة'],
+  ['إذا كان الأليل D سائدًا فالأرنب Dd يكون:','داكنًا','أبيض','نصف داكن'],
+  ['مصدر الصفات الجديدة في الجماعة هو:','الطفرات','الافتراس','الطعام'],
+  ['في جماعة صغيرة قد يتغير تكرار الأليل صدفة، ويسمى ذلك:','الانحراف الوراثي','الهجرة','الطفرة المفيدة'],
+  ['إذا كان q = 0.4 فإن تكرار النمط dd وفق هاردي–واينبرج يساوي:','0.36','0.16','0.48'],
+  ['كلما زاد عدد المفترسات صار تناقص اللون البارز في البيئة:','أسرع','أبطأ','لا يتغير']];
+ H.hook(KEY,M,'YQ_JL_NAT');
+ S[KEY].__jl=1;
+})();
+
 /* ===== 43 تجربة جديدة لدروس لم تكن لها تجارب (10 ديسمبر 2026) — الملف A: أدوات مشتركة + الصفوف 1–4 ===== */
 const N4EN=(function(){try{return /[?&]lang=en\b/.test(location.search)||(!/[?&]lang=ar\b/.test(location.search)&&localStorage.getItem('yq_lang')==='en')}catch(e){return false}})();
 const N4L=(a,e)=>N4EN?e:a;
