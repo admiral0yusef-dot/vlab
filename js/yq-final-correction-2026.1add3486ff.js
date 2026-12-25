@@ -298,7 +298,7 @@
     window.yqAnswerScience = answerScience;
     // 6) Practical audio decision: the broken browser speech/narration UI was removed entirely before this script.
     // Only existing non-verbal interaction sounds are kept; no fake Arabic text-to-speech buttons remain.
-    // 7) Professional interface treatment for experiments, games, and PhET-like simulation frames.
+    // 7) Professional interface treatment for experiments, games and simulation frames.
     const style = document.createElement('style');
     style.id = 'yq-final-design-layer-2026';
     style.textContent = `

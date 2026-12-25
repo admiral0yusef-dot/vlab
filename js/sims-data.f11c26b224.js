@@ -180,12 +180,9 @@
     function rebrandEmbeddedSimulation(html) {
         try {
             let out = String(html);
-            // Preserve embedded source comments, copyright notices, licensing metadata, attribution and the original PhET logo.
+            // Preserve embedded source comments, copyright notices, licensing metadata, attribution.
             // Only localize the document title and menu label; the project shell supplies the surrounding visual identity.
             out = out.replace(/<title[^>]*>[\s\S]*?<\/title>/i, '<title>المختبر الافتراضي للعلوم</title>');
-            out = out.replace(/PhET Menu/g, 'قائمة المختبر');
-            // إصلاح تعطل بدء التشغيل: بعض الحزم تضم لغة بلا بيانات في localeData فيفشل ترتيب قائمة اللغات.
-            out = out.replace(/localeToLocalizedName:function\((\w+)\)\{return (\w+)\.wrapDirection\(phet\.chipper\.localeData\[\1\]\.localizedName,phet\.chipper\.localeData\[\1\]\.direction\)\}/g, (m, e, n) => 'localeToLocalizedName:function(' + e + '){const _d=phet.chipper.localeData[ ' + e + ' ]||{localizedName:String(' + e + '),direction:"ltr"};return ' + n + '.wrapDirection(_d.localizedName,_d.direction)}');
             return out;
         }
         catch (e) {
@@ -490,7 +487,7 @@
             fb.style.display = 'none';
             fb.innerHTML = '';
         }
-        /* صندوق معزول: صفحة phet-frame.html داخل sandbox دون allow-same-origin (أصلها null) — لا ترى تخزين الموقع ولها سياسة أمان خاصة */
+        /* صندوق معزول: صفحة sim-frame.html داخل sandbox دون allow-same-origin (أصلها null) — لا ترى تخزين الموقع ولها سياسة أمان خاصة */
         const f = document.createElement('iframe');
         f.id = 'phf';
         f.title = d.n || 'محاكاة علمية';
@@ -563,7 +560,7 @@
         };
         window.__phMsg = onMsg;
         addEventListener('message', onMsg);
-        f.src = '/phet-frame.html';
+        f.src = '/sim-frame.html';
         w.appendChild(f);
         window.__phT = setTimeout(() => { if (!started && document.getElementById('phf') === f)
             fail(loaded ? '' : 'لم تكتمل'); }, 25000);

@@ -397,9 +397,9 @@
                 continue;
             let clean;
             if (document.getElementById('phd_' + d.k))
-                clean = old.replace(/\s*—\s*محاكاة\s*(?:PhET|مدمجة)/i, ' — محاكاة مدمجة');
+                clean = old.replace(/\s*—\s*محاكاة\s*(?:مدمجة)/i, ' — محاكاة مدمجة');
             else
-                clean = old.replace(/\s*—\s*محاكاة\s*(?:PhET|مدمجة)/i, ' — نموذج محلي تفاعلي');
+                clean = old.replace(/\s*—\s*محاكاة\s*(?:مدمجة)/i, ' — نموذج محلي تفاعلي');
             window.PHS[clean] = d;
             d.n = clean;
             e[2] = clean;
@@ -419,40 +419,6 @@
         }
         catch (e) { } };
     /* Attribution is shown beside embedded third-party simulations, without confusing locally rebuilt substitutes with source simulations. */
-    (function addSimulationAttribution() {
-        const source = 'https://phet.colorado.edu/';
-        function update() {
-            const lab = document.getElementById('lab');
-            if (!lab)
-                return;
-            let note = document.getElementById('ph-attribution-current');
-            const title = (typeof cur !== 'undefined' && cur && cur[2]) ? String(cur[2]) : '';
-            const isEmbedded = typeof cur !== 'undefined' && cur && cur[3] === 'phet' && !/نموذج محلي/.test(title);
-            if (!isEmbedded) {
-                if (note)
-                    note.hidden = true;
-                return;
-            }
-            if (!note) {
-                note = document.createElement('p');
-                note.id = 'ph-attribution-current';
-                note.className = 'sim-source-credit';
-                note.style.cssText = 'margin:8px 0 14px;padding:9px 12px;border:1px solid var(--bd);border-radius:11px;background:var(--bg);font-size:11px;line-height:1.8;color:var(--mu)';
-                const gd = document.getElementById('gd');
-                if (gd && gd.parentNode)
-                    gd.parentNode.insertBefore(note, gd.nextSibling);
-                else
-                    lab.appendChild(note);
-            }
-            note.hidden = false;
-            note.innerHTML = 'مصدر المحاكاة: <a href="' + source + '" target="_blank" rel="noopener noreferrer">PhET Interactive Simulations, University of Colorado Boulder</a>. تم توطين عرضها ضمن واجهة المختبر.';
-        }
-        const prior = window.open_;
-        if (typeof prior === 'function')
-            window.open_ = function (i) { const r = prior.call(this, i); update(); return r; };
-        document.addEventListener('click', () => { var _a; if (((_a = document.getElementById('lab')) === null || _a === void 0 ? void 0 : _a.style.display) === 'block')
-            update(); }, true);
-    })();
     /* Correct the dashboard's stale counts and clarify the educator identity. */
     function refreshDashboard() {
         const home = $('home');
