@@ -1,0 +1,6 @@
+window.__yqX["4b19794715"]=function(__e){var Qsky=__e.Qsky,Qbeaker=__e.Qbeaker,Qpanel=__e.Qpanel,Qbar=__e.Qbar,QT=__e.QT;return (function(v,t){Qsky('#94a3b8','#cbd5e1',60);const loss=Cl(v.w*(.2+v.sl/40)*(v.g?.15:1)/6,0,1),a=v.sl*Math.PI/180;
+  cx.save();cx.translate(80,140);cx.rotate(a);cx.fillStyle='#92400e';cx.fillRect(0,0,360,60);if(v.g){for(let i=0;i<36;i++){cx.strokeStyle='#16a34a';cx.lineWidth=2;cx.beginPath();cx.moveTo(i*10,0);cx.lineTo(i*10+3,-12);cx.stroke()}}
+  for(let i=0;i<Math.round(v.w*3);i++){const x=((i*31+t*80*(1+v.sl/20))%360);cx.fillStyle='rgba(56,189,248,.8)';cx.beginPath();cx.arc(x,-3,2.5,0,7);cx.fill()}cx.restore();
+  for(let i=0;i<v.w*4;i++){cx.strokeStyle='rgba(125,211,252,.6)';cx.beginPath();const x=90+(i*23)%320,y=(t*200+i*40)%120;cx.moveTo(x,y);cx.lineTo(x-3,y+10);cx.stroke()}
+  Qbeaker(470,200,90,90,loss,`rgba(146,64,14,${.4+.5*loss})`,'التربة المنجرفة');Qpanel(450,60,170,100,'الانجراف');Qbar(465,105,140,12,loss,loss>.5?'#ef4444':'#f59e0b');QT(Math.round(loss*100)+'%',535,140,'#fde68a',16);
+  return v.g?'الغطاء النباتي يحمي التربة ويقلل الانجراف إلى '+Math.round(loss*100)+'%.':'تنجرف التربة العارية بنسبة '+Math.round(loss*100)+'%: يزداد الانجراف بزيادة غزارة الماء وميل السطح.'})};

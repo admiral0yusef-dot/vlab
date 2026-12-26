@@ -1,0 +1,8 @@
+window.__yqX["a8995e3508"]=function(__e){var Qsky=__e.Qsky,Qground=__e.Qground,Qarrow=__e.Qarrow,Qpanel=__e.Qpanel,QW=__e.QW;return (function(v,t){Qsky('#bae6fd','#ecfeff',220);Qground(220,'#a16207','#713f12');const P=[['الجذر','يثبّت النبات ويمتص الماء والأملاح من التربة'],['الساق','تحمل الأوراق وتنقل الماء والغذاء'],['الورقة','تصنع الغذاء للنبات بوجود ضوء الشمس'],['الزهرة','تكوّن البذور لتكاثر النبات'],['الثمرة','تحمي البذور وتساعد على انتشارها']][v.p],X=230;
+  cx.strokeStyle=v.p==0?'#fde047':'#e7e5e4';cx.lineWidth=v.p==0?4:2.5;for(let i=0;i<6;i++){cx.beginPath();cx.moveTo(X,220);cx.quadraticCurveTo(X+(i-2.5)*18,250,X+(i-2.5)*30,285+(i%2)*15);cx.stroke()}
+  cx.strokeStyle=v.p==1?'#fde047':'#15803d';cx.lineWidth=v.p==1?11:8;cx.beginPath();cx.moveTo(X,222);cx.lineTo(X,80);cx.stroke();
+  [[-1,170],[1,140],[-1,115]].forEach(([d,y])=>{cx.fillStyle=v.p==2?'#bef264':'#16a34a';cx.beginPath();cx.ellipse(X+d*36,y,34,13,d*.4,0,7);cx.fill();if(v.p==2){cx.strokeStyle='#fde047';cx.lineWidth=2;cx.stroke()}});
+  for(let k=0;k<6;k++){cx.fillStyle=v.p==3?'#fb7185':'#f472b6';cx.beginPath();cx.ellipse(X+Math.cos(k*1.05)*13,72+Math.sin(k*1.05)*13,10,6,k*1.05,0,7);cx.fill()}cx.fillStyle='#facc15';cx.beginPath();cx.arc(X,72,7,0,7);cx.fill();
+  cx.fillStyle=v.p==4?'#f87171':'#dc2626';cx.beginPath();cx.arc(X+52,98,13,0,7);cx.fill();if(v.p==4){cx.strokeStyle='#fde047';cx.lineWidth=3;cx.stroke()}
+  const yy=[262,150,140,72,98][v.p],xx=[X+60,X+12,X+70,X+20,X+66][v.p];Qarrow(430,yy,xx+10,yy,'#fde047',3);Qpanel(430,yy-50,195,74,P[0]);QW(P[1],528,yy-6,180,'#e2e8f0',11,17);
+  return P[0]+': '+P[1]+'.'})};

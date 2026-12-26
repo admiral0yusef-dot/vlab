@@ -1,0 +1,5 @@
+window.__yqX["9b381cf333"]=function(__e){var Qbg=__e.Qbg,Qrr=__e.Qrr,Qpanel=__e.Qpanel,QW=__e.QW;return (function(v,t){Qbg();Qrr(150,60,300,230,10,'rgba(30,41,59,.95)','#64748b',3);const inside=(x,y)=>{const X=x-300,Y=y-175;return[X*X+Y*Y<55*55,Math.abs(X)<50&&Math.abs(Y)<50,Math.abs(Math.hypot(X,Y)-50)<14,Math.abs(X)<90&&Math.abs(Y)<14][v.b]};
+  if(v.o){cx.fillStyle='#f59e0b';if(v.b==0){cx.beginPath();cx.arc(300,175,55,0,7);cx.fill()}if(v.b==1)cx.fillRect(250,125,100,100);if(v.b==2){cx.strokeStyle='#f59e0b';cx.lineWidth=28;cx.beginPath();cx.arc(300,175,50,0,7);cx.stroke()}if(v.b==3)cx.fillRect(210,161,180,28)}
+  for(let i=0;i<v.p;i++){const x=165+(i+.5)*270/v.p;let y=70;while(y<285&&!inside(x,y))y+=2;cx.strokeStyle=y<285?'#fde047':'#64748b';cx.lineWidth=2;cx.beginPath();cx.moveTo(x,40);cx.lineTo(x,y);cx.stroke();if(y<285){cx.fillStyle='#ef4444';cx.beginPath();cx.arc(x,y,3,0,7);cx.fill()}}
+  Qpanel(470,90,160,120,'الاستنتاج');QW('نستنتج شكل ما في الداخل من نقاط اصطدام المسبارات دون رؤيته',550,125,140,'#e2e8f0',11,18);
+  return 'نستدل على ما لا نراه بطرق غير مباشرة، كما استدل العلماء على تركيب الذرة. زيادة المسبارات ('+v.p+') تعطي صورة أدق.'})};

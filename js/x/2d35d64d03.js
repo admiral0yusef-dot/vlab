@@ -1,0 +1,7 @@
+window.__yqX["2d35d64d03"]=function(__e){var Qbg=__e.Qbg,Qtable=__e.Qtable,Qbeaker=__e.Qbeaker,Qbubbles=__e.Qbubbles,Qflask=__e.Qflask,Qball=__e.Qball,Qrr=__e.Qrr,QT=__e.QT,Qthermo=__e.Qthermo,Qgraph=__e.Qgraph,Qpanel=__e.Qpanel;return (function(v,t){Qbg('#1a1408','#0b0904');const act=v.T>58?0:Math.exp(-Math.pow((v.T-37)/12,2)),cyc=10,gas=Math.min(1,((t%cyc)/cyc)*act*1.2);
+  Qtable(284);Qbeaker(40,150,250,134,.62,`rgba(${Math.round(56+150*Cl(v.T/70,0,1))},${Math.round(160-60*Cl(v.T/70,0,1))},220,.35)`,'');if(v.T>40)Qbubbles(54,226,220,50,Math.round(v.T/10),t,.6,2.2);
+  Qflask(165,272,110,140,.5,'rgba(254,243,199,.7)','');Qbubbles(125,210,80,60,Math.round(act*30),t,.6+act,2.4);cx.save();cx.fillStyle='rgba(254,240,138,.9)';cx.beginPath();cx.ellipse(165,212,40,6+act*6,0,0,7);cx.fill();cx.restore();
+  const bs=8+gas*36;Qball(165,118-bs,bs,'#f97316');Qrr(158,126,14,10,3,'#ea580c');QT('بالون يجمع CO₂',230,90,'#fdba74',11,'left');Qthermo(320,140,120,v.T,70,0);
+  const pts=[];for(let T=0;T<=70;T+=2.5)pts.push([T,T>58?0:Math.exp(-Math.pow((T-37)/12,2))*100]);Qgraph(380,120,244,180,pts,{xm:70,ym:100,t:'نشاط الخميرة مقابل الحرارة',xl:'T (°C)',dot:[v.T,act*100],c:'#f59e0b'});
+  Qpanel(380,40,244,70,'نشاط الخميرة '+Math.round(act*100)+'%');QT('C₆H₁₂O₆ → 2C₂H₅OH + 2CO₂',502,88,'#fde68a',11);
+  return v.T>58?`عند ${v.T} °C تتلف إنزيمات الخميرة (تمسخ) فيتوقف التنفس ولا ينتفخ البالون.`:`عند ${v.T} °C يكون نشاط الخميرة ${Math.round(act*100)}%؛ تحلل الخميرة السكر لاهوائيًا فتنتج CO₂ يملأ البالون، وأفضل نشاط قرب 37 °C.`})};

@@ -1,0 +1,4 @@
+window.__yqX["260e3f2300"]=function(__e){var Qbg=__e.Qbg,Qbeaker=__e.Qbeaker,Qpart=__e.Qpart,Qthermo=__e.Qthermo,Qpanel=__e.Qpanel,QT=__e.QT;return (function(v,t){Qbg();const r=Math.pow(2,(v.T-25)/20)*(v.st?2.2:1)*[.4,1,2.5][v.g],T=Math.round(120/r),k=Cl((t%(T/10+3))/(T/10),0,1);Qbeaker(200,90,220,190,.8,'rgba(56,189,248,.35)','ماء '+v.T+' °C');
+  const n=Math.round(60*(1-k));for(let i=0;i<n;i++){cx.fillStyle='#f8fafc';const s=[7,3,1.6][v.g];cx.fillRect(220+(i*29)%180,262-(i%4)*s*1.6,s,s)}Qpart(205,130,210,145,Math.round(50*k),2,t,'rgba(255,255,255,.55)',2);if(v.st){cx.strokeStyle='#cbd5e1';cx.lineWidth=5;cx.beginPath();cx.moveTo(310+Math.sin(t*6)*40,60);cx.lineTo(310+Math.sin(t*6)*20,250);cx.stroke()}
+  Qthermo(470,90,140,v.T,100);Qpanel(500,80,130,90,'زمن الذوبان');QT(T+' s',565,130,'#fde68a',18);
+  return 'تزداد سرعة الذوبان برفع درجة الحرارة والتحريك وتصغير حجم الحبيبات. الزمن المتوقع ≈ '+T+' s.'})};

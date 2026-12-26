@@ -1,0 +1,4 @@
+window.__yqX["41cc57c326"]=function(__e){var Qsky=__e.Qsky,Qpanel=__e.Qpanel,QT=__e.QT,Qemo=__e.Qemo;var __f=(function(v,t){Qsky('#86efac','#14532d');const need=v.a+v.b,share=Cl(v.f/need*1.5,0,1.5);Qemo('🌰',320,240,36);for(let i=0;i<Math.round(v.f/5);i++)Qemo('🌰',140+(i*37)%360,262+(i%3)*10,16);
+  for(let i=0;i<v.a;i++)Qemo('🐦',80+(i*19)%200+Math.sin(t*3+i)*5,100+(i*17)%90,20);for(let i=0;i<v.b;i++)Qemo('🐿️',360+(i*23)%200+Math.sin(t*3+i)*4,120+(i*13)%90,22);
+  Qpanel(200,30,240,60,'التنافس على الغذاء');QT(share>=1?'الغذاء يكفي الجميع':'الغذاء لا يكفي: يشتد التنافس',320,72,share>=1?'#86efac':'#fca5a5',13);
+  return 'التنافس علاقة بين كائنات تحتاج المورد نفسه. مع '+need+' كائنًا و'+v.f+' وحدة غذاء '+(share>=1?'يكفي الغذاء.':'يقل نصيب كل كائن فيضعف بعضها أو ينتقل.')});return function(){Qemo=__e.Qemo;return __f.apply(this,arguments)}};

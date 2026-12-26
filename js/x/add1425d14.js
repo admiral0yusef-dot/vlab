@@ -1,0 +1,20 @@
+window.__yqX["add1425d14"]=function(__e){var RX=__e.RX,pHof=__e.pHof,Q2mix=__e.Q2mix,UNI=__e.UNI,Qbg=__e.Qbg,Qtable=__e.Qtable,Qstand=__e.Qstand,Q2rnd=__e.Q2rnd,Qflame=__e.Qflame,Qpanel=__e.Qpanel,QT=__e.QT,Q2txt=__e.Q2txt,Qball=__e.Qball,Qflask=__e.Qflask,Q2rgba=__e.Q2rgba,Qchart=__e.Qchart;return (function(v,t){t=Math.abs(+t||0);const r=RX[v.a|0],eq=20*r[3],vb=v.v,ph=pHof(r,vb),c=Q2mix(UNI,ph);Qbg('#14233a','#080f1c');
+  if(v.e>=1){/* التبخير */const prog=Math.min(1,(t%12)/9);Qtable(250);Qstand(150,250,190);
+   cx.fillStyle='#e2e8f0';cx.beginPath();cx.ellipse(170,178,62,14,0,0,7);cx.fill();cx.fillStyle='#cbd5e1';cx.beginPath();cx.ellipse(170,174,58,11,0,0,Math.PI);cx.fill();
+   cx.fillStyle='rgba(125,211,252,'+(.55*(1-prog))+')';cx.beginPath();cx.ellipse(170,174,50*(1-prog*.5),8*(1-prog*.5),0,0,7);cx.fill();
+   const nC=Math.floor(prog*26);for(let i=0;i<nC;i++){const x=128+Q2rnd(i)*84,y=170+Q2rnd(i+5)*8,s=3+Q2rnd(i+7)*4;cx.fillStyle='rgba(255,255,255,.95)';if(r[2]==='NaCl')cx.fillRect(x,y-s,s,s);else{cx.save();cx.translate(x,y);cx.rotate(.5);cx.fillRect(-s,-1.2,s*2.4,2.4);cx.restore()}}
+   Qflame(170,232,.9,t);for(let i=0;i<5;i++){const ph2=(t*.6+i*.2)%1;cx.fillStyle='rgba(226,232,240,'+(.35*(1-ph2)*(1-prog))+')';cx.beginPath();cx.arc(150+i*10+Math.sin(t*2+i)*5,160-ph2*70,6+ph2*8,0,7);cx.fill()}
+   Qpanel(330,30,290,150,'تكوين الملح بالتبخير');[['المعادلة',r[4]],['الملح الناتج',r[2]],['الماء المتبخر',(prog*100).toFixed(0)+' %'],['شكل البلورات',r[2]==='NaCl'?'مكعبات بيضاء':'إبر بيضاء']].forEach((q,i)=>{QT(q[0],606,66+i*28,'#94a3b8',10,'right');QT(q[1],344,66+i*28,'#e2e8f0',11,'left')});
+   Qpanel(330,190,290,118,null);Q2txt('عند تبخير الماء من المحلول المتعادل تبقى أيونات الفلز وأيونات بقية الحمض متجمعة على شكل بلورات ملح. الملح مركب أيوني ينتج من تفاعل حمض مع قاعدة.',606,212,262,'#e2e8f0',11);
+   return `تبخير محلول ${r[2]} الناتج من التعادل: يتبخر الماء ويبقى الملح على شكل بلورات. ${r[4]}.`}
+  /* السحاحة والدورق */Qstand(120,262,230);const bf=Math.max(0,1-vb/50);cx.fillStyle='rgba(186,230,253,.12)';cx.fillRect(132,28,16,150);cx.fillStyle='rgba(191,219,254,.45)';cx.fillRect(132,28+150*(1-bf),16,150*bf);cx.strokeStyle='rgba(226,232,240,.7)';cx.lineWidth=1.2;cx.strokeRect(132,28,16,150);for(let i=0;i<=10;i++){cx.beginPath();cx.moveTo(132,28+i*15);cx.lineTo(139,28+i*15);cx.stroke()}QT(r[1]+' 0.1 M',140,18,'#bfdbfe',10);
+  cx.fillStyle='#64748b';cx.fillRect(137,178,6,18);if(((t*3)%1)<.5&&vb<50)Qball(140,204+((t*60)%20),2.6,'#bfdbfe');
+  Qflask(140,262,96,72,.5,Q2rgba(c,.85));QT(r[0]+' 20 mL',140,278,'#fecaca',10);
+  /* الأيونات */Qpanel(250,24,170,128,'الجسيمات في الدورق');const na=20*r[3]*.1,nb=vb*.1,nH=Math.max(0,na-nb),nOH=Math.max(0,nb-na),sc=6/eq*10;
+  const items=[['H⁺',Math.round(nH/(na||1)*10),'#f87171'],['OH⁻',Math.round(Math.min(10,nOH/(na||1)*10)),'#60a5fa'],[r[2],Math.round(Math.min(na,nb)/(na||1)*10),'#e2e8f0'],['H₂O',Math.round(Math.min(na,nb)/(na||1)*10),'#67e8f9']];
+  items.forEach((q,i)=>{QT(q[0],406,58+i*24,q[2],10,'right');for(let j=0;j<q[1];j++)Qball(352-j*9,58+i*24,3.4,q[2])});
+  /* المنحنى */const pts=[];for(let x=0;x<=50;x+=.5)pts.push([x,pHof(r,x)]);
+  Qchart(430,24,198,130,{title:'منحنى المعايرة',x0:0,x1:50,y0:0,y1:14,xl:'V (mL)',yl:'pH',series:[{d:pts,c:'#a78bfa',w:2},{d:[[vb,ph]],c:'#fde047',dots:1,r:5}]});
+  Qpanel(250,162,378,148,null);QT('pH = '+ph.toFixed(2),560,184,'#22d3ee',16);QT(Math.abs(vb-eq)<.3?'نقطة التعادل!':vb<eq?'المحلول ما زال حمضيًا':'زيادة من القاعدة',360,184,Math.abs(vb-eq)<.3?'#86efac':'#fde68a',12);
+  QT(r[4],439,214,'#e2e8f0',13);QT('حمض + قاعدة ← ملح + ماء',439,240,'#94a3b8',11);QT('H⁺ + OH⁻ → H₂O',439,264,'#67e8f9',12);QT('حجم القاعدة اللازم للتعادل = '+eq+' mL',439,290,'#fde68a',11);
+  return `أُضيف ${vb} mL من ${r[1]} إلى ${r[0]}، فأصبح pH = ${ph.toFixed(2)}. ${Math.abs(vb-eq)<.3?'وصلنا نقطة التعادل: كل أيونات H⁺ اتحدت مع OH⁻ وكوّنت ماءً، وبقي الملح '+r[2]+' ذائبًا. بخّر المحلول للحصول على بلوراته.':vb<eq?'ما زالت أيونات H⁺ زائدة، والكاشف العام يبيّن أن المحلول حمضي.':'أيونات OH⁻ أصبحت زائدة فصار المحلول قاعديًا.'}`})};

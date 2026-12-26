@@ -1,0 +1,18 @@
+window.__yqX["f05246f25b"]=function(__e){var G=__e.G,Qsky=__e.Qsky,Qground=__e.Qground,Qrr=__e.Qrr,QT=__e.QT,Qball=__e.Qball,Qarrow=__e.Qarrow,Qmetal=__e.Qmetal,Qpanel=__e.Qpanel,Qchart=__e.Qchart;return (function(v,t){const a=v.a*Math.PI/180,vx=v.v*Math.cos(a),vy=v.v*Math.sin(a),T=(vy+Math.sqrt(vy*vy+2*v.g*v.h))/v.g,Rr=vx*T,Hm=v.h+vy*vy/(2*v.g);
+  if(!G.D){const Rmax=v.v*v.v/v.g;G.D=Math.round(Math.max(6,Math.min(60,Rmax*(.45+Math.random()*.45))))}
+  const span=Math.max(Rr,G.D+3),sc=Math.min(330/Math.max(span,1),190/Math.max(Hm,1)),X0=60,Yg=280,Y0=Yg-v.h*sc;
+  Qsky('#0c4a6e','#7dd3fc',Yg);Qground(Yg,'#4d7c0f','#365314');if(v.h>0)Qrr(24,Y0,56,Yg-Y0,3,'#78716c','rgba(0,0,0,.3)',1);
+  for(let i=1;i<=5;i++){const x=X0+i*span/5*sc;cx.strokeStyle='rgba(255,255,255,.25)';cx.beginPath();cx.moveTo(x,Yg);cx.lineTo(x,Yg+6);cx.stroke();QT((span*i/5).toFixed(0)+' m',x,Yg+16,'#e2e8f0',9)}
+  /* الهدف */
+  const tol=Math.max(.8,G.D*.045),tx=X0+G.D*sc,tw=Math.max(10,tol*2*sc);cx.fillStyle='rgba(0,0,0,.3)';cx.beginPath();cx.ellipse(tx,Yg+2,tw/2+6,5,0,0,7);cx.fill();['#ef4444','#f8fafc','#ef4444','#f8fafc','#ef4444'].forEach((c,j)=>{cx.fillStyle=c;cx.beginPath();cx.ellipse(tx,Yg,(tw/2+4)*(1-j*.19),4*(1-j*.15),0,0,7);cx.fill()});cx.strokeStyle='#1e293b';cx.lineWidth=2;cx.beginPath();cx.moveTo(tx,Yg);cx.lineTo(tx,Yg-34);cx.stroke();cx.fillStyle='#ef4444';cx.beginPath();cx.moveTo(tx,Yg-34);cx.lineTo(tx+18,Yg-28);cx.lineTo(tx,Yg-22);cx.fill();QT(G.D+' m',tx,Yg-42,'#fef2f2',11);
+  cx.save();cx.setLineDash([5,5]);cx.strokeStyle='rgba(253,224,71,.55)';cx.lineWidth=1.5;cx.beginPath();for(let k=0;k<=60;k++){const tt=T*k/60,x=X0+vx*tt*sc,y=Y0-(vy*tt-.5*v.g*tt*tt)*sc;k?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke();cx.restore();
+  const cyc=T+1.3,ci=Math.floor(t/cyc),tt=Math.min(t%cyc,T),bx=X0+vx*tt*sc,by=Y0-(vy*tt-.5*v.g*tt*tt)*sc;
+  if(t%cyc>=T&&G.lastC!==ci){G.lastC=ci;G.shots++;if(Math.abs(Rr-G.D)<=tol){G.hits++;G.flash=1.2;const Rmax=v.v*v.v/v.g;let nd=G.D;for(let q=0;q<6&&Math.abs(nd-G.D)<3;q++)nd=Math.round(Math.max(6,Math.min(60,(Rmax+v.h)*(.35+Math.random()*.6))));G.D=nd}else G.miss=1}
+  for(let k=1;k<=8;k++){const t2=Math.max(0,tt-k*.04);cx.fillStyle=`rgba(255,255,255,${.25-.03*k})`;cx.beginPath();cx.arc(X0+vx*t2*sc,Y0-(vy*t2-.5*v.g*t2*t2)*sc,6,0,7);cx.fill()}Qball(bx,by,8,'#f97316',8);
+  const vyy=vy-v.g*tt;Qarrow(bx,by,bx+vx*2.2,by,'#38bdf8',2);Qarrow(bx,by,bx,by-vyy*2.2,'#f472b6',2);
+  cx.save();cx.translate(X0,Y0);cx.rotate(-a);Qmetal(-6,-8,44,16,6,'#334155');cx.restore();Qball(X0,Y0,10,'#1e293b');
+  if(G.flash>0){G.flash-=1/60;cx.save();cx.globalAlpha=Math.min(1,G.flash*1.5);Qrr(tx-60,Yg-96,120,34,17,'rgba(22,163,74,.92)','#bbf7d0',2);QT('إصابة! +1',tx,Yg-79,'#fff',15);cx.restore()}
+  /* لوحة النتائج والرسم */
+  Qpanel(430,22,200,96,'تحدي الهدف');QT('الإصابات: '+G.hits+' / '+G.shots,530,56,'#fde047',14);QT('المدى الحالي: '+Rr.toFixed(1)+' m',530,80,Math.abs(Rr-G.D)<=tol?'#86efac':'#fca5a5',11);QT(Rr<G.D?'زِد المدى ←':Rr>G.D+tol?'قلّل المدى':'مضبوط!',530,100,'#cbd5e1',10);
+  Qchart(430,126,200,124,{title:'مركّبتا السرعة مع الزمن',x0:0,x1:Math.max(T,.5),y0:-Math.max(v.v,Math.abs(vy-v.g*T)),y1:v.v,xl:'t (s)',fn:[{f:x=>vx,c:'#38bdf8',w:2},{f:x=>vy-v.g*x,c:'#f472b6',w:2},{f:x=>0,c:'rgba(255,255,255,.25)',w:1}],series:[{d:[[tt,vyy]],c:'#f472b6',dots:1,r:4},{d:[[tt,vx]],c:'#38bdf8',dots:1,r:4}],leg:[['vₓ ثابتة','#7dd3fc'],['v_y تتناقص','#f9a8d4']]});
+  return `المدى ${Rr.toFixed(1)} m وأقصى ارتفاع ${Hm.toFixed(1)} m وزمن التحليق ${T.toFixed(2)} s. المركبة الأفقية للسرعة ثابتة (${vx.toFixed(1)} m/s) والرأسية تتناقص بمعدل g. اضبط الزاوية والسرعة لإصابة الهدف عند ${G.D} m.`})};

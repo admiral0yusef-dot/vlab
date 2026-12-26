@@ -1,0 +1,5 @@
+window.__yqX["e10ee6322a"]=function(__e){var Qsky=__e.Qsky,Qground=__e.Qground,QY=__e.QY,Qpanel=__e.Qpanel,QT=__e.QT;return (function(v,t){Qsky('#0ea5e9','#bae6fd',180);Qground(180,'#57534e','#292524');const P=v.h*v.q*9.8*.6,rpm=P*2;cx.fillStyle='#0369a1';cx.fillRect(40,60,120,120-v.h*3);for(let i=0;i<v.q*4;i++){cx.fillStyle='rgba(125,211,252,.85)';cx.fillRect(150+(i%4)*5,180-v.h*6+((t*200+i*30)%(v.h*6+40)),4,10)}
+  cx.save();cx.translate(190,210);cx.rotate(t*rpm/60);for(let i=0;i<8;i++){cx.rotate(Math.PI/4);cx.fillStyle='#a16207';cx.fillRect(0,-5,55,10)}cx.restore();cx.fillStyle='#78350f';cx.beginPath();cx.arc(190,210,12,0,7);cx.fill();
+  cx.strokeStyle='#facc15';cx.lineWidth=3;cx.beginPath();cx.moveTo(202,210);cx.lineTo(380,210);cx.lineTo(380,140);cx.stroke();QY.lamp(400,120,Cl(P/400,0,1));
+  Qpanel(450,60,175,120,'طاقة الماء');QT('القدرة ≈ '+P.toFixed(0)+' W',537,105,'#fde68a',15);QT('طاقة حركة ← طاقة كهربائية',537,145,'#e2e8f0',11);
+  return 'يدير الماء الساقط العجلة فتتحول طاقة حركته إلى طاقة كهربائية. القدرة تزداد بزيادة الارتفاع والتدفق ('+P.toFixed(0)+' W).'})};

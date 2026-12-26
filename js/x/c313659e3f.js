@@ -1,0 +1,4 @@
+window.__yqX["c313659e3f"]=function(__e){var Qbg=__e.Qbg,Qrr=__e.Qrr,Qpanel=__e.Qpanel,QT=__e.QT;return (function(v,t){Qbg();const base=[40,55,70,6,15][v.p],n=Math.round(base*Cl(v.d/3,0,1.4));Qrr(160,70,240,240,120,'#fef3c7','#e2e8f0',4);cx.fillStyle='#fde68a';cx.beginPath();cx.arc(280,190,110,0,7);cx.fill();
+  for(let i=0;i<n;i++){const a=i*2.39,r=10+((i*37)%95),x=280+Math.cos(a)*r,y=190+Math.sin(a)*r,s=2+((i*7)%5)*Cl(v.d/3,0,1.5);cx.fillStyle=['#f8fafc','#fbbf24','#f472b6','#a3e635'][i%4];cx.beginPath();cx.arc(x,y,s,0,7);cx.fill()}
+  Qpanel(440,90,185,120,'عدد المستعمرات');QT(String(n),532,140,n>50?'#fca5a5':n>20?'#fde68a':'#86efac',26);QT(['مقبض الباب','لوحة المفاتيح','الهاتف','يدان مغسولتان','هواء الصف'][v.p],532,180,'#e2e8f0',12);
+  return 'في طبق الآغار تنمو مستعمرات البكتيريا والفطريات. الأماكن التي يكثر لمسها أكثر تلوثًا؛ غسل اليدين يقلل الأحياء الدقيقة كثيرًا.'})};

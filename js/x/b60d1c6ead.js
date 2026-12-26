@@ -1,0 +1,53 @@
+window.__yqX["b60d1c6ead"]=function(__e){return (function(v, t) {
+            const hh = YQH(cx), X = YQX, th = v.th * Math.PI / 180, dot = v.A * v.B * Math.cos(th), proj = v.B * Math.cos(th), u = 12, ox = 120, oy = 190;
+            hh.bg(W, H);
+            {
+                const _ft = cx.fillText;
+                cx.fillText = function (a, x, y, m) { if (x >= 8 && x <= 372)
+                    return m == null ? _ft.call(this, a, x, y) : _ft.call(this, a, x, y, m); };
+                cx.save();
+                cx.beginPath();
+                cx.rect(0, 0, 376, H);
+                cx.clip();
+                X.grid(cx, ox, oy, u, Math.floor(100 / u * 1.4) + 6, 14, 2);
+                cx.restore();
+                cx.fillText = _ft;
+            }
+            const Bx = v.B * Math.cos(th), By = v.B * Math.sin(th), bx = ox + Bx * u, by = oy - By * u, ax = ox + v.A * u;
+            cx.strokeStyle = 'rgba(74,222,128,.9)';
+            cx.lineWidth = 7;
+            cx.lineCap = 'round';
+            cx.beginPath();
+            cx.moveTo(ox, oy + 0);
+            cx.lineTo(ox + proj * u, oy);
+            cx.stroke();
+            cx.strokeStyle = 'rgba(255,255,255,.4)';
+            cx.setLineDash([4, 4]);
+            cx.lineWidth = 1.4;
+            cx.beginPath();
+            cx.moveTo(bx, by);
+            cx.lineTo(bx, oy);
+            cx.stroke();
+            cx.setLineDash([]);
+            X.arrow(cx, ox, oy, ax, oy, '#fbbf24', 3.4);
+            X.arrow(cx, ox, oy, bx, by, '#38bdf8', 3.4);
+            cx.strokeStyle = '#fde68a';
+            cx.lineWidth = 1.6;
+            cx.beginPath();
+            cx.arc(ox, oy, 30, 0, -th, true);
+            cx.stroke();
+            hh.T('θ = ' + v.th + '°', ox + 48, oy - 16, '#fde68a', 11);
+            hh.T('A', ax + 10, oy - 8, '#fbbf24', 13);
+            hh.T('B', bx + 10, by - 6, '#7dd3fc', 13);
+            hh.T('B cosθ = ' + proj.toFixed(2), ox + proj * u / 2, oy + 26, '#86efac', 11);
+            const cx0 = 380;
+            cx.fillStyle = 'rgba(255,255,255,.06)';
+            cx.fillRect(cx0, 18, 252, 296);
+            cx.strokeStyle = 'rgba(125,211,252,.4)';
+            cx.strokeRect(cx0, 18, 252, 296);
+            hh.T('الضرب القياسي (النقطي) A · B', cx0 + 126, 38, '#fde68a', 12);
+            [['A · B = A B cosθ', '#fde68a'], [`= ${v.A} × ${v.B} × cos ${v.th}°`, '#e2e8f0'], [`= ${dot.toFixed(2)}`, '#4ade80'], ['بالمركّبات: Aₓ Bₓ + A_y B_y', '#7dd3fc'], [`= ${v.A}×${Bx.toFixed(2)} + 0×${By.toFixed(2)} = ${(v.A * Bx).toFixed(2)}`, '#e2e8f0'], ['A · B = A × (مسقط B على A)', '#86efac']].forEach((l, i) => hh.T(l[0], cx0 + 126, 70 + i * 32, l[1], 10.5));
+            hh.T(v.th < 90 ? 'θ < 90°: الناتج موجب (قياسي)' : v.th === 90 ? 'θ = 90°: متعامدان، الناتج صفر' : 'θ > 90°: الناتج سالب', cx0 + 126, 268, v.th < 90 ? '#86efac' : v.th === 90 ? '#fde68a' : '#fca5a5', 11);
+            hh.T('الناتج كمية قياسية (عدد) وليس متجهًا', cx0 + 126, 290, '#94a3b8', 10);
+            return `الضرب القياسي (النقطي): A·B = A B cosθ = ${dot.toFixed(2)}، ويساوي أيضًا Aₓ Bₓ + A_y B_y. هو مسقط أحد المتجهين على الآخر مضروبًا في مقدار الآخر. الناتج كمية قياسية: موجب عندما θ < 90°، وصفر عندما يتعامد المتجهان (θ = 90°)، وسالب عندما θ > 90°، وأكبر قيمة A B عند θ = 0°. من تطبيقاته الشغل W = F·d = F d cosθ؛ فالقوة المتعامدة مع الإزاحة لا تبذل شغلًا. ويصلح لإيجاد الزاوية بين متجهين: cosθ = A·B/(A B).`;
+        })};

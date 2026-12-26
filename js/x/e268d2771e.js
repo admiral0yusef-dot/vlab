@@ -1,0 +1,14 @@
+window.__yqX["e268d2771e"]=function(__e){var Qbg=__e.Qbg,Qrr=__e.Qrr,N4L=__e.N4L,Qpanel=__e.Qpanel,N4wrap=__e.N4wrap,QT=__e.QT,Qemo=__e.Qemo;var __f=(function(v,t){Qbg('#0f172a','#1e1b4b');const bx=200,by=40;
+  const hb=[70,95,130][v.a],br=[16,24,40][v.a],beat=Math.pow(Math.max(0,Math.sin(t*Math.PI*hb/60)),8),brt=Math.sin(t*Math.PI*br/60);
+  /* الجسم */
+  cx.fillStyle='#fcd9b6';cx.beginPath();cx.arc(bx,by+32,28,0,7);cx.fill();Qrr(bx-42,by+64,84,120,26,'#fcd9b6');Qrr(bx-66,by+70,22,100,11,'#fcd9b6');Qrr(bx+44,by+70,22,100,11,'#fcd9b6');Qrr(bx-38,by+180,30,90,13,'#fcd9b6');Qrr(bx+8,by+180,30,90,13,'#fcd9b6');
+  const O=[[bx,by+24,'🧠',N4L('الدماغ','Brain'),N4L('يتحكم في جميع أفعال الجسم وأعضائه','Controls all actions and organs')],[bx+10,by+102,'❤️',N4L('القلب','Heart'),N4L('يضخ الدم إلى جميع أجزاء الجسم','Pumps blood to the whole body')],[bx,by+100,'🫁',N4L('الرئتان','Lungs'),N4L('للتنفس: إدخال الهواء وإخراجه','Breathing: air in and out')],[bx-8,by+140,'🫃',N4L('المعدة','Stomach'),N4L('تهضم الطعام وتحوّله إلى مواد أبسط','Breaks food down into simpler substances')],[bx-10,by+28,'👁️',N4L('العين','Eye'),N4L('حاسة البصر','Sense of sight')],[bx+28,by+32,'👂',N4L('الأذن','Ear'),N4L('حاسة السمع','Sense of hearing')],[bx,by+38,'👃',N4L('الأنف','Nose'),N4L('حاسة الشم','Sense of smell')],[bx,by+50,'👅',N4L('اللسان','Tongue'),N4L('حاسة التذوق','Sense of taste')],[bx+56,by+130,'✋',N4L('الجلد','Skin'),N4L('حاسة اللمس: نميز الخشن من الناعم','Sense of touch: rough or smooth')]];
+  const o=O[v.o];let sc=26;if(v.o===1)sc=26+beat*10;if(v.o===2)sc=28+brt*6;
+  cx.save();cx.shadowColor='#fde047';cx.shadowBlur=18;Qemo(o[2],o[0],o[1],sc);cx.restore();
+  cx.strokeStyle='#fde047';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(o[0]+18,o[1]);cx.lineTo(330,90);cx.stroke();
+  Qpanel(330,46,300,120,o[3]);N4wrap(o[4],342,86,276,'#fde68a',13);QT(v.o<4?N4L('عضو داخلي','Internal organ'):N4L('عضو حس','Sense organ'),480,150,'#a5b4fc',11);
+  /* دقات القلب والتنفس */
+  Qpanel(330,176,300,132,N4L('القلب والتنفس','Heart and breathing'));
+  cx.strokeStyle='#ef4444';cx.lineWidth=2;cx.beginPath();for(let x=0;x<270;x++){const s=t-x/90;const y=Math.pow(Math.max(0,Math.sin(s*Math.PI*hb/60)),12)*30;x?cx.lineTo(345+x,240-y):cx.moveTo(345+x,240-y)}cx.stroke();
+  QT(N4L('نبضات القلب ≈ ','Heartbeats ≈ ')+hb+N4L(' في الدقيقة',' per minute'),480,268,'#fca5a5',11);QT(N4L('مرات التنفس ≈ ','Breaths ≈ ')+br+N4L(' في الدقيقة',' per minute'),480,290,'#93c5fd',11);
+  return N4L(`${o[3]}: ${o[4]}. عند ${['الراحة','المشي','الجري'][v.a]} ينبض القلب نحو ${hb} مرة ونتنفس نحو ${br} مرة في الدقيقة (قيم تقريبية). التدخين يضر جميع الأعضاء وأكثرها الرئتان.`,`${o[3]}: ${o[4]}. At ${['rest','walking','running'][v.a]} the heart beats about ${hb} times and we breathe about ${br} times a minute (approx.). Smoking harms all organs, the lungs most.`)});return function(){Qemo=__e.Qemo;return __f.apply(this,arguments)}};

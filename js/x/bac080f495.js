@@ -1,0 +1,4 @@
+window.__yqX["bac080f495"]=function(__e){var Qsky=__e.Qsky,Qground=__e.Qground,Qarrow=__e.Qarrow,Qpanel=__e.Qpanel,QT=__e.QT,Qemo=__e.Qemo;var __f=(function(v,t){Qsky('#0ea5e9','#e0f2fe',270);Qground(270,'#84cc16','#3f6212');const g=9.8,slow=v.o==1&&v.a==0?.08:1,T=Math.sqrt(2*v.h/g)/Math.sqrt(slow),cyc=T+1,tt=t%cyc,fr=Cl(tt/T,0,1),y=60+fr*fr*200,px=v.o==1&&v.a==0?Math.sin(tt*4)*20:0;
+  cx.fillStyle='#64748b';cx.fillRect(400,40,8,232);Qemo(['⚽','🪶','🍎'][v.o],320+px,y,34);Qarrow(250,90,250,150,'#fde047',3,'الجاذبية');Qemo('🌍',560,250,48);
+  Qpanel(440,60,185,110,'زمن السقوط');QT(T.toFixed(2)+' s',532,105,'#fde68a',18);QT(v.a?'في الفراغ تسقط الأجسام معًا':'مقاومة الهواء تبطئ الريشة',532,145,'#e2e8f0',11);
+  return 'قوة الجاذبية الأرضية تجذب الأجسام نحو مركز الأرض فتسقط إلى الأسفل. '+(v.a?'بلا هواء تسقط كل الأجسام بالتسارع نفسه.':'مقاومة الهواء تؤثر في الأجسام الخفيفة ذات المساحة الكبيرة.')});return function(){Qemo=__e.Qemo;return __f.apply(this,arguments)}};

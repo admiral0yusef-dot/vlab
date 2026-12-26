@@ -1,0 +1,16 @@
+window.__yqX["4365c674c8"]=function(__e){var PROT=__e.PROT,Qbg=__e.Qbg,Qtable=__e.Qtable,Qrr=__e.Qrr,Q2rnd=__e.Q2rnd,QmetalV=__e.QmetalV,Qmetal=__e.Qmetal,QT=__e.QT,Qchart=__e.Qchart,Qpanel=__e.Qpanel,Q2txt=__e.Q2txt;return (function(v,t){t=Math.abs(+t||0);const d=v.d,P=PROT[v.p|0];Qbg('#132036','#080e1a');Qtable(250);
+  const TB=[['A','هواء + ماء',1,'water'],['B','هواء جاف (CaCl₂)',0,'dry'],['C','ماء مغلي + زيت',.04,'oil'],['D','ماء مالح + هواء',1.9,'salt'],['E',P[0],P[1],'prot']];const rust=TB.map(q=>Math.min(100,q[2]*d*10));
+  TB.forEach((q,i)=>{const x=40+i*82,y=64,w=46,h=180;cx.fillStyle='rgba(186,230,253,.06)';cx.fillRect(x,y,w,h);
+   if(q[3]==='water'||q[3]==='salt'||q[3]==='prot'){cx.fillStyle=q[3]==='salt'?'rgba(191,219,254,.45)':'rgba(125,211,252,.35)';cx.fillRect(x,y+100,w,h-100)}if(q[3]==='oil'){cx.fillStyle='rgba(125,211,252,.35)';cx.fillRect(x,y+90,w,h-90);cx.fillStyle='rgba(234,179,8,.7)';cx.fillRect(x,y+80,w,12);Qrr(x-3,y-8,w+6,12,3,'#7c2d12')}
+   if(q[3]==='dry'){for(let j=0;j<20;j++){cx.fillStyle='#f1f5f9';cx.beginPath();cx.arc(x+5+Q2rnd(j)*36,y+h-8-Q2rnd(j+3)*20,3,0,7);cx.fill()}Qrr(x-3,y-8,w+6,12,3,'#7c2d12')}
+   cx.strokeStyle='rgba(226,232,240,.7)';cx.lineWidth=1.3;cx.strokeRect(x,y,w,h);
+   /* المسمار */const nx=x+w/2,base=q[3]==='prot'?P[2]:'#71717a';QmetalV(nx-4,y+24,8,136,2,base);cx.fillStyle=base;cx.fillRect(nx-10,y+20,20,6);cx.beginPath();cx.moveTo(nx-4,y+160);cx.lineTo(nx,y+172);cx.lineTo(nx+4,y+160);cx.fill();
+   if(q[3]==='prot'&&(v.p|0)===4){Qmetal(nx+4,y+120,10,22,2,'#e5e7eb');cx.strokeStyle='#94a3b8';cx.beginPath();cx.moveTo(nx+4,y+130);cx.lineTo(nx,y+130);cx.stroke();cx.fillStyle='rgba(255,255,255,'+Math.min(.6,d*.06)+')';cx.fillRect(nx+4,y+120,10,22)}
+   if(q[3]==='prot'&&(v.p|0)===5){cx.fillStyle='#1c1917';cx.fillRect(nx-4,y+110,8,4)}
+   const nr=Math.round(rust[i]*.9);for(let j=0;j<nr;j++){const ry=y+24+Q2rnd(j*3+i)*138,rx=nx-5+Q2rnd(j*7+i)*10;cx.fillStyle=Q2rnd(j+i)>.5?'rgba(180,83,9,.9)':'rgba(146,64,14,.85)';cx.beginPath();cx.arc(rx,ry,1.5+Q2rnd(j+2)*2.2,0,7);cx.fill()}
+   if(rust[i]>40&&q[3]!=='dry'){for(let j=0;j<rust[i]/10;j++){cx.fillStyle='rgba(146,64,14,.6)';cx.fillRect(x+4+Q2rnd(j+i*5)*38,y+h-6,4,4)}}
+   QT(q[0],x+w/2,y-18,'#fde047',13);QT(q[1],x+w/2,y+h+14,'#cbd5e1',8.5)});
+  Qchart(452,22,178,170,{title:'نسبة الصدأ بعد '+d+' أيام',x0:0,x1:5,y0:0,y1:100,yl:'%',series:rust.map((r,i)=>({d:[[i+.5,0],[i+.5,r]],c:['#f59e0b','#94a3b8','#38bdf8','#ef4444','#a78bfa'][i],w:14}))});['A','B','C','D','E'].forEach((s,i)=>QT(s,486+(i+.5)*26.8,184,'#cbd5e1',9));
+  Qpanel(452,200,178,112,'لماذا؟');Q2txt('يحتاج الصدأ إلى الأكسجين والماء معًا، والأملاح تسرّعه.',622,240,160,'#e2e8f0',10);QT('4Fe + 3O₂ + 2xH₂O → 2Fe₂O₃·xH₂O',541,292,'#fde68a',8.5);
+  const pn=(v.p|0)===4?'المغنيسيوم أنشط من الحديد فيتأكسد بدلًا منه (يُضحّى به).':(v.p|0)===3?'طبقة الخارصين تعزل الحديد وتحميه حتى لو خُدشت لأنها أنشط منه.':(v.p|0)===5?'القصدير أقل نشاطًا من الحديد، فإذا خُدش تسارع صدأ الحديد.':(v.p|0)===0?'الأنبوب E بلا حماية فيصدأ كالأنبوب A.':'الطبقة العازلة تمنع وصول الهواء والماء إلى الحديد.';
+  return `بعد ${d} أيام: صدأ المسمار في الماء والهواء (A) وأكثر في الماء المالح (D)، ولم يصدأ في الهواء الجاف (B) ولا في الماء المغلي تحت الزيت (C) تقريبًا. الأنبوب E (${P[0]}): ${pn}`})};

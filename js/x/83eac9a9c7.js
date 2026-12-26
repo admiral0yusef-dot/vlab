@@ -1,0 +1,73 @@
+window.__yqX["83eac9a9c7"]=function(__e){return (function(v, t) {
+            const h = YQH(cx), D = 100, ho = 10, o = v.o, s = v.s, sc = 4.2, x0 = 40, ox = x0 + o * sc, sx = x0 + D * sc, yc = 170, k = 2.2;
+            h.bg(W, H);
+            const um = Math.max(0, (ho * D - s * (D - o)) / o), pen = (ho * D + s * (D - o)) / o;
+            const tri = (ya, yb, col) => { cx.fillStyle = col; cx.beginPath(); cx.moveTo(x0, yc - s * k / 2); cx.lineTo(sx, yc - ya); cx.lineTo(sx, yc + yb); cx.lineTo(x0, yc + s * k / 2); cx.closePath(); cx.fill(); };
+            const clamp = v2 => Math.max(-150, Math.min(150, v2));
+            cx.fillStyle = 'rgba(253,230,138,.10)';
+            cx.beginPath();
+            cx.moveTo(x0, yc - s * k / 2);
+            cx.lineTo(sx, yc - clamp(pen / 2 * k));
+            cx.lineTo(sx, yc + clamp(pen / 2 * k));
+            cx.lineTo(x0, yc + s * k / 2);
+            cx.fill();
+            cx.fillStyle = 'rgba(2,6,23,.55)';
+            cx.beginPath();
+            cx.moveTo(ox, yc - ho / 2 * k);
+            cx.lineTo(sx, yc - clamp(pen / 2 * k));
+            cx.lineTo(sx, yc + clamp(pen / 2 * k));
+            cx.lineTo(ox, yc + ho / 2 * k);
+            cx.fill();
+            if (um > 0) {
+                cx.fillStyle = 'rgba(0,0,0,.65)';
+                cx.beginPath();
+                cx.moveTo(ox, yc - ho / 2 * k);
+                cx.lineTo(sx, yc - clamp(um / 2 * k));
+                cx.lineTo(sx, yc + clamp(um / 2 * k));
+                cx.lineTo(ox, yc + ho / 2 * k);
+                cx.fill();
+            }
+            cx.strokeStyle = 'rgba(253,224,71,.8)';
+            cx.lineWidth = 1.2;
+            [[-1, -1], [1, 1], [-1, 1], [1, -1]].forEach(([a, b]) => { if (s == 0 && a !== b)
+                return; cx.beginPath(); cx.moveTo(x0, yc + a * s * k / 2); cx.lineTo(ox, yc + b * ho / 2 * k); cx.lineTo(sx, yc + b * (ho / 2 * k + (ho / 2 * k + a * s * k / 2 * (a == b ? 0 : 1) * 0) * 0) * 0 + b * clamp((a == b ? (ho * D - (a == b ? 0 : 0)) / (2 * o) : 0) * k)); cx.stroke(); });
+            cx.fillStyle = '#fde047';
+            cx.beginPath();
+            if (s == 0)
+                cx.arc(x0, yc, 6, 0, 7);
+            else
+                cx.ellipse(x0, yc, 6, Math.max(4, s * k / 2), 0, 0, 7);
+            cx.fill();
+            h.T('المصدر', x0, yc + 38, '#fde68a', 11);
+            cx.fillStyle = '#64748b';
+            cx.fillRect(ox - 4, yc - ho / 2 * k, 8, ho * k);
+            h.T('الجسم 10 cm', ox, yc + ho / 2 * k + 16, '#cbd5e1', 11);
+            cx.fillStyle = '#e5e7eb';
+            cx.fillRect(sx, 20, 6, 290);
+            const a1 = clamp(um / 2 * k), a2 = clamp(pen / 2 * k);
+            cx.fillStyle = 'rgba(253,230,138,.35)';
+            cx.fillRect(sx, yc - a2, 6, 2 * a2);
+            cx.fillStyle = '#000';
+            cx.fillRect(sx, yc - a1, 6, 2 * a1);
+            cx.strokeStyle = '#38bdf8';
+            cx.lineWidth = 1.5;
+            cx.beginPath();
+            cx.moveTo(sx + 14, yc - a1);
+            cx.lineTo(sx + 14, yc + a1);
+            cx.moveTo(sx + 9, yc - a1);
+            cx.lineTo(sx + 19, yc - a1);
+            cx.moveTo(sx + 9, yc + a1);
+            cx.lineTo(sx + 19, yc + a1);
+            cx.stroke();
+            h.T(um.toFixed(0) + ' cm', sx + 26, yc + 4, '#7dd3fc', 12, 'left');
+            h.T('الحاجز', sx + 3, 310, '#cbd5e1', 11);
+            cx.strokeStyle = '#64748b';
+            cx.beginPath();
+            cx.moveTo(x0, 294);
+            cx.lineTo(sx, 294);
+            cx.stroke();
+            h.T(`المصدر–الجسم = ${o} cm`, (x0 + ox) / 2, 288, '#fde68a', 11);
+            h.T(`المصدر–الحاجز = ${D} cm`, (x0 + sx) / 2, 308, '#94a3b8', 11);
+            h.T(`حجم الظل = ${um.toFixed(1)} cm${s > 0 ? ` · شبه الظل ${pen.toFixed(1)} cm` : ''}`, W / 2, 24, '#f8fafc', 13);
+            return `بالتشابه بين المثلثات: حجم الظل ÷ حجم الجسم = بعد الحاجز ÷ بعد الجسم عن المصدر، أي ${um.toFixed(1)} = 10 × ${D} ÷ ${o} لمصدر نقطي. كلما اقترب الجسم من المصدر كبر ظله، وكلما ابتعد صغر. المصدر الممتد (غير النقطي) يعطي ظلًا كاملًا (umbra) محاطًا بشبه ظل (penumbra) أقل عتمة؛ زد حجم المصدر لتراه يتسع.`;
+        })};

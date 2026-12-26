@@ -1,0 +1,6 @@
+window.__yqX["1d43842f56"]=function(__e){var Qbg=__e.Qbg,Qrr=__e.Qrr,Qarrow=__e.Qarrow,Qgraph=__e.Qgraph,Qpanel=__e.Qpanel,QT=__e.QT;return (function(v,t){Qbg();const rho=[1000,1030,900,13600][v.l],P=rho*9.8*v.h/100;Qrr(100,40,140,260,6,'rgba(186,230,253,.08)','#e2e8f0',3);cx.fillStyle=['rgba(56,189,248,.5)','rgba(14,165,233,.6)','rgba(250,204,21,.45)','rgba(148,163,184,.85)'][v.l];cx.fillRect(103,50,134,247);
+  const yy=50+v.h*2.47;cx.fillStyle='#ef4444';cx.beginPath();cx.arc(170,yy,7,0,7);cx.fill();cx.strokeStyle='#ef4444';cx.lineWidth=2;cx.beginPath();cx.moveTo(170,yy);cx.lineTo(280,yy);cx.lineTo(280,120);cx.stroke();
+  const dl=Cl(P/1000*4,0,120);Qrr(270,70,60,200,6,'rgba(30,41,59,.6)','#94a3b8');cx.fillStyle='#38bdf8';cx.fillRect(285,170-dl/2,10,100+dl/2);cx.fillRect(305,170+dl/2,10,100-dl/2);[0,1,2].forEach(i=>{cx.strokeStyle='#64748b';cx.beginPath();cx.moveTo(285,200);cx.stroke()});
+  for(let i=1;i<5;i++)Qarrow(110,50+i*55,140+i*0,50+i*55,'rgba(253,224,71,.5)',2);
+  Qgraph(370,40,260,180,[[0,0],[100,rho*9.8]],{xm:100,ym:13600*9.8/ (v.l==3?1:10),dot:[v.h,P],t:'الضغط مقابل العمق',xl:'cm',c:'#f59e0b'});Qpanel(370,230,260,60);QT('P = ρgh = '+(P/1000).toFixed(2)+' kPa',500,265,'#fde68a',14);
+  return 'يزداد ضغط السائل بزيادة العمق وكثافة السائل: P = ρ g h = '+rho+' × 9.8 × '+(v.h/100)+' = '+P.toFixed(0)+' Pa.'})};

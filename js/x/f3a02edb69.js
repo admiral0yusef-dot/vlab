@@ -1,0 +1,3 @@
+window.__yqX["f3a02edb69"]=function(__e){var Qbg=__e.Qbg,Qbeaker=__e.Qbeaker,Qgraph=__e.Qgraph;return (function(v,t){Qbg();const fs=[T=>35.7+.04*T,T=>179+2.3*T*1.0+.01*T*T,T=>13.3+.9*T+.019*T*T][v.s],sol=fs(v.T),ex=Math.max(0,v.m-sol);Qbeaker(80,100,170,170,.75,'rgba(56,189,248,.35)','100 g ماء');
+  if(ex>0){for(let i=0;i<Math.min(60,ex/2);i++){cx.fillStyle='#f8fafc';cx.fillRect(90+(i*23)%150,258-(Math.floor(i/7))*5,4,4)}}Qgraph(290,30,340,230,Array.from({length:21},(_,i)=>[i*5,fs(i*5)]),{xm:100,ym:fs(100)*1.05,dot:[v.T,fs(v.T)],t:'منحنى الذائبية',xl:'°C',c:'#a78bfa'});
+  return 'الذائبية عند '+v.T+' °C = '+sol.toFixed(1)+' g/100 g ماء. '+(ex>0?'المحلول مشبع وترسب '+ex.toFixed(0)+' g.':'المحلول غير مشبع.')+' تزداد ذائبية معظم المواد الصلبة بارتفاع الحرارة.'})};

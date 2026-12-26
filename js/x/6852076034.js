@@ -1,0 +1,4 @@
+window.__yqX["6852076034"]=function(__e){var Qsky=__e.Qsky,Qground=__e.Qground,Qarrow=__e.Qarrow,Qpanel=__e.Qpanel,QT=__e.QT,Qemo=__e.Qemo;var __f=(function(v,t){Qsky('#bae6fd','#f0f9ff',230);Qground(230,'#84cc16','#3f6212');const F=v.b-v.a,sh=Cl(F/10,-80,80)*Cl((t%4)/2,0,1);cx.strokeStyle='#a16207';cx.lineWidth=6;cx.beginPath();cx.moveTo(100+sh,200);cx.lineTo(540+sh,200);cx.stroke();cx.fillStyle='#ef4444';cx.fillRect(316+sh,190,8,20);
+  for(let i=0;i<3;i++){Qemo('🧍',120+i*40+sh,200,40);Qemo('🧍',440+i*40+sh,200,40)}Qarrow(320,120,320-v.a/4,120,'#60a5fa',5,v.a+' N');Qarrow(320,140,320+v.b/4,140,'#f87171',5,v.b+' N');
+  Qpanel(200,30,240,60,F===0?'قوى متزنة':'قوى غير متزنة');QT('المحصلة = '+Math.abs(F)+' N '+(F>0?'نحو اليمين':F<0?'نحو اليسار':''),320,72,'#fde68a',12);
+  return F===0?'القوى متزنة: المحصلة صفر فيبقى الحبل ساكنًا.':'القوى غير متزنة: المحصلة '+Math.abs(F)+' N فيتحرك الحبل باتجاهها.'});return function(){Qemo=__e.Qemo;return __f.apply(this,arguments)}};

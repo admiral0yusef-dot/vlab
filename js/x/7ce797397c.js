@@ -1,0 +1,21 @@
+window.__yqX["7ce797397c"]=function(__e){var N4dark=__e.N4dark,N4L=__e.N4L,Qpanel=__e.Qpanel,N4poly=__e.N4poly,N4dot=__e.N4dot,N4r=__e.N4r,Qrr=__e.Qrr,N4ln=__e.N4ln,N4el=__e.N4el,QT=__e.QT,N4EN=__e.N4EN,N4P=__e.N4P,N4wrap=__e.N4wrap;return (function(v,t){N4dark();const D=[['🧽',0,0,3,N4L('المثقبات','Sponges')],['🌿',1,2,3,N4L('اللاسعات','Cnidarians')],['🪱',2,3,0,N4L('الديدان المسطحة','Flatworms')],['🪱',2,3,1,N4L('الديدان الأسطوانية','Roundworms')],['🪱',2,3,2,N4L('الحلقيات','Annelids')],['🦋',2,3,2,N4L('المفصليات','Arthropods')],['🧍',2,3,2,N4L('الحبليات','Chordates')]][v.a];
+  const x=110,y=158,wob=Math.sin(t*2)*4;Qpanel(16,42,190,232,N4L('التماثل','Symmetry'));
+  if(v.a===0){N4poly([[78,226],[64,150],[80,100],[108,90],[132,116],[120,150],[152,160],[140,226]],'#f59e0b','#78350f',2);for(let i=0;i<22;i++)N4dot(80+N4r(i)*52,110+N4r(i+30)*105,3.5,'#78350f')}
+  else if(v.a===1){Qrr(96,130,30,92,14,'#4ade80','#14532d',2);for(let i=0;i<7;i++){const a=-Math.PI+i*Math.PI/6;cx.strokeStyle='#4ade80';cx.lineWidth=5;cx.lineCap='round';cx.beginPath();cx.moveTo(111,132);cx.quadraticCurveTo(111+Math.cos(a)*30,120+Math.sin(a)*30,111+Math.cos(a)*55+wob,115+Math.sin(a)*42);cx.stroke()}for(let k=0;k<4;k++){const a=k*.785+t*.2;N4ln(x-Math.cos(a)*78,y-Math.sin(a)*78,x+Math.cos(a)*78,y+Math.sin(a)*78,'rgba(125,211,252,.5)',1,[4,4])}}
+  else if(v.a===6){N4dot(111,98,16,'#fdba9a');Qrr(90,116,42,62,12,'#38bdf8');N4ln(92,122,66,172+wob,'#fdba9a',9);N4ln(130,122,156,172+wob,'#fdba9a',9);N4ln(100,176,94,232,'#1e3a8a',13);N4ln(122,176,128,232,'#1e3a8a',13)}
+  else if(v.a===5){[-1,1].forEach(d=>{const k=1-Math.abs(Math.sin(t*3))*.15;N4el(111+d*34*k,126,32*k,42,'#f97316','#431407',2,d*.5);N4el(111+d*26*k,190,24*k,30,'#fbbf24','#431407',2,-d*.4)});Qrr(105,100,12,120,6,'#1c1917','#a8a29e')}
+  else{const w=[0,0,20,11,14][v.a];N4el(111,160,w,72,['','','#a78bfa','#fda4af','#c2410c'][v.a],'#431407',2);if(v.a===4)for(let i=-5;i<=5;i++)N4ln(98,160+i*12,124,160+i*12,'#7c2d12',1.5);if(v.a===2){N4dot(104,104,3,'#111');N4dot(118,104,3,'#111')}}
+  if(D[1]===2)N4ln(111,66,111,246,'#22d3ee',2,[6,4]);
+  QT([N4L('عديم التماثل','Asymmetrical'),N4L('تماثل شعاعي','Radial symmetry'),N4L('تماثل جانبي','Bilateral symmetry')][D[1]],x,262,'#7dd3fc',12);
+  /* المقطع العرضي */
+  const kx=318,ky=158;Qpanel(216,42,206,232,N4L('المقطع العرضي','Cross-section'));
+  if(D[2]===0){N4dot(kx,ky,66,'#f59e0b');N4dot(kx,ky,38,'#0f172a');for(let i=0;i<30;i++){const a=i*.9,r=44+N4r(i)*18;N4dot(kx+Math.cos(a)*r,ky+Math.sin(a)*r,3,'#78350f')}QT(N4L('لا أنسجة حقيقية','No true tissues'),kx,262,'#fde68a',11)}
+  else{N4dot(kx,ky,70,'#3b82f6');if(D[2]===2){N4dot(kx,ky,54,'#fde68a');N4dot(kx,ky,48,'#facc15');N4dot(kx,ky,26,'#0f172a');QT(N4L('طبقتان مولّدتان','2 germ layers'),kx,262,'#fde68a',11)}
+   else{const cav=D[3];if(cav===0){N4dot(kx,ky,61,'#ef4444');N4dot(kx,ky,24,'#facc15');N4dot(kx,ky,15,'#0f172a')}else if(cav===1){N4dot(kx,ky,61,'#ef4444');N4dot(kx,ky,45,'#e0f2fe');N4dot(kx,ky,22,'#facc15');N4dot(kx,ky,14,'#0f172a')}else{N4dot(kx,ky,61,'#ef4444');N4dot(kx,ky,48,'#e0f2fe');N4dot(kx,ky,33,'#ef4444');N4dot(kx,ky,22,'#facc15');N4dot(kx,ky,13,'#0f172a');N4ln(kx,ky-48,kx,ky-32,'#ef4444',3);N4ln(kx,ky+48,kx,ky+32,'#ef4444',3)}QT(N4L('3 طبقات مولّدة','3 germ layers'),kx,262,'#fde68a',11)}}
+  /* المفتاح والنتيجة */
+  [['#3b82f6',N4L('خارجية','ectoderm')],['#ef4444',N4L('وسطى','mesoderm')],['#facc15',N4L('داخلية','endoderm')],['#e0f2fe',N4L('تجويف','cavity')]].forEach((q,i)=>{const xx=N4EN?438:612,yy=60+i*20;N4dot(xx,yy,6,q[0]);QT(q[1],N4EN?xx+12:xx-12,yy+4,'#cbd5e1',10,N4EN?'left':'right')});
+  const CV=D[2]===0||D[2]===2?N4L('لا ينطبق','not applicable'):[N4L('عديمة التجويف','acoelomate'),N4L('كاذبة التجويف','pseudocoelomate'),N4L('حقيقية التجويف','coelomate')][D[3]];
+  const LY=D[2]===0?N4L('بلا طبقات','none'):D[2]===2?N4L('ثنائية','two'):N4L('ثلاثية','three');
+  N4P(430,144,196,D[4],[[N4L('الطبقات','Layers'),LY],[N4L('التجويف','Cavity'),CV,'#86efac']]);
+  Qrr(430,218,196,56,10,'rgba(8,20,36,.8)','rgba(125,211,252,.3)');N4wrap(N4L('أسس التصنيف: التماثل، الطبقات المولّدة، تجويف الجسم','Basis: symmetry, germ layers, body cavity'),438,240,180,'#e2e8f0',10.5,17);
+  return N4L(`${D[4]}: ${[ 'عديم التماثل','تماثل شعاعي','تماثل جانبي'][D[1]]}، الطبقات: ${LY}، التجويف: ${CV}.`,`${D[4]}: ${['asymmetrical','radial','bilateral'][D[1]]}; layers: ${LY}; cavity: ${CV}.`)})};

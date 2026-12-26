@@ -1,0 +1,7 @@
+window.__yqX["d64879663d"]=function(__e){var N4bg=__e.N4bg,CM=__e.CM,G=__e.G,QT=__e.QT,N4L=__e.N4L,N4fb=__e.N4fb,COL=__e.COL,N4P=__e.N4P,Qrr=__e.Qrr,N4wrap=__e.N4wrap;return (function(v,t){N4bg('#030712','#0b1120');const c=CM[v.c],ok=G.draw(14,48,400,262,v,t);
+  if(ok){QT('3D',398,62,'#67e8f9',10);QT(v.j>=9?N4L('مرتبطة: مركب','Joined: a compound'):N4L('منفصلة: عناصر','Apart: elements'),214,300,v.j>=9?'#86efac':'#fde68a',12)}else N4fb(c[0]+' · '+c[1]);
+  const cnt={};(c[2]||[['Na'],['Cl']]).forEach(a=>cnt[a[0]]=(cnt[a[0]]||0)+1);if(v.c===3){cnt.Fe=2;cnt.O=3}if(v.c===5){cnt.Si=1;cnt.O=2}if(v.c===4){cnt.Na=1;cnt.N=1;cnt.O=3}if(v.c===6){cnt.Ca=1;cnt.C=1;cnt.O=3}if(v.c===1){cnt.Na=1;cnt.Cl=1}
+  const rows=Object.keys(cnt).map(k=>[N4L('ذرات ','atoms of ')+k,String(cnt[k]),'#'+COL[k].toString(16).padStart(6,'0')]);
+  N4P(426,48,204,c[0],[[N4L('الاسم','Name'),c[1].split(' (')[0]]].concat(rows));
+  Qrr(426,182+rows.length*0,204,128,10,'rgba(8,20,36,.78)','rgba(125,211,252,.3)');N4wrap(N4L('خصائص المركب تختلف عن خصائص عناصره: ','A compound differs from its elements: ')+c[4],436,206,184,'#e2e8f0',10.5);
+  return N4L(`${c[0]} (${c[1]}): يتكون من ${Object.keys(cnt).map(k=>cnt[k]+' '+k).join(' + ')} مرتبطة معًا. ${c[4]}. المركب مادة نقية تتكون من ارتباط عنصرين أو أكثر.`,`${c[0]} (${c[1]}): made of ${Object.keys(cnt).map(k=>cnt[k]+' '+k).join(' + ')} joined together. ${c[4]}. A compound is a pure substance of two or more joined elements.`)})};

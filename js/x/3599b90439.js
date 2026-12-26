@@ -1,0 +1,21 @@
+window.__yqX["3599b90439"]=function(__e){return (function(v) {
+            const F = v.bp < 60 ? 0 : v.bp < 80 ? 125 * (v.bp - 60) / 20 : 125, fe = .12 * Math.pow(.0125, v.adh / 100), U = F * fe;
+            dot(110, 160, 38, '#fda4af');
+            dot(110, 160, 22, '#dc2626');
+            cx.strokeStyle = '#38bdf8';
+            cx.lineWidth = 14;
+            cx.beginPath();
+            cx.moveTo(150, 160);
+            cx.bezierCurveTo(230, 60, 300, 60, 330, 160);
+            cx.lineTo(330, 250);
+            cx.lineTo(430, 250);
+            cx.lineTo(430, 150);
+            cx.lineTo(520, 150);
+            cx.stroke();
+            cx.lineWidth = 1;
+            T_('كبيبة بومان + كبة', 50, 225);
+            T_('الأنبوب القريب: يُمتص الجلوكوز', 160, 50);
+            T_('القناة الجامعة: ADH', 360, 235);
+            T_('البول ' + U.toFixed(1) + ' مل/د', 500, 135, '#facc15');
+            return `الترشيح ≈ ${F.toFixed(0)} مل/د · البول ≈ ${U.toFixed(1)} مل/د (يُعاد امتصاص ${(100 - fe * 100).toFixed(1)}٪ من الماء) · الجلوكوز: ${v.g > 180 ? 'يتجاوز العتبة (~180) فيظهر في البول' : 'يُعاد امتصاصه كاملاً'}`;
+        })};

@@ -1,0 +1,6 @@
+window.__yqX["93eb92b8e7"]=function(__e){var Qbg=__e.Qbg,Qrr=__e.Qrr,Qpanel=__e.Qpanel,QT=__e.QT,Qbar=__e.Qbar,Qemo=__e.Qemo;var __f=(function(v,t){Qbg('#0c2a3f','#071624');const kill=v.s?1-Math.exp(-v.d/7):0.45*(1-Math.exp(-v.d/10)),left=Math.round(60*(1-kill));
+  cx.fillStyle='#fcd9b6';Qrr(200,110,240,150,70,'#fcd9b6','#e7b98f',3);for(let i=0;i<4;i++)Qrr(230+i*48,60,34,90,17,'#fcd9b6','#e7b98f',3);Qrr(150,170,80,40,20,'#fcd9b6','#e7b98f',3);
+  for(let i=0;i<left;i++){const a=i*2.4,rr=20+(i*13)%100,x=320+Math.cos(a)*rr*1.1,y=190+Math.sin(a)*rr*.55;Qemo('🦠',x+Math.sin(t*3+i)*2,y,13)}
+  if(v.s)for(let i=0;i<14;i++){const x=200+(i*37)%240,y=120+((i*53+t*20)%130);cx.strokeStyle='rgba(255,255,255,.75)';cx.beginPath();cx.arc(x,y,4+(i%3)*2,0,7);cx.stroke()}
+  Qpanel(470,70,155,120,'الجراثيم المتبقية');QT(left+' من 60',548,120,left>30?'#fca5a5':'#86efac',22);Qbar(485,150,125,10,1-left/60,'#22c55e','نسبة الإزالة');
+  return v.s?`الماء والصابون يزيلان ${Math.round(kill*100)}% من الجراثيم بعد ${v.d} s من الفرك. يُنصح بالفرك 20 ثانية على الأقل.`:`الماء وحده يزيل جزءًا قليلًا من الجراثيم (${Math.round(kill*100)}%). الصابون ضروري لإزالة الجراثيم والدهون.`});return function(){Qemo=__e.Qemo;return __f.apply(this,arguments)}};

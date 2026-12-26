@@ -1,0 +1,5 @@
+window.__yqX["685bad0c4f"]=function(__e){var Qbg=__e.Qbg,Qbeaker=__e.Qbeaker,Qarrow=__e.Qarrow,Qpanel=__e.Qpanel,QT=__e.QT,Qemo=__e.Qemo;var __f=(function(v,t){Qbg();const right=[0,1,2,3][v.m]===v.w,k=right?v.p/100:0,M=[['برادة حديد','رمل'],['رمل','ماء'],['ملح','ماء'],['حصى','رمل']][v.m],T=['المغناطيس','الترشيح','التبخير','الغربال'][v.w];
+  Qbeaker(90,150,130,120,.55,v.m==1||v.m==2?'rgba(56,189,248,.5)':'rgba(214,169,96,.7)','المخلوط');for(let i=0;i<40*(1-k);i++){cx.fillStyle=v.m==0?'#475569':v.m==3?'#78716c':'#fef3c7';cx.beginPath();cx.arc(100+(i*29)%110,240+(i*13)%25,v.m==3?5:2,0,7);cx.fill()}
+  Qemo(['🧲','🧪','🔥','🧺'][v.w],330,140+Math.sin(t*3)*5,60);Qarrow(230,200,290,170,'#94a3b8',2);Qarrow(370,170,430,200,'#94a3b8',2);
+  Qbeaker(440,170,130,100,right?.25+.4*k:.05,v.w==2?'rgba(254,243,199,.9)':'rgba(148,163,184,.7)',M[0]+' منفصل');Qpanel(250,40,200,60,T);QT(right?'طريقة مناسبة ✔':'طريقة غير مناسبة ✘',350,82,right?'#86efac':'#fca5a5',12);
+  return right?'نجحت الطريقة: '+T+' يفصل '+M[0]+' عن '+M[1]+' ('+v.p+'%).':T+' لا يناسب فصل '+M[0]+' عن '+M[1]+'. جرّب طريقة أخرى.'});return function(){Qemo=__e.Qemo;return __f.apply(this,arguments)}};

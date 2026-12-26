@@ -1,0 +1,7 @@
+window.__yqX["10b6d59a2a"]=function(__e){var Qbg=__e.Qbg,Qrr=__e.Qrr,QT=__e.QT,LAD=__e.LAD,EZ=__e.EZ,G12P=__e.G12P;return (function(v,t){t=Math.abs(+t||0);const f=v.u*v.m/(100*45),d=bp=>Cl((4.75-Math.log10(bp))*105*f,0,205),GX=40,GY=78,GW=320,GH=228;Qbg('#101c2e','#060c16');Qrr(GX,GY,GW,GH,8,'#0b1b3a','#38bdf8',1.5);
+  QT('− المهبط (الحُفر)',GX+GW/2,GY-9,'#93c5fd',9.5);QT('+ المصعد',GX+GW/2,GY+GH+10,'#fca5a5',9.5);
+  const lane=(i,frag,lab,hi)=>{const x=GX+30+i*72;Qrr(x-18,GY+8,36,7,2,'#020617');QT(lab,x,GY+26-34+22,hi?'#fde047':'#cbd5e1',9);frag.forEach(bp=>{const y=GY+18+d(bp);cx.fillStyle=hi?'rgba(253,224,71,.95)':'rgba(134,239,172,.8)';cx.shadowColor=hi?'#fde047':'#86efac';cx.shadowBlur=6;cx.fillRect(x-16,y,32,3.2);cx.shadowBlur=0;if(i===0&&v.m>8)QT(bp>=1000?bp/1000+' kb':bp+' bp',x-22,y+2,'#94a3b8',7.5,'right')})};
+  lane(0,LAD,'سلّم قياس',0);EZ.forEach((e,i)=>lane(i+1,e[1],e[0],i===(v.k|0)));
+  const F=EZ[v.k|0][1],mn=Math.min(...F),mx=Math.max(...F);
+  G12P('قطع DNA لامدا بـ '+EZ[v.k|0][0],[['عدد القطع',String(F.length)],['أكبر قطعة',mx+' bp'],['أصغر قطعة',mn+' bp'],['مسافة هجرة أصغر قطعة',(d(mn)/105*4).toFixed(1)+' cm','#86efac']],'DNA سالب الشحنة (مجموعات الفوسفات) فيهاجر نحو القطب الموجب. القطع الأصغر تتحرك أسرع عبر مسام الهلام فتقطع مسافة أكبر. إنزيمات القطع تقطع DNA عند تسلسلات محددة، فيعطي كل إنزيم نمطًا مميزًا من القطع (البصمة الوراثية).');
+  return `قطع DNA بالإنزيم ${EZ[v.k|0][0]} ينتج ${F.length} قطع (من ${mn} إلى ${mx} زوج قواعد). عند ${v.u} V لمدة ${v.m} دقيقة تهاجر القطع الصغيرة مسافة أكبر نحو القطب الموجب.`})};

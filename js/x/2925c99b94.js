@@ -1,0 +1,7 @@
+window.__yqX["2925c99b94"]=function(__e){var ER=__e.ER,Qbg=__e.Qbg,Q2rnd=__e.Q2rnd,Qball=__e.Qball,QT=__e.QT,G12P=__e.G12P;return (function(v,t){t=Math.abs(+t||0);const e=v.e|0,E=ER[e];Qbg('#05060f','#000');const g=cx.createLinearGradient(14,0,386,0);g.addColorStop(0,'#fff');g.addColorStop(.12,'#fde047');g.addColorStop(.3,'#f97316');g.addColorStop(.55,'#7c2d12');g.addColorStop(1,'#0b1026');
+  cx.beginPath();cx.moveTo(14,190);for(let i=0;i<=40;i++){const x=14+i*9.3;cx.lineTo(x,190-(8+Math.pow(i/40,.6)*96))}for(let i=40;i>=0;i--){const x=14+i*9.3;cx.lineTo(x,190+(8+Math.pow(i/40,.6)*96))}cx.closePath();cx.fillStyle=g;cx.fill();
+  for(let i=0;i<30;i++){const fx=.55+Q2rnd(i)*.45,x=14+fx*372,hh=(8+Math.pow(fx,.6)*96)*.85;cx.fillStyle='rgba(255,255,255,.8)';cx.fillRect(x,190+(Q2rnd(i+20)-.5)*2*hh,1.5,1.5)}
+  ER.forEach((q,i)=>{const x=14+[.02,.12,.24,.42,.66,.97][i]*372;cx.strokeStyle=i===e?'#fde047':'rgba(255,255,255,.35)';cx.lineWidth=i===e?3:1;cx.beginPath();cx.moveTo(x,84);cx.lineTo(x,296);cx.stroke();if(i===e){Qball(x,190,6+Math.sin(t*4)*1.5,'#fde047',1)}});
+  QT('الانفجار العظيم',44,70,'#fff',9.5);QT('اليوم',372,70,'#fff',9.5);QT('الزمن ←',200,308,'#94a3b8',9);
+  G12P('المرحلة المختارة',[['الزمن بعد الانفجار',E[1]],['درجة الحرارة',E[2]]],E[0]+': '+E[3]+' أدلة النظرية: توسع الكون (انزياح المجرات نحو الأحمر)، إشعاع الخلفية الكونية الميكروي، ووفرة الهيدروجين والهيليوم.');
+  return `${E[0]} (بعد ${E[1]}، الحرارة ${E[2]}): ${E[3]} تنص نظرية الانفجار العظيم على أن الكون بدأ من حالة شديدة الكثافة والحرارة قبل نحو 13.8 مليار سنة وما زال يتوسع ويبرد.`})};

@@ -1,0 +1,12 @@
+window.__yqX["825c6fc326"]=function(__e){var simu=__e.simu,Qbg=__e.Qbg,Q2rgba=__e.Q2rgba,Q2rnd=__e.Q2rnd,Qrr=__e.Qrr,QT=__e.QT,Qchart=__e.Qchart,Qpanel=__e.Qpanel,Q2txt=__e.Q2txt,Qemo=__e.Qemo;var __f=(function(v,t){t=Math.abs(+t||0);const env=v.e>=1?.85:.15,{pop,hist}=simu(env,v.g|0,v.v/100,v.c<1);Qbg('#14213a','#080e1b');
+  const bark=env>.5?[55,48,42]:[214,206,190];const g=cx.createLinearGradient(30,0,300,0);g.addColorStop(0,Q2rgba(bark.map(x=>x*.75)));g.addColorStop(.5,Q2rgba(bark));g.addColorStop(1,Q2rgba(bark.map(x=>x*.7)));cx.fillStyle=g;cx.fillRect(30,20,270,290);
+  for(let i=0;i<40;i++){cx.strokeStyle='rgba(0,0,0,'+(env>.5?.25:.12)+')';cx.lineWidth=1+Q2rnd(i)*2;cx.beginPath();const x=30+Q2rnd(i+3)*270;cx.moveTo(x,20);cx.bezierCurveTo(x+10,100,x-10,200,x+6,310);cx.stroke()}
+  if(env<.5)for(let i=0;i<14;i++){cx.fillStyle='rgba(132,204,22,.35)';cx.beginPath();cx.ellipse(40+Q2rnd(i+50)*250,30+Q2rnd(i+70)*270,10,6,0,0,7);cx.fill()}
+  pop.slice(0,40).forEach((p,i)=>{const x=50+Q2rnd(i*3+1)*230,y=36+Q2rnd(i*5+2)*256,c=Math.round(235-205*p);cx.save();cx.translate(x,y);cx.fillStyle='rgb('+c+','+(c-6)+','+(c-14)+')';cx.beginPath();cx.ellipse(-6,0,8,5,-.35,0,7);cx.ellipse(6,0,8,5,.35,0,7);cx.fill();cx.fillStyle='rgba(0,0,0,.45)';cx.fillRect(-1,-4,2,8);cx.restore()});
+  Qemo('🐦',270+Math.sin(t*1.3)*16,40+Math.cos(t*1.7)*10,30);
+  const ext=pop.length===0;if(ext){Qrr(60,140,210,44,10,'rgba(127,29,29,.85)','#fca5a5',1);QT('انقرضت الجماعة!',165,162,'#fff',15)}
+  Qchart(312,20,318,150,{title:'متوسط قتامة لون الفراشات وعدد أفرادها',x0:0,x1:20,y0:0,y1:100,xl:'الجيل',series:[{d:hist.map(h=>[h[0],h[1]]),c:'#fbbf24',w:2},{d:hist.map(h=>[h[0],h[2]/60*100]),c:'#34d399',w:2}],fn:[{f:x=>env*100,c:'rgba(226,232,240,.35)',w:1,dash:[4,4]}],leg:[['القتامة %','#fbbf24'],['العدد','#34d399']]});
+  const mean=hist[hist.length-1][1];Qpanel(312,178,318,134,ext?'الانقراض':'الانتخاب الطبيعي');
+  const txt=ext?'تغيرت البيئة بسرعة ولم يكن في الجماعة تنوع كافٍ، فلم يبقَ أفراد ملائمون للبيئة الجديدة وانقرضت. الانقراض: اختفاء جميع أفراد النوع من الأرض.':`الجيل ${v.g|0}: متوسط قتامة اللون ${mean.toFixed(0)}% وعدد الأفراد ${pop.length}. الطيور تلتقط الفراشات الظاهرة على اللحاء، فتنجو المموّهة وتتكاثر، ويصبح لون الجماعة ملائمًا للبيئة (تكيف).`;
+  Q2txt(txt,620,214,290,'#e2e8f0',10.5);
+  return txt+' الأحافير والتغيرات المسجلة عبر الزمن دليل على تغير الكائنات الحية مع تغير بيئاتها.'});return function(){Qemo=__e.Qemo;return __f.apply(this,arguments)}};

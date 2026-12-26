@@ -1,0 +1,4 @@
+window.__yqX["ddd88844b1"]=function(__e){var Qsky=__e.Qsky,Qground=__e.Qground,Qarrow=__e.Qarrow,Qpanel=__e.Qpanel,QT=__e.QT;return (function(v,t){Qsky('#7dd3fc','#e0f2fe',150);Qground(150,'#d6b06b','#92400e');const bal=v.p+v.i-v.e-v.o,lv=Cl(.5+bal/3000,0,1);cx.fillStyle='#0284c7';cx.beginPath();cx.ellipse(320,230,240,40+40*lv,0,0,7);cx.fill();
+  Qarrow(120,60,120,170,'#93c5fd',4,'هطول '+v.p);Qarrow(320,190,320,70,'#fde68a',4,'تبخر '+v.e);Qarrow(20,230,90,230,'#22d3ee',4,'داخل');Qarrow(560,230,630,230,'#f87171',4,'خارج');
+  Qpanel(420,40,210,90,'الموازنة المائية');QT((bal>=0?'+':'')+bal+' mm/سنة',525,80,bal>=0?'#86efac':'#fca5a5',18);QT(bal>=0?'المستوى يرتفع':'المستوى ينخفض',525,110,'#e2e8f0',12);
+  return 'الموازنة المائية = المدخلات (هطول + تدفق داخل) − المخرجات (تبخر + تدفق خارج) = '+bal+' mm. '+(bal<0?'عجز مائي كما يحدث للبحر الميت.':'فائض مائي.')})};

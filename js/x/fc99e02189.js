@@ -1,0 +1,18 @@
+window.__yqX["fc99e02189"]=function(__e){var N=__e.N,dx=__e.dx,Qbg=__e.Qbg,Lm=__e.Lm,Qrr=__e.Qrr,Qball=__e.Qball,QT=__e.QT,Qarrow=__e.Qarrow,Qpanel=__e.Qpanel,Qchart=__e.Qchart;var st;var __f=(function(v,t){const c=v.fq*v.l,ts=Math.min(1,2/v.fq),key=v.fq+'|'+v.l;
+  if(!st||t<st.lt-.5||st.key!==key){st={key,lt:t,y:new Float64Array(N),yp:new Float64Array(N),tt:0,hist:[],lam:null}}
+  const dtf=Math.min(.05,Math.max(0,t-st.lt))*ts;st.lt=t;const dtm=.5*dx/c,n=Math.max(1,Math.ceil(dtf/dtm)),h=dtf/n,r2=(c*h/dx)**2,A=.35;
+  for(let s=0;s<n;s++){const y=st.y,yp=st.yp,yn=new Float64Array(N);st.tt+=h;const ramp=Math.min(1,st.tt*v.fq/1.5);yn[0]=A*ramp*Math.sin(2*Math.PI*v.fq*st.tt);
+   for(let i=1;i<N-1;i++)yn[i]=2*y[i]-yp[i]+r2*(y[i+1]-2*y[i]+y[i-1]);
+   const k=(c*h-dx)/(c*h+dx);yn[N-1]=y[N-2]+k*(yn[N-2]-y[N-1]);st.yp=y;st.y=yn}
+  /* قياس الطول الموجي من القمم المتتالية */const Y=st.y;let pk=[];for(let i=2;i<N-2;i++)if(Y[i]>Y[i-1]&&Y[i]>=Y[i+1]&&Y[i]>A*.5)pk.push(i);if(pk.length>=2){let s=0;for(let i=1;i<pk.length;i++)s+=pk[i]-pk[i-1];st.lam=s/(pk.length-1)*dx}
+  const mi=Math.round(N*.55);if(!st.hist.length||st.tt-st.hist[st.hist.length-1][0]>.01)st.hist.push([st.tt,Y[mi]]);while(st.hist.length&&st.hist[0][0]<st.tt-Math.max(1.2,3/v.fq))st.hist.shift();
+  Qbg('#0b1a2e','#050c18');const X0=58,X1=622,px=(X1-X0)/Lm,Yc=136,sy=105;
+  Qrr(18,Yc-32,38,64,8,'#334155','rgba(0,0,0,.4)',1);Qball(37,Yc+Y[0]*sy*(v.m?0:1),7,'#ef4444');QT('مهتز',37,Yc+44,'#94a3b8',9);
+  /* مسطرة بالمتر */cx.strokeStyle='rgba(148,163,184,.4)';cx.lineWidth=1;cx.beginPath();cx.moveTo(X0,212);cx.lineTo(X1,212);cx.stroke();for(let m=0;m<=Lm;m++){const x=X0+m*px;cx.beginPath();cx.moveTo(x,208);cx.lineTo(x,218);cx.stroke();QT(m+' m',x,226,'#94a3b8',9)}
+  if(!v.m){cx.save();cx.strokeStyle='rgba(56,189,248,.25)';cx.lineWidth=7;cx.lineCap='round';cx.beginPath();for(let i=0;i<N;i++){const x=X0+i*dx*px,y=Yc-Y[i]*sy;i?cx.lineTo(x,y):cx.moveTo(x,y)}cx.stroke();cx.strokeStyle='#38bdf8';cx.lineWidth=2.4;cx.stroke();cx.restore();
+   for(let i=0;i<N;i+=5){const x=X0+i*dx*px,y=Yc-Y[i]*sy;Qball(x,y,i===mi?6:3.4,i===mi?'#f43f5e':'#7dd3fc')}}
+  else{for(let i=0;i<N;i+=2){const x=X0+i*dx*px+Y[i]*px*.5,d=(i>0&&i<N-1)?(Y[i+1]-Y[i-1]):0,comp=Math.max(-1,Math.min(1,-d*6));cx.strokeStyle=Math.abs(comp)<.06?'rgba(148,163,184,.45)':comp>0?'rgba(248,113,113,'+(.35+comp*.6)+')':'rgba(125,211,252,'+(.4-comp*.4)+')';cx.lineWidth=i===mi||i===mi+1?3:1.6;cx.beginPath();cx.moveTo(x,Yc-48);cx.lineTo(x,Yc+48);cx.stroke()}QT('تضاغط',X0+90,Yc-62,'#fca5a5',10);QT('تخلخل',X0+170,Yc-62,'#93c5fd',10)}
+  if(st.lam&&!v.m&&pk.length>=2){const a=X0+pk[0]*dx*px,b=X0+pk[1]*dx*px,yy=Yc-A*sy-18;Qarrow(a,yy,b,yy,'#fde047',1.6);Qarrow(b,yy,a,yy,'#fde047',1.6);QT('λ',(a+b)/2,yy-10,'#fde047',13)}
+  Qpanel(350,238,272,76,null);QT('v = f × λ = '+v.fq+' × '+v.l+' = '+c.toFixed(1)+' m/s',486,256,'#e2e8f0',12);QT('λ مقيس من القمم: '+(st.lam?st.lam.toFixed(2)+' m':'…'),486,278,'#fde047',11);QT('T = 1/f = '+(1/v.fq).toFixed(2)+' s'+(ts<1?'  ·  عرض بطيء ×'+ts.toFixed(2):''),486,298,'#94a3b8',10);
+  Qchart(58,238,282,76,{x0:Math.max(0,st.tt-Math.max(1.2,3/v.fq)),x1:Math.max(Math.max(1.2,3/v.fq),st.tt),y0:-A*1.3,y1:A*1.3,xl:'t (s)',series:[{d:st.hist,c:'#f43f5e'}],fn:[{f:x=>0,c:'rgba(255,255,255,.2)',w:1}]});QT('إزاحة الجسيم الأحمر مع الزمن',330,248,'#fda4af',9,'right');
+  return `${v.m?'موجة طولية: تهتز الجسيمات موازية لاتجاه الانتشار فتتكون تضاغطات وتخلخلات':'موجة مستعرضة: تهتز الجسيمات عموديًا على اتجاه الانتشار'}. السرعة v = f λ = ${c.toFixed(1)} m/s، والجسيم الواحد يهتز في مكانه بزمن دوري ${(1/v.fq).toFixed(2)} s بينما تنتقل الطاقة على طول الوسط.`});return function(){st=__e.st;try{return __f.apply(this,arguments)}finally{__e.st=st}}};

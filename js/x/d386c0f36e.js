@@ -1,0 +1,3 @@
+window.__yqX["d386c0f36e"]=function(__e){var Qbg=__e.Qbg,Qbeaker=__e.Qbeaker,QT=__e.QT,Qgraph=__e.Qgraph;return (function(v,t){Qbg();const res=500,left=Math.max(0,res-v.c*v.y),pts=Array.from({length:51},(_,i)=>[i,Math.max(0,res-v.c*i)]),end=Math.ceil(res/v.c);
+  Qbeaker(80,80,110,200,left/res,'rgba(30,27,24,.85)','المخزون');QT(left+' / '+res,135,70,'#fde68a',13);Qgraph(250,50,370,230,pts,{xm:50,ym:res,dot:[v.y,left],t:'المخزون المتبقي عبر الزمن',xl:'سنة',c:'#f59e0b'});
+  return left>0?'بعد '+v.y+' سنة يبقى '+left+' وحدة. يكفي المخزون نحو '+end+' سنة بهذا الاستهلاك.':'نفد المخزون! النفط مورد غير متجدد، والترشيد يطيل مدته.'})};

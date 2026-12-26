@@ -1,0 +1,4 @@
+window.__yqX["afb5b909ef"]=function(__e){var Qbg=__e.Qbg,Qthermo=__e.Qthermo,QT=__e.QT,Qbeaker=__e.Qbeaker,Qpart=__e.Qpart,Qpanel=__e.Qpanel;return (function(v,t){Qbg();const i=[1,2,3][v.i],dTf=1.86*i*v.m,dTb=.512*i*v.m;Qthermo(140,70,180,-dTf,10,-20);QT('درجة التجمد',140,290,'#cbd5e1',11);Qthermo(320,70,180,100+dTb,110,95);QT('درجة الغليان',320,290,'#cbd5e1',11);
+  Qbeaker(400,140,110,130,.7,'rgba(56,189,248,.45)','المحلول');Qpart(405,180,100,85,Math.round(v.m*i*8),2,t,'#fde047',3);
+  Qpanel(30,30,270,30);QT('ΔTf = Kf·m·i = 1.86 × '+v.m+' × '+i+' = '+dTf.toFixed(2)+' °C',165,50,'#fde68a',11);Qpanel(330,30,300,30);QT('ΔTb = Kb·m·i = 0.512 × '+v.m+' × '+i+' = '+dTb.toFixed(2)+' °C',480,50,'#fde68a',11);
+  return 'الخصائص الجامعة تعتمد على عدد دقائق المذاب: الانخفاض في درجة التجمد = '+dTf.toFixed(2)+' °C والارتفاع في درجة الغليان = '+dTb.toFixed(2)+' °C. لذلك يُرش الملح على الطرق المتجمدة.'})};

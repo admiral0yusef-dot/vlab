@@ -1,0 +1,7 @@
+window.__yqX["c7b614dded"]=function(__e){var H=__e.H,BANK=__e.BANK,ph=__e.ph,PL=__e.PL,per=__e.per,L=__e.L,f3=__e.f3,f2=__e.f2,Q3=__e.Q3,M=__e.M,YPS=__e.YPS,draw=__e.draw,QT=__e.QT;return (function(v,t){
+    H.bank(cur[0]+"|"+cur[2],BANK);var P=ph(v),sel=PL[P.pl-1],a=sel[2],T=per(P.pl-1);
+    var res=L('النظام الشمسي: الكواكب تدور حول الشمس في مدارات شبه دائرية، وكلما بعد الكوكب زادت مدة دورته. قانون كبلر الثالث: مربع الزمن الدوري (بالسنوات) = مكعب نصف قطر المدار (بالوحدات الفلكية): T² = a³. الكوكب المحدد: '+sel[0]+' · a = '+f3(a)+' AU · T = '+f2(T)+' سنة · السرعة المدارية '+f2(29.78/Math.sqrt(a))+' km/s. الرسم والأرقام مأخوذة من المعادلة نفسها، والمسافات والأحجام في المشهد مضغوطة ليظهر النظام كله.',
+     'The Solar System: planets orbit the Sun and the farther the planet the longer its year. Kepler\'s third law: T² = a³ (years, AU). Selected planet: '+sel[1]+' · a = '+f3(a)+' AU · T = '+f2(T)+' yr · orbital speed '+f2(29.78/Math.sqrt(a))+' km/s. Distances and sizes in the scene are compressed so the whole system fits.');
+    try{Q3.use();var now=typeof t==='number'?t:performance.now()/1000,dt=M.last==null||document.hidden?0:Math.min(.1,Math.max(0,now-M.last));M.last=now;if(M.paused){dt=0;if(M.step){dt=.1;M.step=0}}
+     M.t+=dt;M.yr+=dt*YPS[P.spd-1];Q3.tick(dt);draw(P)}catch(e){console.warn('3D solar',e);cx.restore&&0;cx.fillStyle='#0b2d4a';cx.fillRect(0,0,640,320);QT('T² = a³',320,160,'#fff',24)}
+    return res})};

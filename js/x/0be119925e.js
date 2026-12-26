@@ -1,0 +1,4 @@
+window.__yqX["0be119925e"]=function(__e){var Qbg=__e.Qbg,Qbeaker=__e.Qbeaker,QT=__e.QT,Qarrow=__e.Qarrow,Qemo=__e.Qemo;var __f=(function(v,t){Qbg();const n=Math.min(7,1+Math.floor(v.y/15)),C=['#fde68a','#d6b06b','#a16207','#e7e5e4','#78716c','#fca5a5','#bef264'],nm=['رمل','طين رملي','طين','حجر جيري','صلصال','غرين','رمل حديث'];
+  Qbeaker(120,40,300,260,0,'');for(let i=0;i<n;i++){const y=296-(i+1)*34;cx.fillStyle=C[i];cx.fillRect(123,y,294,34);cx.strokeStyle='rgba(0,0,0,.25)';cx.beginPath();cx.moveTo(123,y);cx.lineTo(417,y);cx.stroke();QT(nm[i],460,y+22,'#e2e8f0',11,'left');if(v.f&&i<4)Qemo(['🐚','🦴','🌿','🐟'][i],170+i*60,y+18,18)}
+  Qarrow(560,280,560,60,'#fde047',3);QT('أحدث',560,48,'#fde047',11);QT('أقدم',560,300,'#fde047',11);
+  return 'تترسب الطبقات واحدة فوق أخرى: الطبقة السفلى أقدم والعليا أحدث (قانون تعاقب الطبقات). عدد الطبقات الآن: '+n+'.'});return function(){Qemo=__e.Qemo;return __f.apply(this,arguments)}};

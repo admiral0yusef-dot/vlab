@@ -1,0 +1,13 @@
+window.__yqX["7971e7d1c2"]=function(__e){var Qbg=__e.Qbg,N4L=__e.N4L,Qrr=__e.Qrr,QT=__e.QT,N4star=__e.N4star,N4kid=__e.N4kid,Qemo=__e.Qemo;var __f=(function(v,t){Qbg('#0c4a6e','#082f49');
+  /* كميات تقديرية (لتر) للمقارنة فقط */
+  const U=[[12,1],[150,40],[100,25],[30,0]],use=[v.a,v.b,v.c,v.d].map((x,i)=>U[i][x]),tot=use.reduce((a,b)=>a+b,0),max=292,save=max-tot;
+  const NM=[N4L('الأسنان','Teeth'),N4L('الاستحمام','Bath'),N4L('الحديقة','Garden'),N4L('الصنبور','Tap')],IC=[v.a?'🥛':'🚰',v.b?'🚿':'🛁',v.c?'⛲':'🧵',v.d?'✅':'💧'];
+  for(let i=0;i<4;i++){const x=30+i*102,y=60;Qrr(x,y,92,120,14,[v.a,v.b,v.c,v.d][i]?'rgba(34,197,94,.25)':'rgba(239,68,68,.22)',[v.a,v.b,v.c,v.d][i]?'#86efac':'#fca5a5',2);Qemo(IC[i],x+46,y+40,36);QT(NM[i],x+46,y+86,'#e0f2fe',12);QT(use[i]+' L',x+46,y+108,[v.a,v.b,v.c,v.d][i]?'#86efac':'#fca5a5',13);
+   if(![v.a,v.b,v.c,v.d][i])for(let k=0;k<3;k++){const yy=y+52+((t*60+k*14)%30);cx.fillStyle='#38bdf8';cx.beginPath();cx.arc(x+70,yy,3,0,7);cx.fill()}}
+  /* خزان الماء */
+  const tx=460,ty=50,tw=150,th=200,lev=save/max;Qrr(tx,ty,tw,th,12,'rgba(15,23,42,.6)','#e0f2fe',2);const ly=ty+th-6-(th-12)*lev;const g=cx.createLinearGradient(0,ly,0,ty+th);g.addColorStop(0,'#38bdf8');g.addColorStop(1,'#0369a1');cx.fillStyle=g;cx.beginPath();cx.moveTo(tx+6,ly);for(let x=0;x<=tw-12;x+=6)cx.lineTo(tx+6+x,ly+Math.sin(t*3+x*.1)*2);cx.lineTo(tx+tw-6,ty+th-6);cx.lineTo(tx+6,ty+th-6);cx.fill();
+  QT(N4L('الماء الموفَّر','Water saved'),tx+tw/2,ty-8,'#fde68a',12);QT(save+' L',tx+tw/2,ty+th/2,'#fff',20);QT('≈ '+Math.round(save/10)+N4L(' دلو',' buckets'),tx+tw/2,ty+th/2+24,'#e0f2fe',12);
+  const stars=[v.a,v.b,v.c,v.d].reduce((a,b)=>a+b,0);for(let i=0;i<4;i++)N4star(60+i*40,215,13,i<stars?'#fde047':'rgba(148,163,184,.35)');QT(N4L('نجوم التوفير','Saving stars'),300,220,'#e0f2fe',12);
+  QT(N4L('الاستهلاك اليومي (تقديري): ','Daily use (estimate): ')+tot+' L',220,252,'#bae6fd',12);
+  N4kid(stars===4?N4L('أحسنت! أنت بطل توفير الماء 🏆','Well done! You are a water-saving hero 🏆'):N4L('الأردن يعاني من شح المياه، وفّر كل قطرة','Jordan has a water shortage: save every drop'),stars===4);
+  return N4L(`استهلاكك اليومي التقريبي ${tot} لترًا، وتوفّر ${save} لترًا (نحو ${Math.round(save/10)} دلوًا). أغلق الصنبور جيدًا، واستخدم الكوب عند تنظيف الأسنان، والدوش القصير بدل الحوض، والمرش لري النباتات. (الكميات تقريبية للمقارنة).`,`Your estimated daily use is ${tot} L and you save ${save} L (about ${Math.round(save/10)} buckets). Close the tap well, use a cup for brushing, a short shower instead of a bath, and a sprinkler for plants. (Amounts are estimates.)`)});return function(){Qemo=__e.Qemo;return __f.apply(this,arguments)}};

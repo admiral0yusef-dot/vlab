@@ -1,0 +1,5 @@
+window.__yqX["83dee7b3fb"]=function(__e){var Qbg=__e.Qbg,QT=__e.QT,Qrr=__e.Qrr,Qpanel=__e.Qpanel;return (function(v,t){Qbg();let lo=0,hi=Math.min(v.a,v.b);for(let k=0;k<60;k++){const x=(lo+hi)/2,q=(2*x)**2/((v.a-x)*(v.b-x)+1e-12);if(q<v.K)lo=x;else hi=x}const x=(lo+hi)/2,A=v.a-x,B=v.b-x,C=2*x;
+  QT('A(g) + B(g) ⇌ 2C(g)',320,60,'#fde68a',16);const rows=[['','[A]','[B]','[C]'],['ابتدائي',v.a.toFixed(2),v.b.toFixed(2),'0'],['التغير','−x','−x','+2x'],['الاتزان',A.toFixed(3),B.toFixed(3),C.toFixed(3)]];rows.forEach((r,i)=>r.forEach((c,j)=>{Qrr(110+j*110,85+i*38,104,32,6,i===0||j===0?'rgba(30,64,175,.6)':'rgba(15,23,42,.8)','#334155');QT(c,162+j*110,107+i*38,i===3&&j>0?'#86efac':'#e2e8f0',12)}));
+  [[A,'#60a5fa','A'],[B,'#f472b6','B'],[C,'#fde047','C']].forEach(([val,c,l],i)=>{Qrr(150+i*120,300-val*50,60,val*50,4,c);QT(l+' '+val.toFixed(2),180+i*120,296-val*50,'#e2e8f0',10)});
+  Qpanel(500,240,130,60,'x');QT(x.toFixed(3)+' M',565,282,'#fde68a',13);
+  return 'جدول ICE: Kc = [C]² / ([A][B]) = '+v.K+' ← x = '+x.toFixed(3)+' M، فتكون التراكيز عند الاتزان: [A] = '+A.toFixed(3)+'، [B] = '+B.toFixed(3)+'، [C] = '+C.toFixed(3)+' M.'})};

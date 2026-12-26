@@ -1,0 +1,5 @@
+window.__yqX["831a6b9199"]=function(__e){var Qbg=__e.Qbg,QT=__e.QT;return (function(v,t){Qbg('#020617','#0b1120');cx.fillStyle='rgba(186,230,253,.18)';cx.strokeStyle='#bae6fd';cx.lineWidth=2;cx.beginPath();cx.moveTo(320,70);cx.lineTo(420,250);cx.lineTo(220,250);cx.closePath();cx.fill();cx.stroke();
+  const inY=150+(v.a-45)*1.2;cx.strokeStyle='#fff';cx.lineWidth=4;cx.beginPath();cx.moveTo(40,inY+40);cx.lineTo(268,inY);cx.stroke();
+  const cols=v.w==0?['#ef4444','#f97316','#facc15','#22c55e','#3b82f6','#4f46e5','#a855f7']:v.w==1?['#ef4444']:['#3b82f6'];cols.forEach((c,i)=>{const k=v.w==0?i:v.w==1?0:4;cx.strokeStyle=c;cx.lineWidth=3;cx.beginPath();cx.moveTo(268,inY);cx.lineTo(372,inY+10+k*4);cx.lineTo(620,inY+40+k*22+(v.a-45));cx.stroke()});
+  if(v.w==0)['أحمر','برتقالي','أصفر','أخضر','أزرق','نيلي','بنفسجي'].forEach((n,i)=>QT(n,590,inY+44+i*22+(v.a-45),'#e2e8f0',10,'right'));
+  return v.w==0?'يتحلل الضوء الأبيض عند مروره في المنشور إلى ألوان الطيف السبعة لأن كل لون ينكسر بزاوية مختلفة (البنفسجي أكثرها انكسارًا).':'الضوء أحادي اللون ينكسر ولا يتحلل إلى ألوان أخرى.'})};

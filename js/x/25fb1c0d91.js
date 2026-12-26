@@ -1,0 +1,51 @@
+window.__yqX["25fb1c0d91"]=function(__e){return (function(v, t) {
+            const h = YQH(cx), T0 = t || performance.now() / 1000, md = v.mode | 0;
+            let V = v.V, R = v.R, I = v.I;
+            if (md == 0)
+                I = V / R;
+            else if (md == 1)
+                V = I * R;
+            else
+                R = V / I;
+            const P = V * I, L = 70, Rr = 410, Tp = 100, Bt = 250, cy = 175, mx = 240, heat = Math.min(1, P / 80);
+            h.bg(W, H);
+            const pts = [[L, cy - 24], [L, Tp], [Rr, Tp], [Rr, Bt], [L, Bt], [L, cy + 24]];
+            h.L([[L, cy - 24], [L, Tp], [mx - 42, Tp]]);
+            h.L([[mx + 42, Tp], [Rr, Tp], [Rr, Bt], [mx + 22, Bt]]);
+            h.L([[mx - 22, Bt], [L, Bt], [L, cy + 24]]);
+            h.L([[mx - 42, Tp], [mx - 42, 50], [mx - 20, 50]], '#93c5fd', 3);
+            h.L([[mx + 42, Tp], [mx + 42, 50], [mx + 20, 50]], '#93c5fd', 3);
+            [[mx - 42, Tp], [mx + 42, Tp]].forEach(q => { cx.fillStyle = '#e2e8f0'; cx.beginPath(); cx.arc(q[0], q[1], 4.5, 0, 7); cx.fill(); });
+            h.dots(pts.slice().reverse(), 22, T0 * (.03 + Math.min(.5, I * .012)), '#38bdf8', 3.2);
+            h.cell(L, cy, V.toFixed(1));
+            h.res(mx, Tp, heat, 'R = ' + R.toFixed(1) + ' Ω');
+            h.meter(mx, Bt, 'A', I.toFixed(2) + ' A', '#34d399');
+            h.meter(mx, 50, 'V', null, '#93c5fd');
+            h.T(V.toFixed(1) + ' V', mx, 16, '#93c5fd', 12);
+            h.arrow(340, Tp, 1, 0);
+            h.T('I', 340, Tp - 14, '#fbbf24', 13);
+            h.T('التيار الاصطلاحي (+ → −)', 350, Bt + 44, '#fbbf24', 10);
+            h.T('● حركة الإلكترونات', 150, Bt + 44, '#7dd3fc', 10);
+            const gx = 450, gy = 60, gw = 170, gh = 170;
+            cx.fillStyle = 'rgba(255,255,255,.06)';
+            cx.fillRect(gx, gy, gw, gh);
+            cx.strokeStyle = '#64748b';
+            cx.strokeRect(gx, gy, gw, gh);
+            const Vm = 24, Im = Math.max(5, Math.ceil(24 / Math.max(R, 1)) + 1);
+            cx.strokeStyle = '#38bdf8';
+            cx.lineWidth = 2;
+            cx.beginPath();
+            cx.moveTo(gx, gy + gh);
+            cx.lineTo(gx + gw, gy + gh - Math.min(gh, Vm / R / Im * gh));
+            cx.stroke();
+            cx.fillStyle = '#fde68a';
+            cx.beginPath();
+            cx.arc(gx + V / Vm * gw, gy + gh - Math.min(gh, I / Im * gh), 5, 0, 7);
+            cx.fill();
+            h.T('V (V) →', gx + gw - 4, gy + gh + 14, '#94a3b8', 10, 'right');
+            h.T('↑ I (A)', gx + 6, gy - 6, '#94a3b8', 10, 'left');
+            h.T('ميل الخط = 1/R', gx + gw / 2, gy + 14, '#7dd3fc', 10);
+            h.T('علاقة V–I (خط مستقيم)', gx + gw / 2, gy - 18, '#bff3ff', 11);
+            h.T(`${['I = V/R', 'V = I·R', 'R = V/I'][md]}  ·  V = ${V.toFixed(1)} V · I = ${I.toFixed(2)} A · R = ${R.toFixed(1)} Ω · P = ${P.toFixed(1)} W`, W / 2, H - 10, '#f8fafc', 12);
+            return `قانون أوم: V = I·R. اختر المتغير الذي تريد حسابه: (0) التيار I = V/R، (1) الجهد V = I·R، (2) المقاومة R = V/I، وحرّك المتغيرين الآخرين. الآن V = ${V.toFixed(1)} V وI = ${I.toFixed(2)} A وR = ${R.toFixed(1)} Ω والقدرة P = V·I = ${P.toFixed(1)} W. عند ثبات R يتناسب I طرديًا مع V (خط مستقيم ميله 1/R)، وعند ثبات V يتناسب I عكسيًا مع R. يُوصل الأميتر على التوالي والفولتميتر على التوازي.`;
+        })};

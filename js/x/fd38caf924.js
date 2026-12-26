@@ -1,0 +1,15 @@
+window.__yqX["fd38caf924"]=function(__e){var N4L=__e.N4L,Qsky=__e.Qsky,Qground=__e.Qground,Qrr=__e.Qrr,QT=__e.QT,Qpanel=__e.Qpanel,Qbar=__e.Qbar,N4kid=__e.N4kid,Qemo=__e.Qemo;var __f=(function(v,t){const RS=[[N4L('محمية ضانا (الطفيلة)','Dana reserve (Tafilah)'),'🐐',N4L('الماعز الجبلي','Mountain goat'),'#b45309','#fde68a'],[N4L('غابات برقش','Burqush forests'),'🐦',N4L('طائر الحجل','Partridge'),'#15803d','#bbf7d0'],[N4L('محمية الأزرق المائية','Azraq wetland reserve'),'🦆',N4L('طيور الماء','Water birds'),'#0369a1','#bae6fd'],[N4L('محمية عجلون','Ajloun reserve'),'🌳',N4L('أشجار الغابة','Forest trees'),'#166534','#dcfce7'],[N4L('محمية الشومري','Shaumari reserve'),'🦌',N4L('غزال المها العربي','Arabian oryx'),'#a16207','#fef3c7']][v.r];
+  Qsky('#7dd3fc','#e0f2fe',210);Qground(210,RS[3],'#1c1917');
+  for(let i=0;i<5;i++){const x=40+i*130+((t*8+i*40)%30);Qemo('☁️',x%W,40+(i%2)*18,26)}
+  if(v.r===2){cx.fillStyle='#38bdf8';cx.beginPath();cx.ellipse(250,250,150,28,0,0,7);cx.fill()}
+  if(v.r===3||v.r===1)for(let i=0;i<7;i++)Qemo('🌲',30+i*58,196-(i%2)*8,40);
+  if(v.r===0)for(let i=0;i<4;i++){cx.fillStyle='#92400e';cx.beginPath();cx.moveTo(20+i*110,212);cx.lineTo(75+i*110,120+(i%2)*20);cx.lineTo(130+i*110,212);cx.fill()}
+  if(v.r===4)for(let i=0;i<5;i++)Qemo('🌵',40+i*95,200,26);
+  const need=[v.s,v.w,v.f,v.p],n=need.reduce((a,b)=>a+b,0),happy=n/4;
+  const icons=[['🏠',N4L('مأوى','Shelter')],['💧',N4L('ماء','Water')],['🍃',N4L('غذاء','Food')],['🛡️',N4L('رعاية وحماية','Care')]];
+  icons.forEach((q,i)=>{const x=60+i*100,y=258;Qrr(x-38,y-22,76,44,12,need[i]?'rgba(34,197,94,.9)':'rgba(71,85,105,.75)',need[i]?'#dcfce7':'#94a3b8',2);Qemo(q[0],x-18,y,20);QT(q[1],x+12,y+5,'#fff',11)});
+  const bob=Math.sin(t*(2+3*happy))*(3+6*happy);Qemo(RS[1],230,175+bob,44+happy*16);if(happy>=1){for(let i=0;i<6;i++){const a=t*2+i;Qemo('✨',230+Math.cos(a)*55,170+Math.sin(a)*30,14)}}if(happy<.5)Qemo('😟',268,140,20);
+  Qpanel(440,50,190,120,RS[0]);QT(RS[2],535,96,RS[4],15);Qbar(455,125,160,12,happy,happy>=1?'#22c55e':happy>=.5?'#facc15':'#ef4444',N4L('سعادة الكائن','Happiness'),n+'/4');
+  QT(happy>=1?N4L('محمية كاملة!','A complete reserve!'):N4L('ما زال ينقصه شيء','Something is missing'),535,155,happy>=1?'#86efac':'#fca5a5',12);
+  N4kid(N4L('المحمية توفر للكائنات: مأوى وماء وغذاء ورعاية وحماية','A reserve gives: shelter, water, food, care and protection'),happy>=1);
+  return happy>=1?N4L(`${RS[0]}: وفّرت المحمية للكائنات جميع حاجاتها، فأصبح ${RS[2]} آمنًا وسعيدًا. المحمية الطبيعية مكان تجد فيه الكائنات الحية المأوى والماء والغذاء والرعاية والحماية.`,`${RS[0]}: the reserve gives all needs, so the ${RS[2]} is safe and happy. A nature reserve is a place where living things find shelter, water, food, care and protection.`):N4L(`${RS[0]}: توفّرت ${n} من 4 حاجات فقط. الكائن الحي يحتاج جميع حاجاته ليعيش آمنًا، أكمل الحاجات الناقصة.`,`${RS[0]}: only ${n} of 4 needs are given. A living thing needs all its needs to live safely; add the missing ones.`)});return function(){Qemo=__e.Qemo;return __f.apply(this,arguments)}};

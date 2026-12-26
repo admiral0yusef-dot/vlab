@@ -1,0 +1,5 @@
+window.__yqX["58bbb0440e"]=function(__e){var Qsky=__e.Qsky,Qground=__e.Qground,Qpanel=__e.Qpanel,QT=__e.QT,Qemo=__e.Qemo;var __f=(function(v,t){Qsky('#7dd3fc','#e0f2fe',200);Qground(200,'#65a30d','#3f6212');cx.fillStyle='#0284c7';cx.beginPath();cx.ellipse(470,250,150,40,0,0,7);cx.fill();
+  const bio=[['🌳',90,150],['🐇',190,215],['🦊',260,225],['🐸',380,235],['🐟',470,255],['🦆',540,235],['🌾',150,225],['🐝',320,120]],abio=[['☀️',570,60],['💧',470,280],['🪨',230,270],['💨',120,70],['🌡️',600,170]];
+  if(v.k!==2)bio.forEach(([e,x,y],i)=>Qemo(e,x+Math.sin(t*2+i)*3,y,32));if(v.k!==1)abio.forEach(([e,x,y],i)=>{Qemo(e,x,y,34);if(v.k===2){cx.strokeStyle='#fde047';cx.lineWidth=2;cx.beginPath();cx.arc(x,y,24,0,7);cx.stroke()}});
+  Qpanel(330,30,210,70,v.k===1?'العوامل الحية':v.k===2?'العوامل غير الحية':'النظام البيئي');QT(v.k===1?'نباتات وحيوانات ومحللات':v.k===2?'ضوء، ماء، هواء، تربة، حرارة':'عوامل حية + غير حية متفاعلة',435,80,'#e2e8f0',11);
+  return 'يتكوّن النظام البيئي من عوامل حية (نباتات وحيوانات ومحللات) وعوامل غير حية (ضوء وماء وهواء وتربة وحرارة) تتفاعل معًا.'});return function(){Qemo=__e.Qemo;return __f.apply(this,arguments)}};

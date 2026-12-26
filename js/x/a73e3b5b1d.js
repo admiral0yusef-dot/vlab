@@ -1,0 +1,6 @@
+window.__yqX["a73e3b5b1d"]=function(__e){var H=__e.H,BANK=__e.BANK,ph=__e.ph,MOL=__e.MOL,EL=__e.EL,L=__e.L,f2=__e.f2,Q3=__e.Q3,M=__e.M,draw=__e.draw,QT=__e.QT;return (function(v,t){
+    H.bank(cur[0]+"|"+cur[2],BANK);var P=ph(v),m=MOL[P.m],mass=0;m.at.forEach(function(a){mass+=EL[a[0]].m});
+    var res=L('الجزيء '+m.n+' ('+m.f+'): يتكون من '+m.at.length+' ذرات، كتلته المولية '+f2(mass)+' g/mol، وشكله '+m.sh+' وزاوية الرابطة '+m.ang+'. الرابطة التساهمية تنشأ بمشاركة أزواج من الإلكترونات، وعدد الإلكترونات التكافؤية الكلي = 2 × عدد الروابط + 2 × الأزواج الحرة. شكل الجزيء يحدده تنافر أزواج الإلكترونات، وهو ما يقرّر قطبيته.',
+     'The '+m.e+' molecule ('+m.f+') has '+m.at.length+' atoms, molar mass '+f2(mass)+' g/mol, shape '+m.se+' and bond angle '+m.ang+'. A covalent bond shares electron pairs; total valence electrons = 2 × bonds + 2 × lone pairs. Electron-pair repulsion sets the shape, which decides the polarity.');
+    try{Q3.use();var now=typeof t==='number'?t:performance.now()/1000,dt=M.last==null||document.hidden?0:Math.min(.1,Math.max(0,now-M.last));M.last=now;if(M.paused){dt=0;if(M.step){dt=.1;M.step=0}}
+     M.t+=dt;Q3.tick(dt);draw(P)}catch(e){console.warn('3D molecule',e);cx.fillStyle='#0b2d4a';cx.fillRect(0,0,640,320);QT(m.f,320,160,'#fff',30)}return res})};

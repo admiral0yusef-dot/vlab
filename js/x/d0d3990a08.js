@@ -1,0 +1,16 @@
+window.__yqX["d0d3990a08"]=function(__e){var Q3state=__e.Q3state,Q3=__e.Q3,M=__e.M,EL=__e.EL,QT=__e.QT,Q3c=__e.Q3c,Qpanel=__e.Qpanel,Qhint3=__e.Qhint3;return (function(v,t){const st=Q3state('x3_mol',{},t);Q3.use();Q3.tick(st.dt);const m=M[Math.max(0,Math.min(9,Math.round(v.m)))],fill=v.s>=1;
+  const bg=cx.createRadialGradient(220,160,20,220,160,330);bg.addColorStop(0,'#1e1b4b');bg.addColorStop(1,'#020617');cx.fillStyle=bg;cx.fillRect(0,0,W,H);
+  cx.save();cx.globalAlpha=.25;cx.strokeStyle='#6366f1';cx.lineWidth=1;const P=Q3.view(215,170,62);for(let i=-3;i<=3;i++){let a=P(i,-2.3,-3),b=P(i,-2.3,3);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke();a=P(-3,-2.3,i);b=P(3,-2.3,i);cx.beginPath();cx.moveTo(a[0],a[1]);cx.lineTo(b[0],b[1]);cx.stroke()}cx.restore();
+  const pr=m.atoms.map(a=>P(a[1][0],a[1][1],a[1][2])),items=[];
+  pr.forEach((p,i)=>items.push({z:p[2],k:0,i,p}));
+  if(!fill)m.bonds.forEach(b=>{const a=pr[b[0]],c=pr[b[1]];items.push({z:(a[2]+c[2])/2+.05,k:1,b,a,c})});
+  if(v.p>=1&&m.A)m.lp.forEach(l=>{const c=m.A[1],q=[c[0]+l[0]*.95,c[1]+l[1]*.95,c[2]+l[2]*.95],pp=P(q[0],q[1],q[2]);items.push({z:pp[2],k:2,pp,c:pr[0]})});
+  items.sort((a,b)=>b.z-a.z);
+  for(const it of items){if(it.k===0){const a=m.atoms[it.i],e=EL[a[0]],r=e[1]*(fill?2.15:1)*it.p[3];Q3.ball(it.p[0],it.p[1],r,e[0]);if(!fill&&r>9){QT(a[0],it.p[0],it.p[1]+1,a[0]==='H'||a[0]==='F'||a[0]==='Be'||a[0]==='S'?'#0f172a':'#f8fafc',Math.min(14,r*.75))}}
+   else if(it.k===1){const A=it.a,C=it.c,n=it.b[2],ea=EL[m.atoms[it.b[0]][0]][0],ec=EL[m.atoms[it.b[1]][0]][0],w=.13*(A[3]+C[3])/2,dx=C[0]-A[0],dy=C[1]-A[1],L=Math.hypot(dx,dy)||1,nx=-dy/L,ny=dx/L,off=n>1?w*.9:0;
+    for(let j=0;j<n;j++){const o=(j-(n-1)/2)*off*2,mx=(A[0]+C[0])/2+nx*o,my=(A[1]+C[1])/2+ny*o;cx.lineCap='round';cx.lineWidth=n>1?w*.75:w;cx.strokeStyle=Q3c(ea,-.15);cx.beginPath();cx.moveTo(A[0]+nx*o,A[1]+ny*o);cx.lineTo(mx,my);cx.stroke();cx.strokeStyle=Q3c(ec,-.15);cx.beginPath();cx.moveTo(mx,my);cx.lineTo(C[0]+nx*o,C[1]+ny*o);cx.stroke();cx.lineWidth=Math.max(1,(n>1?w*.75:w)*.28);cx.strokeStyle='rgba(255,255,255,.35)';cx.beginPath();cx.moveTo(A[0]+nx*o-nx*w*.15,A[1]+ny*o-ny*w*.15);cx.lineTo(C[0]+nx*o-nx*w*.15,C[1]+ny*o-ny*w*.15);cx.stroke()}}
+   else{const p=it.pp,r=.36*p[3];const g=cx.createRadialGradient(p[0],p[1],1,p[0],p[1],r);g.addColorStop(0,'rgba(196,181,253,.75)');g.addColorStop(1,'rgba(139,92,246,0)');cx.fillStyle=g;cx.beginPath();cx.arc(p[0],p[1],r,0,7);cx.fill();cx.fillStyle='#f5f3ff';const dd=r*.22;cx.beginPath();cx.arc(p[0]-dd,p[1],2.6,0,7);cx.arc(p[0]+dd,p[1],2.6,0,7);cx.fill()}}
+  Qpanel(430,30,196,250,m.n);const rows=[['الشكل',m.sh,'#fde047'],['زاوية الرابطة',m.ang,'#86efac'],['أزواج رابطة',String(m.bp),'#93c5fd'],['أزواج غير رابطة',String(m.A?m.lp.length:0),'#c4b5fd'],['مجالات الإلكترونات',String(m.dom),'#e2e8f0'],['التهجين',m.hy,'#fdba74'],['القطبية',m.pol,m.pol==='قطبي'?'#fca5a5':'#a5f3fc']];
+  rows.forEach((r,i)=>{QT(r[0],612,68+i*29,'#94a3b8',11,'right');QT(r[1],446,68+i*29,r[2],12,'left')});
+  Qhint3('اسحب لتدوير الجزيء · مرّر العجلة للتكبير');
+  return `${m.n}: الشكل ${m.sh}، زاوية الرابطة ${m.ang}، التهجين ${m.hy}. `+(m.A&&m.lp.length?`أزواج الإلكترونات غير الرابطة (${m.lp.length}) تتنافر بقوة أكبر فتضغط زاوية الرابطة.`:`لا توجد أزواج غير رابطة على الذرة المركزية، فتتوزع الروابط بأبعد مسافة ممكنة.`)})};

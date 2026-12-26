@@ -1,0 +1,80 @@
+window.__yqX["75d5614d26"]=function(__e){return (function(v, t) {
+            const h = YQH(cx), T0 = t || performance.now() / 1000, Tm = v.T, act = Tm > 58 ? 0 : Math.exp(-Math.pow((Tm - 37) / 13, 2)), st = window.__yqY = window.__yqY || { g: 0, tl: T0 }, dt = Math.min(.05, Math.max(0, T0 - st.tl));
+            st.tl = T0;
+            st.g = Math.min(60, st.g + act * dt * 4.5);
+            h.bg(W, H, '#12202e', '#0a141d');
+            cx.fillStyle = '#e9c46a';
+            cx.globalAlpha = .55;
+            cx.beginPath();
+            cx.moveTo(130, 150);
+            cx.lineTo(175, 150);
+            cx.lineTo(220, 285);
+            cx.lineTo(85, 285);
+            cx.closePath();
+            cx.fill();
+            cx.globalAlpha = 1;
+            cx.strokeStyle = '#cfe8ff';
+            cx.lineWidth = 3;
+            cx.beginPath();
+            cx.moveTo(128, 110);
+            cx.lineTo(128, 150);
+            cx.lineTo(80, 285);
+            cx.lineTo(225, 285);
+            cx.lineTo(177, 150);
+            cx.lineTo(177, 110);
+            cx.stroke();
+            const br = 12 + st.g * 1.45;
+            cx.fillStyle = 'rgba(248,113,113,.8)';
+            cx.beginPath();
+            cx.ellipse(152, 92 - br * .2, br, br * 1.25, 0, 0, 7);
+            cx.fill();
+            cx.strokeStyle = '#fecaca';
+            cx.stroke();
+            h.T('بالون CO₂', 152, 60 - br * .7, '#fecaca', 10);
+            const nb = Math.round(act * 10);
+            for (let i = 0; i < nb; i++) {
+                const y = 280 - ((T0 * 40 * act + i * 37) % 125), x = 100 + ((i * 29) % 80) + Math.sin(T0 * 3 + i) * 3;
+                cx.strokeStyle = 'rgba(255,255,255,.85)';
+                cx.beginPath();
+                cx.arc(x, y, 2 + (i % 3), 0, 7);
+                cx.stroke();
+            }
+            cx.fillStyle = '#fef3c7';
+            for (let i = 0; i < 14; i++) {
+                cx.beginPath();
+                cx.arc(100 + ((i * 37) % 100), 255 + ((i * 13) % 25), 3.2, 0, 7);
+                cx.fill();
+            }
+            h.T('محلول سكر + خميرة', 152, 302, '#fde68a', 11);
+            const th = cx;
+            cx.fillStyle = '#e5e7eb';
+            cx.fillRect(250, 110, 10, 150);
+            cx.fillStyle = '#ef4444';
+            cx.fillRect(252, 260 - Tm * 2, 6, Tm * 2);
+            cx.beginPath();
+            cx.arc(255, 266, 10, 0, 7);
+            cx.fill();
+            h.T(Tm + ' °C', 255, 100, '#fca5a5', 12);
+            const gx = 300, gy = 60, gw = 320, gh = 130;
+            cx.strokeStyle = '#475569';
+            cx.strokeRect(gx, gy, gw, gh);
+            cx.strokeStyle = '#4ade80';
+            cx.lineWidth = 2;
+            cx.beginPath();
+            for (let T = 0; T <= 70; T += 2) {
+                const a = T > 58 ? 0 : Math.exp(-Math.pow((T - 37) / 13, 2)), x = gx + T / 70 * gw, y = gy + gh - a * (gh - 10);
+                T ? cx.lineTo(x, y) : cx.moveTo(x, y);
+            }
+            cx.stroke();
+            cx.fillStyle = '#fde68a';
+            cx.beginPath();
+            cx.arc(gx + Tm / 70 * gw, gy + gh - act * (gh - 10), 6, 0, 7);
+            cx.fill();
+            h.T('درجة الحرارة (°C)', gx + gw / 2, gy + gh + 14, '#94a3b8', 10);
+            h.T('معدل النشاط الإنزيمي', gx + gw / 2, gy - 6, '#bff3ff', 11);
+            h.T('الأمثل ≈ 37', gx + 37 / 70 * gw, gy + gh + 28, '#86efac', 10);
+            h.T('C₆H₁₂O₆ → 2C₂H₅OH + 2CO₂ + 2 ATP (لاهوائي)', 470, 244, '#fde68a', 11);
+            h.T('C₆H₁₂O₆ + 6O₂ → 6CO₂ + 6H₂O + 36–38 ATP (هوائي)', 470, 264, '#bef264', 11);
+            h.T(`حجم CO₂ المتجمّع ≈ ${(st.g * 1.2).toFixed(0)} mL`, 470, 292, '#fca5a5', 12);
+            return `التنفس الخلوي يحرر الطاقة من الغلوكوز. الخميرة تتنفس لاهوائيًا (تخمّر) في المحلول المغلق فتنتج CO₂ وإيثانولًا وATP قليلًا (2 ATP)، بينما التنفس الهوائي في الميتوكوندريا ينتج 36–38 ATP. معدل التفاعل تتحكم فيه إنزيمات: يزداد مع ارتفاع الحرارة حتى المثلى (نحو 37 °C) ثم يهبط بسرعة لأن الإنزيمات تتمسخ (فوق ≈ 55 °C)، ويقلّ في البرد. الآن ${Tm} °C فالنشاط ${(act * 100).toFixed(0)}% من أقصاه.`;
+        })};
