@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,maximum-scale=1,user-scalable=no">
+<title>VLab Jordan: Science City — لعبة العلوم في عالم عمّان المفتوح</title>
+<meta name="claude:search" content="لعبة علوم ثلاثية الأبعاد من VLab: يختار اللاعب شخصية، يقود سيارته في عمّان مستوحاة من الواقع، يدخل مختبرات الكيمياء والفيزياء والأحياء وعلوم الأرض وينجز المهمات. Open-world 3D science game.">
+<meta name="description" content="لعبة عالم مفتوح ثلاثية الأبعاد من منصة VLab: تجوّل وقد سيارتك في عمّان وادخل المختبرات وأنجز مهمات العلوم.">
+<link rel="canonical" href="https://www.vlabjo.com/science-city/">
+<link rel="icon" href="/favicon.svg">
+<style>
+*{box-sizing:border-box;margin:0;padding:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;overflow:hidden;background:#0b1224;color:#f1f5f9;font:15px/1.6 Cairo,"Segoe UI",Tahoma,sans-serif;user-select:none;-webkit-user-select:none;touch-action:none}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block}
+[hidden]{display:none!important}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none}
+.glass{background:rgba(9,18,38,.82);border:1px solid rgba(125,211,252,.22);border-radius:14px;backdrop-filter:blur(8px)}
+#loading{position:fixed;inset:0;display:grid;place-items:center;z-index:60;background:#0b1224;font-size:18px;text-align:center;padding:20px}
+#start{position:fixed;inset:0;z-index:50;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;gap:14px;padding:6vh 16px;text-align:center;background:linear-gradient(rgba(5,10,25,.15),rgba(5,10,25,.05) 45%,rgba(5,10,25,.92))}
+#start h1{font-size:clamp(38px,9vw,88px);line-height:1;letter-spacing:2px;text-shadow:0 6px 30px #000;font-weight:900}
+#start h1 small{display:block;font-size:.34em;color:#7dd3fc;letter-spacing:8px}
+#start p{font-size:clamp(14px,2.4vw,19px);color:#fde68a;font-weight:700}
+#playBtn{background:#facc15;color:#111827;font-weight:900;font-size:20px;border-radius:999px;padding:12px 46px;min-height:52px}
+#langBtn{padding:8px 18px;min-height:44px}
+.hud{position:fixed;z-index:10;display:none}
+body.playing .hud{display:flex}
+#top{top:calc(8px + env(safe-area-inset-top));inset-inline-start:8px;gap:10px;align-items:center;padding:6px 12px;font-weight:800;font-size:13px}
+#xpw{width:70px;height:7px;background:#1e293b;border-radius:9px;overflow:hidden}#xpbar{height:100%;background:#facc15;width:0}
+#obj{top:calc(8px + env(safe-area-inset-top));inset-inline-end:8px;max-width:min(300px,52vw);flex-direction:column;padding:8px 12px}
+#obj b{color:#fde047;font-size:12px}#objText{font-size:13px;font-weight:700}#locText{font-size:12px;color:#bbf7d0;border-top:1px solid rgba(255,255,255,.18);margin-top:5px;padding-top:4px;line-height:1.5;white-space:pre-line}#locText:empty{display:none}#objDist{font-size:12px;color:#7dd3fc;direction:ltr}
+#miniw{top:calc(56px + env(safe-area-inset-top));inset-inline-start:8px;width:132px;height:132px;border-radius:50%;overflow:hidden;border:3px solid rgba(125,211,252,.55);cursor:pointer}
+#mini{width:100%;height:100%}
+#team{position:fixed;z-index:11;top:calc(246px + env(safe-area-inset-top));inset-inline-start:8px;padding:6px 12px;font-weight:800;font-size:12px}
+#speed{bottom:14px;left:50%;transform:translateX(-50%);flex-direction:column;align-items:center;pointer-events:none;display:none!important}
+body.playing.driving #speed{display:flex!important}
+#speed svg{width:128px;height:128px;display:block;font:700 9px sans-serif;fill:#cbd5e1;text-anchor:middle;direction:ltr}#needle{transform-origin:60px 60px;transform:rotate(-120deg);transition:transform .12s linear}#speed .val{position:absolute;top:74px;left:0;right:0;text-align:center;line-height:1}#kmh{font-size:22px;font-weight:900;direction:ltr;color:#fff;display:block}#speed small{font-size:9px;color:#94a3b8}#speed #dmg{color:#fecaca;background:#450a0acc;border-radius:8px;padding:0 8px;font-weight:800;font-size:11px}#dmg:empty{display:none}
+#bDrift{display:none}body.driving #bDrift{display:grid;border-color:#fb923c;font-size:24px}@media (pointer:fine){body.playing #bDrift{display:none}}
+#prompt{position:fixed;z-index:12;left:50%;bottom:22%;transform:translateX(-50%);padding:10px 20px;font-weight:800;min-height:46px;max-width:90vw}
+#side{right:8px;top:46%;transform:translateY(-50%);flex-direction:column;gap:8px}
+.rb{width:50px;height:50px;border-radius:50%;background:rgba(9,18,38,.75);border:1px solid rgba(255,255,255,.25);font-size:21px;display:grid;place-items:center;touch-action:none}
+.rb.ready{background:#facc15;color:#000}
+#joy{bottom:calc(22px + env(safe-area-inset-bottom));left:18px;width:124px;height:124px;border-radius:50%;background:rgba(9,18,38,.45);border:2px solid rgba(255,255,255,.3);align-items:center;justify-content:center;touch-action:none}
+#joy i{width:52px;height:52px;border-radius:50%;background:rgba(125,211,252,.85);display:block;pointer-events:none}
+#acts{bottom:calc(22px + env(safe-area-inset-bottom));right:14px;gap:10px;align-items:flex-end}
+#acts .rb{width:64px;height:64px;font-size:26px}
+#bGas,#bBrake{display:none}body.driving #bGas,body.driving #bBrake{display:grid}body.driving #bJump{display:none}
+body.indoor #miniw,body.indoor #bCar{display:none!important}
+@media (pointer:fine){body.playing #joy,body.playing #bGas,body.playing #bBrake,body.playing #bJump{display:none}}
+#panels .pwrap{position:fixed;inset:0;z-index:30;display:grid;place-items:center;background:rgba(3,7,18,.55);padding:10px}
+.panel{width:min(640px,100%);max-height:calc(100dvh - 20px);display:flex;flex-direction:column;background:#0d1830;border:1px solid rgba(125,211,252,.3);border-radius:18px;box-shadow:0 20px 60px #000a}
+.panel header{display:flex;justify-content:space-between;align-items:center;padding:8px 14px;border-bottom:1px solid #1e2c4d}
+.panel h2{font-size:17px}.panel h3{font-size:14px;color:#7dd3fc;margin:12px 0 6px}
+.x{width:44px;height:44px;font-size:18px}
+.pbody{overflow:auto;padding:14px;touch-action:pan-y;overscroll-behavior:contain}
+#panels .pwrap.bottom{place-items:end center!important;background:transparent!important}
+.pwrap.full .panel{width:100%;height:calc(100dvh - 20px)}.pwrap.full .pbody{flex:1;display:flex;flex-direction:column}.vlab{flex:1;width:100%;border:0;border-radius:10px;background:#000}
+#panels .pwrap.side,#panels .pwrap.creator{background:transparent!important;justify-items:end;align-items:stretch}
+.pwrap.side .panel,.pwrap.creator .panel{width:min(430px,100%);align-self:center}
+@media (max-width:760px){#panels .pwrap.side,#panels .pwrap.creator{align-items:end;justify-items:center}.pwrap.side .panel,.pwrap.creator .panel{align-self:end;max-height:64dvh}}
+.btn{display:inline-flex;gap:6px;align-items:center;justify-content:center;min-height:44px;padding:6px 14px;margin:2px;border-radius:12px;background:#1b2a4a;border:1px solid #2f4470;font-weight:700;text-decoration:none;color:#f1f5f9}
+.btn.sm{padding:4px 10px;min-width:44px}.btn.pri{background:#2563eb;border-color:#60a5fa}.btn.on{background:#facc15;color:#111827;border-color:#fde047}.btn:disabled{opacity:.45;cursor:not-allowed}.btn.wide{display:flex;width:100%;margin:6px 0}
+.btn.ok{background:#15803d}.btn.bad{background:#991b1b}
+.row{display:flex;flex-wrap:wrap;gap:4px;align-items:center;margin:8px 0}
+.ops{display:flex;flex-direction:column;gap:4px}.op{min-height:46px;border-radius:12px;background:#16233f;border:1px solid #2f4470;padding:8px 12px;font-weight:700;text-align:start}.op.ok{background:#15803d}.op.bad{background:#991b1b}
+.fb{min-height:26px;color:#fde68a;margin:8px 0;font-weight:700}.hint{font-size:12px;color:#94a3b8;margin:6px 0}.step{font-weight:800;color:#7dd3fc;margin-bottom:6px}.qq{font-size:16px;font-weight:700;margin-bottom:10px}
+.big{font-size:22px;font-weight:900;text-align:center;margin:8px 0}
+table{width:100%;border-collapse:collapse;font-size:12px;margin:8px 0}td,th{border:1px solid #2f4470;padding:5px;text-align:center}select,input{background:#0b1224;border:1px solid #2f4470;border-radius:10px;min-height:44px;padding:4px 8px;max-width:100%}
+label{display:block;font-weight:700}input[type=range]{width:100%;touch-action:pan-x}
+.eq{font-family:"Segoe UI",sans-serif;unicode-bidi:isolate}.eq small{font-size:.65em}
+.circ{width:100%;max-height:200px;background:#0b1224;border-radius:12px}.scope{display:block;margin:0 auto;max-width:100%;border-radius:50%}
+.obs{padding-inline-start:20px;min-height:40px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.tile{min-height:64px;background:#16233f;border:1px solid #2f4470;border-radius:14px;font-weight:700;padding:8px;display:flex;flex-direction:column;align-items:center;justify-content:center}.tile span{font-size:24px}.tile.on{border-color:#facc15;background:#3b3413}
+.chars{grid-template-columns:repeat(2,1fr)}.chars .tile{min-height:46px;font-size:13px}
+.card{display:flex;gap:10px;align-items:center;background:#12203b;border:1px solid #2f4470;border-radius:14px;padding:10px;margin-bottom:8px}.card>div:nth-child(2){flex:1}.card p{font-size:12px;color:#cbd5e1}.card small{display:block;color:#94a3b8;font-size:11px}.card.v{flex-direction:column;text-align:center;margin:0}.card.sel{border-color:#facc15}.card.locked{opacity:.65}.ico{font-size:28px}
+.st{color:#facc15}.st i{color:#334155;font-style:normal}
+.li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:6px 0;border-bottom:1px solid #1e2c4d}
+.sw{width:44px;height:44px;border-radius:50%;border:3px solid #334155}.sw.on{border-color:#facc15}
+.stars{font-size:54px;text-align:center;color:#facc15}.stars span{color:#334155}.code{font-size:34px;font-weight:900;letter-spacing:6px;text-align:center}
+#toasts{position:fixed;z-index:40;top:64px;left:50%;transform:translateX(-50%);width:min(420px,88vw);display:flex;flex-direction:column;gap:6px;pointer-events:none}
+.toast{background:rgba(9,18,38,.93);border:1px solid #38bdf8;border-radius:12px;padding:7px 14px;text-align:center;font-weight:700;font-size:13px}
+#banner{position:fixed;z-index:39;left:0;right:0;top:28%;text-align:center;pointer-events:none;opacity:0;transition:opacity .4s}#banner.show{opacity:1}#banner b{display:block;font-size:clamp(24px,6vw,44px);font-weight:900;text-shadow:0 3px 18px #000}#banner span{color:#fde047;font-weight:800;text-shadow:0 2px 10px #000}
+#panels:not(:empty)~#banner{display:none}
+.bigmap{display:block;width:100%;height:auto;border-radius:10px;cursor:crosshair;touch-action:none}
+.mapbox{position:relative;flex:1;min-height:200px}.mapbox .bigmap{position:absolute;inset:0;width:100%;height:100%}.mapcredit{position:absolute;left:8px;top:6px;font-size:10px;color:#94a3b8;direction:ltr;pointer-events:none;text-shadow:0 1px 2px #000}.mapdest{position:absolute;left:8px;right:62px;bottom:8px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap;pointer-events:none}.mapdest .btn{pointer-events:auto;margin:0;box-shadow:0 4px 14px #000a}.mapdest .btn:not(.pri){background:#0b1530f2}.got{color:#86efac;font-weight:800;margin:10px 0 4px}@media (max-height:520px){.maphint{display:none}body:has(#panels:not(:empty)) #coach{display:none}}.mapctl{position:absolute;bottom:8px;right:8px;display:flex;flex-direction:column;gap:6px;direction:ltr}.mapctl .btn{width:44px;height:44px;padding:0;margin:0;font-size:22px;background:#0b1530e6}
+#miniw{touch-action:none}#mzoom{top:calc(194px + env(safe-area-inset-top));left:24px;gap:12px;direction:ltr}#mzoom .rb{width:44px;height:44px;font-size:24px;font-weight:800;line-height:1}#mzoom .rb:disabled{opacity:.4}
+body.indoor #mzoom{display:none!important}
+html[dir=rtl] #mzoom{left:auto;right:84px}
+.why{background:#12203b;border:1px solid #2f4470;border-radius:12px;padding:10px 12px;margin:8px 0;line-height:1.7}.why b{color:#fde047}.opts .btn.ok:disabled,.opts .btn.bad:disabled{opacity:1}
+#panels .pwrap{grid-template-columns:minmax(0,1fr)}
+.panel{min-width:0;justify-self:center}
+#panels .pwrap.side .panel,#panels .pwrap.creator .panel{justify-self:end}
+td select{width:100%;min-width:0;font-size:12px;padding:2px}
+th,td{overflow-wrap:anywhere}
+html[dir=rtl] #miniw{inset-inline-start:68px}
+@media (max-width:760px){#panels .pwrap.side .panel,#panels .pwrap.creator .panel{justify-self:center}}
+@media (max-width:600px){#speed{bottom:calc(100px + env(safe-area-inset-bottom))}body.playing.driving #prompt{bottom:30%}#obj{top:calc(56px + env(safe-area-inset-top));max-width:calc(100vw - 184px)}#miniw{width:108px;height:108px}#mzoom{top:calc(170px + env(safe-area-inset-top));left:12px}html[dir=rtl] #mzoom{left:auto;right:72px}#team{top:calc(222px + env(safe-area-inset-top))}}
+@media (max-height:520px){#side{gap:4px;top:auto;bottom:100px;transform:none}#side .rb{width:44px;height:44px;font-size:18px}#miniw{width:104px;height:104px}#mzoom{top:calc(166px + env(safe-area-inset-top));left:10px}html[dir=rtl] #mzoom{left:auto;right:70px}#team{top:calc(218px + env(safe-area-inset-top))}#toasts{top:52px}}
+/* بطاقات الشخصيات بالصور */
+#panels .grid.chars{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+#panels .grid.chars .tile{padding:3px 2px 5px;font-size:11px;line-height:1.3;overflow:hidden}
+#panels .grid.chars img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:9px;margin-bottom:3px}
+#panels .grid.chars .tile.on{box-shadow:0 0 0 2px #facc15,0 0 18px #facc1566}
+/* الأستاذ يوسف المرشد */
+#coach{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 76px);transform:translate(-50%,-8px);z-index:45;display:flex;align-items:center;gap:8px;width:max-content;max-width:min(92vw,360px);padding:6px 10px;border-radius:40px;background:#0b1530ee;border:1px solid #facc1588;color:#fff;font-size:13px;line-height:1.45;opacity:0;pointer-events:none;transition:opacity .25s,transform .25s}
+#coach.show{opacity:1;transform:translate(-50%,0)}
+body:has(#coach.show) #toasts{top:146px}@media (orientation:portrait) and (max-width:600px){body:has(#coach.show) #toasts{top:64px}}
+#coach img{width:46px;height:49px;object-fit:cover;border-radius:50%;background:#f3ecdb;flex:none}
+#coach b{display:block;color:#facc15;font-size:11px}
+@media (orientation:portrait) and (max-width:600px){#coach{top:calc(env(safe-area-inset-top,0px) + 252px)}#toasts,body:has(#coach.show) #toasts{top:calc(env(safe-area-inset-top,0px) + 316px)}}
+.yq-intro{display:flex;gap:10px;align-items:flex-start;margin-bottom:8px}
+.yq-intro img{width:64px;height:68px;border-radius:50%;background:#f3ecdb;flex:none}
+#panels .grid.chars{grid-template-columns:repeat(5,minmax(0,1fr))}
+/* تحكم أسهل */
+#bAuto{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:calc(30% + 64px);border:2px solid #facc15;border-radius:30px;padding:11px 20px;font:800 15px inherit;color:#fff;background:#0b1530e6;white-space:nowrap}
+#bAuto[hidden]{display:none}
+#steer{display:none;position:fixed;z-index:20;left:14px;bottom:calc(24px + env(safe-area-inset-bottom));gap:12px;direction:ltr}
+body.playing.driving #steer{display:flex}
+body.playing.driving #joy{display:none}
+#steer .rb{width:68px;height:68px;font-size:28px;touch-action:none}
+body.playing.driving #bUse{display:none}
+#bRadio{display:none}body.playing.driving #bRadio{display:grid}#bRadio.on{border-color:#facc15;background:#1d4ed8}
+#radio{position:fixed;z-index:30;left:50%;transform:translateX(-50%);bottom:calc(104px + env(safe-area-inset-bottom));width:min(330px,86vw);padding:10px 14px;border-radius:18px;text-align:center;color:#fff;background:#0b1530f2;border:1px solid #38bdf866}
+#radio[hidden]{display:none}#radio header{display:flex;align-items:center;justify-content:space-between;gap:8px}#radio header b{font-size:15px;color:#facc15}#radio button{border:1px solid #ffffff30;background:#13213f;color:#fff;border-radius:12px;font:inherit;cursor:pointer}#rClose{width:30px;height:30px}
+#radio .rf span{font-size:30px;font-weight:900;font-variant-numeric:tabular-nums}#radio .rf small{color:#94a3b8}
+#radio .dial{position:relative;margin:2px 0 8px}#rMarks{position:absolute;left:8px;right:8px;top:0;height:6px}#rMarks i{position:absolute;width:2px;height:6px;margin-left:-1px;background:#38bdf8}#rDial{width:100%;margin:6px 0 0;accent-color:#ef4444}
+#radio .row{display:flex;justify-content:center;gap:12px;margin:0}#radio .row button{width:64px;height:44px;font-size:18px}#rStat{display:block;min-height:16px;margin-top:4px;color:#94a3b8;font-size:11px}
+@media (max-width:600px){#radio{bottom:calc(196px + env(safe-area-inset-bottom))}}@media (max-height:520px){#radio{bottom:auto;top:8px;width:300px;padding:6px 12px}#radio .rf span{font-size:22px}}
+body.playing.driving #bGas{width:72px;height:72px;font-size:30px}
+@media (pointer:fine){body.playing.driving #steer{display:none}}
+@media (max-width:600px){body.playing.driving #speed{bottom:calc(112px + env(safe-area-inset-bottom))}}
+#hisas{position:fixed;z-index:28;left:50%;top:22%;transform:translateX(-50%);width:min(420px,92vw);display:flex;align-items:center;gap:12px;padding:12px 14px;border-radius:18px;background:#fff;color:#253a75;border:3px solid #253a75;box-shadow:0 14px 40px #000a;direction:rtl;cursor:pointer}
+@media (max-width:440px){body.playing.driving #acts{gap:6px;right:8px}body.playing.driving #acts .rb{width:56px;height:56px;font-size:23px}}
+#hisas[hidden]{display:none}
+#hisasX{position:absolute;top:-12px;left:-10px;width:44px;height:44px;border-radius:50%;border:3px solid #fff;background:#c42340;color:#fff;font:800 20px/1 Cairo,sans-serif;cursor:pointer;pointer-events:auto}#hisas img{width:76px;height:76px;flex:none}#hisas b{display:block;font-size:17px;line-height:1.4}#hisas p{margin:2px 0 4px;font-size:14px;color:#111827;font-weight:700;line-height:1.5}#hisas span{display:inline-block;background:#c42340;color:#fff;border-radius:8px;padding:0 10px;font-weight:800;font-size:13px}
+@media (max-height:520px){#hisas{top:8px}}
+</style>
+</head>
+<body>
+<canvas id="gl" aria-label="Science City 3D"></canvas>
+<div id="loading">جارٍ بناء مدينة عمّان… Building Amman…</div>
+<div id="start" hidden>
+  <h1><small>VLAB JORDAN</small>SCIENCE CITY</h1>
+  <p data-ar="استكشف الأردن. أتقن العلم. غيّر العالم." data-en="Explore Jordan. Master Science. Change the World."></p>
+  <button id="playBtn"></button>
+  <button id="langBtn" class="glass" data-ar="English" data-en="العربية"></button>
+</div>
+<div class="hud glass" id="top"><span id="lv"></span><span id="xpw"><div id="xpbar"></div></span><span id="stars"></span><span id="coins"></span></div>
+<div class="hud glass" id="obj"><b data-ar="📍 المهمة الحالية" data-en="📍 Current objective"></b><span id="objText"></span><span id="objDist"></span><span id="locText"></span></div>
+<div class="hud" id="miniw"><canvas id="mini" width="150" height="150"></canvas></div>
+<div class="hud" id="mzoom"><button class="rb" id="mzOut" aria-label="تصغير الخريطة">−</button><button class="rb" id="mzIn" aria-label="تكبير الخريطة">+</button></div>
+<button id="team" class="glass" hidden></button>
+<div id="hisas" role="status" hidden><button id="hisasX" type="button" aria-label="إغلاق">✕</button><img src="img/hisas.png" alt=""><div><b>أهلاً وسهلاً بموقع حصص أونلاين</b><p>تعال زورنا واحضر حصة عند الأستاذ يوسف القاق</p><span dir="ltr">hisas.online</span></div></div>
+<div class="hud" id="speed"><svg viewBox="0 0 120 120" aria-hidden="true"><circle cx="60" cy="60" r="56" fill="#0b1530e6" stroke="#38bdf866" stroke-width="2"/><line x1="16.7" y1="85.0" x2="23.6" y2="81.0" stroke="#e2e8f0" stroke-width="2.4"/><line x1="12.4" y1="75.5" x2="16.3" y2="74.2" stroke="#e2e8f0" stroke-width="1"/><line x1="10.3" y1="65.2" x2="14.3" y2="64.8" stroke="#e2e8f0" stroke-width="1"/><line x1="10.3" y1="54.8" x2="14.3" y2="55.2" stroke="#e2e8f0" stroke-width="1"/><line x1="12.4" y1="44.5" x2="16.3" y2="45.8" stroke="#e2e8f0" stroke-width="1"/><line x1="16.7" y1="35.0" x2="23.6" y2="39.0" stroke="#e2e8f0" stroke-width="2.4"/><line x1="22.8" y1="26.5" x2="25.8" y2="29.2" stroke="#e2e8f0" stroke-width="1"/><line x1="30.6" y1="19.5" x2="33.0" y2="22.8" stroke="#e2e8f0" stroke-width="1"/><line x1="39.7" y1="14.3" x2="41.3" y2="18.0" stroke="#e2e8f0" stroke-width="1"/><line x1="49.6" y1="11.1" x2="50.4" y2="15.0" stroke="#e2e8f0" stroke-width="1"/><line x1="60.0" y1="10.0" x2="60.0" y2="18.0" stroke="#e2e8f0" stroke-width="2.4"/><line x1="70.4" y1="11.1" x2="69.6" y2="15.0" stroke="#e2e8f0" stroke-width="1"/><line x1="80.3" y1="14.3" x2="78.7" y2="18.0" stroke="#e2e8f0" stroke-width="1"/><line x1="89.4" y1="19.5" x2="87.0" y2="22.8" stroke="#e2e8f0" stroke-width="1"/><line x1="97.2" y1="26.5" x2="94.2" y2="29.2" stroke="#e2e8f0" stroke-width="1"/><line x1="103.3" y1="35.0" x2="96.4" y2="39.0" stroke="#e2e8f0" stroke-width="2.4"/><line x1="107.6" y1="44.5" x2="103.7" y2="45.8" stroke="#f87171" stroke-width="1"/><line x1="109.7" y1="54.8" x2="105.7" y2="55.2" stroke="#f87171" stroke-width="1"/><line x1="109.7" y1="65.2" x2="105.7" y2="64.8" stroke="#f87171" stroke-width="1"/><line x1="107.6" y1="75.5" x2="103.7" y2="74.2" stroke="#f87171" stroke-width="1"/><line x1="103.3" y1="85.0" x2="96.4" y2="81.0" stroke="#f87171" stroke-width="2.4"/><text x="30.6" y="80.0">0</text><text x="30.6" y="46.0">50</text><text x="60.0" y="29.0">100</text><text x="89.4" y="46.0">150</text><text x="89.4" y="80.0">200</text><g id="needle"><path d="M58 62 L60 14 L62 62 Z" fill="#ef4444"/></g><circle cx="60" cy="60" r="5" fill="#facc15"/></svg><div class="val"><span id="kmh">0</span><small>km/h</small></div><small id="dmg"></small></div>
+<button id="prompt" class="glass" hidden></button>
+<div class="hud" id="side"><button class="rb" id="bMenu" aria-label="القائمة">☰</button><button class="rb" id="bMap" aria-label="الخريطة">🗺️</button><button class="rb" id="bCar" aria-label="السيارة">🚗</button><button class="rb" id="bCam" aria-label="الكاميرا">🎥</button><button class="rb" id="bHorn" aria-label="الزامور">📢</button><button class="rb" id="bRadio" aria-label="الراديو">📻</button></div>
+<div class="glass" id="radio" hidden><header><b id="rName"></b><button id="rClose" aria-label="إغلاق">✕</button></header><div class="rf" dir="ltr"><span id="rFreq">95.3</span><small> FM</small></div><div class="dial" dir="ltr"><div id="rMarks"></div><input id="rDial" type="range" min="875" max="1080" step="1" aria-label="التردد"></div><div class="row" dir="ltr"><button id="rPrev" aria-label="المحطة السابقة">⏮</button><button id="rPlay" aria-label="تشغيل أو إيقاف">▶</button><button id="rNext" aria-label="المحطة التالية">⏭</button></div><small id="rStat"></small></div>
+<button class="glass" id="bAuto" hidden></button>
+<div class="hud" id="steer"><button class="rb" id="bL" aria-label="يسار">◀</button><button class="rb" id="bR" aria-label="يمين">▶</button></div>
+<div class="hud" id="joy"><i></i></div>
+<div class="hud" id="acts"><button class="rb" id="bBrake" aria-label="فرامل">⏹</button><button class="rb" id="bDrift" aria-label="درفت">💨</button><button class="rb" id="bGas" aria-label="بنزين">⏫</button><button class="rb" id="bJump" aria-label="قفز">⤴</button><button class="rb" id="bUse" aria-label="تفاعل">✋</button></div>
+<div id="panels"></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="banner"></div>
+<script>window.addEventListener('error',function(e){var l=document.getElementById('loading');if(l&&!l.hidden&&e.message)l.textContent='تعذّر تشغيل اللعبة على هذا الجهاز. حدّث المتصفح ثم أعد المحاولة.'});</script>
+<script type="module" src="js/main.js"></script>
+<script src="/js/yq-xp.js" defer></script>
+<script src="/statesm.js" defer></script><script src="/vstat.js" defer></script><script data-goatcounter="https://yousef-alqaq.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script></body>
+</html>
