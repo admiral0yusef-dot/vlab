@@ -15,6 +15,7 @@ import { initAudio, engine, ambience, sfx, setSound, speak, sfxHook, voice, crow
 import { UI } from './ui.js';
 import { NET, nick } from './net.js';
 import { createRide } from './ride.js';
+import { pushSnap, samplePeer, sendEvery } from './sync.js';
 import * as G from './game.js';
 import { initHelpers, updateHelpers, nearHelper, helpTalk, helpers, helpedCount, nameOf } from './helpers.js';
 import { initCrowd, updateCrowd, loiterers } from './crowd.js';
@@ -530,7 +531,7 @@ NET.on = (m, p) => {
   if (m.t === 'status' || m.t === 'hostnow') return refreshMulti();
   if (!p) return;
   if (m.t === 'hello') { if (!p.shown) { p.shown = 1; UI.toast('👥 ' + p.name); refreshMulti(); } }
-  if (m.t === 'pos') { p.tx = +m.x; p.ty = +m.y; p.tz = +m.z; p.th = +m.h; p.inCar = !!m.c; p.lab = m.l || null; p.fly = !!m.f; p.v = String(m.v || '').slice(0, 16); p.k = Number(m.k) || 0; const rr = String(m.r || '').slice(0, 12), rt = Number(m.rt) || 0; if (rr === NET.me && p.r !== rr) UI.toast(L('🪑 ' + p.name + ' ركب معك', '🪑 ' + p.name + ' got in')); p.r = rr; p.rt = rt; if (p.x === undefined) { p.x = p.tx; p.y = p.ty; p.z = p.tz; p.h = p.th; } }
+  if (m.t === 'pos') { const now = performance.now(), sn = { ts: +m.ts || now, x: +m.x || 0, y: +m.y || 0, z: +m.z || 0, h: +m.h || 0 }; pushSnap(p, sn, now); p.mv = !!m.mv; p.inCar = !!m.c; p.lab = m.l || null; p.fly = !!m.f; p.v = String(m.v || '').slice(0, 16); p.k = Number(m.k) || 0; const rr = String(m.r || '').slice(0, 12), rt = Number(m.rt) || 0; if (rr === NET.me && p.r !== rr) UI.toast(L('🪑 ' + p.name + ' ركب معك', '🪑 ' + p.name + ' got in')); p.r = rr; p.rt = rt; if (p.x === undefined) { p.x = sn.x; p.y = sn.y; p.z = sn.z; p.h = sn.h; } }
   if (m.t === 'say' && MSG[m.k]) UI.toast(p.name + ': ' + T(MSG[m.k]));
   if (m.t === 'done') { const mm = MISSIONS.find((x) => x.id === m.m); if (mm) UI.toast(p.name + ' ✔ ' + T(mm.title) + ' ' + '★'.repeat(clamp(m.stars | 0, 1, 3))); }
   if (m.t === 'race' && m.from === NET.hostId) startRace(m.teams);
@@ -541,20 +542,30 @@ NET.on = (m, p) => {
   if (m.t === 'chres' && m.from === NET.hostId) challengeResult(m.ok, m.by);
 };
 function drop(id) { const r = net.remotes[id]; if (r) { scene.remove(r.g); delete net.remotes[id]; } }
+/* مواقع الزملاء تُحسب قبل أي شيء، حتى يتحرك الراكب مع سيارة السائق في نفس الإطار */
+function syncPeers() { const now = performance.now(); for (const id in NET.peers) { samplePeer(NET.peers[id], now); } }
 function updateRemotes(dt) {
   for (const id in NET.peers) {
     const p = NET.peers[id]; if (p.x === undefined) continue;
     let r = net.remotes[id]; const key = [p.char, p.coat, p.car, p.paint, p.v, p.k].join();
     if (!r || r.key !== key) { drop(id); const g = new THREE.Group(), h = makeHuman(p.char, {}), d = CARS.find((c) => c.id === p.car) || CARS[0], c = remoteCar(p, d), pl = makePlane(), tag = labelSprite(p.name || '…', '#f9a8d4', 0.45); tag.position.y = 3; pl.rotation.order = 'YXZ'; g.add(h, c, pl, tag); scene.add(g); r = net.remotes[id] = { g, h, c, pl, key }; }
-    const k = Math.min(1, dt * 8), px = p.x, pz = p.z; p.x = lerp(p.x, p.tx, k); p.y = lerp(p.y, p.ty, k); p.z = lerp(p.z, p.tz, k); p.h = angLerp(p.h, p.th, k);
-    r.g.position.set(p.x, p.y, p.z); r.h.rotation.y = r.c.rotation.y = p.h; r.pl.rotation.y = p.h; r.pl.visible = p.fly; r.h.visible = !p.inCar && !p.fly; r.c.visible = p.inCar && !p.fly; r.g.visible = !cur && !p.lab && !p.r; if (p.fly) r.pl.userData.prop.rotation.z += dt * 40;
-    const sp = Math.hypot(p.x - px, p.z - pz) / Math.max(dt, 0.001); animHuman(r.h, sp > 4.5 ? 'run' : sp > 0.3 ? 'walk' : 'idle', gameT, dt, sp);
+        r.g.position.set(p.x, p.y, p.z); r.h.rotation.y = r.c.rotation.y = p.h; r.pl.rotation.y = p.h; r.pl.visible = p.fly; r.h.visible = !p.inCar && !p.fly; r.c.visible = p.inCar && !p.fly; r.g.visible = !cur && !p.lab && !p.r; if (p.fly) r.pl.userData.prop.rotation.z += dt * 40;
+    const sp = p.sp || 0; animHuman(r.h, sp > 4.5 ? 'run' : sp > 0.3 ? 'walk' : 'idle', gameT, dt, sp);
   }
 }
 /* سيارة الزميل بنوعها ولونها الحقيقيين (أي سيارة أخذها) */
 function remoteCar(p, own) { try { if (p.v) return makeCar(p.v, p.k || PAINTS[0]); } catch (e) {} return makeCar(own.type, PAINTS[p.paint] || PAINTS[0]); }
-let posT = 0;
-function sendPos(dt) { if (!NET.room) return; posT -= dt; if (posT > 0) return; posT = 0.2; const p = cur ? player.back : player.pos; NET.send('pos', { x: +p.x.toFixed(2), y: +(player.inCar ? player.car.position.y : p.y).toFixed(2), z: +p.z.toFixed(2), h: +(flying() ? flyYaw() : player.inCar ? player.carH : player.h).toFixed(2), c: player.inCar ? 1 : 0, l: cur ? cur.id : 0, f: flying() ? 1 : 0, v: player.inCar && player.veh ? player.veh.type : '', k: player.inCar && player.veh ? player.veh.color : 0, r: ride.driver, rt: ride.since }); }
+let sentAt = 0, sent = null, sentRide = '';
+function sendPos() {
+  if (!NET.room) return;
+  const now = performance.now(), p = cur ? player.back : player.pos, y = player.inCar ? player.car.position.y : p.y, h = flying() ? flyYaw() : player.inCar ? player.carH : player.h;
+  const moving = !sent || Math.hypot(p.x - sent.x, p.z - sent.z) > 0.04 || Math.abs(y - sent.y) > 0.04 || Math.abs(h - sent.h) > 0.02;
+  const ids = Object.keys(NET.peers), movers = 1 + ids.filter((id) => NET.peers[id].mv && !NET.peers[id].r).length;
+  const every = sendEvery({ riding: ride.on, moving, movers, players: ids.length + 1 });
+  if (now - sentAt < every - 8 && sentRide === ride.driver) return;
+  sentAt = now; sent = { x: p.x, y, z: p.z, h }; sentRide = ride.driver;
+  NET.send('pos', { ts: Math.round(now), x: +p.x.toFixed(2), y: +y.toFixed(2), z: +p.z.toFixed(2), h: +h.toFixed(2), mv: moving ? 1 : 0, c: player.inCar ? 1 : 0, l: cur ? cur.id : 0, f: flying() ? 1 : 0, v: player.inCar && player.veh ? player.veh.type : '', k: player.inCar && player.veh ? player.veh.color : 0, r: ride.driver, rt: ride.since });
+}
 /* سباق العلماء */
 function startRace(teams) { net.race = { on: true, i: 0, teams: !!teams, asking: false }; net.board = {}; UI.closeAll(); if (cur) exitLab(); teleport(area('c2').x + 8, area('c2').z + 8); UI.banner(L('سباق العلماء', 'Science race'), L('8 نقاط، وعند كل نقطة سؤال', '8 checkpoints, one question each')); }
 function raceScore(id, i) {
@@ -692,6 +703,7 @@ function step(dt) {
   if (!started) { const a = gameT * 0.05, c = area('citadel'); const cy = terrainH(c.x, c.z); camera.position.set(c.x + Math.cos(a) * 190, cy + 62, c.z + Math.sin(a) * 190); camera.lookAt(c.x, cy + 4, c.z); updateSky(dt * 0.2); updateVehicles(dt); cullT -= dt; if (cullT < 0) { cullT = 0.1; W.update(c.x, c.z, 1); } return; }
   const inp = UI.open ? { x: 0, y: 0 } : moveInput();
   frameN++;
+  syncPeers();
   if (ride.on) { jumpReq = false; if (cur) ride.cancel(); else ride.step(); }
   if (ride.on) {}
   else if (cur) updateWalk(dt, inp);
@@ -703,7 +715,7 @@ function step(dt) {
   if (preview) { const fx = Math.sin(look.yaw), fz = Math.cos(look.yaw), y = player.pos.y; const wide = innerWidth > 760, side = wide ? (S.lang === 'ar' ? -1.2 : 1.2) : 0; preview.g.position.set(player.pos.x, y, player.pos.z); camera.position.set(player.pos.x + fx * 3.7 - fz * side, y + 1.55, player.pos.z + fz * 3.7 + fx * side); camera.lookAt(player.pos.x - fz * side, y + (wide ? 1 : 0.1), player.pos.z + fx * side); preview.m.rotation.y = look.yaw + Math.sin(gameT * 0.5) * 0.4; animHuman(preview.m, preview.a, gameT, dt, preview.a === 'walk' ? 2 : preview.a === 'run' ? 5 : 0); }
   if (cur) { for (const f of cur.anim) f(gameT, dt); }
   else { updateVehicles(dt); updateNpcs(dt); updateHelpers(dt); updateCrowd(dt); updatePickups(dt); updateRace(); updateRoute(dt); if (W.portals.sea) W.portals.sea.material.opacity = 0.4 + Math.sin(gameT * 3) * 0.12; cullT -= dt; if (cullT < 0) { cullT = 0.07; cull(); } }
-  updateSky(dt); updateRemotes(dt); sendPos(dt); updateHud(dt);
+  updateSky(dt); updateRemotes(dt); sendPos(); updateHud(dt);
   const l = player.inCar && night > 0.4 && !cur; headL.intensity = l ? 90 : 0; if (l) { const p = player.car.position, fx = Math.sin(player.carH), fz = Math.cos(player.carH); headL.position.set(p.x + fx * 2.4, p.y + 1.2, p.z + fz * 2.4); headL.target.position.set(p.x + fx * 30, p.y, p.z + fz * 30); }
   streetLife(dt);
   ambience(cur ? 0.15 : player.inCar ? 0.7 : 0.45, cur ? 0 : wet);
@@ -719,9 +731,11 @@ function render() {
   post.render(sc, fx0);
 }
 function loop(now) {
-  requestAnimationFrame(loop); const dt = Math.min(0.05, (now - last) / 1000); last = now; if (test.paused || document.hidden) return;
-  step(dt); render();
-  frames++; fpsT += dt; if (fpsT > 3) { fps = frames / fpsT; frames = 0; fpsT = 0; if (S.q === 'auto') { const ns = fps < 26 ? Math.max(0.85, dynScale - 0.08) : fps > 52 ? Math.min(1, dynScale + 0.1) : dynScale; if (ns !== dynScale) { dynScale = ns; setPx(); } } }
+  requestAnimationFrame(loop); const real = Math.min(0.15, Math.max(0, (now - last) / 1000)); last = now; if (test.paused || document.hidden) return;
+  const n = Math.max(1, Math.ceil(real / 0.05 - 0.01)), dt = real / n;
+  for (let i = 0; i < n; i++) step(dt);
+  render();
+  frames++; fpsT += real; if (fpsT > 3) { fps = frames / fpsT; frames = 0; fpsT = 0; if (S.q === 'auto') { const ns = fps < 26 ? Math.max(0.85, dynScale - 0.08) : fps > 52 ? Math.min(1, dynScale + 0.1) : dynScale; if (ns !== dynScale) { dynScale = ns; setPx(); } } }
 }
 
 /* ---------- الإقلاع ---------- */
