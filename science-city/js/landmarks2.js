@@ -1,4 +1,5 @@
 /* معالم عمّان الإضافية: أشكالها من حدود مبانيها الحقيقية (OpenStreetMap)، وتفاصيلها أصلية مبسّطة */
+import { drawEmblem } from './emblem.js';
 import { THREE, canvasTex, labelSprite, std, box, cyl, ball, L, rng } from './core.js';
 import { geo } from './data.js';
 import { SHAPES } from './lmshapes.js';
@@ -104,7 +105,7 @@ export function buildMore(scene, W, { terrainH, addSolid, quality, EDGES }) {
   const flagM = new THREE.MeshStandardMaterial({ map: flagT, side: THREE.DoubleSide, roughness: 0.8 });
   const flag = (g, x, y, z) => { cyl(0.09, 0.13, 7, white, x, y + 3.5, z, g, 8); ball(0.16, gold, x, y + 7.1, z, g); const f = new THREE.Mesh(new THREE.PlaneGeometry(4, 2), flagM); f.position.set(x + 2.05, y + 5.9, z); g.add(f); };
   const signs = {};
-  const sign = (g, text, x, y, z, yaw, w, bg) => { const k = text + bg; if (!signs[k]) signs[k] = new THREE.MeshBasicMaterial({ map: canvasTex(1024, 160, (c) => { c.fillStyle = bg; c.fillRect(0, 0, 1024, 160); c.strokeStyle = '#f3e7c4'; c.lineWidth = 6; c.strokeRect(8, 8, 1008, 144); c.fillStyle = '#fff'; c.font = '800 84px Cairo, Tahoma'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 512, 86, 960); }) }); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.156), signs[k]); m.position.set(x, y, z); m.rotation.y = yaw; g.add(m); };
+  const sign = (g, text, x, y, z, yaw, w, bg) => { const k = text + bg; if (!signs[k]) signs[k] = new THREE.MeshBasicMaterial({ map: canvasTex(1024, 160, (c) => { c.fillStyle = bg; c.fillRect(0, 0, 1024, 160); c.strokeStyle = '#f3e7c4'; c.lineWidth = 6; c.strokeRect(8, 8, 1008, 144); c.fillStyle = '#fff'; c.font = '800 84px Cairo, Tahoma'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 446, 86, 820); drawEmblem(c, 936, 80, 66, text); }) }); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.156), signs[k]); m.position.set(x, y, z); m.rotation.y = yaw; g.add(m); };
   const dome = (g, r, m, x, y, z, sy) => { const q = new THREE.Mesh(new THREE.SphereGeometry(r, quality === 'low' ? 18 : 30, 14, 0, 6.2832, 0, Math.PI / 2), m); q.position.set(x, y, z); q.scale.y = sy || 1; g.add(q); };
   const column = (g, x, y, z, h, r, m) => { cyl(r, r * 1.14, h, m, x, y + h / 2, z, g, 12); box(r * 2.8, r * 0.8, r * 2.8, m, x, y + r * 0.4, z, g); box(r * 2.9, r, r * 2.9, m, x, y + h + r * 0.45, z, g); };
   const palm = (g, x, y, z) => { cyl(0.14, 0.24, 4.6, old, x, y + 2.3, z, g, 7); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832, f = new THREE.Mesh(new THREE.ConeGeometry(0.34, 2.6, 4), green); f.position.set(x + Math.cos(a) * 1.05, y + 4.6, z + Math.sin(a) * 1.05); f.rotation.set(0, -a, -Math.PI / 2 - 0.35); f.scale.z = 0.25; g.add(f); } };
@@ -166,13 +167,6 @@ export function buildMore(scene, W, { terrainH, addSolid, quality, EDGES }) {
     g.add(new THREE.Mesh(new THREE.LatheGeometry([[r, y], [r, y + 1.6], [r + 1, y + 1.6], [r + 1, -3]].map((q) => new THREE.Vector2(...q)), 28, -Math.PI / 2, Math.PI), st));
     const o = new THREE.Mesh(new THREE.CircleGeometry(3.6, 24), pale); o.rotation.x = -Math.PI / 2; o.position.y = 0.35; g.add(o); box(16, 3.2, 1.2, stone, 0, 1.6, -3, g); for (let i = -2; i <= 2; i++) column(g, i * 3, 0, -4.4, 4.2, 0.3, stone);
     addSolid(x, z + 7, 11, 5, 0); addSolid(x, z - 3, 8, 0.8, 0);
-  });
-  /* الساحة الهاشمية: نافورتان ونخيل ومقاعد */
-  spot(31.95246, 35.93915, L('الساحة الهاشمية', 'Hashemite Plaza'), 10, (g, x, z, y) => {
-    box(34, 0.24, 18, pale, 0, 0.14, 0, g);
-    for (const s of [-1, 1]) { cyl(3, 3.2, 0.55, stone, s * 8, 0.45, 0, g, 24); cyl(2.6, 2.6, 0.1, water, s * 8, 0.72, 0, g, 24); cyl(0.14, 0.3, 1.5, stone, s * 8, 1.3, 0, g, 8); for (let i = 0; i < 8; i++) { const a = i / 8 * 6.2832; cyl(0.04, 0.07, 1.4, water, s * 8 + Math.cos(a) * 1.3, 1.4, Math.sin(a) * 1.3, g, 5).rotation.set(Math.sin(a) * 0.45, 0, -Math.cos(a) * 0.45); } addSolid(x + s * 8, z, 2.6, 2.6, 0); }
-    for (const [px, pz] of [[-15, -7], [-5, -7], [5, -7], [15, -7], [-15, 7], [15, 7], [0, 7]]) { palm(g, px, 0.2, pz); addSolid(x + px, z + pz, 0.3, 0.3, 0); }
-    for (const px of [-2.4, 2.4]) { box(2.2, 0.12, 0.6, old, px, 0.7, 0, g); box(2.2, 0.5, 0.08, old, px, 1, -0.26, g); for (const s of [-1, 1]) box(0.12, 0.45, 0.55, dark, px + s * 0.9, 0.45, 0, g); }
   });
   /* القلعة: الكنيسة البيزنطية وبقايا المسجد الأموي ومتحف الآثار */
   spot(31.95452, 35.93517, '', 0, (g, x, z) => { box(15, 0.4, 9, old, 0, 0.2, 0, g); for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) column(g, i * 3, 0.4, s * 2.4, 2.2 + ((i + s + 5) % 3) * 0.9, 0.34, stone); box(0.8, 1.6, 9, old, -7.4, 1.2, 0, g); addSolid(x, z, 7.5, 3.4, 0); });

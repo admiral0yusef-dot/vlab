@@ -152,7 +152,6 @@ export function towerBuilders({ W, addSolid, quality, EDGES }) {
           addSolid(a.x + x, a.z + s * 12, 8, 5, 0);
         }
         if (busy(a.x + x, a.z, 8, 6)) continue;
-        box(18, 0.12, 14, pave, x, 0.08, 0, g);
         if (k % 2 === 0) { /* مظلة مشدودة بقمة */
           const geo = new THREE.ConeGeometry(9, 4.5, 4, 1, true); geo.rotateY(Math.PI / 4);
           const m = new THREE.Mesh(geo, tent); m.position.set(x, 17.5, 0); m.scale.set(1.25, 1, 1.05); g.add(m);

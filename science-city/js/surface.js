@@ -57,7 +57,10 @@ const FRAG = /* glsl */`
     vec3 dust = vec3(0.30, 0.21, 0.12);
   #if defined(SURF_ROAD)
     /* إسفلت معبّد: لا تشققات ولا رقع ولا غبار. البرك تظهر مع المطر فقط */
-    diffuseColor.rgb *= (0.97 + 0.06 * n3.b) * (0.97 + 0.06 * n2.g);
+    diffuseColor.rgb *= vec3(1.40, 1.33, 1.23); /* رمادي إسفلت لا أسود */
+    diffuseColor.rgb *= (0.94 + 0.12 * n2.g) * (0.94 + 0.12 * n1.g);
+    float near_ = 1.0 - smoothstep(10.0, 40.0, length(vViewPosition));
+    diffuseColor.rgb *= 1.0 + (smoothstep(0.72, 0.96, n3.b) * 0.20 - (1.0 - smoothstep(0.05, 0.28, n3.b)) * 0.14) * near_; /* حبيبات ناعمة */
     surfHeight = n3.b * 0.25;
     surfRough = (n2.r - 0.5) * 0.08;
     float flatness = smoothstep(0.985, 0.997, abs(sN.y));
@@ -138,6 +141,11 @@ const BUMP = /* glsl */`
 #endif
 `;
 const SSS = /* glsl */`
+#ifdef SURF_ROAD
+  /* بلا وهج أبيض: لمعة الشمس على الإسفلت خفيفة، وتزيد قليلاً مع المطر */
+  reflectedLight.directSpecular *= 0.10 + 0.25 * surfWet;
+  reflectedLight.indirectSpecular *= 0.30 + 0.45 * surfWet;
+#endif
 #if (defined(SURF_LEAF) || defined(SURF_CLOTH) || defined(SURF_SKIN)) && NUM_DIR_LIGHTS > 0
   {
     vec3 sunL = directionalLights[0].direction;

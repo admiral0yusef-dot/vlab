@@ -70,7 +70,8 @@ function pose(v, dt, roll) {
     const d = Math.min(2, v.L * 0.8), pitch = Math.atan2(groundY(v.x - fx * d, v.z - fz * d, v.y) - groundY(v.x + fx * d, v.z + fz * d, v.y), 2 * d);
     m.position.set(v.x, v.y, v.z); m.rotation.y = v.yaw; m.rotation.x = lerp(m.rotation.x, pitch, Math.min(1, dt * 8)); m.rotation.z = 0;
   }
-  m.userData.tilt.rotation.z = lerp(m.userData.tilt.rotation.z, roll || 0, Math.min(1, dt * 6));
+  v.roll = lerp(v.roll || 0, roll || 0, Math.min(1, dt * 6)); const t = E.gameT - (v.jt || -9), q = t < 1.3 ? Math.exp(-3.6 * t) * Math.sin(13 * t) * 1.6 : 0;
+  m.userData.tilt.rotation.z = v.roll + q * (v.jr || 0); m.userData.tilt.rotation.x = q * (v.jp || 0);
 }
 function spin(v, vf, dt, steer) { const bm = v.m.userData.blur, fast = Math.min(0.9, Math.max(0, (Math.abs(vf) - 4) / 9)); if (bm) bm.opacity = fast; for (const w of v.m.userData.wheels) { if (w.disc) w.disc.visible = fast > 0.02; w.spin.rotation.x += vf * dt / v.m.userData.r; if (w.front) w.steer.rotation.y = lerp(w.steer.rotation.y, steer || 0, Math.min(1, dt * 10)); } const md = v.m.userData.model; if (md) md.steer.rotation.z = lerp(md.steer.rotation.z, -(steer || 0) * 3, Math.min(1, dt * 10)); }
 
@@ -92,6 +93,8 @@ function bounce2(a, b, cx, cz, nx, nz, e) {
   const ra = pax * nx + paz * nz, rb = pbx * nx + pbz * nz, j = -(1 + e) * vn / (1 / a.mass + 1 / b.mass + ra * ra / a.I + rb * rb / b.I);
   a.vx += nx * j / a.mass; a.vz += nz * j / a.mass; a.w = clamp(a.w + j * ra / a.I, -3.2, 3.2);
   b.vx -= nx * j / b.mass; b.vz -= nz * j / b.mass; b.w = clamp(b.w - j * rb / b.I, -3.2, 3.2);
+  const tx = -nz, tz = nx, vt = rvx * tx + rvz * tz, jt = clamp(-vt / (1 / a.mass + 1 / b.mass), -0.35 * j, 0.35 * j);
+  a.vx += tx * jt / a.mass; a.vz += tz * jt / a.mass; b.vx -= tx * jt / b.mass; b.vz -= tz * jt / b.mass;
   return -vn;
 }
 /* المباني (صناديق) ثم الأشجار والأعمدة والسيارات المركونة */
@@ -102,7 +105,7 @@ function hitWorld(v) {
     const q = { x: p.x, z: p.z, y: v.y };
     if (!collide(q, p.r)) continue;
     const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); if (d < 1e-4) continue;
-    const nx = dx / d, nz = dz / d; v.x += dx; v.z += dz; keep(bounce(v, q.x - nx * p.r, q.z - nz * p.r, nx, nz, 0.16), q.x - nx * p.r, q.z - nz * p.r, nx, nz, 'wall');
+    const nx = dx / d, nz = dz / d; v.x += dx; v.z += dz; const w0 = v.w; const hard = bounce(v, q.x - nx * p.r, q.z - nz * p.r, nx, nz, 0.08); v.w = w0 + (v.w - w0) * (hard < 7 ? 0.25 : 0.7); keep(hard, q.x - nx * p.r, q.z - nz * p.r, nx, nz, 'wall');
   }
   for (const o of obstacles(v.x, v.z)) {
     if (o.kind === 'car') {
@@ -166,9 +169,12 @@ function hitPair(a, b) {
   for (const v of [a, b]) wake(v);
   const wa = b.mass / (a.mass + b.mass);
   a.x += best.nx * best.pen * wa; a.z += best.nz * best.pen * wa; b.x -= best.nx * best.pen * (1 - wa); b.z -= best.nz * best.pen * (1 - wa);
-  const imp = bounce2(a, b, best.x, best.z, best.nx, best.nz, 0.22);
+  const imp = bounce2(a, b, best.x, best.z, best.nx, best.nz, 0.14);
+  if (imp > 1.2) { jolt(a, best.nx, best.nz, imp); jolt(b, -best.nx, -best.nz, imp); }
   if (imp > 0.3) onImpact(a, b, { imp, x: best.x, z: best.z, nx: best.nx, nz: best.nz, kind: 'car' });
 }
+/* هزّة الهيكل على المساعدين بعد الصدمة: ميلان وغوص حسب جهة الضربة */
+function jolt(v, nx, nz, imp) { const [fx, fz] = fwd(v.yaw), [lx, lz] = lft(v.yaw), k = Math.min(1, imp / 14); v.jt = E.gameT; v.jr = -(nx * lx + nz * lz) * k * 0.13; v.jp = (nx * fx + nz * fz) * k * 0.06; }
 /* سيارة سير تُصدم فتصبح جسماً حرّاً */
 function wake(v) { if (v.state === 'ai' || v.state === 'parked') { v.state = 'loose'; v.stopT = 0; } }
 
@@ -184,6 +190,7 @@ function dentAt(v, x, z, nx, nz, k) {
 function onImpact(a, b, c) {
   const me = E.player.inCar ? E.player.veh : null, mine = me && (a === me || b === me);
   const imp = c.imp; if (imp < 1.1) return;
+  if (!b && imp > 2) jolt(a, c.nx, c.nz, imp);
   if (E.gameT - a.hitT < 0.16) return; a.hitT = E.gameT;
   const near = clamp(1.25 - Math.hypot(c.x - E.camera.position.x, c.z - E.camera.position.z) / 65, 0, 1);
   if (near > 0.04) impact(clamp((imp - 1) / 11, 0.06, 1) * near, c.kind);
@@ -395,10 +402,10 @@ export function playerDrive(dt, inp, keys) {
   if (v.fall) return falling(v, dt);
   const off = roadDist(v.x, v.z) > 3.5; if (off && Math.abs(vf) > 14) vf -= Math.sign(vf) * (/x4|rover|pickup/.test(v.type) ? 2 : 9) * dt;
   vf = clamp(vf, -8, top);
-  vl *= Math.exp(-(brake && Math.abs(vf) > 8 ? 1.8 : E.wet > 0.5 ? v.grip * 0.6 : v.grip) * dt);
+  vl *= Math.exp(-(E.gameT - v.hitT < 0.6 ? 2.6 : brake && Math.abs(vf) > 8 ? 1.8 : E.wet > 0.5 ? v.grip * 0.6 : v.grip) * dt);
   /* مقود أنعم: لا يقفز من صفر إلى آخره */
-  v.st = lerp(v.st || 0, inp.x, Math.min(1, dt * (Math.abs(inp.x) > Math.abs(v.st || 0) ? 6.5 : 11)));
-  const steer = -v.st * v.turn * (1.9 - Math.min(1.25, Math.abs(vf) / 26)) * (E.wet > 0.5 ? 0.88 : 1) * (brake ? 1.35 : 1) * (1 - 0.15 * dmg);
+  v.st = lerp(v.st || 0, inp.x, Math.min(1, dt * (Math.abs(inp.x) > Math.abs(v.st || 0) ? 3.4 : 9)));
+  const steer = -v.st * v.turn * (1.55 - Math.min(1.02, Math.abs(vf) / 30)) * (E.wet > 0.5 ? 0.88 : 1) * (brake ? 1.35 : 1) * (1 - 0.15 * dmg);
   v.w *= Math.exp(-2.6 * dt);
   v.yaw += (steer * clamp(vf / 7, -1, 1) * (drift ? 1.25 : 1) + v.w) * dt;
   const want = drift && Math.abs(inp.x) > 0.15 ? clamp(steer * 0.55, -0.75, 0.75) : 0;
@@ -424,7 +431,7 @@ export function playerDrive(dt, inp, keys) {
   stuck = Math.abs(inp.y) > 0.3 && Math.hypot(v.x - ox, v.z - oz) < 2 * dt ? stuck + dt : 0;
   if (stuck > 2) { stuck = 0; const r = nearestRoad(v.x, v.z); if (r) { v.x = r.x; v.z = r.z; v.yaw = Math.abs(angDiff(r.h, v.yaw)) < Math.PI / 2 ? r.h : r.h + Math.PI; v.vx = v.vz = v.w = 0; UI.toast(L('🔧 أعدناك إلى الشارع', '🔧 Back on the road')); } }
   /* مساعدة التوجيه: تحافظ على استقامة السيارة مع الشارع */
-  if (!drift && Math.abs(inp.x) < 0.08 && vf > 3 && Math.abs(v.w) < 0.15 && E.gameT - v.hitT > 0.8) { const r = nearestRoad(v.x, v.z); if (r && r.d < 7) { let a = angDiff(r.h, v.yaw); if (Math.abs(a) > Math.PI / 2) a = angDiff(r.h + Math.PI, v.yaw); if (Math.abs(a) < 0.6) { const d = a * Math.min(1, dt * 1.8); v.yaw += d; const [nx, nz] = fwd(v.yaw); v.vx += (nx - hx) * vf; v.vz += (nz - hz) * vf; } } }
+  if (!drift && Math.abs(inp.x) < 0.08 && vf > 3 && Math.abs(v.w) < 0.15 && E.gameT - v.hitT > 0.8) { const r = nearestRoad(v.x, v.z); if (r && r.d < 7) { let a = angDiff(r.h, v.yaw); if (Math.abs(a) > Math.PI / 2) a = angDiff(r.h + Math.PI, v.yaw); if (Math.abs(a) < 0.6) { const d = a * Math.min(1, dt * 2.6); v.yaw += d; const [nx, nz] = fwd(v.yaw); v.vx += (nx - hx) * vf; v.vz += (nz - hz) * vf; } } }
   if (!v.fall) v.y = lerp(v.y, groundY(v.x, v.z, v.y) + 0.3, Math.min(1, dt * 14));
   if (Math.abs(inp.x) < 0.12 && vf > 2) aroundIsland(v, vf, dt);
   pose(v, dt, steer * vf * 0.0022 + vl * 0.004);

@@ -8,6 +8,7 @@ import { asphaltTex, pavingTex, groundTex, facadeTex, normalFrom } from './gfx.j
 import { mergeStatic } from './loft.js';
 import { buildLandmarks, FLATS } from './landmarks.js';
 import { inMall } from './mallshapes.js';
+import { inPlaza } from './plazas.js';
 import { geo } from './data.js';
 import { pickBuilding, hisasSign, HISAS_AT } from './hisas.js';
 import { parkedGeometry, parkedMat, parkedPlates, plateMat } from './cars.js';
@@ -51,7 +52,8 @@ export const poiName = (p) => L(p.ar, p.en || p.ar);
 }
 export const streetName = (e) => { const n = NAMES[e.name]; return n ? L(n[0] || n[1], n[1] || n[0]) : ''; };
 const IC = 40, idx = new Map(), ik = (i, j) => (j + 500) * 4096 + i + 1000;
-for (const e of EDGES) { const r = e.w / 2 + 2; for (let i = Math.floor((Math.min(e.a.x, e.b.x) - r) / IC); i <= Math.floor((Math.max(e.a.x, e.b.x) + r) / IC); i++) for (let j = Math.floor((Math.min(e.a.z, e.b.z) - r) / IC); j <= Math.floor((Math.max(e.a.z, e.b.z) + r) / IC); j++) { const k = ik(i, j); let l = idx.get(k); if (!l) idx.set(k, (l = [])); l.push(e); } }
+function addIdx(e) { const r = e.w / 2 + 2; for (let i = Math.floor((Math.min(e.a.x, e.b.x) - r) / IC); i <= Math.floor((Math.max(e.a.x, e.b.x) + r) / IC); i++) for (let j = Math.floor((Math.min(e.a.z, e.b.z) - r) / IC); j <= Math.floor((Math.max(e.a.z, e.b.z) + r) / IC); j++) { const k = ik(i, j); let l = idx.get(k); if (!l) idx.set(k, (l = [])); l.push(e); } }
+for (const e of EDGES) addIdx(e);
 export function edgesNear(x, z, r) {
   const out = new Set(); for (let i = Math.floor((x - r) / IC); i <= Math.floor((x + r) / IC); i++) for (let j = Math.floor((z - r) / IC); j <= Math.floor((z + r) / IC); j++) { const l = idx.get(ik(i, j)); if (l) for (const e of l) out.add(e); } return out;
 }
@@ -116,6 +118,37 @@ export function roadDist(x, z) { let m = 40; const i = Math.floor(x / IC), j = M
   for (const e of EDGES) { e.el = e.a.off > 0.3 || e.b.off > 0.3; if (!e.el) e.bridge = false; }
   if (typeof window === 'undefined') console.log('abdoun', EDGES.filter((e) => { const [x, z] = geo(31.9516, 35.8945); return e.bridge && Math.hypot((e.a.x + e.b.x) / 2 - x, (e.a.z + e.b.z) / 2 - z) < 250; }).length, 'bridges kept', EDGES.filter((e) => e.bridge).length, 'elevated', EDGES.filter((e) => e.el).length, [...new Set(EDGES.filter((e) => e.bridge).map((e) => Math.round(e.a.x / 200) * 200 + ',' + Math.round(e.a.z / 200) * 200))].length);
 }
+/* دواوير حقيقية: أي شارع يمرّ من نص جزيرة دوار يُقصّ عند محيطها، ويُبنى حولها مسار دائري بعكس عقارب الساعة */
+{ const gone = new Set(), added = [];
+  const node = (x, z) => { const n = { i: NODES.length, x, z, off: 0, y: terrainH(x, z), e: [], ring: true }; NODES.push(n); return n; };
+  const drop = (e) => { gone.add(e); for (const n of [e.a, e.b]) { const i = n.e.indexOf(e); if (i >= 0) n.e.splice(i, 1); } };
+  const link = (a, b, proto) => { const len = Math.hypot(b.x - a.x, b.z - a.z); if (len < 0.2) return; const E = { ...proto, a, b, len, el: false, bridge: false, tunnel: false }; a.e.push(E); b.e.push(E); added.push(E); };
+  for (const [cx, cz, r] of META.rounds) {
+    const seg = (e) => { const dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, t = clamp(((cx - e.a.x) * dx + (cz - e.a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(cx - e.a.x - dx * t, cz - e.a.z - dz * t); };
+    const all = EDGES.concat(added).filter((e) => !gone.has(e) && !e.el && Math.abs((e.a.x + e.b.x) / 2 - cx) < r + e.len / 2 + 14 && Math.abs((e.a.z + e.b.z) / 2 - cz) < r + e.len / 2 + 14);
+    if (!all.some((e) => seg(e) < r + e.w / 2 - 0.8)) continue;
+    const R0 = r + 4.6, inside = (n) => Math.hypot(n.x - cx, n.z - cz) < R0 - 0.05, ports = [];
+    let cls = 3, name = 0;
+    for (const e of all) {
+      if (seg(e) >= R0 - 0.05) continue;
+      const ia = inside(e.a), ib = inside(e.b); if (e.c < cls) cls = e.c; if (e.name && !name) name = e.name;
+      const dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, fx = e.a.x - cx, fz = e.a.z - cz, A = dx * dx + dz * dz, B = 2 * (fx * dx + fz * dz), C = fx * fx + fz * fz - R0 * R0, D = B * B - 4 * A * C;
+      drop(e); if (D <= 0) continue;
+      const t0 = (-B - Math.sqrt(D)) / (2 * A), t1 = (-B + Math.sqrt(D)) / (2 * A);
+      if (!ia && t0 > 0 && t0 < 1) { const n = node(e.a.x + dx * t0, e.a.z + dz * t0); link(e.a, n, e); ports.push(n); }
+      if (!ib && t1 > 0 && t1 < 1) { const n = node(e.a.x + dx * t1, e.a.z + dz * t1); link(n, e.b, e); ports.push(n); }
+    }
+    if (ports.length < 2) continue;
+    const ang = (n) => Math.atan2(-(n.z - cz), n.x - cx), step = Math.PI / 9, pts = ports.map((n) => [ang(n), n]);
+    for (let a = -Math.PI; a < Math.PI - 0.01; a += step) if (!pts.some(([b]) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < step * 0.6)) pts.push([a, node(cx + Math.cos(a) * R0, cz - Math.sin(a) * R0)]);
+    pts.sort((p, q) => p[0] - q[0]);
+    pts.forEach(([, n], i) => { n.ring = true; link(n, pts[(i + 1) % pts.length][1], { c: cls, one: true, w: 9.5, name }); });
+  }
+  if (gone.size) {
+    const keep = EDGES.concat(added).filter((e) => !gone.has(e)); EDGES.length = 0; for (const e of keep) EDGES.push(e);
+    idx.clear(); for (const e of EDGES) addIdx(e);
+  }
+}
 export function edgeY(e, t) { const h = terrainH(lerp(e.a.x, e.b.x, t), lerp(e.a.z, e.b.z, t)); return e.el ? Math.max(h, lerp(e.a.y, e.b.y, t)) : h; }
 /* ارتفاع الأرض مع الجسور. yRef يمنع القفز إلى جسر من تحته */
 export function groundY(x, z, yRef) {
@@ -156,15 +189,17 @@ export function addSolid(x, z, hw, hd, ang) {
 }
 function gridAdd(s, r) { for (let i = Math.floor((s.x - r) / CELL); i <= Math.floor((s.x + r) / CELL); i++) for (let j = Math.floor((s.z - r) / CELL); j <= Math.floor((s.z + r) / CELL); j++) { const k = ik(i, j); let l = grid.get(k); if (!l) grid.set(k, (l = [])); l.push(s); } }
 export function collide(pos, rad) {
-  let hit = false; const a = grid.get(ik(Math.floor(pos.x / CELL), Math.floor(pos.z / CELL))); if (!a) return false;
+  let hit = false, road; const a = grid.get(ik(Math.floor(pos.x / CELL), Math.floor(pos.z / CELL))); if (!a) return false;
   for (const o of a) {
     if (o.top !== undefined && pos.y !== undefined && pos.y > o.top) continue;
+    if (road === undefined) road = roadDist(pos.x, pos.z); if (road < -0.5) continue; /* داخل الإسفلت لا يوجد حائط مخفي */
     if (o.r) { const dx = pos.x - o.x, dz = pos.z - o.z, d = Math.hypot(dx, dz), m = o.r + rad; if (d < m && d > 1e-3) { pos.x = o.x + dx / d * m; pos.z = o.z + dz / d * m; hit = true; } continue; }
     const dx = pos.x - o.x, dz = pos.z - o.z, lx = dx * o.c - dz * o.s, lz = dx * o.s + dz * o.c, px = o.hw + rad - Math.abs(lx), pz = o.hd + rad - Math.abs(lz);
     if (px > 0 && pz > 0) { let nx = lx, nz = lz; if (px < pz) nx = Math.sign(lx || 1) * (o.hw + rad); else nz = Math.sign(lz || 1) * (o.hd + rad); pos.x = o.x + nx * o.c + nz * o.s; pos.z = o.z - nx * o.s + nz * o.c; hit = true; }
   }
   return hit;
 }
+export function solidsAt(x, z, rad) { const a = grid.get(ik(Math.floor(x / CELL), Math.floor(z / CELL))) || []; return a.filter((o) => { if (o.r) return Math.hypot(x - o.x, z - o.z) < o.r + rad; const dx = x - o.x, dz = z - o.z; return Math.abs(dx * o.c - dz * o.s) < o.hw + rad && Math.abs(dx * o.s + dz * o.c) < o.hd + rad; }); }
 const free = (x, z, r) => !collide({ x, z }, r);
 /* موضع عمود الإشارة: على الرصيف حتماً. يمين القادم أولاً ثم يساره، ولا يقبل أي نقطة فوق إسفلت (ولا الشارع المجاور أو المتقاطع) */
 function curbSpot(n, dx, dz, w) {
@@ -224,7 +259,7 @@ const tileAt = (x, z) => { const i = clamp(Math.floor((x - X0) / T), 0, TX - 1),
 for (let j = 0; j < TZ; j++) for (let i = 0; i < TX; i++) tileAt(X0 + (i + 0.5) * T, Z0 + (j + 0.5) * T);
 {
   const p = u16(6), v = u8(7), r = rng(5);
-  for (let i = 0; i < p.length / 2; i++) { const x = X0 + p[i * 2] * QS, z = Z0 + p[i * 2 + 1] * QS, lv = v[i * 4 + 3] & 63, w = v[i * 4] / 4, d = v[i * 4 + 1] / 4, a = v[i * 4 + 2] / 256 * Math.PI; if (inMall(x, z, Math.min(w, d) * 0.55 + 2) || (Math.abs(x + 203) < 74 + w / 2 && Math.abs(z - 860) < 17 + d / 2)) continue; const b = { x, z, w, d, a, h: lv * 3.1 + 0.5, lv, shop: false, s: r() }; b.shop = v[i * 4 + 3] > 63 && lv > 1 && (b.s * 997) % 1 < 0.3; if (lv > 1) { const g = { ...b, w: w * 1.18, d: d * 1.18 }; if ([[-1, -1], [-1, 1], [1, -1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]].every(([p, q]) => { const C = Math.cos(a), S = Math.sin(a), u = p * g.w / 2, v = q * g.d / 2; return roadDist(x + u * C + v * S, z - u * S + v * C) > 0.7; })) { b.w = g.w; b.d = g.d; } } tileAt(x, z).b.push(b); addSolid(x, z, b.w / 2, b.d / 2, a); }
+  for (let i = 0; i < p.length / 2; i++) { const x = X0 + p[i * 2] * QS, z = Z0 + p[i * 2 + 1] * QS, lv = v[i * 4 + 3] & 63, w = v[i * 4] / 4, d = v[i * 4 + 1] / 4, a = v[i * 4 + 2] / 256 * Math.PI; if (inMall(x, z, Math.min(w, d) * 0.55 + 2) || inPlaza(x, z, Math.min(w, d) * 0.5) || (Math.abs(x + 203) < 74 + w / 2 && Math.abs(z - 860) < 17 + d / 2)) continue; const b = { x, z, w, d, a, h: lv * 3.1 + 0.5, lv, shop: false, s: r() }; b.shop = v[i * 4 + 3] > 63 && lv > 1 && (b.s * 997) % 1 < 0.3; if (lv > 1) { const g = { ...b, w: w * 1.18, d: d * 1.18 }; if ([[-1, -1], [-1, 1], [1, -1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]].every(([p, q]) => { const C = Math.cos(a), S = Math.sin(a), u = p * g.w / 2, v = q * g.d / 2; return roadDist(x + u * C + v * S, z - u * S + v * C) > 0.7; })) { b.w = g.w; b.d = g.d; } } tileAt(x, z).b.push(b); addSolid(x, z, b.w / 2, b.d / 2, a); }
   const m = u16(8); for (let i = 0; i < m.length; i += 5) { const q = { x: X0 + m[i] * QS, z: Z0 + m[i + 1] * QS, w: m[i + 2] / 100, d: m[i + 3] / 100, a: m[i + 4] / 1000 }; tileAt(q.x, q.z).m.push(q); addSolid(q.x, q.z, q.w / 2, q.d / 2, q.a); }
   for (const e of EDGES) tileAt((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2).e.push(e);
   for (const e of PATHS) tileAt((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2).p.push(e);
@@ -411,13 +446,13 @@ export function buildWorld(scene, quality) {
     for (const m of t.m) { const y = terrainH(m.x, m.z), q = new THREE.Group(); q.position.set(m.x, y, m.z); q.rotation.y = m.a; const s = Math.min(m.w, m.d); box(m.w, 8, m.d, stoneM, 0, 2.6, 0, q); box(m.w + 0.5, 0.5, m.d + 0.5, stoneM, 0, 6.7, 0, q); for (let i = -1; i <= 1; i++) for (const f of [-1, 1]) box(s * 0.13, 2.6, 0.1, pdM, i * m.w * 0.28, 3.2, f * (m.d / 2 + 0.02), q); cyl(s * 0.3, s * 0.32, 1.2, stoneM, 0, 7.4, 0, q, 20); const d = new THREE.Mesh(new THREE.SphereGeometry(s * 0.3, 20, 10, 0, 6.2832, 0, Math.PI / 2), domeM); d.position.y = 8; d.scale.y = 1.15; q.add(d);
       const mx = m.w / 2 - 1, mz = m.d / 2 - 1; cyl(0.75, 0.95, 17, stoneM, mx, 8.5, mz, q, 10); cyl(1.25, 0.9, 0.7, stoneM, mx, 14, mz, q, 10); cyl(0.55, 0.6, 3.4, stoneM, mx, 18, mz, q, 10); cyl(0, 0.75, 1.9, domeM, mx, 20.6, mz, q, 10); mergeStatic(q, new Set()); g.add(q); }
     /* أشجار: حدائق كثيفة وأشجار متفرقة بين المباني */
-    for (let i = 0; i < (low ? 110 : 190); i++) { const x = X0 + (t.i + R()) * T, z = Z0 + (t.j + R()) * T, k = greenAt(x, z), y = terrainH(x, z); if ((k === 1 && R() > 0.32) || (k === 0 && R() > 0.22) || roadDist(x, z) < 2.4 || !free(x, z, 1.2)) continue; const s = 0.6 + R() * 0.6; (k === 2 ? R() < 0.7 : R() < 0.35) ? (R() < 0.28 ? cyp : pine).push([x, y + 3 * s, z, R() * 6, s * 1.05]) : leaf.push([x, y + 3 * s, z, R() * 6, s]); }
+    for (let i = 0; i < (low ? 110 : 190); i++) { const x = X0 + (t.i + R()) * T, z = Z0 + (t.j + R()) * T, k = greenAt(x, z), y = terrainH(x, z); if ((k === 1 && R() > 0.32) || (k === 0 && R() > 0.22) || roadDist(x, z) < 2.4 || !free(x, z, 1.2) || inPlaza(x, z, 1)) continue; const s = 0.6 + R() * 0.6; (k === 2 ? R() < 0.7 : R() < 0.35) ? (R() < 0.28 ? cyp : pine).push([x, y + 3 * s, z, R() * 6, s * 1.05]) : leaf.push([x, y + 3 * s, z, R() * 6, s]); }
     const fx = new THREE.Group(); g.add(fx);
     /* لافتات أسماء الشوارع الحقيقية */
     const seen = new Set(); for (const e of t.e) { if (seen.size > (low ? 2 : 4)) break; if (!e.name || seen.has(e.name) || e.len < 14 || e.el || e.c === 4 || (e.c === 5 && R() < 0.6)) continue; const s = Math.min(9, e.len / 2), dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len, off = e.w / 2 + 0.9, x = e.a.x + dx * s - dz * off, z = e.a.z + dz * s + dx * off; if (roadDist(x, z) < 0.2 || !free(x, z, 0.8)) continue; seen.add(e.name); const y = terrainH(x, z), n = NAMES[e.name], tx = canvasTex(256, 96, (c) => { c.fillStyle = '#12468f'; c.fillRect(0, 0, 256, 96); c.strokeStyle = '#fff'; c.lineWidth = 4; c.strokeRect(5, 5, 246, 86); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 34px Cairo, Tahoma'; c.fillText(n[0] || n[1], 128, n[1] && n[0] ? 36 : 50, 232); if (n[1] && n[0]) { c.font = '600 19px Arial'; c.fillText(n[1], 128, 70, 232); } });
       cyl(0.05, 0.05, 3, signM, x, y + 1.5, z, fx, 6); addObst(t, { kind: 'pole', x, y, z, r: 0.12 }); const p = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.97), new THREE.MeshBasicMaterial({ map: tx })); p.userData.tx = 1; p.position.set(x, y + 3.1, z); p.rotation.y = Math.atan2(-dx, -dz); const p2 = p.clone(); p2.userData = {}; p2.rotation.y += Math.PI; g.add(p, p2); }
     /* إشارات ضوئية عند التقاطعات الرئيسية */
-    for (const n of t.n) { if (n.e.length < 3 || n.off > 0.3) continue; const arms = n.e.filter((e) => e.c <= 3 && !e.tunnel && e.len > 9); if (arms.length < 3 || arms.some((e) => e.one && e.w < 9 && e.c > 2) || W.signals.some((s) => Math.hypot(s.n.x - n.x, s.n.z - n.z) < 70)) continue;
+    for (const n of t.n) { if (n.e.length < 3 || n.off > 0.3 || n.ring) continue; const arms = n.e.filter((e) => e.c <= 3 && !e.tunnel && e.len > 9); if (arms.length < 3 || arms.some((e) => e.one && e.w < 9 && e.c > 2) || W.signals.some((s) => Math.hypot(s.n.x - n.x, s.n.z - n.z) < 70)) continue;
       const sig = { n, phase: (n.i * 7) % 16, lamps: [], t };
       arms.slice(0, 4).forEach((e) => { const m = e.a === n ? e.b : e.a, dx = (m.x - n.x) / e.len, dz = (m.z - n.z) / e.len, spot = curbSpot(n, dx, dz, e.w); if (spot) { const [x, z, off] = spot, y = terrainH(x, z); sig.lamps.push({ ...trafficLight(g, fx, signM, x, y, z, Math.atan2(dx, dz), Math.max(1.6, Math.min(6, Math.abs(off) - e.w / 4)), off < 0), axis: Math.abs(dx) > Math.abs(dz) ? 0 : 1 }); addObst(t, { kind: 'pole', x, y, z, r: 0.15 }); }
         for (let q = -e.w / 2 + 0.5; q < e.w / 2 - 0.3; q += 0.9) { const at_ = (s2, o2) => { const px = n.x + dx * s2 - dz * o2, pz = n.z + dz * s2 + dx * o2; return [px, terrainH(px, pz) + 0.36, pz]; }; mark.quadT(at_(5.4, q), at_(7.4, q), at_(7.4, q + 0.45), at_(5.4, q + 0.45), 4, [0.93, 0.93, 0.9]); }
