@@ -1,3 +1,4 @@
+import { noEmoji } from './noemoji.js';
 import { THREE, $, S, save, resetSave, L, T, level, levelFloor, clamp, lerp, angLerp, rng, std, labelSprite, canvasTex, esc } from './core.js';
 import { AREAS, PLACES, CHARS, CARS, PAINTS, NPCS, MISSIONS, area } from './data.js';
 import { buildWorld, BOUNDS, EDGES, terrainH, groundY, edgesNear, nearestRoad, sidewalk, streetName, roadDist, route, collide, signalGreen, obstacles, POIS, POI_ICON, poiName, roundAt } from './world.js';
@@ -894,3 +895,4 @@ function streetLife(dt) {
   if (!player.inCar && player.speed > 0 && player.vy === 0) { stepP += dt * player.speed * (player.speed > 4.5 ? 0.42 : 0.62); if (stepP > 1) { stepP = 0; footstep(player.speed > 4.5, !cur && roadDist(player.pos.x, player.pos.z) > 2.6); } }
   soundscape(dt, { player, night, peds, loiterers, vehicles, yaw: look.yaw, inside: !!cur, airborne: flying() || player.pos.y - groundY(player.pos.x, player.pos.z) > 9, talk: !UI.open && S.lang === 'ar' });
 }
+noEmoji();
