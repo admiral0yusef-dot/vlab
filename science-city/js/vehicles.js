@@ -50,9 +50,25 @@ function seatPoint(v) { const [fx, fz] = fwd(v.yaw), [lx, lz] = lft(v.yaw), x = 
 const blocked = (p) => collide({ x: p.x, z: p.z }, 0.35);
 
 /* ---------- وضع الهيكل على الطريق ---------- */
+/* وضع السيارة على الإسفلت: ارتفاع كل عجلة يُقاس تحتها، ومنه ميل الهيكل طولاً وعرضاً، ثم نزول كل عجلة لتلامس الطريق */
 function pose(v, dt, roll) {
-  const m = v.m, [fx, fz] = fwd(v.yaw), d = Math.min(2, v.L * 0.8), pitch = Math.atan2(groundY(v.x - fx * d, v.z - fz * d, v.y) - groundY(v.x + fx * d, v.z + fz * d, v.y), 2 * d);
-  m.position.set(v.x, v.y, v.z); m.rotation.order = 'YXZ'; m.rotation.y = v.yaw; m.rotation.x = lerp(m.rotation.x, pitch, Math.min(1, dt * 8));
+  const m = v.m, [fx, fz] = fwd(v.yaw), [lx, lz] = lft(v.yaw), ws = m.userData.wheels, me = E.player.pos;
+  const off = clamp(v.y - groundY(v.x, v.z, v.y), 0, 0.45), near = Math.abs(v.x - me.x) < 110 && Math.abs(v.z - me.z) < 110;
+  m.rotation.order = 'YXZ';
+  if (near && ws.length === 4) {
+    let hF = 0, hR = 0, hL = 0, hr = 0, zF = 0, zR = 0, xa = 0; const h = [];
+    for (let i = 0; i < 4; i++) {
+      const p = ws[i].steer.position, x = v.x + lx * p.x + fx * p.z, z = v.z + lz * p.x + fz * p.z, y = groundY(x, z, v.y) + off; h.push(y); xa += Math.abs(p.x) / 4;
+      if (ws[i].front) { hF += y / 2; zF += p.z / 2; } else { hR += y / 2; zR += p.z / 2; }
+      if (p.x > 0) hL += y / 2; else hr += y / 2;
+    }
+    const wb = zF - zR, pitch = clamp(Math.atan2(hR - hF, wb), -0.35, 0.35), bank = clamp(Math.atan2(hL - hr, 2 * xa), -0.14, 0.14), y0 = hR + (hF - hR) * (-zR / wb), k = Math.min(1, dt * 14);
+    m.position.set(v.x, y0, v.z); m.rotation.y = v.yaw; m.rotation.x = lerp(m.rotation.x, pitch, k); m.rotation.z = lerp(m.rotation.z, bank, k);
+    for (let i = 0; i < 4; i++) { const w = ws[i].steer, p = w.position; if (w.userData.y === undefined) w.userData.y = p.y; p.y = w.userData.y + clamp(h[i] - (y0 - Math.sin(pitch) * p.z + Math.sin(bank) * p.x), -0.14, 0.14); }
+  } else {
+    const d = Math.min(2, v.L * 0.8), pitch = Math.atan2(groundY(v.x - fx * d, v.z - fz * d, v.y) - groundY(v.x + fx * d, v.z + fz * d, v.y), 2 * d);
+    m.position.set(v.x, v.y, v.z); m.rotation.y = v.yaw; m.rotation.x = lerp(m.rotation.x, pitch, Math.min(1, dt * 8)); m.rotation.z = 0;
+  }
   m.userData.tilt.rotation.z = lerp(m.userData.tilt.rotation.z, roll || 0, Math.min(1, dt * 6));
 }
 function spin(v, vf, dt, steer) { const bm = v.m.userData.blur, fast = Math.min(0.9, Math.max(0, (Math.abs(vf) - 4) / 9)); if (bm) bm.opacity = fast; for (const w of v.m.userData.wheels) { if (w.disc) w.disc.visible = fast > 0.02; w.spin.rotation.x += vf * dt / v.m.userData.r; if (w.front) w.steer.rotation.y = lerp(w.steer.rotation.y, steer || 0, Math.min(1, dt * 10)); } const md = v.m.userData.model; if (md) md.steer.rotation.z = lerp(md.steer.rotation.z, -(steer || 0) * 3, Math.min(1, dt * 10)); }

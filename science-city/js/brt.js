@@ -95,7 +95,9 @@ export function updateBrt(dt, p) {
     const [ax, az] = b.pts[i - 1], [bx, bz] = b.pts[i], d = b.at[i] - b.at[i - 1] || 1, k = (b.s - b.at[i - 1]) / d;
     const fx = (bx - ax) / d * b.dir, fz = (bz - az) / d * b.dir, x = ax + (bx - ax) * k - fz * 1.25, z = az + (bz - az) * k + fx * 1.25;
     const near = Math.hypot(p.x - x, p.z - z) < 320; b.g.visible = near;
-    if (near) { b.g.position.set(x, groundY(x, z), z); b.g.rotation.y = Math.atan2(fx, fz); }
+    if (near) { /* العجلات على الإسفلت: الميل من ارتفاع المحورين */
+      const hF = groundY(x + fx * 3.2, z + fz * 3.2) + 0.3, hR = groundY(x - fx * 3, z - fz * 3) + 0.3;
+      b.g.rotation.order = 'YXZ'; b.g.position.set(x, hR + (hF - hR) * 3 / 6.2, z); b.g.rotation.y = Math.atan2(fx, fz); b.g.rotation.x = Math.atan2(hR - hF, 6.2); }
   }
   for (const s of stations) if (s.g) s.g.visible = Math.hypot(p.x - s.x, p.z - s.z) < 260;
 }
