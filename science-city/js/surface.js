@@ -56,22 +56,14 @@ const FRAG = /* glsl */`
     vec4 n1 = texture2D(surfMap, sUv * 0.019), n2 = texture2D(surfMap, sUv * 0.13 + 0.31), n3 = texture2D(surfMap, sUv * 0.9);
     vec3 dust = vec3(0.30, 0.21, 0.12);
   #if defined(SURF_ROAD)
-    float patchD = smoothstep(0.80, 0.82, n1.g), patchL = smoothstep(0.86, 0.875, texture2D(surfMap, sUv * 0.043 + 0.7).r);
-    diffuseColor.rgb *= (0.95 + 0.10 * n3.b) * (0.93 + 0.14 * n2.g) * (1.0 - 0.34 * patchD) * (1.0 + 0.22 * patchL);
-    float crack = smoothstep(0.55, 0.95, n2.a) * step(0.45, n1.r);
-    diffuseColor.rgb *= 1.0 - 0.3 * crack;
-    diffuseColor.rgb = mix(diffuseColor.rgb, dust * 0.75, smoothstep(0.55, 1.0, n1.r) * 0.28);
-    surfHeight = n3.b * 0.55 + n2.g * 0.3 - crack * 0.9 + patchD * 0.2;
-    surfRough = (n2.r - 0.5) * 0.2 - patchD * 0.12;
-    float pm = texture2D(surfMap, sUv * 0.011 + 0.37).r + (n2.g - 0.5) * 0.10 + (n3.g - 0.5) * 0.025;
+    /* إسفلت معبّد: لا تشققات ولا رقع ولا غبار. البرك تظهر مع المطر فقط */
+    diffuseColor.rgb *= (0.97 + 0.06 * n3.b) * (0.97 + 0.06 * n2.g);
+    surfHeight = n3.b * 0.25;
+    surfRough = (n2.r - 0.5) * 0.08;
     float flatness = smoothstep(0.985, 0.997, abs(sN.y));
-    surfPuddle = smoothstep(0.928 - 0.045 * surfWet, 0.968 - 0.045 * surfWet, pm) * flatness; /* حواف ناعمة، وتكبر مع المطر */ /* الجو صحو غالباً: البرك قليلة */
-    float damp = smoothstep(0.91, 0.947, pm) * flatness * (1.0 - surfPuddle);
-    diffuseColor.rgb *= 1.0 - 0.24 * damp - 0.5 * surfPuddle;
-    surfRough -= damp * 0.45;
-    surfHeight *= 1.0 - surfPuddle;
-    diffuseColor.rgb *= 1.0 - 0.3 * surfWet * flatness;
-    surfRough -= surfWet * 0.3;
+    surfPuddle = 0.0;
+    diffuseColor.rgb *= 1.0 - 0.28 * surfWet * flatness;
+    surfRough -= surfWet * 0.22;
   #elif defined(SURF_GROUND)
     diffuseColor.rgb *= (0.82 + 0.34 * n2.g) * (0.86 + 0.28 * n3.b);
     diffuseColor.rgb = mix(diffuseColor.rgb, dust, smoothstep(0.45, 0.95, n1.r) * 0.55);
@@ -164,7 +156,6 @@ const SSS = /* glsl */`
 const ALPHA = /* glsl */`
 #ifdef SURF_ROAD
   gl_FragColor.a = 1.0 - max(surfPuddle, surfWet * 0.5); /* ألفا = قابلية الانعكاس (تقرؤها سلسلة ما بعد الرسم) */
-  gl_FragColor.rgb = mix(gl_FragColor.rgb, surfSky, surfFlat * max(surfPuddle, surfWet * 0.16) * (0.22 + 0.7 * pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 3.0)));
 #endif
 #ifdef SURF_SHOPWIN
   gl_FragColor.a = 1.0 - 0.34 * (1.0 - smoothstep(0.07, 0.2, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))));

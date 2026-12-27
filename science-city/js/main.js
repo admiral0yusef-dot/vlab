@@ -94,7 +94,7 @@ function updateSky(dt) {
   if (drizzleT > 0 && (drizzleT -= dt) <= 0) forced = null;
   const w = forced || weather; rainK = lerp(rainK, w === 'rain' ? 1 : 0, Math.min(1, dt * 0.7));
   /* الشارع يبتل بسرعة ويجف ببطء، فيبقى لامعاً بعد المطر */
-  wet = w === 'rain' ? Math.min(1, wet + dt * 0.3) : Math.max(0, wet - dt * 0.006); WET.value = wet; WETSKY.flat.value = post ? 0 : 1; WETSKY.sky.value.copy(fogCol).lerp(sunFog, 0.12).multiplyScalar(0.8);
+  wet = w === 'rain' ? Math.min(1, wet + dt * 0.3) : Math.max(0, wet - dt * 0.03); WET.value = wet; WETSKY.flat.value = post ? 0 : 1; WETSKY.sky.value.copy(fogCol).lerp(sunFog, 0.12).multiplyScalar(0.8);
   let i = 0; while (dayT > KEYS[i + 1][0]) i++; const a = KEYS[i], b = KEYS[i + 1], k = (dayT - a[0]) / (b[0] - a[0]);
   skyTop.copy(a[1]).lerp(b[1], k); skyHor.copy(a[2]).lerp(b[2], k); let day = lerp(a[3], b[3], k); const golden = Math.abs(dayT - GOLD) < 0.004; if (golden) { skyTop.set(0x3f78c8); skyHor.set(0xf2c794); day = 0.84; } night = 1 - day;
   const gray = w === 'rain' ? 0.65 : w === 'cloudy' ? 0.45 : w === 'fog' ? 0.55 : 0; const g = C(0x8b95a5).multiplyScalar(0.25 + day * 0.75); skyTop.lerp(g, gray); skyHor.lerp(g, gray * 0.8);

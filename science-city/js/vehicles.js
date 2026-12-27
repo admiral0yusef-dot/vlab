@@ -62,8 +62,9 @@ function pose(v, dt, roll) {
       if (ws[i].front) { hF += y / 2; zF += p.z / 2; } else { hR += y / 2; zR += p.z / 2; }
       if (p.x > 0) hL += y / 2; else hr += y / 2;
     }
-    const wb = zF - zR, pitch = clamp(Math.atan2(hR - hF, wb), -0.35, 0.35), bank = clamp(Math.atan2(hL - hr, 2 * xa), -0.14, 0.14), y0 = hR + (hF - hR) * (-zR / wb), k = Math.min(1, dt * 14);
-    m.position.set(v.x, y0, v.z); m.rotation.y = v.yaw; m.rotation.x = lerp(m.rotation.x, pitch, k); m.rotation.z = lerp(m.rotation.z, bank, k);
+    const wb = zF - zR, pitch = clamp(Math.atan2(hR - hF, wb), -0.35, 0.35), bank = clamp(Math.atan2(hL - hr, 2 * xa), -0.05, 0.05), y0 = hR + (hF - hR) * (-zR / wb), k = Math.min(1, dt * 14);
+    const sy = Math.abs(m.position.y - y0) < 0.8 ? lerp(m.position.y, y0, Math.min(1, dt * 18)) : y0; /* بلا اهتزاز */
+    m.position.set(v.x, sy, v.z); m.rotation.y = v.yaw; m.rotation.x = lerp(m.rotation.x, pitch, k); m.rotation.z = lerp(m.rotation.z, bank, k);
     for (let i = 0; i < 4; i++) { const w = ws[i].steer, p = w.position; if (w.userData.y === undefined) w.userData.y = p.y; p.y = w.userData.y + clamp(h[i] - (y0 - Math.sin(pitch) * p.z + Math.sin(bank) * p.x), -0.14, 0.14); }
   } else {
     const d = Math.min(2, v.L * 0.8), pitch = Math.atan2(groundY(v.x - fx * d, v.z - fz * d, v.y) - groundY(v.x + fx * d, v.z + fz * d, v.y), 2 * d);
