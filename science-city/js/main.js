@@ -12,11 +12,8 @@ import { makePost } from './post.js';
 import { WET } from './surface.js';
 import { soundscape } from './soundscape.js';
 import { createLaw } from './law.js';
-import { createRagdoll } from './ragdoll.js';
-import { createWalkers } from './walkers.js';
-import { createHandheld } from './handheld.js';
+import { setupControls } from './controls.js';
 import { createNightLights } from './nightlights.js';
-import { fxButton } from './fxbar.js';
 import { installSurfaces } from './surface.js';
 import { Sky } from '../lib/Sky.js';
 import { buildInterior, EXPERIMENTS, quiz, q as mkq } from './labs.js';
@@ -42,8 +39,7 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
 catch (e) { $('#loading').textContent = 'هذا المتصفح لا يدعم WebGL — افتح اللعبة في متصفح أحدث.'; throw e; }
 let dynScale = 1, postRef = null;
-let handheld = null;
-const setPx = () => { if (handheld && handheld.on) { handheld.layout(); return; } renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qp().px) * dynScale); renderer.setSize(innerWidth, innerHeight, false); if (postRef) postRef.setSize(innerWidth, innerHeight, renderer.getPixelRatio()); };
+const setPx = () => { renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qp().px) * dynScale); renderer.setSize(innerWidth, innerHeight, false); if (postRef) postRef.setSize(innerWidth, innerHeight, renderer.getPixelRatio()); };
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = qp().shadow > 0; renderer.shadowMap.type = THREE.PCFShadowMap;
 installSurfaces(Q());
@@ -124,7 +120,6 @@ let cur = null; /* المختبر الحالي أو null في المدينة */
 /* مطر خفيف لمدة 20 ثانية، ثم يبقى الشارع مبلولاً */
 function drizzle() { forced = 'rain'; drizzleT = 20; wet = Math.max(wet, 0.6); UI.toast(L('🌧️ مطر خفيف', '🌧️ Light rain')); }
 
-fxButton('P', '🌧️', L('مطر خفيف', 'Light rain'), drizzle);
 
 /* ---------- المدخلات ---------- */
 const keys = {}, joy = { x: 0, y: 0, id: null }, look = { yaw: 0, pitch: 0.24, id: null, lx: 0, ly: 0, t: 0 };
@@ -337,9 +332,6 @@ function updateCamera(dt) {
     if (look.t <= 0) look.yaw = angLerp(look.yaw, player.h, Math.min(1, dt * 3));
     const q = NET.peers[ride.driver], air = !!(q && q.fly), fx = Math.sin(look.yaw), fz = Math.cos(look.yaw), d = (air ? 19 : 7.4) * zoom, h = (air ? 8 : 2.5) + look.pitch * 3;
     camPos.lerp(new THREE.Vector3(p.x - fx * d, p.y + h, p.z - fz * d), 1 - Math.pow(0.0002, dt)); camT.set(p.x + fx * 3, p.y + 1.3, p.z + fz * 3);
-  } else if (rag.active) {
-    /* من جهة الباب وأعلى قليلاً حتى تظهر الحركة كلها */
-    const [sx, sz] = rag.side, [hx, hz] = rag.fwd, want = new THREE.Vector3(p.x + sx * 3.6 - hx * 2.2, p.y + 3, p.z + sz * 3.6 - hz * 2.2); collide(want, 0.3); camPos.lerp(want, 1 - Math.pow(0.001, dt)); camT.set(p.x, p.y + 1.1, p.z); look.yaw = Math.atan2(hx, hz); look.t = 0.3;
   } else if (player.inCar) {
     if (look.t <= 0) look.yaw = angLerp(look.yaw, player.carH, Math.min(1, dt * 3));
     const fx = Math.sin(look.yaw), fz = Math.cos(look.yaw);
@@ -514,7 +506,7 @@ function menuInGame() {
   });
 }
 function openHelp() {
-  UI.panel('❓ ' + L('طريقة اللعب', 'How to play'), (el) => { el.innerHTML = '<div class="li">' + (TOUCH ? L('عصا التحكم للمشي والتوجيه، واسحب الشاشة لتدوير الكاميرا.', 'Joystick to walk and steer, drag the screen to look.') : L('WASD للحركة، الفأرة (سحب) للكاميرا، Shift للركض، Space للقفز أو الفرامل، G للزامور، R لسقوط السائق، T للراديو، O للأسماء.', 'WASD to move, drag to look, Shift to run, Space to jump or brake, G for horn, R to tumble, T for radio, O for name tags.')) + '</div><div class="li">' + L('🚗 زر السيارة (F): اركب أو انزل أو استدعِها.', '🚗 Car button (F): get in, out, or call it.') + '</div><div class="li">' + L('✋ زر التفاعل (E): ادخل المباني وتحدّث وجرّب.', '✋ Use (E): enter, talk, experiment.') + '</div><div class="li">' + L('🟦 اتبع الأسهم الزرقاء إلى هدفك. M للخريطة.', '🟦 Follow the blue arrows. M for the map.') + '</div><div class="li">' + L('❓ ناس في الشوارع بدهم مساعدتك بسؤال علمي: النقط البرتقالية على الخريطة.', '❓ People around town need help with a science question: the orange dots on the map.') + '</div><div class="li">' + L('🔍 كبّر الخريطة: أزرار + و − تحت الخريطة الصغيرة، وداخل الخريطة الكبيرة بإصبعين أو بعجلة الفأرة.', '🔍 Zoom the map: + and − under the small map; in the big map pinch or use the mouse wheel.') + '</div><div class="li">' + L('⭐ النجوم تفتح مركبات جديدة. بلا أخطاء = 3 نجوم.', '⭐ Stars unlock vehicles. No mistakes = 3 stars.') + '</div><div class="li">' + L('🚦 احترم الإشارة الحمراء.', '🚦 Stop at red lights.') + '</div><div class="li">' + L('📻 راديو السيارة: زر الراديو أو R، و N للمحطة التالية. الإذاعات بثّ مباشر من الإنترنت (قائمة radio-browser.info).', '📻 Car radio: radio button or R, N for next. Live internet streams (radio-browser.info list).') + '</div><div class="li">' + L('🚙 بتقدر تاخد أي سيارة، بس إذا صدمت فيها أو قطعت الإشارة بتلحقك الشرطة.', '🚙 You can take any car, but crash it or run a red light and the police will follow.') + '</div><p class="hint">' + L('الشخصيات من مكتبة Microsoft Rocketbox (رخصة MIT).', 'Characters: Microsoft Rocketbox library (MIT licence).') + '</p>'; });
+  UI.panel('❓ ' + L('طريقة اللعب', 'How to play'), (el) => { el.innerHTML = '<div class="li">' + (TOUCH ? L('وأنت ماشي: العصا للحركة، وأزرار «اركض» و«نط» و«اركب». وأنت بالسيارة: «يسار» و«يمين» و«بنزين» و«فرامل» و«درفت» و«انزل». اسحب الشاشة لتدوير الكاميرا.', 'On foot: joystick, Run, Jump, Get in. Driving: Left, Right, Gas, Brake, Drift, Get out. Drag the screen to look.') : L('WASD للحركة، الفأرة (سحب) للكاميرا، Shift للركض، Space للقفز أو الفرامل، G للزامور، T للراديو.', 'WASD to move, drag to look, Shift to run, Space to jump or brake, G for horn, T for radio.')) + '</div><div class="li">' + L('🚗 زر السيارة (F): اركب أو انزل أو استدعِها.', '🚗 Car button (F): get in, out, or call it.') + '</div><div class="li">' + L('✋ زر التفاعل (E): ادخل المباني وتحدّث وجرّب.', '✋ Use (E): enter, talk, experiment.') + '</div><div class="li">' + L('🟦 اتبع الأسهم الزرقاء إلى هدفك. M للخريطة.', '🟦 Follow the blue arrows. M for the map.') + '</div><div class="li">' + L('❓ ناس في الشوارع بدهم مساعدتك بسؤال علمي: النقط البرتقالية على الخريطة.', '❓ People around town need help with a science question: the orange dots on the map.') + '</div><div class="li">' + L('🔍 كبّر الخريطة: أزرار + و − تحت الخريطة الصغيرة، وداخل الخريطة الكبيرة بإصبعين أو بعجلة الفأرة.', '🔍 Zoom the map: + and − under the small map; in the big map pinch or use the mouse wheel.') + '</div><div class="li">' + L('⭐ النجوم تفتح مركبات جديدة. بلا أخطاء = 3 نجوم.', '⭐ Stars unlock vehicles. No mistakes = 3 stars.') + '</div><div class="li">' + L('🚦 احترم الإشارة الحمراء.', '🚦 Stop at red lights.') + '</div><div class="li">' + L('📻 راديو السيارة: زر الراديو أو R، و N للمحطة التالية. الإذاعات بثّ مباشر من الإنترنت (قائمة radio-browser.info).', '📻 Car radio: radio button or R, N for next. Live internet streams (radio-browser.info list).') + '</div><div class="li">' + L('🚙 بتقدر تاخد أي سيارة، بس إذا صدمت فيها أو قطعت الإشارة بتلحقك الشرطة.', '🚙 You can take any car, but crash it or run a red light and the police will follow.') + '</div><p class="hint">' + L('الشخصيات من مكتبة Microsoft Rocketbox (رخصة MIT).', 'Characters: Microsoft Rocketbox library (MIT licence).') + '</p>'; });
 }
 
 /* ---------- اختيار الشخصية مع معاينة حيّة ---------- */
@@ -718,8 +710,8 @@ function updateHud(dt) {
   const lv = level(), a = levelFloor(lv), b = levelFloor(lv + 1); UI.text('#lv', 'LV ' + lv); $('#xpbar').style.width = ((S.xp - a) / (b - a) * 100).toFixed(1) + '%'; UI.text('#coins', '🪙 ' + S.coins); UI.text('#stars', '⭐ ' + G.totalStars());
   const o = objective(); UI.text('#objText', o.text); UI.text('#bFree', S.free ? L('📋 بدي المهمات', '📋 Missions') : L('🕊️ لعب حر', '🕊️ Free play')); if (S.free === undefined && started && !UI.open && !cur && gameT > 6) askMode(); UI.text('#objDist', cur || o.free ? '' : Math.round(Math.hypot(o.x - player.pos.x, o.z - player.pos.z) * 2) + ' m');
   greetHisas(dt); lines(0.1); updateSecrets(dt, started && !ride.on); locT -= 0.1; if (locT <= 0) { locT = 0.5; UI.text('#locText', cur ? '' : placeNow()); }
-  near = UI.open || rag.active ? null : findNear(); const pr = $('#prompt'); pr.hidden = !near; if (near) UI.text('#prompt', (TOUCH ? '✋ ' : 'E · ') + near.label); $('#bUse').classList.toggle('ready', !!near);
-  document.body.classList.toggle('driving', player.inCar && !cur); tumbleBtn.hidden = !player.inCar || !!cur; radioInCar(player.inCar && !cur); document.body.classList.toggle('indoor', !!cur);
+  near = UI.open ? null : findNear(); const pr = $('#prompt'); pr.hidden = !near; if (near) UI.text('#prompt', (TOUCH ? '✋ ' : 'E · ') + near.label); $('#bUse').classList.toggle('ready', !!near && !player.inCar); if (controls) controls(near);
+  document.body.classList.toggle('driving', player.inCar && !cur); radioInCar(player.inCar && !cur); document.body.classList.toggle('indoor', !!cur);
   if (player.inCar) { const kmh = Math.round(Math.abs(player.carV) * 3.6); UI.text('#kmh', String(kmh)); $('#needle').style.transform = 'rotate(' + (-120 + Math.min(1, kmh / 200) * 240) + 'deg)'; const d = player.car.userData.dmg || 0; UI.text('#dmg', d > 0.05 ? '🔧 ' + L('ضرر ', 'damage ') + Math.round(Math.min(1, d / 1.2) * 100) + '%' : ''); }
   if (!cur) {
     drawMap(mini, 150, 150, player.pos.x, player.pos.z, miniScale, false);
@@ -743,13 +735,13 @@ function step(dt) {
   if (ride.on) {}
   else if (cur) updateWalk(dt, inp);
   else if (flying()) { jumpReq = false; flyStep(dt, inp, keys); }
-  else if (busy() || rag.active) { jumpReq = false; rag.update(dt); }
+  else if (busy()) { jumpReq = false; }
   else if (player.inCar) { jumpReq = false; if (UI.open) slow(Math.pow(0.05, dt)); updateCar(dt, inp); }
   else updateWalk(dt, inp);
   updateCamera(dt);
   if (preview) { const fx = Math.sin(look.yaw), fz = Math.cos(look.yaw), y = player.pos.y; const wide = innerWidth > 760, side = wide ? (S.lang === 'ar' ? -1.2 : 1.2) : 0; preview.g.position.set(player.pos.x, y, player.pos.z); camera.position.set(player.pos.x + fx * 3.7 - fz * side, y + 1.55, player.pos.z + fz * 3.7 + fx * side); camera.lookAt(player.pos.x - fz * side, y + (wide ? 1 : 0.1), player.pos.z + fx * side); preview.m.rotation.y = look.yaw + Math.sin(gameT * 0.5) * 0.4; animHuman(preview.m, preview.a, gameT, dt, preview.a === 'walk' ? 2 : preview.a === 'run' ? 5 : 0); }
   if (cur) { for (const f of cur.anim) f(gameT, dt); }
-  else { updateVehicles(dt); law.update(dt, !!auto); updateNpcs(dt); if (walkers) walkers.update(dt, player.inCar); updateHelpers(dt); updateCrowd(dt); updatePickups(dt); updateRace(); updateRoute(dt); if (W.portals.sea) W.portals.sea.material.opacity = 0.4 + Math.sin(gameT * 3) * 0.12; cullT -= dt; if (cullT < 0) { cullT = 0.07; cull(); } }
+  else { updateVehicles(dt); law.update(dt, !!auto); updateNpcs(dt); updateHelpers(dt); updateCrowd(dt); updatePickups(dt); updateRace(); updateRoute(dt); if (W.portals.sea) W.portals.sea.material.opacity = 0.4 + Math.sin(gameT * 3) * 0.12; cullT -= dt; if (cullT < 0) { cullT = 0.07; cull(); } }
   updateSky(dt); updateRemotes(dt); sendPos(); updateHud(dt);
   if (lights) lights.update(dt, night, !!cur);
   streetLife(dt);
@@ -759,7 +751,6 @@ const fx0 = { sunDir, fogCol, sunCol: sunFog, fogDens: 0, baseY: 0, time: 0, ssr
 function render() {
   sky.position.set(camera.position.x, 0, camera.position.z); stars.position.copy(sky.position); W.far.position.copy(sky.position); phys.position.copy(camera.position);
   const sc = cur && started ? cur.scene : scene; if (cur && !sc.environment) sc.environment = scene.userData.env;
-  if (handheld && handheld.on) { handheld.render(sc); return; }
   if (!post) { renderer.render(sc, camera); return; }
   const inside = sc !== scene, focus = player.inCar ? player.car.position : player.pos;
   fx0.fogDens = inside ? 0 : fogDens; fx0.ssr = !inside; fx0.baseY = inside ? 0 : focus.y; fx0.time = gameT; fx0.bloom = inside ? 0.14 : 0.24 + night * 0.3; fx0.exposure = inside ? 1 : 0.95 + night * 0.25;
@@ -778,22 +769,7 @@ function loop(now) {
 const law = createLaw({ player, S, save, UI, L, W, POIS, signalGreen, gameT: () => gameT, sfx, busy: () => !!cur || ride.on || flying(), goTo: (x, z) => goTo(x, z), repair: () => { repairOwn(); if (player.veh) repairCar(player.veh.m); }, stop: () => { stopAuto(); if (player.inCar) { player.veh.vx = player.veh.vz = player.veh.w = 0; player.carV = 0; } } });
 vehEnv.violation = law.violation; vehEnv.hurt = law.hurt;
 $('#dmg').onclick = () => { if (!player.inCar) return; if (S.coins < 10) return UI.toast(L('التصليح بـ10 🪙', 'Repair costs 10 🪙')); S.coins -= 10; repairCar(player.veh.m); player.veh.warned = false; save(); sfx('ok'); UI.toast(L('🔧 تصلّحت السيارة ‎−10 🪙', '🔧 Car repaired −10 🪙')); };
-const rag = createRagdoll({ scene, player, groundY, collide, sfx });
-function tumble() {
-  if (rag.active || UI.open || cur || ride.on || flying()) return;
-  if (!player.inCar) return UI.toast(L('اركب السيارة أولاً وسوق على مهلك', 'Get in a car and drive slowly first'));
-  stopAuto();
-  if (Math.hypot(player.veh.vx, player.veh.vz) > 9) return UI.toast(L('خفّف السرعة أولاً (أقل من 30)', 'Slow down first (under 30 km/h)'));
-  const e = ejectDriver(); if (!e) return;
-  UI.toast(L('🤸 وقع السائق! رح يقوم بعد شوي', '🤸 The driver fell out!'), 2500);
-  rag.start(e, () => UI.toast(L('الحمد لله على السلامة 🙂 اضغط F لترجع على السيارة', 'You are fine 🙂 press F to get back in'), 3500));
-}
-const tumbleBtn = fxButton('R', '🤸', L('سقوط السائق', 'Driver tumble'), () => tumble());
-let walkers = null, lights = null;
-function nameTags() { if (walkers && !cur) { const on = walkers.toggleTags(); UI.toast(on ? L('👥 أسماء تجريبية للعرض، مش لاعبين حقيقيين', '👥 Sample names, not real players') : L('أخفينا الأسماء', 'Names hidden'), 2800); } }
-fxButton('O', '👥', L('أسماء فوق الناس', 'Name tags'), () => nameTags());
-handheld = createHandheld({ renderer, scene, camera, canvas, exit: () => { camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix(); setPx(); }, toggle: (v) => { if (v) UI.toast(L('شاشة الجهاز الصغير — اكبس H للرجوع', 'Handheld view — press H to go back')); } });
-fxButton('H', '🕹️', L('جهاز لعب صغير', 'Handheld console'), () => handheld.set(!handheld.on));
+let lights = null, controls = null;
 function boot() {
   UI.applyLang(); setModel();
   const h = area('boulevard'), ok2 = S.map === 2, sp = (ok2 && S.pos) || [PLACES.hq.x, PLACES.hq.z + 24]; if (!ok2) { S.map = 2; S.pos = null; S.orbs = S.orbs || []; }
@@ -803,7 +779,6 @@ function boot() {
   initVehicles(vehEnv, { q: Q(), cars: qp().cars, peds: qp().peds });
   if (!W.lampGroups) W.lampGroups = new Set();
   lights = createNightLights({ scene, W, player, real: Q() !== 'low' });
-  walkers = createWalkers({ scene, W, player, count: Q() === 'low' ? 160 : 400, gameT: () => gameT });
   initHelpers({ scene, player, low: Q() === 'low', get time() { return gameT; } }); initCrowd(vehEnv, qp().crowd, qp().see);
   setCar(); summon();
   spotsList = initSecrets({ say: (id, ms) => setTimeout(() => { if (S.lang === 'ar' && (id !== 'ar-18' || flying())) voice(id, 1, 0, true); }, ms || 0), S, W, scene, player, look, save, sfx, engine, siren, UI, area, BOUNDS, terrainH, groundY, nearestRoad, roadDist, collide, obstacles, POIS, vehicles, spawnAt });
@@ -818,7 +793,8 @@ function boot() {
   requestAnimationFrame(loop);
 }
 /* خطّاف للاختبار الآلي */
-window.SC = { get handheld() { return handheld; }, setTime: (v) => (dayT = v), get law() { return law; }, get lights() { return lights; }, get night() { return night; }, get walkers() { return walkers; }, nameTags, rag, tumble, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
+controls = setupControls({ keys, L, player }); controls(null);
+window.SC = { setTime: (v) => (dayT = v), get law() { return law; }, get lights() { return lights; }, get night() { return night; }, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
 boot();
 
 /* المرشد يعلّق بتعابير وجهه على ما يحدث */
