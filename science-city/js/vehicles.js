@@ -28,7 +28,7 @@ function veh(type, color, o) {
   const s = spec(type), m = makeCar(type, color, o && o.own, o && o.driver);
   E.scene.add(m);
   const st = STATS[type] || STATS.sedan;
-  const v = Object.assign({ m, type, color, x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, w: 0, mass: s.mass, I: s.mass * (s.L * s.L * 4 + s.W * s.W) / 12, L: s.L, W: s.W, seat: m.userData.seat, top: st[0], acc: st[1], brk: st[2] || 22, grip: st[3] || 10, turn: st[4] || 1, state: 'parked', own: false, driver: -1, ai: null, stopT: 0, hitT: -9, dentT: -9, sayT: -9, smokeT: 0, out: null }, o || {});
+  const v = Object.assign({ m, type, color, x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, w: 0, mass: s.mass, I: s.mass * (s.L * s.L * 4 + s.W * s.W) / 12, L: s.L, W: m.userData.W || s.W, seat: m.userData.seat, top: st[0], acc: st[1], brk: st[2] || 22, grip: st[3] || 10, turn: st[4] || 1, state: 'parked', own: false, driver: -1, ai: null, stopT: 0, hitT: -9, dentT: -9, sayT: -9, smokeT: 0, out: null }, o || {});
   vehicles.push(v); return v;
 }
 function dispose(v) {

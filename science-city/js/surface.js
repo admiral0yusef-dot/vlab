@@ -57,7 +57,7 @@ const FRAG = /* glsl */`
     vec3 dust = vec3(0.30, 0.21, 0.12);
   #if defined(SURF_ROAD)
     float patchD = smoothstep(0.80, 0.82, n1.g), patchL = smoothstep(0.86, 0.875, texture2D(surfMap, sUv * 0.043 + 0.7).r);
-    diffuseColor.rgb *= (0.80 + 0.40 * n3.b) * (0.90 + 0.20 * n2.g) * (1.0 - 0.34 * patchD) * (1.0 + 0.22 * patchL);
+    diffuseColor.rgb *= (0.95 + 0.10 * n3.b) * (0.93 + 0.14 * n2.g) * (1.0 - 0.34 * patchD) * (1.0 + 0.22 * patchL);
     float crack = smoothstep(0.55, 0.95, n2.a) * step(0.45, n1.r);
     diffuseColor.rgb *= 1.0 - 0.3 * crack;
     diffuseColor.rgb = mix(diffuseColor.rgb, dust * 0.75, smoothstep(0.55, 1.0, n1.r) * 0.28);
@@ -208,7 +208,7 @@ export function installSurfaces(quality) {
   C.color_fragment = C.color_fragment + '\n#ifdef STANDARD\n#ifdef SURF_ROAD\nvec3 sN0 = vec3(0.0, 1.0, 0.0);\n#endif\n' + FRAG + '\n#endif\n';
   C.roughnessmap_fragment = C.roughnessmap_fragment + '\n#ifdef STANDARD\n' + ROUGH + '\n#endif\n';
   C.metalnessmap_fragment = C.metalnessmap_fragment + '\n#ifdef STANDARD\n' + METAL + '\n#endif\n';
-  C.normal_fragment_maps = C.normal_fragment_maps + '\n#ifdef STANDARD\n' + BUMP + '\n#endif\n';
+  if (quality !== 'low') C.normal_fragment_maps = C.normal_fragment_maps + '\n#ifdef STANDARD\n' + BUMP + '\n#endif\n'; /* على الهاتف: النتوءات المشتقة تظهر تحبيباً */
   C.lights_fragment_end = C.lights_fragment_end + '\n#ifdef STANDARD\n' + SSS + '\n#endif\n';
   C.opaque_fragment = C.opaque_fragment + '\n#ifdef STANDARD\n' + ALPHA + '\n#endif\n';
   const src = C.shadowmap_pars_fragment, a = src.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), b = src.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )', a);

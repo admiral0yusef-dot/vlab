@@ -675,7 +675,7 @@ function makeModelCar(type, color, own, driver) {
   sitIn(drv, SEATED[driver > 0 ? driver : 0]); if (driver === -1) drv.visible = false;
   let siren = null;
   if (s.siren) siren = [[-0.3, 0xef4444, 0xff0000], [0.3, 0x3b82f6, 0x0040ff]].map(([x, c, e]) => { const m = add(new THREE.BoxGeometry(0.5, 0.14, 0.28), new THREE.MeshStandardMaterial({ color: c, emissive: e, emissiveIntensity: 0.3, roughness: 0.2 })); m.position.set(x, S.roof + 0.06, -0.2); return m; });
-  root.userData = { own: !!own, tilt, wheels, head, tail, paint, r: G.r, siren, type, spec: s, L: s.L, W: s.W, parts: { paint: body.paint, body: body.body, glass: body.glass, lights: [body.head, body.tail], deco: decoM }, driver: drv, pax: null, door, hole: null, seat, doorLen: 1.1, dmg: 0, model: { level: 'lo', body, door: dm, door2: dm2, steer, door2G: door2, pass: G.pass } };
+  root.userData = { own: !!own, tilt, wheels, head, tail, paint, r: G.r, siren, type, spec: s, L: s.L, W: Math.max(s.W, (G.m.max[0] - G.m.min[0]) * G.k - 0.14), parts: { paint: body.paint, body: body.body, glass: body.glass, lights: [body.head, body.tail], deco: decoM }, driver: drv, pax: null, door, hole: null, seat, doorLen: 1.1, dmg: 0, model: { level: 'lo', body, door: dm, door2: dm2, steer, door2G: door2, pass: G.pass } };
   return root;
 }
 /* دقة المجسم حسب الحاجة: hi لسيارة اللاعب، lo قريباً، far بعيداً. المنبعجة تبقى على دقتها */
