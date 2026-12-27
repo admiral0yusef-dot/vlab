@@ -78,6 +78,38 @@ export function roadDist(x, z) { let m = 40; const i = Math.floor(x / IC), j = M
     for (const e of EDGES) e.el = e.a.off > 0.3 || e.b.off > 0.3;
   }
 }
+/* ترتيب الجسور: سطحان مرفوعان لا يخترق أحدهما الآخر. المتوازيان (منحدرات متفرعة) يُسوَّيان على ارتفاع واحد،
+   والمتقاطعان يُفصلان طابقاً كاملاً، ثم تُلطَّف الميول */
+{ const C = 40, cells = new Map();
+  for (const e of EDGES) { const x0 = Math.min(e.a.x, e.b.x) - 12, x1 = Math.max(e.a.x, e.b.x) + 12, z0 = Math.min(e.a.z, e.b.z) - 12, z1 = Math.max(e.a.z, e.b.z) + 12; for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C); i++) for (let j = Math.floor(z0 / C); j <= Math.floor(z1 / C); j++) { const k = i + ',' + j; let l = cells.get(k); if (!l) cells.set(k, (l = [])); l.push(e); } }
+  const linked = (a, b) => { for (const n of [a.a, a.b]) { if (n === b.a || n === b.b) return true; for (const f of n.e) if (f.a === b.a || f.a === b.b || f.b === b.a || f.b === b.b) return true; } return false; };
+  const lifted = EDGES.filter((e) => e.a.off > 0.3 || e.b.off > 0.3), pairs = [];
+  for (const e of lifted) for (let t = 0.05; t < 1; t += Math.max(0.05, 4 / e.len)) {
+    const x = e.a.x + (e.b.x - e.a.x) * t, z = e.a.z + (e.b.z - e.a.z) * t;
+    for (const f of cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)) || []) {
+      if (f === e || f.tunnel || e.tunnel || linked(e, f)) continue;
+      const dx = f.b.x - f.a.x, dz = f.b.z - f.a.z, u = Math.max(0, Math.min(1, ((x - f.a.x) * dx + (z - f.a.z) * dz) / (dx * dx + dz * dz)));
+      if (Math.hypot(x - f.a.x - dx * u, z - f.a.z - dz * u) > (e.w + f.w) / 2 - 1.5) continue;
+      const par = Math.abs((e.b.x - e.a.x) * dx + (e.b.z - e.a.z) * dz) / (e.len * f.len) > 0.9;
+      pairs.push([e, t, f, u, par]);
+    }
+  }
+  const G = NODES.map((n) => terrainH(n.x, n.z)), Y = NODES.map((n, i) => Math.max(n.y, G[i]));
+  const at = (e, t) => Math.max(lerp(G[e.a.i], G[e.b.i], t), lerp(Y[e.a.i], Y[e.b.i], t));
+  const move = (e, t, d) => { for (const [n, w] of [[e.a, 1 - t], [e.b, t]]) Y[n.i] = Math.max(G[n.i], Math.min(G[n.i] + 13, Y[n.i] + d * w)); };
+  const active = new Set(); for (const [e, , f] of pairs) { for (const n of [e.a, e.b, f.a, f.b]) { active.add(n); for (const g of n.e) active.add(g.a === n ? g.b : g.a); } }
+  for (let it = 0; it < 220; it++) {
+    for (const [e, t, f, u, par] of pairs) {
+      let dy = at(e, t) - at(f, u); const up = dy >= 0; const [hi, th, lo, tl] = up ? [e, t, f, u] : [f, u, e, t]; dy = Math.abs(dy);
+      if (dy < 0.5 || dy >= 4.4) continue;
+      if (par || dy < 3) { move(hi, th, -dy * 0.45); move(lo, tl, dy * 0.45); } /* متفرعان: سطح واحد */
+      else { const need = (4.5 - dy) * 0.45; move(hi, th, need); move(lo, tl, -need); } /* متقاطعان: طابقان */
+    }
+    for (const n of active) for (const g of n.e) { const m = g.a === n ? g.b : g.a, over = Y[n.i] - Y[m.i] - 0.12 * g.len; if (over > 0 && Y[n.i] > G[n.i] + 0.3 && !g.tunnel) { Y[n.i] -= over * 0.05; Y[m.i] += over * 0.05; } }
+  }
+  for (const n of active) { n.y = Math.max(Y[n.i], G[n.i]); n.off = n.y - G[n.i]; }
+  for (const e of EDGES) e.el = e.a.off > 0.3 || e.b.off > 0.3;
+}
 export function edgeY(e, t) { const h = terrainH(lerp(e.a.x, e.b.x, t), lerp(e.a.z, e.b.z, t)); return e.el ? Math.max(h, lerp(e.a.y, e.b.y, t)) : h; }
 /* ارتفاع الأرض مع الجسور. yRef يمنع القفز إلى جسر من تحته */
 export function groundY(x, z, yRef) {

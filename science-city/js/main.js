@@ -429,9 +429,31 @@ function drawMap(g, w, h, cx, cz, scale, big) {
     for (const o of helpers) if (!S.helped[o.d.id]) { g.fillStyle = '#fb923c'; g.beginPath(); g.arc(X(o.x), Y(o.z), 3.5, 0, 7); g.fill(); }
     for (const k in PLACES) { const p = PLACES[k]; g.font = '13px sans-serif'; g.fillStyle = '#fff'; g.fillText(p.icon, clamp(X(p.x), 9, w - 9), clamp(Y(p.z), 9, h - 9)); }
   }
-  for (const id in NET.peers) { const p = NET.peers[id]; if (p.x === undefined) continue; g.fillStyle = '#f472b6'; g.beginPath(); g.arc(X(p.x), Y(p.z), 4, 0, 7); g.fill(); }
   const o = objective(); g.fillStyle = '#fde047'; g.beginPath(); if (!o.free) g.arc(clamp(X(o.x), 6, w - 6), clamp(Y(o.z), 6, h - 6), 5, 0, 7); g.fill();
+  drawPeers(g, w, h, X, Y, big);
   g.save(); g.translate(X(player.pos.x), Y(player.pos.z)); g.rotate(Math.PI - player.h); g.fillStyle = '#facc15'; g.strokeStyle = '#000'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -8); g.lineTo(6, 7); g.lineTo(0, 4); g.lineTo(-6, 7); g.closePath(); g.fill(); g.stroke(); g.restore();
+}
+/* كل زميل بلون ثابت واسمه، وإذا كان خارج الخريطة الصغيرة يظهر سهم على طرفها باتجاهه */
+const PEER_COLORS = ['#ff2d95', '#22e55c', '#38bdf8', '#ff8a00', '#c084fc', '#ff4d4d', '#ffffff', '#2dd4bf'];
+function drawPeers(g, w, h, X, Y, big) {
+  const ids = Object.keys(NET.peers).sort(), R = big ? 10 : 8, pulse = 1 + 0.18 * Math.sin(performance.now() / 180);
+  ids.forEach((id, i) => {
+    const p = NET.peers[id]; if (p.x === undefined) return;
+    const col = PEER_COLORS[i % PEER_COLORS.length], name = String(p.name || '…').slice(0, 12);
+    let x = X(p.x), y = Y(p.z); const dx = x - w / 2, dy = y - h / 2;
+    let out = x < R || x > w - R || y < R || y > h - R;
+    if (!big) { const lim = Math.min(w, h) / 2 - R - 3, d = Math.hypot(dx, dy); out = d > lim; if (out) { x = w / 2 + dx / d * lim; y = h / 2 + dy / d * lim; } }
+    else if (out) return;
+    g.save(); g.translate(x, y);
+    g.fillStyle = col; g.strokeStyle = '#000'; g.lineWidth = 2;
+    if (out) { g.rotate(Math.atan2(dy, dx)); g.beginPath(); g.moveTo(R + 3, 0); g.lineTo(-R * 0.7, R * 0.85); g.lineTo(-R * 0.7, -R * 0.85); g.closePath(); g.fill(); g.stroke(); }
+    else {
+      g.globalAlpha = 0.35; g.beginPath(); g.arc(0, 0, R * 1.5 * pulse, 0, 7); g.fill(); g.globalAlpha = 1;
+      g.beginPath(); g.arc(0, 0, R * 0.8, 0, 7); g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#fff'; g.stroke();
+    }
+    g.restore();
+    if (!out) { g.font = (big ? '800 13px' : '800 10px') + ' Cairo, Tahoma, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; const ty = y - R * 1.8, tw = g.measureText(name).width + 8; g.fillStyle = '#000c'; g.fillRect(x - tw / 2, ty - 8, tw, 16); g.fillStyle = col; g.fillText(name, x, ty); }
+  });
 }
 /* مقياس مرجعي (بكسل/متر) حتى تظهر الأسماء بنفس درجة التكبير على الهاتف والحاسوب */
 const MAPREF = 0.09;
