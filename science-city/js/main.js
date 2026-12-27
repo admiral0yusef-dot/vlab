@@ -204,6 +204,7 @@ function objective() {
   if (net.race && net.race.on) { const a = area(RACE[net.race.i]); return { text: L('السباق: ', 'Race: ') + L(a.ar, a.en) + ' (' + (net.race.i + 1) + '/' + RACE.length + ')', x: a.x, z: a.z }; }
   if (dest.set) return { text: L('وجهتك: ', 'Destination: ') + dest.set.name, x: dest.set.x, z: dest.set.z };
   if (active) { const p = PLACES[active.m.lab]; return { text: T(active.m.goals[active.stage]), x: p.x, z: p.z + doorZ(active.m.lab) }; }
+  if (S.free) return { text: L('🕊️ لعب حر: اكبس على الخريطة 🗺️ واختار وين بدك تروح', '🕊️ Free play: tap the map and pick where to go'), x: player.pos.x, z: player.pos.z, free: true };
   const n = G.nextMission(), p = PLACES.hq; return { text: n ? L('اذهب إلى المقر أو افتح المهمات: ', 'Visit HQ or open Missions: ') + T(n.title) : L('أنهيت القصة! أعد اللعب للحصول على 3 نجوم', 'Story done! Replay for 3 stars'), x: p.x, z: p.z + 16 };
 }
 const doorZ = (k) => (k === 'hq' ? 15.5 : k === 'sea' ? 0 : 10);
@@ -408,7 +409,7 @@ function drawMap(g, w, h, cx, cz, scale, big) {
     for (const k in PLACES) { const p = PLACES[k]; g.font = '13px sans-serif'; g.fillStyle = '#fff'; g.fillText(p.icon, clamp(X(p.x), 9, w - 9), clamp(Y(p.z), 9, h - 9)); }
   }
   for (const id in NET.peers) { const p = NET.peers[id]; if (p.x === undefined) continue; g.fillStyle = '#f472b6'; g.beginPath(); g.arc(X(p.x), Y(p.z), 4, 0, 7); g.fill(); }
-  const o = objective(); g.fillStyle = '#fde047'; g.beginPath(); g.arc(clamp(X(o.x), 6, w - 6), clamp(Y(o.z), 6, h - 6), 5, 0, 7); g.fill();
+  const o = objective(); g.fillStyle = '#fde047'; g.beginPath(); if (!o.free) g.arc(clamp(X(o.x), 6, w - 6), clamp(Y(o.z), 6, h - 6), 5, 0, 7); g.fill();
   g.save(); g.translate(X(player.pos.x), Y(player.pos.z)); g.rotate(Math.PI - player.h); g.fillStyle = '#facc15'; g.strokeStyle = '#000'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -8); g.lineTo(6, 7); g.lineTo(0, 4); g.lineTo(-6, 7); g.closePath(); g.fill(); g.stroke(); g.restore();
 }
 /* مقياس مرجعي (بكسل/متر) حتى تظهر الأسماء بنفس درجة التكبير على الهاتف والحاسوب */
@@ -435,12 +436,12 @@ function openMap() {
       if (z >= 2) for (const p of POIS) if (p.k !== 'hood') all.push({ x: p.x, z: p.z, name: POI_ICON[p.k] + ' ' + poiName(p) });
       let t = all.reduce((m, a) => (Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(m.x - p.x, m.z - p.z) ? a : m));
       /* عند التكبير يمكن اختيار أي نقطة على الشارع */
-      if (z >= 2 && Math.hypot(t.x - p.x, t.z - p.z) * v.s > 30) { const r = nearestRoad(p.x, p.z); t = { x: r.x, z: r.z, name: streetName(r.e) || L('النقطة المحددة', 'Dropped pin') }; }
+      if (Math.hypot(t.x - p.x, t.z - p.z) * v.s > 26) { const r = nearestRoad(p.x, p.z); t = { x: r.x, z: r.z, name: streetName(r.e) || L('النقطة المحددة', 'Dropped pin') }; }
       pin = t; redraw();
-      const bar = el.querySelector('[data-dest]'), can = t.place ? S.visited.includes('p:' + t.id) || t.id === 'hq' : S.visited.includes(t.id);
-      bar.innerHTML = '<button class="btn pri" data-g>📍 ' + L('حدّد المسار: ', 'Route to ') + t.name + '</button>' + (can ? '<button class="btn" data-f>⚡ ' + L('انتقال سريع', 'Fast travel') + '</button>' : '');
+      const bar = el.querySelector('[data-dest]');
+      bar.innerHTML = '<b>' + esc(t.name) + '</b><button class="btn pri" data-f>⚡ ' + L('انقلني فوراً', 'Go now') + '</button><button class="btn" data-g>🧭 ' + L('دلّني بالأسهم', 'Show the way') + '</button>';
       bar.querySelector('[data-g]').onclick = () => { dest.set = t; routeT = 0; close(); };
-      const f = bar.querySelector('[data-f]'); if (f) f.onclick = () => { close(); teleport(t.x + (t.place ? 0 : 10), t.z + (t.place ? 2 : 10)); };
+      bar.querySelector('[data-f]').onclick = () => { close(); stopAuto(); dest.set = null; if (t.place) teleport(t.x, t.z + 2); else goTo(t.x + (t.id ? 10 : 0), t.z + (t.id ? 10 : 0)); };
     };
     gestures(cv, (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * w / r.width, y: (e.clientY - r.top) * h / r.height }; }, { pan: (dx, dy) => { panBy(v, dx, dy); redraw(); }, zoom, tap: pick });
     const me = () => { v.s = Math.max(v.s, 0.4); v.cx = player.pos.x; v.cz = player.pos.z; clampView(v); redraw(); };
@@ -690,10 +691,23 @@ function placeNow() {
   const lines = []; if (street) lines.push('🛣️ ' + street); if (ar) lines.push('🏙️ ' + L(ar.ar, ar.en)); if (poi && (!ar || poiName(poi) !== L(ar.ar, ar.en))) lines.push(L('قرب ', 'Near ') + poiName(poi));
   return lines.length ? L('أنت في:', 'You are at:') + '\n' + lines.join('\n') : '';
 }
+/* المهمات اختيارية */
+function setFree(v) { S.free = v; if (v) { active = null; stopAuto(); } dest.set = null; path = null; routeT = 0; save(); }
+function askMode() {
+  S.free = false;
+  UI.panel('🎮 ' + L('كيف بدك تلعب؟', 'How do you want to play?'), (el, close) => {
+    el.innerHTML = '<p class="qq">' + L('بتقدر تغيّر رأيك بأي وقت من زر «لعب حر» فوق.', 'You can change this any time with the button at the top.') + '</p><div class="row"><button class="btn pri" data-m>📋 ' + L('بدي المهمات', 'Missions') + '</button><button class="btn pri" data-f>🕊️ ' + L('لعب حر', 'Free play') + '</button></div>';
+    el.querySelector('[data-m]').onclick = () => { setFree(false); close(); }; el.querySelector('[data-f]').onclick = () => { setFree(true); close(); };
+  });
+}
+{ const b = document.createElement('button'); b.id = 'bFree'; b.className = 'btn sm'; b.style.cssText = 'margin-top:6px;pointer-events:auto'; b.onclick = () => { b.blur(); setFree(!S.free); }; $('#obj').appendChild(b); }
+/* انتقال فوري إلى الهدف أو الوجهة */
+function goTo(x, z) { const r = nearestRoad(x, z), on = roadDist(x, z) > 12; teleport(on ? r.x : x, on ? r.z : z); }
+
 function updateHud(dt) {
   hudT -= dt; if (hudT > 0) return; hudT = 0.1;
   const lv = level(), a = levelFloor(lv), b = levelFloor(lv + 1); UI.text('#lv', 'LV ' + lv); $('#xpbar').style.width = ((S.xp - a) / (b - a) * 100).toFixed(1) + '%'; UI.text('#coins', '🪙 ' + S.coins); UI.text('#stars', '⭐ ' + G.totalStars());
-  const o = objective(); UI.text('#objText', o.text); UI.text('#objDist', cur ? '' : Math.round(Math.hypot(o.x - player.pos.x, o.z - player.pos.z) * 2) + ' m');
+  const o = objective(); UI.text('#objText', o.text); UI.text('#bFree', S.free ? L('📋 بدي المهمات', '📋 Missions') : L('🕊️ لعب حر', '🕊️ Free play')); if (S.free === undefined && started && !UI.open && !cur && gameT > 6) askMode(); UI.text('#objDist', cur || o.free ? '' : Math.round(Math.hypot(o.x - player.pos.x, o.z - player.pos.z) * 2) + ' m');
   greetHisas(dt); lines(0.1); updateSecrets(dt, started && !ride.on); locT -= 0.1; if (locT <= 0) { locT = 0.5; UI.text('#locText', cur ? '' : placeNow()); }
   near = UI.open ? null : findNear(); const pr = $('#prompt'); pr.hidden = !near; if (near) UI.text('#prompt', (TOUCH ? '✋ ' : 'E · ') + near.label); $('#bUse').classList.toggle('ready', !!near);
   document.body.classList.toggle('driving', player.inCar && !cur); radioInCar(player.inCar && !cur); document.body.classList.toggle('indoor', !!cur);
@@ -805,6 +819,8 @@ function drivePath(pts) {
 }
 function along(d, s) { let lo = 0, hi = d.S.length - 1; s = clamp(s, 0, d.len); while (hi - lo > 1) { const m = (lo + hi) >> 1; if (d.S[m] <= s) lo = m; else hi = m; } const k = (s - d.S[lo]) / ((d.S[hi] - d.S[lo]) || 1), a = d.pts[lo], b = d.pts[hi]; return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lo]; }
 const headAt = (d, s) => { const a = along(d, s - 2), b = along(d, s + 3); return Math.atan2(b[0] - a[0], b[1] - a[1]); };
+const jumpBtn = document.createElement('button'); { const st = document.createElement('style'); st.textContent = '#bGo{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:calc(30% + 14px);border:2px solid #38bdf8;border-radius:30px;padding:8px 18px;font:800 14px inherit;color:#fff;background:#0b1530e6;white-space:nowrap}#bGo[hidden]{display:none}.mapdest b{display:block;width:100%;margin-bottom:4px}'; document.head.appendChild(st); } jumpBtn.className = 'glass'; jumpBtn.id = 'bGo'; jumpBtn.hidden = true; autoBtn.after(jumpBtn);
+jumpBtn.onclick = () => { if (flying()) return; const o = objective(); stopAuto(); dest.set = null; goTo(o.x, o.z); };
 autoBtn.onclick = () => {
   if (flying()) return;
   if (auto) return stopAuto();
@@ -836,7 +852,7 @@ function autoStep(dt) {
 }
 function autoUi() {
   const show = started && !cur && !UI.open && !flying() && !ride.on && (auto || (() => { const o = objective(); return Math.hypot(o.x - player.pos.x, o.z - player.pos.z) > 60; })());
-  autoBtn.hidden = !show; const t = auto ? L('⏹ أوقف القيادة التلقائية', '⏹ Stop auto drive') : L('🧭 خذني إلى المهمة', '🧭 Drive me there'); if (autoBtn.textContent !== t) autoBtn.textContent = t;
+  autoBtn.hidden = !show; jumpBtn.hidden = !show || !!auto || net.race && net.race.on; const tj = L('⚡ انقلني فوراً', '⚡ Jump there'); if (jumpBtn.textContent !== tj) jumpBtn.textContent = tj; const t = auto ? L('⏹ أوقف القيادة التلقائية', '⏹ Stop auto drive') : L('🧭 خذني إلى المهمة', '🧭 Drive me there'); if (autoBtn.textContent !== t) autoBtn.textContent = t;
 }
 setInterval(autoUi, 300);
 
