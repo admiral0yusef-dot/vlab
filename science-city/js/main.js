@@ -8,6 +8,9 @@ import { initVehicles, updateVehicles, playerDrive, carAction, nearTarget, summo
 import { initSecrets, updateSecrets, secretNear, secretUse, flying, flyStep, flyCamera, stopFlight, makePlane, flyYaw } from './secret.js';
 import { makeEnv } from './gfx.js';
 import { makePost } from './post.js';
+import { WET } from './surface.js';
+import { soundscape } from './soundscape.js';
+import { fxButton } from './fxbar.js';
 import { installSurfaces } from './surface.js';
 import { Sky } from '../lib/Sky.js';
 import { buildInterior, EXPERIMENTS, quiz, q as mkq } from './labs.js';
@@ -66,14 +69,17 @@ const phys = new Sky(); phys.scale.setScalar(3000); phys.frustumCulled = false; 
 { const u = phys.material.uniforms; u.turbidity.value = 3.6; u.rayleigh.value = 1.9; u.mieCoefficient.value = 0.0045; u.mieDirectionalG.value = 0.83; }
 const GOLD = 0.72, GOLD_DIR = new THREE.Vector3(-0.73, 0.305, -0.61).normalize(), sunDir = new THREE.Vector3(), fogCol = new THREE.Color(), sunFog = new THREE.Color();
 let fogDens = 0.0016;
-let dayT = GOLD, weather = 'clear', weatherT = 90, wet = 0, forced = null; /* dayT: 0 منتصف الليل، 0.5 الظهر */
+let dayT = GOLD, weather = 'clear', weatherT = 90, wet = 0, rainK = 0, forced = null, drizzleT = 0; /* dayT: 0 منتصف الليل، 0.5 الظهر */
 const C = (h) => new THREE.Color(h);
 const KEYS = [[0, C(0x050a1c), C(0x16213f), 0], [0.22, C(0x0c1736), C(0x2b3358), 0], [0.27, C(0x5578b8), C(0xf4b183), 0.5], [0.36, C(0x2f6fd0), C(0xa9cdf5), 1], [0.64, C(0x2f6fd0), C(0xb6d4f4), 1], [0.74, C(0x6a6fb5), C(0xf59e6b), 0.55], [0.8, C(0x1a2450), C(0x5a3d63), 0.05], [1, C(0x050a1c), C(0x16213f), 0]];
 const skyTop = C(0), skyHor = C(0);
 let night = 0;
 function updateSky(dt) {
     weatherT -= dt; if (weatherT < 0) { weatherT = 100 + Math.random() * 90; const r = Math.random(); weather = r < 0.84 ? 'clear' : r < 0.93 ? 'cloudy' : r < 0.97 ? 'rain' : 'fog'; }
-  const w = forced || weather; wet = lerp(wet, w === 'rain' ? 1 : 0, dt * 0.5);
+  if (drizzleT > 0 && (drizzleT -= dt) <= 0) forced = null;
+  const w = forced || weather; rainK = lerp(rainK, w === 'rain' ? 1 : 0, Math.min(1, dt * 0.7));
+  /* الشارع يبتل بسرعة ويجف ببطء، فيبقى لامعاً بعد المطر */
+  wet = w === 'rain' ? Math.min(1, wet + dt * 0.3) : Math.max(0, wet - dt * 0.006); WET.value = wet;
   let i = 0; while (dayT > KEYS[i + 1][0]) i++; const a = KEYS[i], b = KEYS[i + 1], k = (dayT - a[0]) / (b[0] - a[0]);
   skyTop.copy(a[1]).lerp(b[1], k); skyHor.copy(a[2]).lerp(b[2], k); let day = lerp(a[3], b[3], k); const golden = Math.abs(dayT - GOLD) < 0.004; if (golden) { skyTop.set(0x3f78c8); skyHor.set(0xf2c794); day = 0.84; } night = 1 - day;
   const gray = w === 'rain' ? 0.65 : w === 'cloudy' ? 0.45 : w === 'fog' ? 0.55 : 0; const g = C(0x8b95a5).multiplyScalar(0.25 + day * 0.75); skyTop.lerp(g, gray); skyHor.lerp(g, gray * 0.8);
@@ -98,8 +104,8 @@ function updateSky(dt) {
   for (const f of W.flags || []) { const q = f.geometry.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i); q.setZ(i, Math.sin(x * 0.42 - gameT * 3.2) * x * 0.055); } q.needsUpdate = true; f.geometry.computeVertexNormals(); }
   if (W.heli) { const a = gameT * 0.12, h = W.heli; h.g.position.set(h.cx + Math.cos(a) * 120, h.y + Math.sin(gameT * 0.7) * 3, h.cz + Math.sin(a) * 120); h.g.rotation.y = -a; h.rotor.rotation.y += dt * 22; } W.lampMat.emissiveIntensity = golden ? 7 : night > 0.4 ? 4 : 0; stars.material.opacity = Math.max(0, night - 0.6) * 2.5 * (1 - gray);
   sky.position.copy(camera.position); stars.position.copy(camera.position); phys.position.copy(camera.position);
-  rain.visible = wet > 0.05; if (rain.visible) { rain.position.set(camera.position.x, camera.position.y - 14, camera.position.z); const p = rainGeo.attributes.position; for (let j = 0; j < p.count; j += 2) { let y = p.getY(j) - dt * 28; if (y < 0) y += 30; p.setY(j, y); p.setY(j + 1, y - 0.8); } p.needsUpdate = true; rain.material.opacity = wet * 0.55; }
-  W.roadMat.roughness = lerp(0.92, 0.28, wet); W.roadMat.metalness = wet * 0.35;
+  rain.visible = rainK > 0.05; if (rain.visible) { rain.position.set(camera.position.x, camera.position.y - 14, camera.position.z); const p = rainGeo.attributes.position; for (let j = 0; j < p.count; j += 2) { let y = p.getY(j) - dt * 28; if (y < 0) y += 30; p.setY(j, y); p.setY(j + 1, y - 0.8); } p.needsUpdate = true; rain.material.opacity = rainK * 0.42; }
+  W.roadMat.roughness = lerp(0.92, 0.5, wet); W.roadMat.metalness = wet * 0.15;
 }
 
 /* ---------- اللاعب ---------- */
@@ -108,6 +114,11 @@ const headL = new THREE.SpotLight(0xfff2cc, 0, 70, 0.55, 0.5, 1.2); scene.add(he
 function setModel() { if (player.model) player.model.parent && player.model.parent.remove(player.model); const e = S.extra; player.model = makeHuman(S.char, { glasses: e.glasses, bag: e.bag, badge: e.badge }); (cur ? cur.scene : scene).add(player.model); }
 function setCar() { const d = CARS.find((c) => c.id === S.car) || CARS[0]; player.stats = d; setOwn(d, PAINTS[S.paint] !== undefined ? PAINTS[S.paint] : PAINTS[0]); }
 let cur = null; /* المختبر الحالي أو null في المدينة */
+
+/* مطر خفيف لمدة 20 ثانية، ثم يبقى الشارع مبلولاً */
+function drizzle() { forced = 'rain'; drizzleT = 20; wet = Math.max(wet, 0.6); UI.toast(L('🌧️ مطر خفيف', '🌧️ Light rain')); }
+
+fxButton('P', '🌧️', L('مطر خفيف', 'Light rain'), drizzle);
 
 /* ---------- المدخلات ---------- */
 const keys = {}, joy = { x: 0, y: 0, id: null }, look = { yaw: 0, pitch: 0.24, id: null, lx: 0, ly: 0, t: 0 };
@@ -119,7 +130,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape') { if (UI.open) UI.closeAll(); else menuInGame(); return; }
   if (e.code === 'Tab') { if (UI.open) UI.closeAll(); else menuInGame(); return; }
   if (UI.open || e.repeat) return;
-  if (e.code === 'KeyE') interact(); if (e.code === 'KeyF') toggleCar(); if (e.code === 'KeyM') openMap(); if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'Space') jumpReq = true; if (e.code === 'KeyH') sfx('horn'); if (e.code === 'KeyR' && player.inCar) radioShow(); if (e.code === 'KeyN' && player.inCar) radioSeek(1);
+  if (e.code === 'KeyP') drizzle(); if (e.code === 'KeyE') interact(); if (e.code === 'KeyF') toggleCar(); if (e.code === 'KeyM') openMap(); if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'Space') jumpReq = true; if (e.code === 'KeyH') sfx('horn'); if (e.code === 'KeyR' && player.inCar) radioShow(); if (e.code === 'KeyN' && player.inCar) radioSeek(1);
 });
 addEventListener('keyup', (e) => (keys[e.code] = false));
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -152,7 +163,8 @@ function updateNpcs(dt) {
     const d = Math.hypot(o.m.position.x - player.pos.x, o.m.position.z - player.pos.z); o.m.visible = d < 220; if (!o.m.visible) continue;
     /* جدول حركة: يمشي حول مكانه نهاراً ويقف عند اقتراب اللاعب */
     if (d < 7) { o.m.rotation.y = angLerp(o.m.rotation.y, Math.atan2(player.pos.x - o.m.position.x, player.pos.z - o.m.position.z), dt * 5); animHuman(o.m, d < 3.5 ? 'interact' : 'idle', gameT, dt, 0); }
-    else { const phase = (gameT / 9 + o.ph) % 4, walking = night < 0.6 && phase < 2; if (walking) { const dir = phase < 1 ? 1 : -1; o.m.position.x += dir * dt * 1.1; o.m.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2; o.m.position.y = terrainH(o.m.position.x, o.m.position.z) + 0.3; } animHuman(o.m, walking ? 'walk' : 'idle', gameT, dt, walking ? 1.1 : 0); }
+    else { const phase = (gameT / 9 + o.ph) % 4, walking = night < 0.6 && phase < 2; const dir = phase < 1 ? 1 : -1, step = walking && roadDist(o.m.position.x + dir * 0.6, o.m.position.z) >= 0.35; /* لا ينزل عن الرصيف */
+      if (step) { o.m.position.x += dir * dt * 1.1; o.m.rotation.y = dir > 0 ? Math.PI / 2 : -Math.PI / 2; o.m.position.y = terrainH(o.m.position.x, o.m.position.z) + 0.3; } animHuman(o.m, step ? 'walk' : 'idle', gameT, dt, step ? 1.1 : 0); }
     o.x = o.m.position.x; o.z = o.m.position.z;
   }
 }
@@ -718,7 +730,7 @@ function step(dt) {
   updateSky(dt); updateRemotes(dt); sendPos(); updateHud(dt);
   const l = player.inCar && night > 0.4 && !cur; headL.intensity = l ? 90 : 0; if (l) { const p = player.car.position, fx = Math.sin(player.carH), fz = Math.cos(player.carH); headL.position.set(p.x + fx * 2.4, p.y + 1.2, p.z + fz * 2.4); headL.target.position.set(p.x + fx * 30, p.y, p.z + fz * 30); }
   streetLife(dt);
-  ambience(cur ? 0.15 : player.inCar ? 0.7 : 0.45, cur ? 0 : wet);
+  ambience(cur ? 0.15 : player.inCar ? 0.7 : 0.45, cur ? 0 : rainK);
 }
 const fx0 = { sunDir, fogCol, sunCol: sunFog, fogDens: 0, baseY: 0, time: 0, ssr: true, exposure: 1, bloom: 0.3, shutter: 0, subject: null, subjectR: 0 };
 function render() {
@@ -829,23 +841,9 @@ function autoUi() {
 setInterval(autoUi, 300);
 
 /* ---------- حياة الشارع: خطوات، ناس، بياعون، سواقون، طيور ---------- */
-let stepP = 0, lifeT = 4, hornT = 6, birdT = 3, lastLine = '';
-const MARKET = ['balad', 'theatre', 'jabal', 'sweifieh', 'boulevard', 'gardens', 'dakhliya'];
+let stepP = 0;
 function streetLife(dt) {
   if (!started) return;
   if (!player.inCar && player.speed > 0 && player.vy === 0) { stepP += dt * player.speed * (player.speed > 4.5 ? 0.42 : 0.62); if (stepP > 1) { stepP = 0; footstep(player.speed > 4.5, !cur && roadDist(player.pos.x, player.pos.z) > 2.6); } }
-  if (cur) return crowd(0);
-  const p = player.pos; let near2 = 0; for (const id of MARKET) { const a = area(id); near2 = Math.max(near2, 1 - Math.hypot(a.x - p.x, a.z - p.z) / 230); }
-  const day = 1 - night, busy = clamp(near2, 0, 1); crowd((busy * 0.9 + 0.08) * (0.35 + day * 0.65) * (player.inCar ? 0.45 : 1));
-  hornT -= dt; if (hornT < 0) { hornT = 5 + Math.random() * 13; farHorn(0.4 + Math.random() * 0.8); }
-  birdT -= dt; if (birdT < 0) { birdT = night > 0.6 ? 1.1 + Math.random() : 3 + Math.random() * 7; if (night > 0.6) cricket(); else if (!player.inCar || Math.abs(player.carV) < 4) bird(0.5 + Math.random() * 0.7); }
-  lifeT -= dt; if (lifeT > 0 || UI.open || S.lang !== 'ar') return;
-  const pick = (k, n) => { let id; do { id = k + '-' + (1 + (Math.random() * n | 0)); } while (id === lastLine); lastLine = id; return id; };
-  const ears = (x, z) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1; return [clamp(1.1 - d / 34, 0.12, 0.9), (dx * -Math.cos(look.yaw) + dz * Math.sin(look.yaw)) / d * 0.8]; };
-  let who = null, bd = 30; for (const o of peds) { const g = o.g.position, d = Math.hypot(g.x - p.x, g.z - p.z); if (d < bd) { bd = d; who = g; } }
-  const drv = trafficNear(p, 18);
-  if (busy > 0.15 && Math.random() < 0.55) { voice(pick('b', 6), 0.35 + busy * 0.45, Math.random() * 1.4 - 0.7); lifeT = 6 + Math.random() * 6; }
-  else if (drv && (player.inCar || Math.random() < 0.4)) { const id = drv.type === 'coaster' ? (Math.random() < 0.5 ? 'd-1' : 'd-2') : drv.type === 'taxi' ? 'd-3' : player.inCar ? (Math.abs(player.carV) < 2 ? 'd-4' : Math.abs(player.carV) > 20 ? 'd-5' : 'd-6') : 'd-6'; voice(id, ...ears(drv.x, drv.z)); lifeT = 11 + Math.random() * 9; }
-  else if (who && !player.inCar) { voice(pick('s', 10), ...ears(who.x, who.z)); lifeT = 8 + Math.random() * 8; }
-  else lifeT = 2;
+  soundscape(dt, { player, night, peds, loiterers, vehicles, yaw: look.yaw, inside: !!cur, airborne: flying() || player.pos.y - groundY(player.pos.x, player.pos.z) > 9, talk: !UI.open && S.lang === 'ar' });
 }

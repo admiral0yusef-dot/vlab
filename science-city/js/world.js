@@ -278,7 +278,7 @@ export function buildWorld(scene, quality) {
   const { leafM, needleM } = treeMats(), pineG = pineTree(low), leafG = broadTree(low), cypG = cypressTree(low), [ptG, pfG] = palmGeo(), ptM = std(0x8a6a45, { roughness: 1, flatShading: true }), pfM = std(0x4c8a3c, { roughness: 0.8, side: THREE.DoubleSide });
   const poleG = new THREE.CylinderGeometry(0.08, 0.13, 6.4, 6), poleM = std(0x475569, { metalness: 0.6 }), headG = new THREE.BoxGeometry(0.4, 0.14, 0.9); W.lampMat = std(0xfff3c4, { emissive: 0xffc866, emissiveIntensity: 0 });
   for (const m of [W.wallMats[0], W.wallMats[1], W.wallMats[3]]) surf(m, 'wall');
-  surf(W.wallMats[2], 'none'); surf(landMat, 'ground'); surf(W.roadMat, 'road'); surf(tankM, 'metal'); surf(solM, 'none'); surf(poleM, 'metal'); surf(W.lampMat, 'none'); surf(pfM, 'leaf');
+  surf(W.wallMats[2], 'none'); surf(landMat, 'ground'); surf(W.roadMat, 'road'); surf(W.wallMats[3], null, { SURF_SHOPWIN: '' }); surf(tankM, 'metal'); surf(solM, 'none'); surf(poleM, 'metal'); surf(W.lampMat, 'none'); surf(pfM, 'leaf');
   const doorM = std(0xffffff, { map: doorTex(), roughness: 0.55, vertexColors: true, side: THREE.DoubleSide });
   const curbM = std(0xffffff, { vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }), grassM = std(0xffffff, { vertexColors: true, roughness: 1, side: THREE.DoubleSide });
   surf(curbM, 'paint'); surf(grassM, 'ground');

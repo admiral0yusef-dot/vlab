@@ -111,3 +111,24 @@ export function crash() { burst(140, 0.8, 0.35, 1.2, 0, 'lowpass'); burst(2200, 
 export function farHorn(v) { if (!ac || !S.sound) return; const f = 330 + Math.random() * 130, n = Math.random() < 0.5 ? 2 : 1; for (let i = 0; i < n; i++) setTimeout(() => { note(f, 0.22, 'square', 0.035 * v); note(f * 1.25, 0.22, 'square', 0.03 * v); }, i * 260); }
 export function bird(v) { if (!ac || !S.sound) return; const n = 2 + (Math.random() * 4 | 0), f = 2600 + Math.random() * 1700; for (let i = 0; i < n; i++) { const t = ac.currentTime + i * 0.13, o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * (1.1 + Math.random() * 0.35), t + 0.05); o.frequency.exponentialRampToValueAtTime(f * 0.9, t + 0.1); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05 * v, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.13); } }
 export function cricket() { if (!ac || !S.sound) return; for (let i = 0; i < 5; i++) { const t = ac.currentTime + i * 0.06, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = 4300; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.014, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045); o.connect(g); g.connect(master); o.start(t); o.stop(t + 0.05); } }
+
+/* ---------- أصوات الأماكن ---------- */
+/* جرس كنيسة: ثلاث دقّات بنغمات الجرس المعدني */
+export function bell(v) {
+  if (!ac || !S.sound) return;
+  for (let k = 0; k < 3; k++) { const t = ac.currentTime + k * 1.5; for (const [r, a, d] of [[1, 1, 2.6], [2, 0.55, 1.8], [2.4, 0.4, 1.3], [3, 0.25, 1], [4.2, 0.18, 0.6]]) { const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = 330 * r; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.09 * a * v, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(master); o.start(t); o.stop(t + d + 0.1); } }
+}
+/* محرك الباص: هدير منخفض يعلو كلما اقتربت منه */
+let bi = null;
+export function busIdle(v, pan) {
+  if (!ac) return;
+  if (!bi) {
+    if (!v) return;
+    const o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), f = ac.createBiquadFilter(), g = ac.createGain(), p = ac.createStereoPanner ? ac.createStereoPanner() : null;
+    o.type = 'sawtooth'; o.frequency.value = 52; lfo.frequency.value = 11; lg.gain.value = 7; lfo.connect(lg); lg.connect(o.frequency); f.type = 'lowpass'; f.frequency.value = 190; g.gain.value = 0;
+    o.connect(f); f.connect(g); if (p) { g.connect(p); p.connect(master); } else g.connect(master); o.start(); lfo.start(); bi = { g, p };
+  }
+  bi.g.gain.setTargetAtTime(S.sound ? v * 0.22 : 0, ac.currentTime, 0.25); if (bi.p) bi.p.pan.setTargetAtTime(pan, ac.currentTime, 0.2);
+}
+export function taxiBeep(v) { if (!ac || !S.sound) return; for (let i = 0; i < 2; i++) setTimeout(() => note(470, 0.14, 'square', 0.06 * v), i * 210); }
+export function adhan(v) { voice('adhan', v, 0, true); }

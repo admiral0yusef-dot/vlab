@@ -614,24 +614,58 @@ function updateProps(dt) {
 }
 
 /* ---------- المشاة: يبتعدون عن السيارات ولا يُدهسون ---------- */
-function spawnPed(p) { placeAgent(p, E.player.pos, false, 35, 150); p.off = 0; p.dodge = 0; }
+/* قاعدة المشاة: على الرصيف دائماً، والقطع فقط من ممر المشاة عند الإشارة وهي حمراء للسيارات */
+const sideOff = (p) => (p.e.w / 2 + 0.95) * p.side;
+function onWalk(x, z) { return roadDist(x, z) >= 0.3; }
+function spawnPed(p, rmin = 35) { for (let i = 0; i < 12; i++) { placeAgent(p, E.player.pos, false, rmin, 150); if (!p.e) break; const a = edgeAt(p, sideOff(p)); if (onWalk(a.x, a.z)) break; } p.off = 0; p.dodge = 0; p.cross = null; p.cool = 0; }
+function turnBack(p) { p.dir = -p.dir; p.side = -p.side; p.s = Math.max(0, p.e.len - p.s); }
+/* مكان ممر المشاة يبعد 6.4 م عن عقدة الإشارة */
+function walkPed(p, dt) {
+  const before = edgeAt(p, sideOff(p)), rem = p.e.len - p.s;
+  p.cool -= dt;
+  if (p.cool <= 0 && rem <= 6.6 && rem > 5 && !p.e.el) {
+    const sig = E.W.signals.find((s) => s.n === before.end);
+    if (sig) { p.cool = 12; if (R() < 0.45) { p.s = p.e.len - 6.4; p.cross = { sig, axis: Math.abs(before.dx) > Math.abs(before.dz) ? 0 : 1, t: 0, go: false }; return; } }
+  }
+  const e0 = p.e, s0 = p.s, d0 = p.dir;
+  advance(p, p.v * dt);
+  const a = edgeAt(p, sideOff(p));
+  if (p.e !== e0) {
+    /* شارع جديد: نختار الرصيف الأقرب، ولا ننتقل إليه إن كان الطريق إليه يمرّ فوق الإسفلت */
+    const other = edgeAt(p, -sideOff(p));
+    let b = a; if (Math.hypot(other.x - before.x, other.z - before.z) < Math.hypot(a.x - before.x, a.z - before.z)) { p.side = -p.side; b = other; }
+    let ok = Math.hypot(b.x - before.x, b.z - before.z) < 6;
+    for (let k = 0; ok && k <= 4; k++) ok = onWalk(before.x + (b.x - before.x) * k / 4, before.z + (b.z - before.z) * k / 4);
+    if (!ok) { p.e = e0; p.s = s0; p.dir = d0; p.side = a === b ? p.side : -p.side; turnBack(p); }
+  } else if (!onWalk(a.x, a.z) && onWalk(before.x, before.z)) turnBack(p);
+}
 function updatePeds(dt) {
   const me = E.player.inCar ? E.player.veh : E.player.pos; let n = 0;
   for (const p of peds) {
     n++; if (!p.e) { spawnPed(p); continue; }
-    let a = edgeAt(p, (p.e.w / 2 + 0.95) * p.side); const d = Math.hypot(a.x - me.x, a.z - me.z);
+    let a = edgeAt(p, sideOff(p));
+    /* أثناء القيادة يخفّ عدد المشاة إلى النصف */
+    if (E.player.inCar && !p.cross && n % 2 === 0) { p.g.visible = false; continue; } const d = Math.hypot(a.x - me.x, a.z - me.z);
     if (d > 180) { spawnPed(p); continue; }
     let threat = null; const g = p.g.position;
     if (d < 130) for (const v of vehicles) if (Math.abs(v.x - g.x) < 7 && Math.abs(v.z - g.z) < 7 && Math.hypot(v.vx, v.vz) > 3 && (v.state !== 'ai' || boxDist(v, g) < 0.8)) { threat = v; break; }
     if (threat) { if (p.dodge <= 0 && threat === E.player.veh && R() < 0.3) { const [vol, pan] = ears(g.x, g.z); voice('d-5', vol * 0.8, pan); } p.dodge = 1.3; }
     let state = 'walk', speed = p.v;
     if (p.dodge > 0) { p.dodge -= dt; p.off = lerp(p.off, 1.7, Math.min(1, dt * 7)); state = p.dodge > 0.75 ? 'run' : 'wave'; speed = p.dodge > 0.75 ? 4 : 0; }
-    else { p.off = lerp(p.off, 0, Math.min(1, dt * 1.4)); advance(p, p.v * dt); a = edgeAt(p, (p.e.w / 2 + 0.95) * p.side); }
-    let x = a.x - a.dz * p.side * p.off, z = a.z + a.dx * p.side * p.off;
+    else if (!p.cross) { p.off = lerp(p.off, 0, Math.min(1, dt * 1.4)); walkPed(p, dt); a = edgeAt(p, sideOff(p)); }
+    let x = a.x - a.dz * p.side * p.off, z = a.z + a.dx * p.side * p.off, face = null;
+    if (p.cross && p.dodge <= 0) {
+      const c = p.cross, o = edgeAt(p, -sideOff(p)), w = Math.hypot(o.x - a.x, o.z - a.z);
+      /* ينتظر على الرصيف حتى تتحول إشارة سيارات هذا الشارع إلى حمراء من أولها */
+      if (!c.go) { const t = (E.gameT + c.sig.phase) % 16, start = c.axis === 0 ? 8 : 0; if (!signalGreen(c.sig, c.axis, E.gameT) && (t - start + 16) % 16 < 2.5) c.go = true; else { state = 'idle'; speed = 0; } }
+      if (c.go) { speed = Math.max(1.3, w / 5.5); state = 'walk'; c.t = Math.min(1, c.t + speed * dt / Math.max(1, w)); }
+      x = lerp(a.x, o.x, c.t); z = lerp(a.z, o.z, c.t); face = Math.atan2(o.x - a.x, o.z - a.z);
+      if (c.t >= 1) { p.side = -p.side; p.cross = null; }
+    }
     if (d < 130) for (const v of vehicles) if (Math.abs(v.x - x) < 7 && Math.abs(v.z - z) < 7) for (const q of probes(v)) { const dx = x - q.x, dz = z - q.z, dd = Math.hypot(dx, dz), min = q.r + 0.32; if (dd < min && dd > 1e-4) { x = q.x + dx / dd * min; z = q.z + dz / dd * min; } }
     g.set(x, a.y + 0.22, z);
-    p.g.rotation.y = p.dodge > 0 && threat ? Math.atan2(threat.x - x, threat.z - z) : p.dodge > 0 ? p.g.rotation.y : Math.atan2(a.dx, a.dz);
-    p.g.visible = d < (Q.q === 'low' ? 90 : 120) && !E.cur;
+    p.g.rotation.y = p.dodge > 0 && threat ? Math.atan2(threat.x - x, threat.z - z) : p.dodge > 0 ? p.g.rotation.y : face !== null ? face : Math.atan2(a.dx, a.dz);
+    p.g.visible = d < (Q.q === 'low' ? 90 : 120) && !E.cur && (!!p.cross || p.dodge > 0 || roadDist(x, z) >= 0); /* لا أحد يتمشّى على الإسفلت */
     /* تقليل تحديث الحركة للبعيدين */
     p.skip = (p.skip || 0) + dt; if (p.g.visible && (d < 45 || (n + E.frame) % 3 === 0)) { drive(p.g, state, p.skip, speed); p.skip = 0; }
   }
@@ -686,7 +720,7 @@ export function initVehicles(env, qp) {
   puffs = cloud(qp.q === 'low' ? 260 : 520, false); glow = cloud(qp.q === 'low' ? 120 : 260, true);
   preload(PEOPLE);
   for (let i = 0; i < qp.cars; i++) addTraffic(i);
-  for (let i = 0; i < qp.peds; i++) { const g = makePerson(PEOPLE[i % PEOPLE.length]); E.scene.add(g); const p = { g, ped: true, v: 0.95 + R() * 0.45, side: R() < 0.5 ? 1 : -1, off: 0, dodge: 0 }; placeAgent(p, E.player.pos, false, 12, 150); peds.push(p); }
+  for (let i = 0; i < qp.peds; i++) { const g = makePerson(PEOPLE[i % PEOPLE.length]); E.scene.add(g); const p = { g, ped: true, v: 0.95 + R() * 0.45, side: R() < 0.5 ? 1 : -1, off: 0, dodge: 0 }; spawnPed(p, 12); peds.push(p); }
 }
 export function updateVehicles(dt) {
   const P = E.player;

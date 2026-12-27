@@ -70,6 +70,8 @@ const FRAG = /* glsl */`
     diffuseColor.rgb *= 1.0 - 0.24 * damp - 0.5 * surfPuddle;
     surfRough -= damp * 0.45;
     surfHeight *= 1.0 - surfPuddle;
+    diffuseColor.rgb *= 1.0 - 0.3 * surfWet * flatness;
+    surfRough -= surfWet * 0.3;
   #elif defined(SURF_GROUND)
     diffuseColor.rgb *= (0.82 + 0.34 * n2.g) * (0.86 + 0.28 * n3.b);
     diffuseColor.rgb = mix(diffuseColor.rgb, dust, smoothstep(0.45, 0.95, n1.r) * 0.55);
@@ -161,7 +163,10 @@ const SSS = /* glsl */`
 `;
 const ALPHA = /* glsl */`
 #ifdef SURF_ROAD
-  gl_FragColor.a = 1.0 - surfPuddle;
+  gl_FragColor.a = 1.0 - max(surfPuddle, surfWet * 0.5); /* ألفا = قابلية الانعكاس (تقرؤها سلسلة ما بعد الرسم) */
+#endif
+#ifdef SURF_SHOPWIN
+  gl_FragColor.a = 1.0 - 0.34 * (1.0 - smoothstep(0.07, 0.2, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))));
 #endif
 `;
 
@@ -186,6 +191,7 @@ const PCSS = /* glsl */`
       }
 `;
 
+export const WET = { value: 0 }; /* بلل الشارع 0..1 */
 let done = false;
 export function installSurfaces(quality) {
   if (done) return; done = true;
@@ -195,7 +201,7 @@ export function installSurfaces(quality) {
   C.common = C.common + '\n' + PARS;
   after('project_vertex', VERT);
   C.color_pars_vertex = C.color_pars_vertex + '\n#ifdef SURF_WALL\nattribute float surfH;\n#endif\n';
-  C.map_pars_fragment = C.map_pars_fragment + '\n#ifdef STANDARD\nuniform sampler2D surfMap;\n#ifndef SURF_BUMP\n#ifdef SURF_WALL\n#define SURF_BUMP 0.02\n#else\n#define SURF_BUMP 0.035\n#endif\n#endif\n#ifndef SURF_SCALE\n#define SURF_SCALE 1.0\n#endif\n#endif\n';
+  C.map_pars_fragment = C.map_pars_fragment + '\n#ifdef STANDARD\nuniform sampler2D surfMap;\n#ifndef SURF_BUMP\n#ifdef SURF_WALL\n#define SURF_BUMP 0.02\n#else\n#define SURF_BUMP 0.035\n#endif\n#endif\n#ifndef SURF_SCALE\n#define SURF_SCALE 1.0\n#endif\n#ifdef SURF_ROAD\nuniform float surfWet;\n#endif\n#endif\n';
   C.color_fragment = C.color_fragment + '\n#ifdef STANDARD\n#ifdef SURF_ROAD\nvec3 sN0 = vec3(0.0, 1.0, 0.0);\n#endif\n' + FRAG + '\n#endif\n';
   C.roughnessmap_fragment = C.roughnessmap_fragment + '\n#ifdef STANDARD\n' + ROUGH + '\n#endif\n';
   C.metalnessmap_fragment = C.metalnessmap_fragment + '\n#ifdef STANDARD\n' + METAL + '\n#endif\n';
@@ -212,6 +218,7 @@ export function surf(mat, kind, extra) {
   const d = mat.defines || (mat.defines = {});
   if (kind) d['SURF_' + kind.toUpperCase()] = '';
   if (extra) Object.assign(d, extra);
+  if (kind === 'road') mat.onBeforeCompile = (sh) => { sh.uniforms.surfWet = WET; };
   mat.needsUpdate = true;
   return mat;
 }
