@@ -148,9 +148,9 @@ function onImpact(a, b, c) {
   if (c.kind === 'wall' && imp > 1.8) fx.dust(c.x, y - 0.35, c.z, imp);
   if (c.kind === 'tree') fx.leaves(c.x, y + 2.6, c.z, imp);
   if (imp > 6) fx.glass(c.x, y + 0.35, c.z, imp);
-  const k = clamp((imp - 2.2) / 12, 0, 1);
+  const k = clamp((imp - (mine ? 4 : 2.2)) / (mine ? 26 : 12), 0, 1);
   if (k > 0.02) { dentAt(a, c.x, c.z, c.nx, c.nz, k); if (b) dentAt(b, c.x, c.z, -c.nx, -c.nz, k); }
-  if (mine) playerHit(imp);
+  if (mine) { playerHit(imp); if (imp > 13 && E.hurt) E.hurt(); }
   if (mine) for (const o of [a, b]) if (o && o !== me && o.driver >= 0 && o.state !== 'police' && imp > 2.6) react(o, imp);
 }
 function playerHit(imp) {
@@ -321,7 +321,7 @@ function tyreMarks(v, x0, z0) {
 }
 export function playerDrive(dt, inp, keys) {
   const P = E.player, v = P.veh, u = v.m.userData, brake = keys.Space, dmg = Math.min(1, u.dmg);
-  const stats = v.own ? P.stats : v, top = stats.top * (1 - 0.35 * dmg), acc = stats.acc * (1 - 0.3 * dmg);
+  const stats = v.own ? P.stats : v, top = stats.top * (1 - 0.2 * dmg), acc = stats.acc * (1 - 0.18 * dmg);
   /* slip: زاوية الانزلاق بين مقدمة السيارة واتجاه حركتها */
   v.slip = v.slip || 0;
   let [hx, hz] = fwd(v.yaw - v.slip), [lx, lz] = lft(v.yaw - v.slip), vf = v.vx * hx + v.vz * hz, vl = v.vx * lx + v.vz * lz;
@@ -334,7 +334,9 @@ export function playerDrive(dt, inp, keys) {
   const off = roadDist(v.x, v.z) > 3.5; if (off && Math.abs(vf) > 14) vf -= Math.sign(vf) * (/x4|rover|pickup/.test(v.type) ? 2 : 9) * dt;
   vf = clamp(vf, -8, top);
   vl *= Math.exp(-(brake && Math.abs(vf) > 8 ? 1.8 : E.wet > 0.5 ? 6 : 10) * dt);
-  const steer = -inp.x * (1.9 - Math.min(1.25, Math.abs(vf) / 26)) * (E.wet > 0.5 ? 0.88 : 1) * (brake ? 1.35 : 1) * (1 - 0.15 * dmg);
+  /* مقود أنعم: لا يقفز من صفر إلى آخره */
+  v.st = lerp(v.st || 0, inp.x, Math.min(1, dt * (Math.abs(inp.x) > Math.abs(v.st || 0) ? 6.5 : 11)));
+  const steer = -v.st * (1.9 - Math.min(1.25, Math.abs(vf) / 26)) * (E.wet > 0.5 ? 0.88 : 1) * (brake ? 1.35 : 1) * (1 - 0.15 * dmg);
   v.w *= Math.exp(-2.6 * dt);
   v.yaw += (steer * clamp(vf / 7, -1, 1) * (drift ? 1.25 : 1) + v.w) * dt;
   const want = drift && Math.abs(inp.x) > 0.15 ? clamp(steer * 0.55, -0.75, 0.75) : 0;
@@ -507,6 +509,7 @@ function caught() {
   const taken = P.inCar ? P.veh : null;
   forceOut();
   UI.toast(L('🚓 مخالفة سير ‎−15 🪙 — السيارة رجعت لصاحبها', '🚓 Traffic fine −15 🪙 — the car goes back to its owner'), 4500);
+  if (E.violation) E.later(() => E.violation(L('🚓 مخالفة: أخذت سيارة مش إلك', '🚓 Violation: you took a car that is not yours')), 2.5);
   UI.coach('worried', L('احترم ممتلكات غيرك وقوانين السير.', 'Respect others and the traffic rules.'), 'ar-4');
   if (taken && !taken.own) { dispose(taken); P.veh = own; P.car = own.m; }
   summon(); police.leaving = true; police.t = 0; siren(0);
