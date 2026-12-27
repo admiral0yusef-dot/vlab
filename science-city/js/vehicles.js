@@ -752,7 +752,7 @@ export function updateVehicles(dt) {
       v.stopT = sp < 0.4 && Math.abs(v.w) < 0.25 ? v.stopT + dt : 0;
       if (v.wantOut && v.stopT > 0.3 && !v.out && v.driver >= 0) { v.wantOut = false; stepOut(v, 'angry'); }
       if (v.traffic && !v.out && v.stopT > 4.5 && v.driver >= 0 && v.m.userData.dmg < 0.95 && Math.hypot(P.pos.x - v.x, P.pos.z - v.z) > 6) { if (!rejoin(v)) v.stopT = -20; }
-      if (v.traffic && d > 170 && !v.out) { if (v.m.userData.shared) repairCar(v.m); setDriver(v.m, v.driver < 0 ? 0 : v.driver); if (v.driver < 0) v.driver = 0; spawnTraffic(v, me); }
+      if (v.traffic && d > 170 && !v.out) { if (v.m.userData.shared || v.m.userData.dmg) repairCar(v.m); setDriver(v.m, v.driver < 0 ? 0 : v.driver); if (v.driver < 0) v.driver = 0; spawnTraffic(v, me); }
     }
     if (v !== (police && police.v) && v !== own && !v.traffic && v !== P.veh && v.state !== 'held' && d > 200 && !v.out) { dispose(v); continue; }
     if (d < 70) damageSmoke(v, dt);

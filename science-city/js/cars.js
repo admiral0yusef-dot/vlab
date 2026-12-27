@@ -739,7 +739,8 @@ const dentable = (u) => [u.parts.paint, u.parts.body, u.parts.glass, ...u.parts.
 export function dentCar(car, p, dir, k) {
   const u = car.userData;
   if (!u.shared) { u.shared = dentable(u).map((m) => m.geometry); for (const m of dentable(u)) { m.geometry = m.geometry.clone(); m.geometry.userData.orig = m.geometry.attributes.position.array.slice(); } }
-  if (u.model) k *= 0.45; /* المجسمات الدقيقة: انبعاج أخف حتى لا تتمزق الألواح */
+  /* المجسمات الدقيقة لا تُشوَّه هندستها: ألواحها منفصلة فتتمزق. الضرر يبقى بالنسبة والدخان */
+  if (u.model) { u.dmg = Math.min(1.5, u.dmg + 0.02 + k * 0.14); return; }
   const R = 0.55 + k * 0.6, depth = 0.07 + k * 0.27;
   for (const m of dentable(u)) {
     const g = m.geometry, pos = g.attributes.position, o = g.userData.orig, col = g.attributes.color, glassy = m === u.parts.glass, lamp = u.parts.lights.includes(m); let hit = false;
