@@ -13,6 +13,7 @@ import { soundscape } from './soundscape.js';
 import { createLaw } from './law.js';
 import { createRagdoll } from './ragdoll.js';
 import { createWalkers } from './walkers.js';
+import { createNightLights } from './nightlights.js';
 import { fxButton } from './fxbar.js';
 import { installSurfaces } from './surface.js';
 import { Sky } from '../lib/Sky.js';
@@ -113,7 +114,6 @@ function updateSky(dt) {
 
 /* ---------- اللاعب ---------- */
 const player = { pos: new THREE.Vector3(), h: 0, vy: 0, speed: 0, inCar: false, model: null, car: new THREE.Group(), carV: 0, carH: 0, emote: null, emoteT: 0 };
-const headL = new THREE.SpotLight(0xfff2cc, 0, 70, 0.55, 0.5, 1.2); scene.add(headL, headL.target);
 function setModel() { if (player.model) player.model.parent && player.model.parent.remove(player.model); const e = S.extra; player.model = makeHuman(S.char, { glasses: e.glasses, bag: e.bag, badge: e.badge }); (cur ? cur.scene : scene).add(player.model); }
 function setCar() { const d = CARS.find((c) => c.id === S.car) || CARS[0]; player.stats = d; setOwn(d, PAINTS[S.paint] !== undefined ? PAINTS[S.paint] : PAINTS[0]); }
 let cur = null; /* المختبر الحالي أو null في المدينة */
@@ -748,7 +748,7 @@ function step(dt) {
   if (cur) { for (const f of cur.anim) f(gameT, dt); }
   else { updateVehicles(dt); law.update(dt, !!auto); updateNpcs(dt); if (walkers) walkers.update(dt, player.inCar); updateHelpers(dt); updateCrowd(dt); updatePickups(dt); updateRace(); updateRoute(dt); if (W.portals.sea) W.portals.sea.material.opacity = 0.4 + Math.sin(gameT * 3) * 0.12; cullT -= dt; if (cullT < 0) { cullT = 0.07; cull(); } }
   updateSky(dt); updateRemotes(dt); sendPos(); updateHud(dt);
-  const l = player.inCar && night > 0.4 && !cur; headL.intensity = l ? 90 : 0; if (l) { const p = player.car.position, fx = Math.sin(player.carH), fz = Math.cos(player.carH); headL.position.set(p.x + fx * 2.4, p.y + 1.2, p.z + fz * 2.4); headL.target.position.set(p.x + fx * 30, p.y, p.z + fz * 30); }
+  if (lights) lights.update(dt, night, !!cur);
   streetLife(dt);
   ambience(cur ? 0.15 : player.inCar ? 0.7 : 0.45, cur ? 0 : rainK);
 }
@@ -785,7 +785,7 @@ function tumble() {
   rag.start(e, () => UI.toast(L('الحمد لله على السلامة 🙂 اضغط F لترجع على السيارة', 'You are fine 🙂 press F to get back in'), 3500));
 }
 const tumbleBtn = fxButton('R', '🤸', L('سقوط السائق', 'Driver tumble'), () => tumble());
-let walkers = null;
+let walkers = null, lights = null;
 function nameTags() { if (walkers && !cur) { const on = walkers.toggleTags(); UI.toast(on ? L('👥 أسماء تجريبية للعرض، مش لاعبين حقيقيين', '👥 Sample names, not real players') : L('أخفينا الأسماء', 'Names hidden'), 2800); } }
 fxButton('O', '👥', L('أسماء فوق الناس', 'Name tags'), () => nameTags());
 function boot() {
@@ -795,6 +795,8 @@ function boot() {
   player.pos.set(sp[0], groundY(sp[0], sp[1]) + 0.3, sp[1]); collide(player.pos, 1.2); void h;
   initRadio();
   initVehicles(vehEnv, { q: Q(), cars: qp().cars, peds: qp().peds });
+  if (!W.lampGroups) W.lampGroups = new Set();
+  lights = createNightLights({ scene, W, player, real: Q() !== 'low' });
   walkers = createWalkers({ scene, W, player, count: Q() === 'low' ? 160 : 400, gameT: () => gameT });
   initHelpers({ scene, player, low: Q() === 'low', get time() { return gameT; } }); initCrowd(vehEnv, qp().crowd, qp().see);
   setCar(); summon();
@@ -810,7 +812,7 @@ function boot() {
   requestAnimationFrame(loop);
 }
 /* خطّاف للاختبار الآلي */
-window.SC = { get law() { return law; }, get walkers() { return walkers; }, nameTags, rag, tumble, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
+window.SC = { setTime: (v) => (dayT = v), get law() { return law; }, get lights() { return lights; }, get night() { return night; }, get walkers() { return walkers; }, nameTags, rag, tumble, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
 boot();
 
 /* المرشد يعلّق بتعابير وجهه على ما يحدث */

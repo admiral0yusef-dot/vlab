@@ -413,6 +413,7 @@ export function buildWorld(scene, quality) {
     inst(g, tankG, tankM, tank); inst(g, solG, solM, sol);
     const trees = (list, meshes, dy, r) => list.forEach((p, i) => addObst(t, { kind: 'tree', x: p[0], z: p[2], y: p[1] - dy * p[4], r, meshes, i }));
     { const a = inst(g, pineG, needleM, pine); if (a) trees(pine, [a], 3, 0.28); const q = inst(g, cypG, needleM, cyp); if (q) trees(cyp, [q], 3, 0.3); const b = inst(g, leafG, leafM, leaf); if (b) trees(leaf, [b], 3, 0.26); const c = inst(g, ptG, ptM, palm), d = inst(g, pfG, pfM, palm); if (c) trees(palm, [c, d], 0.1, 0.3); }
+    if (head.length) { g.userData.lamps = head.map((p) => [p[0], p[1], p[2]]); g.userData.dead = 0; (W.lampGroups || (W.lampGroups = new Set())).add(g); }
     { const a = inst(g, poleG, poleM, pole), b = inst(g, headG, W.lampMat, head); if (a) pole.forEach((p, i) => addObst(t, { kind: 'pole', x: p[0], z: p[2], y: p[1] - 3.2, r: 0.17, meshes: [a, b], i })); }
     t.parked = [];
     for (const ty of new Set(car.map((c) => c.type))) {
