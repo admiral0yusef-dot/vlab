@@ -3,6 +3,7 @@ import { ROUNDS, roadDist, addRound } from './world.js';
 import { THREE, canvasTex, labelSprite, std, box, cyl, ball, L } from './core.js';
 import { geo } from './data.js';
 import { loft, oval, mergeStatic } from './loft.js';
+import { MALLS } from './mallshapes.js';
 import { jordanFlags } from './streets.js';
 import { buildMore } from './landmarks2.js';
 
@@ -21,7 +22,7 @@ export const FLATS = AT.map((a) => ({ x: a.x, z: a.z, r: a.r }));
 /* الدواوير بإحداثياتها ونصف قطر جزيرتها */
 const CIRCLES = [['c1', 31.95071, 35.92299, 7], ['c2', 31.95155, 35.91568, 8], ['c4', 31.95599, 35.89623, 8], ['abdoun', 31.94886, 35.89253, 9], ['kilo', 31.97457, 35.86542, 6], ['waha', 31.99109, 35.86829, 9], ['qaysiya', 31.93992, 35.90756, 6], ['paris', 31.95574, 35.92795, 5], ['shmeisani', 31.96452, 35.90047, 7], ['khalda', 31.9947, 35.83035, 9], ['shaab', 31.97343, 35.8389, 9], ['ashrafieh', 31.93835, 35.9332, 5]];
 
-export function buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES }) {
+export function buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES, collide }) {
   const seg = quality === 'low' ? 24 : 40;
   const stone = std(0xdac8a2, { roughness: 0.92 }), old = std(0xc6ab7c, { roughness: 1 }), pale = std(0xf0e7d3, { roughness: 0.85 }), white = std(0xf4f6f8, { roughness: 0.5 }), dark = std(0x1b232d, { roughness: 0.4 }), steel = std(0xd5dde4, { metalness: 0.8, roughness: 0.25 }), glass = std(0x86a9bd, { roughness: 0.06, metalness: 0.92, envMapIntensity: 1.4 }), glassD = std(0x43586a, { roughness: 0.08, metalness: 0.92, envMapIntensity: 1.3 }), green = std(0x4a7f3c, { roughness: 1 }), blue = std(0x1f78b4, { roughness: 0.28, metalness: 0.35 }), gold = std(0xd9a93a, { metalness: 0.9, roughness: 0.25 }), black = std(0x2b2b2e, { roughness: 0.8 }), water = std(0x4fb3d9, { roughness: 0.12, metalness: 0.4 });
   const dome = (r, mat, x, y, z, g, sy) => { const m = new THREE.Mesh(new THREE.SphereGeometry(r, seg, 16, 0, 6.2832, 0, Math.PI / 2), mat); m.position.set(x, y, z); m.scale.y = sy || 1; g.add(m); return m; };
@@ -33,27 +34,61 @@ export function buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES })
   const block = (g, w, h, d, x, z, mat, line, step = 3, y0 = 0) => { box(w, h, d, mat, x, y0 + h / 2, z, g); for (let y = step; y < h - 0.5; y += step) box(w + 0.16, 0.5, d + 0.16, line, x, y0 + y, z, g); box(w + 0.5, 0.7, d + 0.5, line, x, y0 + h, z, g); };
   const sign = (g, text, w, y, z, bg, ry) => { const t = canvasTex(1024, 160, (c) => { c.fillStyle = bg || '#0b1530'; c.fillRect(0, 0, 1024, 160); c.fillStyle = '#fff'; c.font = '800 92px Cairo, Tahoma'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, 512, 86, 980); }); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w * 0.156), new THREE.MeshBasicMaterial({ map: t })); m.position.set(0, y, z); if (ry) { m.position.set(0, y, z); m.rotation.y = ry; } g.add(m); };
   /* مول عمّاني: كتلة حجرية بشبابيك مقوّسة، مدخل زجاجي دائري، اسم كبير من الجهات الأربع، وموقف سيارات حوله */
-  const mallStone = new THREE.MeshStandardMaterial({ roughness: 0.85, map: canvasTex(512, 256, (c) => { c.fillStyle = '#e4d6b6'; c.fillRect(0, 0, 512, 256); for (let y = 0; y < 256; y += 16) for (let x = -((y / 16) % 2) * 20; x < 512; x += 40) { c.fillStyle = `rgba(${(x * 7 + y) % 3 ? '255,248,230' : '150,125,85'},.18)`; c.fillRect(x + 1, y + 1, 38, 14); } for (let x = 24; x < 512; x += 64) { c.fillStyle = '#c4ae82'; c.beginPath(); c.arc(x + 16, 74, 22, Math.PI, 0); c.rect(x - 6, 74, 44, 76); c.fill(); c.fillStyle = '#3d5f78'; c.beginPath(); c.arc(x + 16, 74, 16, Math.PI, 0); c.rect(x, 74, 32, 70); c.fill(); c.fillStyle = '#5b7f99'; c.fillRect(x, 172, 32, 46); c.fillStyle = '#e4d6b6'; c.fillRect(x + 15, 60, 2, 84); c.fillRect(x + 15, 172, 2, 46); } c.fillStyle = '#b79f73'; c.fillRect(0, 154, 512, 10); c.fillRect(0, 232, 512, 24); }, true) });
   const asphalt = std(0x34383f, { roughness: 0.95 }), paint = std(0xf3f4f6, { roughness: 0.8 }), tyre = std(0x14161a, { roughness: 0.9 }), winD = std(0x26333f, { roughness: 0.15, metalness: 0.6 });
   const carC = [0xf4f4f5, 0xc3c8ce, 0x1f2937, 0xb91c1c, 0x1d4ed8, 0xeab308, 0x6b7280].map((c) => std(c, { roughness: 0.35, metalness: 0.45 }));
-  const walled = (w, h, d, x, y, z, g) => { for (const [len, px, pz, ry] of [[w, 0, d / 2, 0], [w, 0, -d / 2, Math.PI], [d, w / 2, 0, Math.PI / 2], [d, -w / 2, 0, -Math.PI / 2]]) { const geo_ = new THREE.PlaneGeometry(len, h), uv = geo_.attributes.uv, k = Math.max(1, Math.round(len / 16)); for (let i = 0; i < uv.count; i++) uv.setX(i, uv.getX(i) * k); const m = new THREE.Mesh(geo_, mallStone); m.position.set(x + px, y + h / 2, z + pz); m.rotation.y = ry; g.add(m); } box(w, 0.3, d, old, x, y + h, z, g); box(w + 0.6, 0.7, 0.4, pale, x, y + h + 0.3, z + d / 2, g); box(w + 0.6, 0.7, 0.4, pale, x, y + h + 0.3, z - d / 2, g); box(0.4, 0.7, d, pale, x + w / 2, y + h + 0.3, z, g); box(0.4, 0.7, d, pale, x - w / 2, y + h + 0.3, z, g); };
-  const mall = (g, a, w, d, h, col) => {
-    const c = std(col, { roughness: 0.4 }), hex = '#' + new THREE.Color(col).getHexString(), name = L(a.ar, a.en), base = terrainH(a.x, a.z);
-    walled(w, h, d, 0, 0, 0, g); walled(w * 0.62, h * 0.42, d * 0.6, 0, h, 0, g);
-    for (const sx of [-1, 1]) walled(w * 0.17, h * 1.22, d + 1.6, sx * w * 0.42, 0, 0, g);
-    for (const s of [1, -1]) {
-      const z = s * d / 2;
-      cyl(w * 0.14, w * 0.14, h * 1.05, glass, 0, h * 0.52, z, g, 28); for (const y of [0.3, 0.58, 0.86]) cyl(w * 0.145, w * 0.145, 0.35, steel, 0, h * y, z, g, 28); cyl(w * 0.155, w * 0.155, 0.9, c, 0, h * 1.08, z, g, 28);
-      box(w * 0.4, 0.5, 4.6, c, 0, 4.6, z + s * (w * 0.14 + 1.4), g); for (const sx of [-1, 1]) cyl(0.22, 0.22, 4.6, steel, sx * w * 0.19, 2.3, z + s * (w * 0.14 + 3.2), g, 10);
-      sign(g, name, w * 0.56, h + h * 0.3, s * (d * 0.3 + 0.5), hex, s > 0 ? 0 : Math.PI); sign(g, name, w * 0.34, 6, z + s * (w * 0.14 + 3.75), hex, s > 0 ? 0 : Math.PI);
+  /* المولات على حدودها الحقيقية من الخريطة: واجهة مختلفة لكل مول ومدخل على جهة الشارع */
+  const facade = (wall, stoneDark, glassCol, kind) => new THREE.MeshStandardMaterial({ roughness: kind === 'glass' ? 0.35 : 0.85, map: canvasTex(512, 256, (c) => {
+    c.fillStyle = wall; c.fillRect(0, 0, 512, 256);
+    for (let y = 0; y < 256; y += 18) for (let x = -((y / 18) % 2) * 22; x < 512; x += 44) { c.fillStyle = (x * 7 + y) % 3 ? 'rgba(255,248,230,.18)' : 'rgba(130,105,70,.14)'; c.fillRect(x + 1, y + 1, 42, 16); }
+    if (kind === 'arch') for (let x = 36; x < 512; x += 128) { c.fillStyle = stoneDark; c.beginPath(); c.arc(x + 28, 92, 38, Math.PI, 0); c.rect(x - 10, 92, 76, 126); c.fill(); c.fillStyle = glassCol; c.beginPath(); c.arc(x + 28, 92, 28, Math.PI, 0); c.rect(x, 92, 56, 120); c.fill(); c.fillStyle = wall; c.fillRect(x + 26, 66, 4, 146); c.fillRect(x, 148, 56, 4); }
+    if (kind === 'glass') { c.fillStyle = glassCol; c.fillRect(0, 34, 340, 180); c.fillStyle = 'rgba(255,255,255,.25)'; for (let x = 0; x < 340; x += 42) c.fillRect(x, 34, 4, 180); c.fillRect(0, 120, 340, 5); c.fillStyle = stoneDark; c.fillRect(340, 0, 12, 256); c.fillStyle = glassCol; c.fillRect(398, 60, 68, 140); }
+    if (kind === 'fins') for (let x = 0; x < 512; x += 64) { c.fillStyle = glassCol; c.fillRect(x + 16, 24, 36, 208); c.fillStyle = stoneDark; c.fillRect(x + 8, 16, 9, 224); }
+    if (kind === 'bands') for (let y = 40; y < 230; y += 104) { c.fillStyle = stoneDark; c.fillRect(0, y - 8, 512, 8); c.fillStyle = glassCol; c.fillRect(0, y, 512, 54); c.fillStyle = 'rgba(255,255,255,.3)'; for (let x = 0; x < 512; x += 32) c.fillRect(x, y, 3, 54); }
+    c.fillStyle = stoneDark; c.fillRect(0, 244, 512, 12);
+  }, true) });
+  const shopfront = new THREE.MeshStandardMaterial({ roughness: 0.4, map: canvasTex(512, 128, (c) => { c.fillStyle = '#b8a47c'; c.fillRect(0, 0, 512, 128); for (let x = 0; x < 512; x += 128) { c.fillStyle = '#233747'; c.fillRect(x + 10, 26, 108, 96); c.fillStyle = 'rgba(255,214,140,.75)'; c.fillRect(x + 16, 54, 44, 62); c.fillRect(x + 68, 54, 44, 62); c.fillStyle = '#e8dcc0'; c.fillRect(x + 10, 26, 108, 16); c.fillStyle = '#233747'; c.fillRect(x + 62, 42, 4, 80); } }, true) });
+  const STYLE = { mecca: ['#e2d3b0', '#bfa878', '#3f627b', 'arch'], city: ['#e9ddc2', '#a8916a', '#3c7aa6', 'glass'], taj: ['#eadfc4', '#c2a77a', '#35566e', 'arch'], abdmall: ['#e7e1d3', '#b3a892', '#46728c', 'fins'], galleria: ['#d9ccb0', '#8f7d5e', '#3d6d8f', 'bands'] };
+  const quad = (p, q, y0, y1, u, v, mat, g) => { const geo_ = new THREE.BufferGeometry(); geo_.setAttribute('position', new THREE.Float32BufferAttribute([p[0], y0, p[1], q[0], y0, q[1], q[0], y1, q[1], p[0], y1, p[1]], 3)); geo_.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, u, 0, u, v, 0, v], 2)); geo_.setIndex([0, 2, 1, 0, 3, 2]); geo_.computeVertexNormals(); g.add(new THREE.Mesh(geo_, mat)); };
+  const mall = (g, a, id, col) => {
+    const M = MALLS[id], h = M.h, c = std(col, { roughness: 0.4 }), hex = '#' + new THREE.Color(col).getHexString(), name = L(a.ar, a.en), base = terrainH(a.x, a.z), mat = facade(...STYLE[id]);
+    const P = M.p.map(([x, z]) => [x - a.x, z - a.z]), n = P.length, ys = M.p.map(([x, z]) => terrainH(x, z) - base), yb = Math.min(...ys) - 0.6, g0 = Math.max(...ys), ymid = g0 + 5, top = g0 + h;
+    const edges = [];
+    for (let i = 0; i < n; i++) {
+      const p = P[i], q = P[(i + 1) % n], dx = q[0] - p[0], dz = q[1] - p[1], len = Math.hypot(dx, dz); if (len < 0.5) continue;
+      /* النقاط مرتبة بحيث الخارج على يمين الضلع */
+      const ux = dx / len, uz = dz / len, nx = uz, nz = -ux, mx = (p[0] + q[0]) / 2, mz = (p[1] + q[1]) / 2;
+      quad(p, q, yb, ymid, Math.max(1, Math.round(len / 12)), 1, shopfront, g); quad(p, q, ymid, top, Math.max(1, Math.round(len / 14)), Math.max(1, Math.round((top - ymid) / 9)), mat, g);
+      const trim = (y, th, out, m) => { const b = box(len + 0.3, th, 0.5, m, mx + nx * out, y, mz + nz * out, g); b.rotation.y = Math.atan2(-uz, ux); };
+      trim(top + 0.45, 0.9, 0, pale); trim(ymid, 0.55, 0.15, c);
+      addSolid(a.x + mx - nx * 0.6, a.z + mz - nz * 0.6, len / 2, 0.8, Math.atan2(-uz, ux));
+      edges.push({ len, mx, mz, nx, nz, ux, uz, road: roadDist(a.x + mx + nx * 14, a.z + mz + nz * 14) });
     }
-    for (const s of [-1, 1]) { const t = canvasTex(1024, 160, (q) => { q.fillStyle = hex; q.fillRect(0, 0, 1024, 160); q.fillStyle = '#fff'; q.font = '800 92px Cairo, Tahoma'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(name, 512, 86, 980); }); const m = new THREE.Mesh(new THREE.PlaneGeometry(d * 0.8, d * 0.125), new THREE.MeshBasicMaterial({ map: t })); m.position.set(s * (w * 0.505 + 0.25), h * 0.92, 0); m.rotation.y = s * Math.PI / 2; g.add(m); }
-    /* الموقف: يتبع الأرض ولا يغطي الشوارع */
-    let n = 0; const RX = w / 2 + 22, RZ = d / 2 + 24, rows = quality === 'low' ? 1 : 2;
-    const stall = (lx, lz, along) => { if (quality === 'low' && ++n % 2) return; const x = a.x + lx, z = a.z + lz; if (roadDist(x, z) < 3.4) return; const y = terrainH(x, z) - base, sw = along ? 5 : 2.7, sd = along ? 2.7 : 5; box(sw, 0.5, sd, asphalt, lx, y - 0.17, lz, g); box(along ? 4.6 : 0.09, 0.04, along ? 0.09 : 4.6, paint, lx + (along ? 0 : 1.3), y + 0.1, lz + (along ? 1.3 : 0), g); if ((++n * 7 + (lx | 0)) % 3 === 0) return; const m = carC[(n * 5) % carC.length], cw = along ? 4 : 1.8, cd = along ? 1.8 : 4; box(cw, 0.6, cd, m, lx, y + 0.68, lz, g); box(along ? 2.1 : 1.65, 0.55, along ? 1.65 : 2.1, winD, lx, y + 1.22, lz, g); box(along ? 1.8 : 1.68, 0.1, along ? 1.68 : 1.8, m, lx, y + 1.54, lz, g); for (const q of [-1.35, 1.35]) box(along ? 0.66 : 1.92, 0.62, along ? 1.92 : 0.66, tyre, lx + (along ? q : 0), y + 0.4, lz + (along ? 0 : q), g); };
-    for (let r = 0; r < rows; r++) { for (let x = -RX + 2; x <= RX - 2; x += 2.7) for (const s of [-1, 1]) stall(x, s * (d / 2 + w * 0.14 + 7 + r * 7.4), false); for (let z = -d / 2; z <= d / 2; z += 2.7) for (const s of [-1, 1]) stall(s * (w / 2 + 6 + r * 7.4), z, true); }
-    for (let x = -RX; x <= RX; x += 11) for (const s of [-1, 1]) { const lz = s * RZ, px = a.x + x, pz = a.z + lz; if (roadDist(px, pz) < 2) continue; const y = terrainH(px, pz) - base; cyl(0.14, 0.24, 4.6, old, x, y + 2.3, lz, g, 7); for (let i = 0; i < 7; i++) { const t = i / 7 * 6.2832, f = new THREE.Mesh(new THREE.ConeGeometry(0.34, 2.6, 4), green); f.position.set(x + Math.cos(t) * 1.05, y + 4.6, lz + Math.sin(t) * 1.05); f.rotation.set(0, -t, -Math.PI / 2 - 0.35); f.scale.z = 0.25; g.add(f); } }
-    addSolid(a.x, a.z, w / 2 + 1, d / 2 + 1.5, 0);
+    const shape = new THREE.Shape(P.map(([x, z]) => new THREE.Vector2(x, -z))), roof = new THREE.Mesh(new THREE.ShapeGeometry(shape), old); roof.rotation.x = -Math.PI / 2; roof.position.y = top; g.add(roof);
+    /* المدخل الرئيسي: أطول ضلع قريب من الشارع */
+    const long = edges.filter((e) => e.len > 16).sort((p, q) => (q.len - q.road * 2.5) - (p.len - p.road * 2.5));
+    long.slice(0, 4).forEach((e, k) => {
+      const ry = Math.atan2(e.nx, e.nz), at = (along, out) => [e.mx + e.ux * along + e.nx * out, e.mz + e.uz * along + e.nz * out], sw = Math.min(30, e.len * 0.6);
+      if (k < 2) {
+        const [ex, ez] = at(0, 0.9), atr = box(Math.min(16, e.len * 0.45), h * 0.92 + g0 - yb, 1.8, glass, ex, (yb + g0 + h * 0.92) / 2, ez, g); atr.rotation.y = ry;
+        const [cx, cz] = at(0, 3.6), can = box(Math.min(20, e.len * 0.55), 0.55, 5.4, c, cx, g0 + 4.8, cz, g); can.rotation.y = ry;
+        for (const s of [-1, 1]) { const [px, pz] = at(s * Math.min(9, e.len * 0.24), 5.8); cyl(0.24, 0.24, g0 + 4.8 - yb, steel, px, (yb + g0 + 4.8) / 2, pz, g, 10); }
+        const [sx, sz] = at(0, 2.15); sign(g, name, sw, g0 + h * 0.76, sz, hex, ry); g.children[g.children.length - 1].position.x = sx;
+      } else { const [sx, sz] = at(0, 0.5); sign(g, name, sw, g0 + h * 0.76, sz, hex, ry); g.children[g.children.length - 1].position.x = sx; }
+    });
+    /* برج تاج مول المربع وعليه اسمه */
+    if (id === 'taj' && long.length) { const e = long[0], tx = e.mx + e.ux * e.len * 0.32 - e.nx * 4, tz = e.mz + e.uz * e.len * 0.32 - e.nz * 4, ry = Math.atan2(e.nx, e.nz); const tw = box(9, h + 14 + g0 - yb, 9, mat, tx, (yb + g0 + h + 14) / 2, tz, g); tw.rotation.y = ry; box(10.2, 1, 10.2, pale, tx, g0 + h + 14.4, tz, g).rotation.y = ry; sign(g, 'TAJ', 8, g0 + h + 10, tz + e.nz * 4.75, hex, ry); g.children[g.children.length - 1].position.x = tx + e.nx * 4.75; }
+    /* معدات السطح */
+    let seed = n; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
+    const xs = P.map((p) => p[0]), zs = P.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+    const inside = (x, z) => { let r = false; for (let i = 0, j = n - 1; i < n; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) r = !r; return r; };
+    for (let k = 0, made = 0; k < 200 && made < (quality === 'low' ? 6 : 16); k++) { const x = x0 + rnd() * (x1 - x0), z = z0 + rnd() * (z1 - z0); if (!inside(x, z) || !inside(x + 4, z + 4) || !inside(x - 4, z - 4)) continue; made++; box(2 + rnd() * 3, 1 + rnd() * 1.4, 2 + rnd() * 3, made % 3 ? steel : white, x, top + 1, z, g); }
+    /* الموقف حول المبنى: لا يغطي شارعاً ولا بناية */
+    const near = (x, z) => inside(x, z) ? 0 : Math.min(...edges.map((e) => { const dx = x - e.mx, dz = z - e.mz, t = Math.max(-e.len / 2, Math.min(e.len / 2, dx * e.ux + dz * e.uz)); return Math.hypot(dx - e.ux * t, dz - e.uz * t); }));
+    let cars = 0; const max = quality === 'low' ? 36 : 130;
+    for (let z = z0 - 20; z <= z1 + 20 && cars < max; z += 8) for (let x = x0 - 20; x <= x1 + 20 && cars < max; x += 3.1) {
+      const d = near(x, z), wx = a.x + x, wz = a.z + z; if (d < 9 || d > 18 || roadDist(wx, wz) < 4.2 || collide({ x: wx, z: wz }, 2.6)) continue;
+      const y = terrainH(wx, wz) - base; box(3.1, 0.5, 5.6, asphalt, x, y - 0.17, z, g); box(0.09, 0.04, 4.6, paint, x + 1.45, y + 0.1, z, g); if (rnd() < 0.3) continue; cars++; const m = carC[(cars * 5) % carC.length]; box(1.8, 0.6, 4, m, x, y + 0.68, z, g); box(1.65, 0.55, 2.1, winD, x, y + 1.22, z, g); box(1.68, 0.1, 1.8, m, x, y + 1.54, z, g); for (const s of [-1.35, 1.35]) box(1.92, 0.62, 0.66, tyre, x, y + 0.4, z + s, g);
+    }
   };
 
   const B = {
@@ -62,7 +97,7 @@ export function buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES })
     abdmed(g, a) { tower(g, 75, (t) => [7.5 - t * 0.8, 6 - t * 0.6], glass, -4, 0, 3, 2.6); block(g, 17, 44, 9, 5, 2, white, glassD, 3); box(26, 7, 17, pale, 1, 3.5, 1, g); box(3.4, 3.4, 0.3, std(0x2563eb, { emissive: 0x1d4ed8, emissiveIntensity: 0.4 }), 5, 39, 6.8, g); addSolid(a.x + 1, a.z + 1, 13, 8.5, 0); },
     abdgate(g, a) { for (const s of [-1, 1]) block(g, 7.5, 48, 11, s * 6.4, 0, glass, steel, 3); box(5.4, 12, 9, glassD, 0, 40, 0, g); addSolid(a.x - 6.4, a.z, 3.8, 5.5, 0); addSolid(a.x + 6.4, a.z, 3.8, 5.5, 0); },
     campbell(g, a) { block(g, 12, 43, 10, 0, 0, pale, glassD, 2.7); addSolid(a.x, a.z, 6, 5, 0); },
-    abdmall(g, a) { mall(g, a, 36, 24, 13, 0x7c3aed); },
+    abdmall(g, a) { mall(g, a, 'abdmall', 0x7c3aed); },
     kamosque(g, a) { cyl(17, 17.6, 5.5, pale, 0, 2.75, 0, g, 8); cyl(14.4, 14.8, 3.4, pale, 0, 7, 0, g, 8); for (let i = 0; i < 8; i++) { const t = i / 8 * 6.2832 + Math.PI / 8; arch(g, 5, 4.6, 0.4, blue, Math.sin(t) * 16.1, 0.3, Math.cos(t) * 16.1, t); }
       dome(13.6, new THREE.MeshStandardMaterial({ roughness: 0.3, metalness: 0.3, map: canvasTex(512, 256, (c) => { c.fillStyle = '#1b6fae'; c.fillRect(0, 0, 512, 256); for (let i = 0; i < 32; i++) for (let j = 0; j < 9; j++) { c.fillStyle = (i + j) % 2 ? '#7cc4e8' : '#0f4f87'; const s = 7 - j * 0.3; c.save(); c.translate(i * 16 + 8, 246 - j * 25); c.rotate(0.785); c.fillRect(-s / 2, -s / 2, s, s); c.restore(); } c.fillStyle = '#e8d08a'; c.fillRect(0, 236, 512, 4); }) }), 0, 8.4, 0, g, 0.92); cyl(0.1, 0.2, 3, gold, 0, 22.3, 0, g, 8); ball(0.5, gold, 0, 23.6, 0, g);
       minaret(g, -19, 7, 28, 1.25, pale, blue, 8); minaret(g, 19, 7, 28, 1.25, pale, blue, 8); box(40, 0.5, 34, stone, 0, 0.2, 0, g); addSolid(a.x, a.z, 15, 15, 0); addSolid(a.x - 19, a.z + 7, 1.4, 1.4, 0); addSolid(a.x + 19, a.z + 7, 1.4, 1.4, 0); },
@@ -89,7 +124,7 @@ export function buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES })
     martyr(g, a) { box(26, 1.2, 26, stone, 0, 0.5, 0, g); box(19, 10.5, 19, white, 0, 6, 0, g); box(19.3, 1.7, 19.3, black, 0, 9, 0, g); box(19.4, 0.25, 19.4, gold, 0, 8.1, 0, g); box(19.4, 0.25, 19.4, gold, 0, 9.9, 0, g); box(3.4, 5, 0.4, dark, 0, 3.4, 9.6, g); for (const s of [-1, 1]) { cyl(0.08, 0.1, 12, steel, s * 11, 6.5, 11, g, 6); } addSolid(a.x, a.z, 9.5, 9.5, 0); },
     iskan(g, a) { /* مصاطب مزروعة متدرجة */ for (let i = 0; i < 13; i++) { const w = 22 - i * 0.95, d = 20 - i * 1.05; box(w, 2.9, d, stone, 0, 1.6 + i * 4, 0, g); box(w - 1.4, 1.3, d - 1.4, glassD, 0, 3.6 + i * 4, 0, g); box(w + 0.3, 0.6, d + 0.3, green, 0, 3.1 + i * 4, 0, g); } box(7, 9, 7, stone, 0, 55, 0, g); addSolid(a.x, a.z, 11, 10, 0); },
     jmuseum(g, a) { box(24, 9, 12, stone, 0, 4.5, 0, g); box(11, 12, 14, pale, -5, 6, 2, g); box(9, 6.4, 0.4, glassD, 6, 4, 6.1, g); for (let i = 0; i < 6; i++) box(0.5, 6.6, 1.2, stone, 2 + i * 1.7, 4, 6.4, g); box(28, 0.3, 12, pale, 0, 0.1, 13, g); sign(g, L('متحف الأردن', 'THE JORDAN MUSEUM'), 9, 9.4, 9.1, '#7a5c34'); addSolid(a.x, a.z + 1, 12, 7.5, 0); },
-    taj(g, a) { mall(g, a, 42, 26, 14, 0x9a6b1f); }, mecca(g, a) { mall(g, a, 46, 30, 13, 0x0f766e); }, city(g, a) { mall(g, a, 40, 28, 14, 0xb91c1c); }, galleria(g, a) { mall(g, a, 22, 17, 13, 0x1d4ed8); },
+    taj(g, a) { mall(g, a, 'taj', 0x9a6b1f); }, mecca(g, a) { mall(g, a, 'mecca', 0x0f766e); }, city(g, a) { mall(g, a, 'city', 0xb91c1c); }, galleria(g, a) { mall(g, a, 'galleria', 0x1d4ed8); },
     uj(g, a) { box(4.4, 27, 4.4, pale, 0, 13.5, 0, g); for (const s of [-1, 1]) for (const t of [-1, 1]) box(1, 29, 1, stone, s * 2.2, 14.5, t * 2.2, g); const cf = canvasTex(256, 256, (c) => { c.fillStyle = '#f8fafc'; c.beginPath(); c.arc(128, 128, 126, 0, 7); c.fill(); c.strokeStyle = '#111'; c.lineWidth = 8; c.stroke(); for (let i = 0; i < 12; i++) { const q = i / 12 * 6.2832; c.lineWidth = 8; c.beginPath(); c.moveTo(128 + Math.cos(q) * 100, 128 + Math.sin(q) * 100); c.lineTo(128 + Math.cos(q) * 116, 128 + Math.sin(q) * 116); c.stroke(); } c.lineWidth = 10; c.beginPath(); c.moveTo(128, 128); c.lineTo(128, 48); c.moveTo(128, 128); c.lineTo(184, 152); c.stroke(); }); for (let f = 0; f < 4; f++) { const r = f * Math.PI / 2, m = new THREE.Mesh(new THREE.CircleGeometry(1.8, 28), new THREE.MeshBasicMaterial({ map: cf })); m.position.set(Math.sin(r) * 2.3, 23, Math.cos(r) * 2.3); m.rotation.y = r; g.add(m); } cyl(0, 3.6, 3, green, 0, 30.4, 0, g, 4); cyl(8.6, 9, 0.7, stone, 0, 0.3, 0, g, 28); cyl(8, 8, 0.8, green, 0, 0.35, 0, g, 28); addSolid(a.x, a.z, 2.8, 2.8, 0); },
     ujmosque(g, a) { box(16, 7, 14, pale, 0, 3.5, 0, g); dome(5, white, 0, 7, 0, g); for (let i = -2; i <= 2; i++) arch(g, 1.8, 4.6, 0.3, blue, i * 3, 0, 7); minaret(g, 9.6, 5, 23, 0.95, white, blue); addSolid(a.x, a.z, 8, 7, 0); },
     kcancer(g, a) { block(g, 14, 40, 12, -9, 0, white, glassD, 2.8); tower(g, 46, () => [7, 6.4], glass, 9, 0, 2.8, 2.8); box(8, 3, 6, glass, 0, 24, 0, g); box(34, 6, 16, pale, 0, 3, 1, g); addSolid(a.x, a.z + 1, 17, 8, 0); },

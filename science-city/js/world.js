@@ -7,6 +7,7 @@ import { META, DATA } from './amman.js';
 import { asphaltTex, pavingTex, groundTex, facadeTex, normalFrom } from './gfx.js';
 import { mergeStatic } from './loft.js';
 import { buildLandmarks, FLATS } from './landmarks.js';
+import { inMall } from './mallshapes.js';
 import { pickBuilding, hisasSign, HISAS_AT } from './hisas.js';
 import { parkedGeometry, parkedMat, parkedPlates, plateMat } from './cars.js';
 import { broadTree, pineTree, cypressTree, treeMats } from './trees.js';
@@ -177,7 +178,7 @@ const tileAt = (x, z) => { const i = clamp(Math.floor((x - X0) / T), 0, TX - 1),
 for (let j = 0; j < TZ; j++) for (let i = 0; i < TX; i++) tileAt(X0 + (i + 0.5) * T, Z0 + (j + 0.5) * T);
 {
   const p = u16(6), v = u8(7), r = rng(5);
-  for (let i = 0; i < p.length / 2; i++) { const x = X0 + p[i * 2] * QS, z = Z0 + p[i * 2 + 1] * QS, lv = v[i * 4 + 3] & 63, w = v[i * 4] / 4, d = v[i * 4 + 1] / 4, a = v[i * 4 + 2] / 256 * Math.PI; const b = { x, z, w, d, a, h: lv * 3.1 + 0.5, lv, shop: false, s: r() }; b.shop = v[i * 4 + 3] > 63 && lv > 1 && (b.s * 997) % 1 < 0.3; if (lv > 1) { const g = { ...b, w: w * 1.18, d: d * 1.18 }; if ([[-1, -1], [-1, 1], [1, -1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]].every(([p, q]) => { const C = Math.cos(a), S = Math.sin(a), u = p * g.w / 2, v = q * g.d / 2; return roadDist(x + u * C + v * S, z - u * S + v * C) > 0.7; })) { b.w = g.w; b.d = g.d; } } tileAt(x, z).b.push(b); addSolid(x, z, b.w / 2, b.d / 2, a); }
+  for (let i = 0; i < p.length / 2; i++) { const x = X0 + p[i * 2] * QS, z = Z0 + p[i * 2 + 1] * QS, lv = v[i * 4 + 3] & 63, w = v[i * 4] / 4, d = v[i * 4 + 1] / 4, a = v[i * 4 + 2] / 256 * Math.PI; if (inMall(x, z, Math.min(w, d) * 0.55 + 2)) continue; const b = { x, z, w, d, a, h: lv * 3.1 + 0.5, lv, shop: false, s: r() }; b.shop = v[i * 4 + 3] > 63 && lv > 1 && (b.s * 997) % 1 < 0.3; if (lv > 1) { const g = { ...b, w: w * 1.18, d: d * 1.18 }; if ([[-1, -1], [-1, 1], [1, -1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]].every(([p, q]) => { const C = Math.cos(a), S = Math.sin(a), u = p * g.w / 2, v = q * g.d / 2; return roadDist(x + u * C + v * S, z - u * S + v * C) > 0.7; })) { b.w = g.w; b.d = g.d; } } tileAt(x, z).b.push(b); addSolid(x, z, b.w / 2, b.d / 2, a); }
   const m = u16(8); for (let i = 0; i < m.length; i += 5) { const q = { x: X0 + m[i] * QS, z: Z0 + m[i + 1] * QS, w: m[i + 2] / 100, d: m[i + 3] / 100, a: m[i + 4] / 1000 }; tileAt(q.x, q.z).m.push(q); addSolid(q.x, q.z, q.w / 2, q.d / 2, q.a); }
   for (const e of EDGES) tileAt((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2).e.push(e);
   for (const e of PATHS) tileAt((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2).p.push(e);
@@ -467,7 +468,7 @@ export function buildWorld(scene, quality) {
   /* تحضير فوري عند البداية والانتقال */
   W.warm = (x, z) => { for (let i = 0; i < 40; i++) if (!W.update(x, z, 60) || !all.some((t) => (!t.det && t.d < 160) || (!t.base && t.d < 500))) break; };
 
-  buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES });
+  buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES, collide });
   const green = std(0x3f7d3a, { roughness: 1 }), stone = std(0xd8c7a3, { roughness: 0.9 }); void green; void stone;
   /* مباني الأماكن العلمية */
   for (const k in PLACES) {
