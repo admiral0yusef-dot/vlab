@@ -3,7 +3,7 @@ import { THREE, $, S, save, resetSave, L, T, level, levelFloor, clamp, lerp, ang
 import { AREAS, PLACES, CHARS, CARS, PAINTS, NPCS, MISSIONS, area } from './data.js';
 import { buildWorld, BOUNDS, EDGES, terrainH, groundY, edgesNear, nearestRoad, sidewalk, streetName, roadDist, route, collide, signalGreen, obstacles, POIS, POI_ICON, poiName, roundAt } from './world.js';
 import { makeHuman, animHuman, CHAR_KEYS } from './actors.js';
-import { makeCar, repairCar } from './cars.js';
+import { makeCar, repairCar, setDetail } from './cars.js';
 import { initRadio, setInCar as radioInCar, show as radioShow, seek as radioSeek, syncSound } from './radio.js';
 import { initVehicles, updateVehicles, playerDrive, carAction, nearTarget, summon, setOwn, repairOwn, leaveAll, busy, slow, autoMove, hopIn, ejectDriver, pushOut, vehicles, peds, trafficNear, ownCar, propList, spawnAt } from './vehicles.js';
 import { loadModels } from './models.js';
@@ -161,7 +161,7 @@ const honk = () => { if (sfxHook.fn) sfxHook.fn('horn'); carHorn((player.veh || 
 
 let gameT = 0;
 /* ما تحتاجه المركبات من اللعبة */
-const vehEnv = { scene, W, camera, player, get cur() { return cur; }, get gameT() { return gameT; }, get night() { return night; }, get wet() { return wet; }, get camYaw() { return look.yaw; }, get frame() { return frameN; },
+const vehEnv = { ghosts: () => ghostCars(), scene, W, camera, player, get cur() { return cur; }, get gameT() { return gameT; }, get night() { return night; }, get wet() { return wet; }, get camYaw() { return look.yaw; }, get frame() { return frameN; },
   kick: (k) => (shakeK = Math.max(shakeK, k)), kmReset: () => (kmSafe = 0),
   moved: (d) => { kmAcc += d; kmSafe += d; if (kmAcc > 100) { G.daily('drive', Math.round(kmAcc)); kmAcc = 0; } if (kmSafe > 5000) { G.badge('safe'); S.safety = Math.min(100, S.safety + 10); kmSafe = 0; } } };
 
@@ -626,11 +626,27 @@ function syncPeers() { const now = performance.now(); for (const id in NET.peers
 function updateRemotes(dt) {
   for (const id in NET.peers) {
     const p = NET.peers[id]; if (p.x === undefined) continue;
-    let r = net.remotes[id]; const key = [p.char, p.coat, p.car, p.paint, p.v, p.k].join();
-    if (!r || r.key !== key) { drop(id); const g = new THREE.Group(), h = makeHuman(p.char, {}), d = CARS.find((c) => c.id === p.car) || CARS[0], c = remoteCar(p, d), pl = makePlane(), tag = labelSprite(p.name || '…', '#f9a8d4', 0.45); tag.position.y = 3; pl.rotation.order = 'YXZ'; g.add(h, c, pl, tag); scene.add(g); r = net.remotes[id] = { g, h, c, pl, key }; }
-        r.g.position.set(p.x, p.y, p.z); r.h.rotation.y = r.c.rotation.y = p.h; r.pl.rotation.y = p.h; r.pl.visible = p.fly; r.h.visible = !p.inCar && !p.fly; r.c.visible = p.inCar && !p.fly; r.g.visible = !cur && !p.lab && !p.r; if (p.fly) r.pl.userData.prop.rotation.z += dt * 40;
-    const sp = p.sp || 0; animHuman(r.h, sp > 4.5 ? 'run' : sp > 0.3 ? 'walk' : 'idle', gameT, dt, sp);
+    let r = net.remotes[id]; const key = [p.char, p.coat].join();
+    if (!r || r.key !== key) { drop(id); const g = new THREE.Group(), h = makeHuman(p.char, {}), tag = labelSprite(p.name || '…', '#f9a8d4', 0.24); tag.position.y = 2.5; g.add(h, tag); scene.add(g); r = net.remotes[id] = { g, h, c: null, cars: {}, pl: null, key }; }
+    r.g.position.set(p.x, p.y, p.z); r.g.visible = !cur && !p.lab && !p.r;
+    const away = Math.hypot(p.x - player.pos.x, p.z - player.pos.z), seen = r.g.visible && away < 220;
+    if (p.inCar && !p.fly && seen) {
+      const d = CARS.find((c) => c.id === p.car) || CARS[0], ck = [p.v || d.type, p.v ? p.k : p.paint].join();
+      if (!r.cars[ck]) { r.cars[ck] = remoteCar(p, d); r.g.add(r.cars[ck]); }
+      if (r.c !== r.cars[ck]) { if (r.c) r.c.visible = false; r.c = r.cars[ck]; }
+      r.c.visible = true; r.c.rotation.y = p.h; if (r.c.userData.model) setDetail(r.c, away > 45 ? 'far' : 'lo');
+    } else if (r.c) r.c.visible = false;
+    if (p.fly && !r.pl) { r.pl = makePlane(); r.pl.rotation.order = 'YXZ'; r.g.add(r.pl); }
+    if (r.pl) { r.pl.visible = !!p.fly; r.pl.rotation.y = p.h; if (p.fly) r.pl.userData.prop.rotation.z += dt * 40; }
+    r.h.rotation.y = p.h; r.h.visible = !p.inCar && !p.fly && seen;
+    const sp = p.sp || 0; if (r.h.visible) animHuman(r.h, sp > 4.5 ? 'run' : sp > 0.3 ? 'walk' : 'idle', gameT, dt, sp);
   }
+}
+/* سيارات الزملاء كأجسام صلبة (ما عدا التي أركبها) */
+function ghostCars() {
+  const out = [];
+  for (const id in net.remotes) { const r = net.remotes[id], p = NET.peers[id]; if (!p || !r.c || !r.c.visible || !r.g.visible || (ride.on && ride.driver === id)) continue; const u = r.c.userData; out.push({ x: r.g.position.x, y: r.g.position.y, z: r.g.position.z, yaw: r.c.rotation.y, L: u.L, W: u.W }); }
+  return out;
 }
 /* سيارة الزميل بنوعها ولونها الحقيقيين (أي سيارة أخذها) */
 function remoteCar(p, own) { try { if (p.v) return makeCar(p.v, p.k || PAINTS[0]); } catch (e) {} return makeCar(own.type, PAINTS[p.paint] || PAINTS[0]); }
@@ -775,7 +791,7 @@ function updateHud(dt) {
   const lv = level(), a = levelFloor(lv), b = levelFloor(lv + 1); UI.text('#lv', 'LV ' + lv); $('#xpbar').style.width = ((S.xp - a) / (b - a) * 100).toFixed(1) + '%'; UI.text('#coins', '🪙 ' + S.coins); UI.text('#stars', '⭐ ' + G.totalStars());
   const o = objective(); UI.text('#objText', o.text); UI.text('#bFree', S.free ? L('📋 بدي المهمات', '📋 Missions') : L('🕊️ لعب حر', '🕊️ Free play')); if (S.free === undefined && started && !UI.open && !cur && gameT > 6) askMode(); UI.text('#objDist', cur || o.free ? '' : Math.round(Math.hypot(o.x - player.pos.x, o.z - player.pos.z) * 2) + ' m');
   greetHisas(dt); lines(0.1); updateSecrets(dt, started && !ride.on); locT -= 0.1; if (locT <= 0) { locT = 0.5; UI.text('#locText', cur ? '' : placeNow()); }
-  near = UI.open ? null : findNear(); const pr = $('#prompt'); pr.hidden = !near; if (near) UI.text('#prompt', (TOUCH ? '✋ ' : 'E · ') + near.label); $('#bUse').classList.toggle('ready', !!near && !player.inCar); if (controls) controls(near);
+  near = UI.open ? null : findNear(); const pr = $('#prompt'); pr.hidden = !near || (TOUCH && !!near.car); /* أمر السيارة له زر خاص، فلا نكرره بصندوق وسط الشاشة */ if (near) UI.text('#prompt', (TOUCH ? '✋ ' : 'E · ') + near.label); $('#bUse').classList.toggle('ready', !!near && !player.inCar); if (controls) controls(near);
   document.body.classList.toggle('driving', player.inCar && !cur); radioInCar(player.inCar && !cur); document.body.classList.toggle('indoor', !!cur);
   if (player.inCar) { const kmh = Math.round(Math.abs(player.carV) * 3.6); UI.text('#kmh', String(kmh)); $('#needle').style.transform = 'rotate(' + (-120 + Math.min(1, kmh / 200) * 240) + 'deg)'; const d = player.car.userData.dmg || 0; UI.text('#dmg', d > 0.05 ? '🔧 ' + L('ضرر ', 'damage ') + Math.round(Math.min(1, d / 1.2) * 100) + '%' : ''); }
   if (!cur) {

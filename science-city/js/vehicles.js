@@ -111,6 +111,33 @@ function promote(o) {
   pose(v, 1);
   return v;
 }
+/* عمق التداخل بين سيارتين (0 = لا تداخل) */
+function overlap(a, b) {
+  const reach = a.L + b.L + 0.5; if (Math.abs(a.x - b.x) > reach || Math.abs(a.z - b.z) > reach || Math.abs((a.y || 0) - (b.y || 0)) > 2.5) return 0;
+  let best = 0; for (const p of probes(a)) for (const q of probes(b)) { const pen = p.r + q.r - Math.hypot(p.x - q.x, p.z - q.z); if (pen > best) best = pen; }
+  return best;
+}
+/* سيارات الزملاء صلبة: سيارتي والسيارات المنفلتة تُدفع عنها ولا تخترقها */
+function hitGhost(v, g) {
+  if (Math.abs(v.x - g.x) > v.L + g.L || Math.abs(v.z - g.z) > v.L + g.L || Math.abs(v.y - g.y) > 2.5) return;
+  let best = null;
+  for (const p of probes(v)) for (const q of probes(g)) { const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz), pen = p.r + q.r - d; if (pen > 0 && d > 1e-4 && (!best || pen > best.pen)) best = { pen, nx: dx / d, nz: dz / d, x: q.x + dx / d * q.r, z: q.z + dz / d * q.r }; }
+  if (!best) return;
+  v.x += best.nx * best.pen; v.z += best.nz * best.pen;
+  const imp = bounce(v, best.x, best.z, best.nx, best.nz, 0.2);
+  if (imp > 0.3) onImpact(v, null, { imp, x: best.x, z: best.z, nx: best.nx, nz: best.nz, kind: 'car' });
+}
+/* المركبات الساكنة المتداخلة (مركونة أو استُدعيت فوق غيرها) تنفصل بهدوء */
+function separate(me) {
+  const near = vehicles.filter((v) => v.state !== 'ai' && v.state !== 'held' && !v.out && Math.abs(v.x - me.x) < 60 && Math.abs(v.z - me.z) < 60);
+  for (let i = 0; i < near.length; i++) for (let j = i + 1; j < near.length; j++) {
+    const a = near[i], b = near[j], pen = overlap(a, b); if (pen <= 0.03) continue;
+    let dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz); if (d < 0.05) { dx = Math.cos(a.yaw); dz = -Math.sin(a.yaw); d = 1; }
+    const k = Math.min(pen, 0.15) / d, mine = E.player.inCar ? E.player.veh : null, wa = a === mine ? 0 : b === mine ? 1 : 0.5;
+    a.x += dx * k * wa; a.z += dz * k * wa; b.x -= dx * k * (1 - wa); b.z -= dz * k * (1 - wa);
+    if (a.state === 'parked') pose(a, 1); if (b.state === 'parked') pose(b, 1);
+  }
+}
 function hitPair(a, b) {
   const reach = a.L + b.L + 0.5; if (Math.abs(a.x - b.x) > reach || Math.abs(a.z - b.z) > reach) return;
   let best = null;
@@ -226,8 +253,13 @@ function advance(c, d) {
   const e = opts.length ? opts[R() * opts.length | 0] : c.e; c.s -= c.e.len; c.dir = e.a === at ? 1 : -1; c.e = e;
 }
 function spawnTraffic(v, near) {
-  const a = v.ai; placeAgent(a, near, true); if (!a.e) return; const p = edgeAt(a, lane(a));
-  v.x = p.x; v.z = p.z; v.y = p.y + 0.3; v.yaw = Math.atan2(p.dx, p.dz); v.state = 'ai'; a.v = a.max * 0.6; v.vx = v.vz = v.w = 0; v.stopT = 0; pose(v, 1);
+  const a = v.ai; let p;
+  /* لا تولد سيارة داخل سيارة أخرى */
+  for (let tries = 0; tries < 8; tries++) {
+    placeAgent(a, near, true); if (!a.e) return; p = edgeAt(a, lane(a));
+    v.x = p.x; v.z = p.z; v.y = p.y + 0.3; v.yaw = Math.atan2(p.dx, p.dz);
+    if (!vehicles.some((o) => o !== v && Math.abs(o.x - v.x) < 14 && Math.abs(o.z - v.z) < 14 && overlap(v, o) > 0.05)) break;
+  } v.state = 'ai'; a.v = a.max * 0.6; v.vx = v.vz = v.w = 0; v.stopT = 0; pose(v, 1);
 }
 function addTraffic(i) {
   const type = i % 17 === 9 ? 'citybus' : i % 11 === 5 ? 'coaster' : i % 8 === 3 ? 'taxi' : weigh(KINDS), color = type === 'taxi' ? 0xf5bf00 : type === 'servees' || type === 'coaster' || type === 'citybus' ? 0xf4f4f2 : weigh(COLORS), driver = weigh([[0, 45], [1, 32], [2, 23]]);
@@ -243,10 +275,22 @@ function driveAI(v, dt) {
   /* السائق يقف لمن يقترب من سيارته ماشياً */
   if (!E.cur && !P.inCar && Math.hypot(P.pos.x - v.x, P.pos.z - v.z) < v.L + 2.6) { stop = true; a.wait = 0; }
   if (!stop && !a.ghost) for (const o of vehicles) if (o !== v && o.state !== 'police' && Math.abs(o.x - v.x) < 22 && Math.abs(o.z - v.z) < 22 && ahead(o.x, o.z, v.L + o.L + 1.4)) { stop = true; break; }
-  a.wait = a.v < 0.5 ? (a.wait || 0) + dt : 0; if (a.wait > 7) { a.wait = 0; a.ghost = 4; }
-  a.v = clamp(a.v + (stop ? -22 : 5) * dt, 0, a.max); advance(a, a.v * dt); p = edgeAt(a, lane(a));
+  const ghosts = E.ghosts ? E.ghosts() : []; if (!stop) for (const g of ghosts) if (ahead(g.x, g.z, v.L + g.L + 1.4)) { stop = true; break; }
+  a.wait = a.v < 0.5 ? (a.wait || 0) + dt : 0;
+  /* فك الاختناق: العبور من خلال الغير مسموح بعيداً عن اللاعب فقط؛ وقريباً تنتقل السيارة العالقة بعد مدة */
+  const far = Math.hypot(P.pos.x - v.x, P.pos.z - v.z);
+  if (a.wait > 3 && far > 25 && vehicles.some((o) => o !== v && Math.abs(o.x - v.x) < 14 && Math.abs(o.z - v.z) < 14 && overlap(v, o) > 0.3)) { a.wait = 0; spawnTraffic(v, P.pos); return; }
+  if (a.wait > 7 && far > 70) { a.wait = 0; a.ghost = 4; } else if (a.wait > 16 && far > 30) { a.wait = 0; spawnTraffic(v, P.pos); return; }
+  a.v = clamp(a.v + (stop ? -22 : 5) * dt, 0, a.max);
+  const was = { e: a.e, s: a.s, dir: a.dir }; advance(a, a.v * dt); p = edgeAt(a, lane(a));
+  /* لا تتقدم إذا كانت الخطوة تُدخلها في سيارة أخرى */
+  if (!a.ghost && a.v > 0 && far < 110) {
+    const next = { x: p.x, z: p.z, y: p.y + 0.3, yaw: Math.atan2(p.dx, p.dz), L: v.L, W: v.W };
+    const bad = (o) => { const n = overlap(next, o); return n > 0.08 && n > overlap(v, o) + 0.005; };
+    if (vehicles.some((o) => o !== v && Math.abs(o.x - v.x) < 14 && Math.abs(o.z - v.z) < 14 && bad(o)) || ghosts.some(bad)) { a.e = was.e; a.s = was.s; a.dir = was.dir; a.v = 0; p = edgeAt(a, lane(a)); }
+  }
   const jump = Math.hypot(v.x - p.x, v.z - p.z) > 14, k = jump ? 1 : 1 - Math.pow(0.0008, dt);
-  v.x = lerp(v.x, p.x, k); v.z = lerp(v.z, p.z, k); v.y = lerp(v.y, p.y + 0.3, k);
+  v.x = lerp(v.x, p.x, k); v.z = lerp(v.z, p.z, k); const ty = p.y + 0.3; v.y = Math.abs(v.y - ty) < 1.2 ? ty : lerp(v.y, ty, k); /* على الطلعة لا تتأخر فتغوص */
   const yaw = angLerp(v.yaw, Math.atan2(p.dx, p.dz), jump ? 1 : 1 - Math.pow(0.004, dt)), steer = clamp(angDiff(yaw, v.yaw) / Math.max(dt, 0.001) * 0.35, -0.5, 0.5);
   v.yaw = yaw; v.vx = Math.sin(yaw) * a.v; v.vz = Math.cos(yaw) * a.v; v.w = 0;
   pose(v, dt); spin(v, a.v, dt, steer);
@@ -764,6 +808,9 @@ export function updateVehicles(dt) {
   /* اصطدام المركبات ببعضها */
   const active = vehicles.filter((v) => v.state === 'player' || v.state === 'police' || (v.state === 'loose' && (Math.abs(v.vx) + Math.abs(v.vz) > 0.2)));
   for (const a of active) for (const b of vehicles) if (a !== b && !(active.includes(b) && vehicles.indexOf(b) < vehicles.indexOf(a))) hitPair(a, b);
+  const ghosts = E.ghosts ? E.ghosts() : [];
+  for (const a of active) for (const g of ghosts) hitGhost(a, g);
+  separate(me);
   for (const v of active) { hitProps(v); if (v.state === 'player') { pose(v, 0); P.pos.set(v.x, v.y, v.z); } }
   updateProps(dt); manageProps(dt); updateOwners(dt); updatePeds(dt); updateBubbles(dt); animateShakes(dt);
   const h = (innerHeight * (window.devicePixelRatio || 1)) / (2 * Math.tan((E.camera.fov * Math.PI) / 360));
