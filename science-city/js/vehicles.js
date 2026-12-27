@@ -448,7 +448,7 @@ function seqStep(dt) {
 }
 function finishEnter(v) {
   const P = E.player; openDoor(v.m, 0); P.veh = v; P.car = v.m; P.inCar = true; P.model.visible = false; P.carH = v.yaw; P.carV = 0; v.warned = false;
-  ownLights(v.m); setDriver(v.m, 3); if (v.m.userData.pax) v.m.userData.pax.visible = false; sfx('door'); seq = null;
+  ownLights(v.m); setDriver(v.m, 3); for (const q of v.m.userData.pax || []) q.visible = false; sfx('door'); seq = null;
   if (v.traffic) { v.traffic = false; v.ai = null; E.later(() => addTraffic(1 + (R() * 9 | 0)), 4); }
   v.state = 'player';
   if (!v.own && !v.secret) { S.safety = Math.max(0, S.safety - 2); save(); UI.toast(L('⚠️ هاي مش سيارتك! (السلامة ‎−2) — سوق بأمان وإلا بتيجي الشرطة', '⚠️ Not your car! (safety −2) — drive safely or the police will come'), 4200); }

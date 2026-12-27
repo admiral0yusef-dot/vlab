@@ -85,15 +85,13 @@ function solid(parts) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeBoundingSphere(); return g;
 }
 const bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), cy = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n || 6);
-/* مارّة واقفون: يعطون الرصيف حياة دون حساب حركة */
-const person = (low_, top_, head) => solid([[bx(0.13, 0.82, 0.16), low_, -0.09, 0.41, 0], [bx(0.13, 0.82, 0.16), low_, 0.09, 0.41, 0], [cy(0.17, 0.2, 0.66, 8), top_, 0, 1.14, 0], [bx(0.09, 0.6, 0.11), top_, -0.25, 1.12, 0], [bx(0.09, 0.6, 0.11), top_, 0.25, 1.12, 0], [new THREE.SphereGeometry(0.13, 6, 4), '#c89a75', 0, 1.62, 0], [new THREE.SphereGeometry(0.14, 6, 3, 0, 6.2832, 0, 1.5), head, 0, 1.64, 0]]);
 function furniture() {
   const chair = (s) => [[bx(0.42, 0.06, 0.42), '#8a5a2b', s * 0.68, 0.46, 0], [bx(0.06, 0.5, 0.42), '#8a5a2b', s * 0.87, 0.73, 0], [bx(0.36, 0.46, 0.36), '#3b2a1a', s * 0.68, 0.23, 0]];
   return {
     rack: solid([[bx(1.5, 0.05, 0.05), '#334155', 0, 1.55, 0], [bx(0.05, 1.55, 0.05), '#334155', -0.72, 0.77, 0], [bx(0.05, 1.55, 0.05), '#334155', 0.72, 0.77, 0], ...['#b91c1c', '#f8fafc', '#1d4ed8', '#111827', '#d97706', '#0f766e'].map((c, i) => [bx(0.17, 0.75, 0.42), c, -0.55 + i * 0.22, 1.12, 0])]),
     crates: solid([...['#ea580c', '#16a34a', '#dc2626'].flatMap((c, i) => [[bx(0.55, 0.32, 0.45), '#a9804c', -0.6 + i * 0.6, 0.45, 0], [bx(0.5, 0.14, 0.4), c, -0.6 + i * 0.6, 0.66, 0]]), [bx(1.8, 0.28, 0.5), '#6b4f33', 0, 0.14, 0]]),
     sacks: solid([...['#c2410c', '#eab308', '#7c2d12', '#65a30d'].flatMap((c, i) => [[cy(0.23, 0.2, 0.46, 8), '#d9c7a0', -0.72 + i * 0.48, 0.23, 0], [cy(0.02, 0.2, 0.2, 8), c, -0.72 + i * 0.48, 0.56, 0]])]),
-    man: person('#1f2937', '#3b82f6', '#2a1a10'), thobe: person('#e9e6dc', '#f4f2ea', '#c8102e'), woman: person('#111827', '#1f2430', '#6d4c6e'), youth: person('#374151', '#b91c1c', '#111111'),
+    /* لا أشكال أشخاص مصنوعة من صناديق: كل الناس من الشخصيات المعتمدة (chars/) */
     cafe: solid([[cy(0.42, 0.42, 0.05, 12), '#e7e2d6', 0, 0.74, 0], [cy(0.04, 0.04, 0.72), '#334155', 0, 0.36, 0], [cy(0.24, 0.26, 0.04), '#334155', 0, 0.02, 0], [cy(0.05, 0.04, 0.1), '#b45309', 0.14, 0.82, 0.05], ...chair(1), ...chair(-1)]),
     bin: solid([[bx(1.15, 0.85, 0.75), '#2f7d46', 0, 0.62, 0], [bx(1.22, 0.14, 0.82), '#1f5a31', 0, 1.1, 0], [cy(0.11, 0.11, 0.1), '#111111', -0.42, 0.11, 0.3], [cy(0.11, 0.11, 0.1), '#111111', 0.42, 0.11, 0.3], [cy(0.11, 0.11, 0.1), '#111111', -0.42, 0.11, -0.3], [cy(0.11, 0.11, 0.1), '#111111', 0.42, 0.11, -0.3]]),
     cabinet: solid([[bx(0.9, 1.15, 0.38), '#9aa3a8', 0, 0.62, 0], [bx(0.96, 0.08, 0.44), '#6b7378', 0, 1.23, 0], [bx(0.02, 1.0, 0.39), '#5b6368', 0, 0.62, 0]]),
@@ -236,11 +234,9 @@ export function makeIdentity(env) {
         if (p.murals && !shop && fc.gap < 7 && R() < p.murals) { const c = R() * 4 | 0, w = Math.min(fc.w * 0.8, 5) / 2; panel(B.mural, b, fc, -w, w, b.y + 0.1, b.y + Math.min(3, b.h - 0.3), 0.2, [c / 4, 0, (c + 1) / 4, 1], WHITE); shops.add(b); }
       }
       let nb = 0, nbus = 0, nPpl = 0;
-      const PEOPLE = { balad: 0.9, rainbow: 0.6, jabal: 0.25, weibdeh: 0.2, abdali: 0.35, west: 0.15, res: 0.05 };
+
       for (const e of t.e) {
         if (e.el || e.tunnel || e.c === 4 || e.len < 8) continue;
-        { const key_ = profileAt(e.a.x, e.a.z), dx_ = (e.b.x - e.a.x) / e.len, dz_ = (e.b.z - e.a.z) / e.len, sw_ = e.c <= 3 ? 1.9 : 1.1;
-          for (let s = 3; s < e.len - 2 && nPpl < (low ? 0 : 90); s += 3.5) { if (R() > PEOPLE[key_] * 0.55) continue; const q = R() < 0.5 ? 1 : -1, off = q * (e.w / 2 + sw_ * (0.35 + R() * 0.5)), x = e.a.x + dx_ * s - dz_ * off, z = e.a.z + dz_ * s + dx_ * off; if (roadDist(x, z) < 0.35 || !free(x, z, 0.35)) continue; nPpl++; const k = ['man', 'man', 'thobe', 'woman', 'youth'][R() * 5 | 0]; P[k].push([x, terrainH(x, z) + 0.17, z, Math.atan2(dx_, dz_) + (R() < 0.5 ? 0 : Math.PI) + R() - 0.5, 0.95 + R() * 0.12]); } }
         const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len, ry = Math.atan2(dx, dz), main = e.c <= 3, sw = main ? 1.9 : 1.1;
         const at = (s, off) => [e.a.x + dx * s - dz * off, e.a.z + dz * s + dx * off];
         const key = profileAt(e.a.x, e.a.z), p = PROF[key];

@@ -4,6 +4,7 @@
 import { surf } from './surface.js';
 import { THREE, canvasTex, rng } from './core.js';
 import { spline } from './loft.js';
+import { sitIn } from './people.js';
 
 /* ---------- القياسات: top خط الغطاء والحزام، roof خط السقف، ws/rw بداية الزجاجين، cp نهاية الزجاج الجانبي ---------- */
 export const SPEC = {
@@ -190,25 +191,9 @@ function wheelGeo(r, lo) {
 }
 
 /* ---------- السائقون (يظهرون من وراء الزجاج) ---------- */
-const driverCache = new Map();
 export const DRIVERS = 5; /* 0 شاب، 1 شماغ، 2 حجاب، 3 اللاعب، 4 شرطي */
-function driverGeo(v) {
-  if (driverCache.has(v)) return driverCache.get(v);
-  const g = GB(), skin = [0xc99470, 0xb98561, 0xd6a27d, 0xd9a574, 0xbd8862][v], top = [0x2f5f9e, 0xe9e5dc, 0x6d3b63, 0x23252c, 0x1c2d52][v];
-  g.geo(new THREE.CapsuleGeometry(0.15, 0.3, 3, 8), top, 0.85, 0, 0, -0.04, 0, -0.08, 0, 0, 1.2, 1, 0.82);
-  g.cyl(0.048, 0.052, 0.09, 0, 0.21, 0.015, skin, 0.7, 0);
-  g.ball(0.1, 0, 0.32, 0.03, skin, 0.65, 0, 0.92, 1.08, 0.98, 10, 8);
-  if (v === 1) { g.geo(new THREE.SphereGeometry(0.118, 16, 10, 0, 6.2832, 0, Math.PI * 0.56), 0xd8d2cc, 0.9, 0, 0, 0.335, 0.02, -0.22); g.box(0.21, 0.22, 0.06, 0, 0.27, -0.075, 0xc4423c, 0.9, 0); g.geo(new THREE.TorusGeometry(0.104, 0.014, 6, 20), 0x161616, 0.8, 0, 0, 0.385, 0.02, Math.PI / 2 - 0.22); }
-  else if (v === 2) { g.geo(new THREE.SphereGeometry(0.125, 16, 12, 0, 6.2832, 0, Math.PI * 0.68), 0x1f7a80, 0.9, 0, 0, 0.33, 0.005, -0.55); g.ball(0.11, 0, 0.2, -0.04, 0x1f7a80, 0.9, 0, 1.25, 0.95, 0.9); }
-  else if (v === 4) { g.cyl(0.108, 0.104, 0.075, 0, 0.415, 0.02, 0x16233f, 0.7, 0.1); g.box(0.15, 0.015, 0.09, 0, 0.385, 0.125, 0x0c0f18, 0.4, 0.2); }
-  else g.geo(new THREE.SphereGeometry(0.11, 16, 10, 0, 6.2832, 0, Math.PI * 0.52), v === 3 ? 0x2a1d15 : 0x17100d, 0.85, 0, 0, 0.34, 0.02, -0.28);
-  for (const s of [-1, 1]) {
-    g.cyl(0.045, 0.04, 0.3, s * 0.2, 0.02, 0.1, top, 0.85, 0, -0.95, 0, s * 0.12, 8);
-    g.cyl(0.035, 0.03, 0.26, s * 0.16, -0.04, 0.3, top, 0.85, 0, -1.45, 0, s * 0.18, 8);
-    g.ball(0.035, s * 0.13, -0.02, 0.43, skin, 0.7, 0, 1, 1, 1, 8, 6);
-  }
-  const out = g.build(); driverCache.set(v, out); return out;
-}
+/* السواقون والركاب من الشخصيات المعتمدة نفسها */
+const SEATED = ['m1', 'thobe', 'hj', 'yousef', 'm2'], RIDERS = ['m2', 'f1', 'thobe', 'hj', 'abu', 'm1'];
 
 /* ---------- بناء سيارة (مرة واحدة لكل نوع) ---------- */
 const geoCache = new Map();
@@ -402,17 +387,11 @@ function carGeos(type, lo) {
   }
   if (s.sign === 'taxi' || s.sign === 'servees') { const ys = roofAt(-0.25); body.box(0.52, 0.14, 0.16, 0, ys + 0.11, -0.25, s.sign === 'taxi' ? 0xf7c61b : 0xf4f4f2, 0.4, 0.2); for (const x of [-0.18, 0.18]) body.box(0.05, 0.05, 0.1, x, ys + 0.03, -0.25, TRIM, 0.5, 0.3); }
 
-  /* ركاب الكوستر */
+  /* ركاب الكوستر: مقاعد مشغولة */
   let pax = null;
   if (s.bus && !lo) {
-    const g = GB(), R2 = rng(12), tops = [0x394b6e, 0x7a3b3b, 0x4d6b47, 0x8a8275, 0x2b2b30];
-    for (let z = 1.15; z > -3; z -= 0.72) for (const k of [1, -1]) if (R2() < 0.65) {
-      const x = k * (0.55 + R2() * 0.16), c = tops[R2() * 5 | 0], hj = R2() < 0.4;
-      g.geo(new THREE.CapsuleGeometry(0.16, 0.22, 4, 8), c, 0.9, 0, x, yb + 0.05, z - 0.04, 0, 0, 0, 1.15, 1, 0.8);
-      g.ball(0.1, x, yb + 0.41, z, [0xc99470, 0xb98561, 0xd6a27d][R2() * 3 | 0], 0.7, 0, 0.92, 1.05, 0.95, 10, 8);
-      g.geo(new THREE.SphereGeometry(hj ? 0.122 : 0.108, 12, 8, 0, 6.2832, 0, Math.PI * (hj ? 0.68 : 0.5)), hj ? c : 0x17100d, 0.9, 0, x, yb + 0.43, z - 0.01, hj ? -0.5 : -0.2);
-    }
-    pax = g.build();
+    const R2 = rng(12); pax = [];
+    for (let z = 1.15; z > -3; z -= 0.72) for (const k of [1, -1]) if (R2() < 0.65) pax.push([k * (0.55 + R2() * 0.16), yb + 0.09, z, RIDERS[pax.length % RIDERS.length]]);
   }
 
   /* الباب الأمامي الأيسر: يظهر عند فتحه فقط */
@@ -453,7 +432,6 @@ const rmShader = (sh, mask) => {
 const M = {};
 export const bodyMat = () => M.body || (M.body = surf(patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1.1 }), 'car-rm', (sh) => rmShader(sh, false)), 'paint', { SURF_LOCAL: '' }));
 const glassMat = () => M.glass || (M.glass = surf(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.55, transparent: true, opacity: 0.62, envMapIntensity: 1.8, side: THREE.DoubleSide, depthWrite: false }), 'none'));
-const driverMat = () => M.driver || (M.driver = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.82, metalness: 0 }));
 const decoMat = () => M.deco || (M.deco = new THREE.MeshStandardMaterial({ map: atlas(), roughness: 0.45, metalness: 0.1, alphaTest: 0.35, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 function lightMat(i) { return patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.15, metalness: 0.2, emissive: 0xffffff, emissiveIntensity: i }), 'car-light', (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;'); }); }
 const sharedHead = () => M.headS || (M.headS = lightMat(0.3)), sharedTail = () => M.tailS || (M.tailS = lightMat(0.4));
@@ -487,8 +465,9 @@ export function makeCar(type, color, own, driver) {
   }
   let bg = blobGeo.get(s); if (!bg) blobGeo.set(s, (bg = new THREE.PlaneGeometry(s.W + 0.8, s.L * 2 + 0.9).rotateX(-Math.PI / 2)));
   const shadow = add(bg, blobMat(), root, false); shadow.position.y = 0.04;
-  const drv = add(driverGeo(driver > 0 ? driver : 0), driverMat(), tilt, false); drv.position.copy(G.seat); drv.position.y += 0.02; if (driver === -1) drv.visible = false;
-  let pax = null; if (G.pax) pax = add(G.pax, driverMat(), tilt, false);
+  const drv = new THREE.Mesh(); drv.position.copy(G.seat); drv.position.y += 0.02; tilt.add(drv);
+  sitIn(drv, SEATED[driver > 0 ? driver : 0]); if (driver === -1) drv.visible = false;
+  const pax = G.pax ? G.pax.map(([x, y, z, key]) => { const m = new THREE.Mesh(); m.position.set(x, y, z); tilt.add(m); sitIn(m, key); return m; }) : null;
   const door = new THREE.Group(); door.position.copy(G.door.pivot); door.visible = false; tilt.add(door);
   add(G.door.paint, paint, door); add(G.door.body, bodyMat(), door); add(G.door.glass, glassMat(), door, false);
   const hole = add(G.door.hole, bodyMat(), tilt, false); hole.visible = false;
@@ -513,7 +492,7 @@ function armour(root, tilt, color) {
   add(new THREE.CylinderGeometry(0.13, 0.16, 3.0, 12), hull, 0, 1.62, 1.9).rotation.x = Math.PI / 2; add(new THREE.CylinderGeometry(0.2, 0.2, 0.4, 12), track, 0, 1.62, 3.4).rotation.x = Math.PI / 2;
   u.parts.lights.forEach((l) => (l.visible = false)); u.driver = new THREE.Mesh(u.driver.geometry, u.driver.material); u.pax = null; u.siren = null;
 }
-export function setDriver(car, v) { const d = car.userData.driver; if (v === -1) { d.visible = false; return; } d.geometry = driverGeo(v); d.visible = true; }
+export function setDriver(car, v) { const d = car.userData.driver; if (v === -1) { d.visible = false; return; } sitIn(d, SEATED[v] || SEATED[0]); d.visible = true; }
 export function setPaint(car, color) { car.userData.paint.color.set(color); }
 /* فتح الباب: k من 0 (مغلق) إلى 1 */
 export function openDoor(car, k) { const u = car.userData; u.door.visible = u.hole.visible = k > 0.02; u.door.rotation.y = -k * 1.15; }
