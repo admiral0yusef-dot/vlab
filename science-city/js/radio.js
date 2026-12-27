@@ -43,7 +43,7 @@ function playStation(st) {
   if (cur === st) { if (au && au.paused) au.play().catch(() => {}); return; }
   stopStream(); cur = st; const a = audioEl(); a.volume = S.sound ? 0.85 : 0; status(L('جارٍ الاتصال…', 'Connecting…'));
   if (window.__SC_OFFLINE) return outside(st);
-  const go = () => a.play().catch((e) => { if (e && e.name === 'NotAllowedError') status(L('اضغط ▶ للتشغيل', 'Tap ▶ to play')); });
+  const go = () => a.play().catch((e) => { if (e && e.name === 'NotAllowedError') status(L('اضغط زر تشغيل', 'Press Play')); });
   if (st.hls && !a.canPlayType('application/vnd.apple.mpegurl')) {
     loadHls().then((H) => { if (cur !== st) return; if (!H || !H.isSupported()) return status(L('هذا المتصفح لا يدعم هذه المحطة', 'This browser cannot play this station')); hls = new H(); hls.on(H.Events.ERROR, (ev, d) => { if (d.fatal) status(L('تعذّر تشغيل هذه المحطة الآن', 'This station is not available now')); }); hls.loadSource(st.url); hls.attachMedia(a); go(); }).catch(() => status(L('تعذّر تشغيل هذه المحطة الآن', 'This station is not available now')));
   } else { a.src = st.url; go(); }
@@ -60,7 +60,9 @@ function draw() {
   const f = S.radio || 95.3, st = near(f);
   const e = $('#rName'); if (!e) return;
   e.textContent = st ? L(st.ar, st.en) : L('لا محطة', 'No station'); $('#rFreq').textContent = f.toFixed(1); $('#rDial').value = Math.round(f * 10);
-  $('#bRadio').classList.toggle('on', !!S.radioOn); $('#rPlay').textContent = S.radioOn ? '⏹' : '▶';
+  $('#bRadio').classList.toggle('on', !!S.radioOn); $('#rPlay').textContent = S.radioOn ? L('إيقاف', 'Stop') : L('تشغيل', 'Play');
+  $('#rPrev').textContent = L('السابقة', 'Previous'); $('#rNext').textContent = L('التالية', 'Next');
+  for (const id of ['#rPrev', '#rPlay', '#rNext']) $(id).style.cssText = 'width:82px;font-size:13px;font-weight:800';
 }
 export function tune(f) { S.radio = Math.round(clamp(f, 87.5, 108) * 10) / 10; S.radioOn = true; save(); draw(); apply(); }
 export function seek(dir) { const f = S.radio || 95.3, list = dir > 0 ? STATIONS.filter((s) => s.f > f + 0.05) : STATIONS.filter((s) => s.f < f - 0.05).reverse(); tune((list[0] || STATIONS[dir > 0 ? 0 : STATIONS.length - 1]).f); }
