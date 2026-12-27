@@ -2,6 +2,7 @@
    أسماء المحلات نصّ فقط بلا شعارات. */
 import { THREE, S, save, L, T, std, labelSprite, canvasTex } from './core.js';
 import { geo } from './data.js';
+import { logoMat } from './fronts.js';
 import { UI } from './ui.js';
 import { sfx } from './audio.js';
 import { sidewalk, nearestRoad, roadDist, groundY, collide } from './world.js';
@@ -41,8 +42,37 @@ const wear = () => S.wear || (S.wear = {});
 /* ما يلبسه اللاعب الآن (يمرّر لصانع الشخصية) */
 export const worn = () => Object.values(wear()).filter(Boolean);
 
+/* لافتات الجهات التي وافقت، على الرصيف: [الشعار، نسبة العرض إلى الارتفاع، خط العرض، خط الطول] */
+const ORGS = [
+  ['uj', 0.797, 32.01255, 35.87255], ['psut', 0.844, 32.02309, 35.87690], ['ahliyya', 0.805, 32.04694, 35.77860], ['khcc', 1.962, 32.00405, 35.87690],
+  ['gam', 1.101, 31.9490, 35.9246], ['ssc', 1.004, 31.9668, 35.9048], ['potash', 1.108, 31.9704, 35.9001], ['jtv', 0.83, 31.9118, 35.9185],
+  ['cab', 0.912, 31.9524, 35.9334], ['cab', 0.912, 31.9690, 35.9030], ['housing', 3.066, 31.9710, 35.9066],
+  ['zain', 0.707, 31.9560, 35.8480], ['zain', 0.707, 31.9634, 35.9076], ['umniah', 0.73, 31.9569, 35.8622], ['umniah', 0.73, 31.9750, 35.8950],
+  ['orange', 1.002, 31.9640, 35.9022], ['orange', 1.002, 31.9515, 35.9296]
+];
+export const boards = [];
+function buildOrgs(scene) {
+  const post = std(0x475569, { metalness: 0.6, roughness: 0.4 });
+  for (const [name, ar, la, lo] of ORGS) {
+    const [x, z] = geo(la, lo); let p = null;
+    for (let ring = 0; ring < 16 && !p; ring++) for (let k = 0; k < (ring ? 10 : 1) && !p; k++) {
+      const a = k * 0.628 + ring, q = sidewalk(x + Math.cos(a) * ring * 5, z + Math.sin(a) * ring * 5);
+      if (roadDist(q.x, q.z) > 0.6 && !collide({ x: q.x, z: q.z }, 1.6)) p = q;
+    }
+    if (!p) continue;
+    const r = nearestRoad(p.x, p.z), g = new THREE.Group(), w = ar >= 1 ? 3.6 : 3 * ar, h = w / ar;
+    g.position.set(p.x, groundY(p.x, p.z), p.z); g.rotation.y = Math.atan2(r.x - p.x, r.z - p.z);
+    const add = (geo_, m, ax, ay, az) => { const o = new THREE.Mesh(geo_, m); o.position.set(ax, ay, az); g.add(o); return o; };
+    add(new THREE.BoxGeometry(w + 0.22, h + 0.22, 0.16), post, 0, 1.8 + h / 2, 0);
+    for (const s of [-1, 1]) add(new THREE.CylinderGeometry(0.07, 0.07, 1.8, 8), post, s * w * 0.35, 0.9, 0);
+    for (const s of [1, -1]) add(new THREE.PlaneGeometry(w, h), logoMat(name), 0, 1.8 + h / 2, s * 0.09).rotation.y = s > 0 ? 0 : Math.PI;
+    scene.add(g); boards.push({ g, x: p.x, z: p.z, name });
+  }
+}
+
 /* كشك على الرصيف لكل محل */
 export function buildStores(scene) {
+  buildOrgs(scene);
   const post = std(0x334155, { metalness: 0.4 });
   for (const s of STORES) {
     /* أقرب نقطة على رصيف حقيقي خالية من المباني والأعمدة */
@@ -71,7 +101,7 @@ export function buildStores(scene) {
 }
 export const nearStore = (p, r) => STORES.find((s) => s.g && Math.hypot(p.x - s.x, p.z - s.z) < (r || 4));
 /* الكشك يختفي بعيداً عن اللاعب */
-export function cullStores(p) { for (const s of STORES) if (s.g) s.g.visible = Math.hypot(p.x - s.x, p.z - s.z) < 220; }
+export function cullStores(p) { for (const b of boards) b.g.visible = Math.hypot(p.x - b.x, p.z - b.z) < 240; for (const s of STORES) if (s.g) s.g.visible = Math.hypot(p.x - s.x, p.z - s.z) < 220; }
 
 export function createMarket(ctx) {
   const row = (title, sub, btns) => '<div class="li"><div><b>' + title + '</b>' + (sub ? '<div class="hint">' + sub + '</div>' : '') + '</div><div>' + btns + '</div></div>';

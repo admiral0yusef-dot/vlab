@@ -60,19 +60,38 @@ export function towerBuilders({ W, addSolid, quality, EDGES }) {
       const pod = stoneWin('#d9c7a0', '#3c4d57', 40, 30); slab(g, 20, 10, 12, pod, 2, 0, 5); slab(g, 9, 5, 9, pod, -5, 10, 5);
       addSolid(a.x + 1, a.z + 3, 10.5, 9, 0);
     },
-    /* لو رويال (الدوار الثالث): أسطوانتان من الحجر فوق بعض وبينهما رواق أعمدة */
+    /* لو رويال (الدوار الثالث): قاعدة دائرية عريضة وتاج أعمدة وبرج بيضوي، وحزام مائل يلتف عليه، وإنارة بنفسجية ليلاً */
     leroyal(g, a) {
-      const st = stoneWin('#e6dcc4', '#34434f', 24, 32), pod = stoneWin('#dfd3b6', '#2f404c', 40, 34);
-      slab(g, 27, 8, 21, pod, 0, 0, 1);
-      shell(g, st, 17, () => [12.6, 12.6], { y0: 8, rows: 1 });
-      shell(g, cream, 0.9, () => [13.1, 13.1], { y0: 25, rows: 1 });
-      shell(g, dark, 4.6, () => [10, 10], { y0: 25.9, rows: 1 });
-      for (let i = 0; i < 20; i++) { const t = i / 20 * 6.2832; cyl(0.45, 0.45, 4.6, cream, Math.cos(t) * 12, 28.2, Math.sin(t) * 12, g, 8); }
-      shell(g, cream, 1.2, () => [12.8, 12.8], { y0: 30.5, rows: 1 });
-      shell(g, st, 30, () => [11.2, 11.2], { y0: 31.7, rows: 1 });
-      shell(g, cream, 2.2, () => [11.6, 11.6], { y0: 61.7, rows: 1 });
-      textSign(g, 'LE ROYAL', 11, 0, 59, 11.9, '#5a4a2a');
+      const holes = (wall) => facade((c, night) => { c.fillStyle = night ? '#3a1248' : wall; c.fillRect(0, 0, 256, 256); if (!night) { c.fillStyle = 'rgba(120,90,50,.2)'; for (let y = 0; y < 256; y += 32) c.fillRect(0, y, 256, 3); } for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { if (night && (i * 3 + j) % 4) continue; c.fillStyle = night ? '#ffd58a' : '#3a3a38'; c.fillRect(j * 64 + 22, i * 64 + 20, 20, 24); } }, { roughness: 0.85 });
+      const st = holes('#e2cc9a'), pod = stoneWin('#dcc593', '#3b3a34', 40, 34);
+      slab(g, 27, 6, 21, pod, 0, 0, 1);
+      shell(g, st, 19, () => [12.8, 12.4], { y0: 6, rows: 1 });
+      shell(g, cream, 0.9, () => [13.3, 12.9], { y0: 25, rows: 1 });
+      shell(g, dark, 4.6, () => [10.2, 9.8], { y0: 25.9, rows: 1 });
+      for (let i = 0; i < 24; i++) { const t = i / 24 * 6.2832; cyl(0.42, 0.42, 4.6, cream, Math.cos(t) * 12, 28.2, Math.sin(t) * 11.6, g, 8); }
+      shell(g, cream, 1.4, () => [13, 12.6], { y0: 30.5, rows: 1 });
+      shell(g, st, 30, () => [10.6, 9.6], { y0: 31.9, rows: 1 });
+      shell(g, cream, 2.6, () => [11, 10], { y0: 61.9, rows: 1 });
+      shell(g, cream, 1.2, () => [8.6, 7.8], { y0: 64.5, rows: 1 });
+      for (let i = 0; i < 44; i++) { const t = i / 43, q = 2.5 - t * 3.4, y = 9 + t * 21; const m = box(1.7, 1.5, 0.5, cream, Math.cos(q) * 13.05, y, Math.sin(q) * 12.65, g); m.rotation.y = Math.PI / 2 - q; }
+      textSign(g, 'LE ROYAL', 10, 0, 60, 9.95, '#5a4a2a');
       addSolid(a.x, a.z, 13, 12.5, 0);
+    },
+    /* مجمع بنك الإسكان: مصاطب بيضاء متدرجة بزوايا مشطوفة، وبرج أوسط أبيض بقمة مقعّرة وعليه الشعار */
+    iskan(g, a) {
+      const wm = std(0xf1efe8, { roughness: 0.6 }), gl = glass('#26313a', '#1c252d', '#59656e', false), green = std(0x3f6b35, { roughness: 1 });
+      for (let i = 0; i < 13; i++) {
+        const y = i * 3.5, w = 14.5 - i * 0.78, d = 10.5 - i * 0.45, z = (i % 2 ? 0.5 : -0.3);
+        shell(g, gl, 2.1, () => [w - 0.9, d - 0.9, 0, z], { p: 5, y0: y, rows: 1, cap: false });
+        shell(g, wm, 1.4, () => [w, d, 0, z], { p: 5, y0: y + 2.1, rows: 1 });
+        for (const s of [-1, 1]) { shell(g, wm, 1.4, () => [3.4, 2.2, s * (w - 4), z + d - 0.6], { p: 5, y0: y + 2.1, rows: 1 }); if (i % 3 === 1) box(3, 0.45, 0.7, green, s * (w - 4), y + 3.7, z + d + 1.1, g); }
+      }
+      slab(g, 8, 62, 6, wm, 0, 0, -1.5);
+      for (const s of [-1, 1]) box(2.6, 2.4, 6, wm, s * 2.7, 63.2, -1.5, g);
+      for (let x = -3; x <= 3; x += 1) box(0.35, 4, 0.2, dark, x, 51, 1.55, g);
+      cyl(0.08, 0.16, 9, steel, 1.5, 68.5, -1.5, g, 6); cyl(0.06, 0.12, 6, steel, -2, 67, -1.5, g, 6);
+      for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(7.6, 2.48), logoMat('housing')); m.position.set(0, 57, -1.5 + s * 3.08); if (s < 0) m.rotation.y = Math.PI; g.add(m); }
+      addSolid(a.x, a.z, 14.5, 11, 0);
     },
     /* بوابة الأردن (الدوار السادس): برجان مستطيلان زجاجيان */
     gate1(g, a) { gate(g, a, 118, true); },
@@ -86,17 +105,19 @@ export function towerBuilders({ W, addSolid, quality, EDGES }) {
       const drum = facade((c, night) => { if (!night) { c.fillStyle = '#f4f1e8'; c.fillRect(0, 0, 256, 256); } for (let x = 4; x < 256; x += 32) { c.fillStyle = night ? '#ffd58a' : '#1f4f70'; c.beginPath(); c.arc(x + 12, 70, 10, Math.PI, 0); c.rect(x + 2, 70, 20, 120); c.fill(); } }, { roughness: 0.75 });
       shell(g, drum, 6, () => [13.4, 13.4], { y0: 9, rows: 1 });
       shell(g, blueM, 0.8, () => [13.9, 13.9], { y0: 15, rows: 1 });
-      const dm = std(0xffffff, { roughness: 0.3, metalness: 0.25, map: canvasTex(1024, 512, (c) => { c.fillStyle = '#69bfe0'; c.fillRect(0, 0, 1024, 512); for (let i = -16; i < 48; i++) { c.strokeStyle = '#e9f6fb'; c.lineWidth = 3; c.beginPath(); c.moveTo(i * 32, 512); c.lineTo(i * 32 + 512, 0); c.stroke(); c.beginPath(); c.moveTo(i * 32, 0); c.lineTo(i * 32 + 512, 512); c.stroke(); } for (let y = 16; y < 512; y += 64) for (let x = 16; x < 1024; x += 64) { c.fillStyle = '#1d6f9c'; c.save(); c.translate(x, y); c.rotate(0.785); c.fillRect(-9, -9, 18, 18); c.restore(); } c.fillStyle = '#d8b85a'; c.fillRect(0, 488, 1024, 10); }) });
+      const dm = std(0xffffff, { roughness: 0.3, metalness: 0.25, map: canvasTex(1024, 512, (c) => { c.fillStyle = '#69bfe0'; c.fillRect(0, 0, 1024, 512); for (let i = -16; i < 48; i++) { c.strokeStyle = '#e9f6fb'; c.lineWidth = 3; c.beginPath(); c.moveTo(i * 32, 512); c.lineTo(i * 32 + 512, 0); c.stroke(); c.beginPath(); c.moveTo(i * 32, 0); c.lineTo(i * 32 + 512, 512); c.stroke(); } for (let y = 16; y < 512; y += 64) for (let x = 16; x < 1024; x += 64) { c.fillStyle = '#1d6f9c'; c.save(); c.translate(x, y); c.rotate(0.785); c.fillRect(-9, -9, 18, 18); c.restore(); } c.fillStyle = '#d8b85a'; c.fillRect(0, 488, 1024, 10); c.strokeStyle = '#f4fbff'; c.lineWidth = 9; for (const y0 of [360, 410]) { c.beginPath(); for (let x = 0; x <= 1024; x += 32) c.lineTo(x, y0 + ((x / 32) % 2 ? -26 : 26)); c.stroke(); } }) });
       const prof = []; for (let i = 0; i <= 18; i++) { const t = i / 18 * Math.PI / 2; prof.push(new THREE.Vector2(13 * Math.cos(t) + 0.001, 11.6 * Math.sin(t) + 1.6 * (i / 18) ** 8)); }
       const dome = new THREE.Mesh(new THREE.LatheGeometry(prof, N), dm); dome.position.y = 15.8; g.add(dome);
       cyl(0.12, 0.35, 4, gold, 0, 31, 0, g, 8); ball(0.55, gold, 0, 32, 0, g); ball(0.35, gold, 0, 33.2, 0, g);
       for (const sx of [-1, 1]) {
         const x = sx * 19.5, z = 9;
-        cyl(1.35, 1.6, 32, white, x, 16, z, g, 8); for (const y of [23, 32]) { cyl(2.4, 1.5, 1.4, white, x, y, z, g, 8); cyl(2.45, 2.45, 0.9, blueM, x, y + 1.1, z, g, 8); }
-        cyl(1, 1.15, 6, white, x, 35.5, z, g, 8); for (let k = 0; k < 8; k++) { const t = k / 8 * 6.2832; cyl(0.14, 0.14, 2.6, white, x + Math.cos(t) * 1.25, 39.5, z + Math.sin(t) * 1.25, g, 5); }
-        cyl(1.6, 1.6, 0.5, white, x, 41, z, g, 8); cyl(0, 1.3, 3.6, blueM, x, 43, z, g, 8); ball(0.35, gold, x, 45.2, z, g); addSolid(a.x + x, a.z + z, 1.7, 1.7, 0);
+        cyl(1.25, 1.55, 30, cream, x, 15, z, g, 8);
+        cyl(2.2, 1.25, 2.6, cream, x, 31.3, z, g, 8); for (let k = 0; k < 8; k++) { const t = k / 8 * 6.2832 + 0.39; box(0.5, 3.6, 0.9, cream, x + Math.cos(t) * 2.1, 33, z + Math.sin(t) * 2.1, g).rotation.y = -t + Math.PI / 2; }
+        cyl(1.45, 1.45, 3.4, dark, x, 34.2, z, g, 8); cyl(2.45, 2.2, 0.9, cream, x, 36.2, z, g, 8);
+        cyl(1, 1.2, 4.6, cream, x, 38.9, z, g, 8); cyl(0.12, 1.05, 3.6, cream, x, 43, z, g, 8); cyl(0.06, 0.08, 2.2, gold, x, 45.8, z, g, 6); ball(0.3, gold, x, 46.4, z, g); addSolid(a.x + x, a.z + z, 1.7, 1.7, 0);
         for (const sz of [-1, 1]) { cyl(2.6, 2.8, 5, white, sx * 14.5, 2.5, sz * 14.5, g, 8); const d = new THREE.Mesh(new THREE.SphereGeometry(2.6, 20, 10, 0, 6.2832, 0, Math.PI / 2), blueM); d.position.set(sx * 14.5, 5, sz * 14.5); g.add(d); }
       }
+      for (const px of [-5.4, -1.8, 1.8, 5.4]) box(0.9, 7, 1.6, cream, px, 3.5, 19.4, g); box(12.8, 2.2, 1.9, cream, 0, 8, 19.4, g); box(11, 0.6, 0.1, blueM, 0, 8.1, 20.4, g);
       addSolid(a.x, a.z, 16, 16, 0);
     },
     /* مسجد الملك الحسين (حدائق الحسين): سور أبيض مسنّن وأربع مآذن مربّعة وقباب نحاسية */

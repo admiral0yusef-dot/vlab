@@ -27,7 +27,7 @@ export function mallFront(id, parent, f, seg) {
     for (const y of [4.6, h * 0.64, h * 0.81, h]) arc(g, R + 0.35, a, y, 0.35, steel, zc);
     for (let i = -10; i <= 10; i++) { const q = i / 10 * a * 0.92; box(0.12, h * 0.11, 0.12, white, Math.sin(q) * (R + 0.14), h * 0.735, zc + Math.cos(q) * (R + 0.14), g); }
     const lw = 15 * k, la = lw / 2 / (R + 0.2);
-    arc(g, R + 0.2, la, 5.2, lw * 320 / 536, logoMat('mecca'), zc);
+    arc(g, R + 0.2, la * 0.66, 5.2, lw * 0.66, logoMat('mecca'), zc);
     for (const [s, t, x] of [['دخول  ENTRANCE', '#b91c1c', 6.6], ['خروج  EXIT', '#b91c1c', -6.6]]) { plane(4.2 * k, 0.8, text(s, t, 5, 0.9, null, '#ffffff'), x * k, 3.7, 3.4 - (x * k) ** 2 / (2 * R) + 0.9); plane(4 * k, 3, new THREE.MeshBasicMaterial({ color: 0x17222c }), x * k, 1.5, 3.45 - (x * k) ** 2 / (2 * R) + 0.2); }
   } else if (id === 'city') {
     /* مدخل «الصحن»: جسم معدني بيضوي معلّق بحزام زجاجي وفوقه قبة وساريتان */
@@ -49,6 +49,9 @@ export function mallFront(id, parent, f, seg) {
     const cap = new THREE.Mesh(new THREE.SphereGeometry(R, seg, 10, -Math.PI / 2, Math.PI, 0, Math.PI / 2), grid); cap.scale.y = 0.3; cap.position.set(0, h * 0.86, zc); g.add(cap);
     box(11 * k, 0.3, 4, white, 0, 4.4, 4.2, g);
     for (const s of [-1, 1]) { const x = s * Math.min(f.w * 0.36, 14); box(5.6 * k, 9 * k, 0.3, std(0xf1f2ee, { roughness: 0.7 }), x, h * 0.55, 0.55, g); plane(4.8 * k, 8.1 * k, logoMat('taj'), x, h * 0.55, 0.75); }
+    const gold = std(0xd4a017, { metalness: 0.85, roughness: 0.28 });
+    const cy = h * 0.86 + R * 0.3 + 1.2;
+    box(5.4 * k, 0.7, 0.5, gold, 0, cy, zc + R * 0.55, g); [-2.5, -1.25, 0, 1.25, 2.5].forEach((x, i) => { const th = [1.6, 2.1, 2.7, 2.1, 1.6][i] * k; cyl(0.04, 0.42 * k, th, gold, x * k, cy + th / 2 + 0.3, zc + R * 0.55, g, 8); const b = new THREE.Mesh(new THREE.SphereGeometry(0.3 * k, 10, 8), gold); b.position.set(x * k, cy + th + 0.5, zc + R * 0.55); g.add(b); });
     const zw = Math.min(f.out, 6);
     for (const s of [-1, 1]) { const len = Math.max(4, f.w * 0.5 - 7); box(len, 2.2 + down, 0.8, stone, s * (6.5 + len / 2), (2.2 - down) / 2, zw, g); for (let x = 8; x < 6 + len; x += 3.2) cyl(0, 0.7, 4, green, s * x, 4.2, zw - 1, g, 7); }
   }
