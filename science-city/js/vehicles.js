@@ -453,6 +453,15 @@ function finishEnter(v) {
   v.state = 'player';
   if (!v.own && !v.secret) { S.safety = Math.max(0, S.safety - 2); save(); UI.toast(L('⚠️ هاي مش سيارتك! (السلامة ‎−2) — سوق بأمان وإلا بتيجي الشرطة', '⚠️ Not your car! (safety −2) — drive safely or the police will come'), 4200); }
 }
+/* السائق يقع من سيارة بطيئة (مؤثر السقوط): السيارة تكمل تدحرجها وحدها */
+export function ejectDriver() {
+  const P = E.player, v = P.veh; if (!P.inCar || seq || E.cur || v.fall || Math.hypot(v.vx, v.vz) > 9) return null;
+  let s = 1, d = doorPoint(v, 1); if (blocked(d)) { s = -1; d = doorPoint(v, -1); }
+  const [lx, lz] = lft(v.yaw), [fx, fz] = fwd(v.yaw), b = v.seat.z + 0.1;
+  P.inCar = false; engine(false, 0, false); v.state = 'loose'; v.stopT = 0; setDriver(v.m, -1); openDoor(v.m, 1); P.h = v.yaw;
+  E.later(() => openDoor(v.m, 0), 3.5);
+  return { x: v.x + lx * s * v.W * 0.32 + fx * b, y: v.y, z: v.z + lz * s * v.W * 0.32 + fz * b, yaw: v.yaw, side: [lx * s, lz * s], vx: v.vx, vz: v.vz };
+}
 function forceOut() {
   const P = E.player, v = P.veh; if (seq) { if (seq.v.state === 'held') seq.v.state = 'parked'; openDoor(seq.v.m, 0); seq = null; }
   if (P.inCar) { P.inCar = false; engine(false, 0, false); const d = doorPoint(v, blocked(doorPoint(v, 1)) ? -1 : 1); P.pos.copy(d); v.state = 'parked'; setDriver(v.m, -1); }
