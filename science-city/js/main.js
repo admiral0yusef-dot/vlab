@@ -12,6 +12,7 @@ import { WET } from './surface.js';
 import { soundscape } from './soundscape.js';
 import { createLaw } from './law.js';
 import { createRagdoll } from './ragdoll.js';
+import { createWalkers } from './walkers.js';
 import { fxButton } from './fxbar.js';
 import { installSurfaces } from './surface.js';
 import { Sky } from '../lib/Sky.js';
@@ -132,7 +133,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape') { if (UI.open) UI.closeAll(); else menuInGame(); return; }
   if (e.code === 'Tab') { if (UI.open) UI.closeAll(); else menuInGame(); return; }
   if (UI.open || e.repeat) return;
-  if (e.code === 'KeyP') drizzle(); if (e.code === 'KeyE') interact(); if (e.code === 'KeyF') toggleCar(); if (e.code === 'KeyM') openMap(); if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'Space') jumpReq = true; if (e.code === 'KeyG') sfx('horn'); if (e.code === 'KeyT' && player.inCar) radioShow(); if (e.code === 'KeyR') tumble(); if (e.code === 'KeyN' && player.inCar) radioSeek(1);
+  if (e.code === 'KeyP') drizzle(); if (e.code === 'KeyE') interact(); if (e.code === 'KeyF') toggleCar(); if (e.code === 'KeyM') openMap(); if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'Space') jumpReq = true; if (e.code === 'KeyG') sfx('horn'); if (e.code === 'KeyT' && player.inCar) radioShow(); if (e.code === 'KeyR') tumble(); if (e.code === 'KeyO') nameTags(); if (e.code === 'KeyN' && player.inCar) radioSeek(1);
 });
 addEventListener('keyup', (e) => (keys[e.code] = false));
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -510,7 +511,7 @@ function menuInGame() {
   });
 }
 function openHelp() {
-  UI.panel('❓ ' + L('طريقة اللعب', 'How to play'), (el) => { el.innerHTML = '<div class="li">' + (TOUCH ? L('عصا التحكم للمشي والتوجيه، واسحب الشاشة لتدوير الكاميرا.', 'Joystick to walk and steer, drag the screen to look.') : L('WASD للحركة، الفأرة (سحب) للكاميرا، Shift للركض، Space للقفز أو الفرامل، G للزامور، R لسقوط السائق، T للراديو.', 'WASD to move, drag to look, Shift to run, Space to jump or brake, G for horn, R to tumble, T for radio.')) + '</div><div class="li">' + L('🚗 زر السيارة (F): اركب أو انزل أو استدعِها.', '🚗 Car button (F): get in, out, or call it.') + '</div><div class="li">' + L('✋ زر التفاعل (E): ادخل المباني وتحدّث وجرّب.', '✋ Use (E): enter, talk, experiment.') + '</div><div class="li">' + L('🟦 اتبع الأسهم الزرقاء إلى هدفك. M للخريطة.', '🟦 Follow the blue arrows. M for the map.') + '</div><div class="li">' + L('❓ ناس في الشوارع بدهم مساعدتك بسؤال علمي: النقط البرتقالية على الخريطة.', '❓ People around town need help with a science question: the orange dots on the map.') + '</div><div class="li">' + L('🔍 كبّر الخريطة: أزرار + و − تحت الخريطة الصغيرة، وداخل الخريطة الكبيرة بإصبعين أو بعجلة الفأرة.', '🔍 Zoom the map: + and − under the small map; in the big map pinch or use the mouse wheel.') + '</div><div class="li">' + L('⭐ النجوم تفتح مركبات جديدة. بلا أخطاء = 3 نجوم.', '⭐ Stars unlock vehicles. No mistakes = 3 stars.') + '</div><div class="li">' + L('🚦 احترم الإشارة الحمراء.', '🚦 Stop at red lights.') + '</div><div class="li">' + L('📻 راديو السيارة: زر الراديو أو R، و N للمحطة التالية. الإذاعات بثّ مباشر من الإنترنت (قائمة radio-browser.info).', '📻 Car radio: radio button or R, N for next. Live internet streams (radio-browser.info list).') + '</div><div class="li">' + L('🚙 بتقدر تاخد أي سيارة، بس إذا صدمت فيها أو قطعت الإشارة بتلحقك الشرطة.', '🚙 You can take any car, but crash it or run a red light and the police will follow.') + '</div><p class="hint">' + L('الشخصيات من مكتبة Microsoft Rocketbox (رخصة MIT).', 'Characters: Microsoft Rocketbox library (MIT licence).') + '</p>'; });
+  UI.panel('❓ ' + L('طريقة اللعب', 'How to play'), (el) => { el.innerHTML = '<div class="li">' + (TOUCH ? L('عصا التحكم للمشي والتوجيه، واسحب الشاشة لتدوير الكاميرا.', 'Joystick to walk and steer, drag the screen to look.') : L('WASD للحركة، الفأرة (سحب) للكاميرا، Shift للركض، Space للقفز أو الفرامل، G للزامور، R لسقوط السائق، T للراديو، O للأسماء.', 'WASD to move, drag to look, Shift to run, Space to jump or brake, G for horn, R to tumble, T for radio, O for name tags.')) + '</div><div class="li">' + L('🚗 زر السيارة (F): اركب أو انزل أو استدعِها.', '🚗 Car button (F): get in, out, or call it.') + '</div><div class="li">' + L('✋ زر التفاعل (E): ادخل المباني وتحدّث وجرّب.', '✋ Use (E): enter, talk, experiment.') + '</div><div class="li">' + L('🟦 اتبع الأسهم الزرقاء إلى هدفك. M للخريطة.', '🟦 Follow the blue arrows. M for the map.') + '</div><div class="li">' + L('❓ ناس في الشوارع بدهم مساعدتك بسؤال علمي: النقط البرتقالية على الخريطة.', '❓ People around town need help with a science question: the orange dots on the map.') + '</div><div class="li">' + L('🔍 كبّر الخريطة: أزرار + و − تحت الخريطة الصغيرة، وداخل الخريطة الكبيرة بإصبعين أو بعجلة الفأرة.', '🔍 Zoom the map: + and − under the small map; in the big map pinch or use the mouse wheel.') + '</div><div class="li">' + L('⭐ النجوم تفتح مركبات جديدة. بلا أخطاء = 3 نجوم.', '⭐ Stars unlock vehicles. No mistakes = 3 stars.') + '</div><div class="li">' + L('🚦 احترم الإشارة الحمراء.', '🚦 Stop at red lights.') + '</div><div class="li">' + L('📻 راديو السيارة: زر الراديو أو R، و N للمحطة التالية. الإذاعات بثّ مباشر من الإنترنت (قائمة radio-browser.info).', '📻 Car radio: radio button or R, N for next. Live internet streams (radio-browser.info list).') + '</div><div class="li">' + L('🚙 بتقدر تاخد أي سيارة، بس إذا صدمت فيها أو قطعت الإشارة بتلحقك الشرطة.', '🚙 You can take any car, but crash it or run a red light and the police will follow.') + '</div><p class="hint">' + L('الشخصيات من مكتبة Microsoft Rocketbox (رخصة MIT).', 'Characters: Microsoft Rocketbox library (MIT licence).') + '</p>'; });
 }
 
 /* ---------- اختيار الشخصية مع معاينة حيّة ---------- */
@@ -745,7 +746,7 @@ function step(dt) {
   updateCamera(dt);
   if (preview) { const fx = Math.sin(look.yaw), fz = Math.cos(look.yaw), y = player.pos.y; const wide = innerWidth > 760, side = wide ? (S.lang === 'ar' ? -1.2 : 1.2) : 0; preview.g.position.set(player.pos.x, y, player.pos.z); camera.position.set(player.pos.x + fx * 3.7 - fz * side, y + 1.55, player.pos.z + fz * 3.7 + fx * side); camera.lookAt(player.pos.x - fz * side, y + (wide ? 1 : 0.1), player.pos.z + fx * side); preview.m.rotation.y = look.yaw + Math.sin(gameT * 0.5) * 0.4; animHuman(preview.m, preview.a, gameT, dt, preview.a === 'walk' ? 2 : preview.a === 'run' ? 5 : 0); }
   if (cur) { for (const f of cur.anim) f(gameT, dt); }
-  else { updateVehicles(dt); law.update(dt, !!auto); updateNpcs(dt); updateHelpers(dt); updateCrowd(dt); updatePickups(dt); updateRace(); updateRoute(dt); if (W.portals.sea) W.portals.sea.material.opacity = 0.4 + Math.sin(gameT * 3) * 0.12; cullT -= dt; if (cullT < 0) { cullT = 0.07; cull(); } }
+  else { updateVehicles(dt); law.update(dt, !!auto); updateNpcs(dt); if (walkers) walkers.update(dt, player.inCar); updateHelpers(dt); updateCrowd(dt); updatePickups(dt); updateRace(); updateRoute(dt); if (W.portals.sea) W.portals.sea.material.opacity = 0.4 + Math.sin(gameT * 3) * 0.12; cullT -= dt; if (cullT < 0) { cullT = 0.07; cull(); } }
   updateSky(dt); updateRemotes(dt); sendPos(); updateHud(dt);
   const l = player.inCar && night > 0.4 && !cur; headL.intensity = l ? 90 : 0; if (l) { const p = player.car.position, fx = Math.sin(player.carH), fz = Math.cos(player.carH); headL.position.set(p.x + fx * 2.4, p.y + 1.2, p.z + fz * 2.4); headL.target.position.set(p.x + fx * 30, p.y, p.z + fz * 30); }
   streetLife(dt);
@@ -784,6 +785,9 @@ function tumble() {
   rag.start(e, () => UI.toast(L('الحمد لله على السلامة 🙂 اضغط F لترجع على السيارة', 'You are fine 🙂 press F to get back in'), 3500));
 }
 const tumbleBtn = fxButton('R', '🤸', L('سقوط السائق', 'Driver tumble'), () => tumble());
+let walkers = null;
+function nameTags() { if (walkers && !cur) { const on = walkers.toggleTags(); UI.toast(on ? L('👥 أسماء تجريبية للعرض، مش لاعبين حقيقيين', '👥 Sample names, not real players') : L('أخفينا الأسماء', 'Names hidden'), 2800); } }
+fxButton('O', '👥', L('أسماء فوق الناس', 'Name tags'), () => nameTags());
 function boot() {
   UI.applyLang(); setModel();
   const h = area('boulevard'), ok2 = S.map === 2, sp = (ok2 && S.pos) || [PLACES.hq.x, PLACES.hq.z + 24]; if (!ok2) { S.map = 2; S.pos = null; S.orbs = S.orbs || []; }
@@ -791,6 +795,7 @@ function boot() {
   player.pos.set(sp[0], groundY(sp[0], sp[1]) + 0.3, sp[1]); collide(player.pos, 1.2); void h;
   initRadio();
   initVehicles(vehEnv, { q: Q(), cars: qp().cars, peds: qp().peds });
+  walkers = createWalkers({ scene, W, player, count: Q() === 'low' ? 160 : 400, gameT: () => gameT });
   initHelpers({ scene, player, low: Q() === 'low', get time() { return gameT; } }); initCrowd(vehEnv, qp().crowd, qp().see);
   setCar(); summon();
   spotsList = initSecrets({ say: (id, ms) => setTimeout(() => { if (S.lang === 'ar' && (id !== 'ar-18' || flying())) voice(id, 1, 0, true); }, ms || 0), S, W, scene, player, look, save, sfx, engine, siren, UI, area, BOUNDS, terrainH, groundY, nearestRoad, roadDist, collide, obstacles, POIS, vehicles, spawnAt });
@@ -805,7 +810,7 @@ function boot() {
   requestAnimationFrame(loop);
 }
 /* خطّاف للاختبار الآلي */
-window.SC = { get law() { return law; }, rag, tumble, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
+window.SC = { get law() { return law; }, get walkers() { return walkers; }, nameTags, rag, tumble, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
 boot();
 
 /* المرشد يعلّق بتعابير وجهه على ما يحدث */
