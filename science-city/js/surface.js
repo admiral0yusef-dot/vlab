@@ -65,7 +65,7 @@ const FRAG = /* glsl */`
     surfRough = (n2.r - 0.5) * 0.2 - patchD * 0.12;
     float pm = texture2D(surfMap, sUv * 0.011 + 0.37).r + (n2.g - 0.5) * 0.10 + (n3.g - 0.5) * 0.025;
     float flatness = smoothstep(0.985, 0.997, abs(sN.y));
-    surfPuddle = smoothstep(0.944, 0.956, pm) * flatness; /* الجو صحو غالباً: البرك قليلة */
+    surfPuddle = smoothstep(0.928 - 0.045 * surfWet, 0.968 - 0.045 * surfWet, pm) * flatness; /* حواف ناعمة، وتكبر مع المطر */ /* الجو صحو غالباً: البرك قليلة */
     float damp = smoothstep(0.91, 0.947, pm) * flatness * (1.0 - surfPuddle);
     diffuseColor.rgb *= 1.0 - 0.24 * damp - 0.5 * surfPuddle;
     surfRough -= damp * 0.45;
@@ -164,6 +164,7 @@ const SSS = /* glsl */`
 const ALPHA = /* glsl */`
 #ifdef SURF_ROAD
   gl_FragColor.a = 1.0 - max(surfPuddle, surfWet * 0.5); /* ألفا = قابلية الانعكاس (تقرؤها سلسلة ما بعد الرسم) */
+  gl_FragColor.rgb = mix(gl_FragColor.rgb, surfSky, surfFlat * max(surfPuddle, surfWet * 0.16) * (0.22 + 0.7 * pow(1.0 - clamp(abs(dot(normalize(normal), normalize(vViewPosition))), 0.0, 1.0), 3.0)));
 #endif
 #ifdef SURF_SHOPWIN
   gl_FragColor.a = 1.0 - 0.34 * (1.0 - smoothstep(0.07, 0.2, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))));
@@ -192,6 +193,8 @@ const PCSS = /* glsl */`
 `;
 
 export const WET = { value: 0 }; /* بلل الشارع 0..1 */
+/* بلا سلسلة انعكاس (أجهزة ضعيفة): المي تعكس لون السماء داخل خامة الشارع نفسها */
+export const WETSKY = { flat: { value: 0 }, sky: { value: new THREE.Color(0x9fb6d8) } };
 let done = false;
 export function installSurfaces(quality) {
   if (done) return; done = true;
@@ -201,7 +204,7 @@ export function installSurfaces(quality) {
   C.common = C.common + '\n' + PARS;
   after('project_vertex', VERT);
   C.color_pars_vertex = C.color_pars_vertex + '\n#ifdef SURF_WALL\nattribute float surfH;\n#endif\n';
-  C.map_pars_fragment = C.map_pars_fragment + '\n#ifdef STANDARD\nuniform sampler2D surfMap;\n#ifndef SURF_BUMP\n#ifdef SURF_WALL\n#define SURF_BUMP 0.02\n#else\n#define SURF_BUMP 0.035\n#endif\n#endif\n#ifndef SURF_SCALE\n#define SURF_SCALE 1.0\n#endif\n#ifdef SURF_ROAD\nuniform float surfWet;\n#endif\n#endif\n';
+  C.map_pars_fragment = C.map_pars_fragment + '\n#ifdef STANDARD\nuniform sampler2D surfMap;\n#ifndef SURF_BUMP\n#ifdef SURF_WALL\n#define SURF_BUMP 0.02\n#else\n#define SURF_BUMP 0.035\n#endif\n#endif\n#ifndef SURF_SCALE\n#define SURF_SCALE 1.0\n#endif\n#ifdef SURF_ROAD\nuniform float surfWet, surfFlat;\nuniform vec3 surfSky;\n#endif\n#endif\n';
   C.color_fragment = C.color_fragment + '\n#ifdef STANDARD\n#ifdef SURF_ROAD\nvec3 sN0 = vec3(0.0, 1.0, 0.0);\n#endif\n' + FRAG + '\n#endif\n';
   C.roughnessmap_fragment = C.roughnessmap_fragment + '\n#ifdef STANDARD\n' + ROUGH + '\n#endif\n';
   C.metalnessmap_fragment = C.metalnessmap_fragment + '\n#ifdef STANDARD\n' + METAL + '\n#endif\n';
@@ -218,7 +221,7 @@ export function surf(mat, kind, extra) {
   const d = mat.defines || (mat.defines = {});
   if (kind) d['SURF_' + kind.toUpperCase()] = '';
   if (extra) Object.assign(d, extra);
-  if (kind === 'road') mat.onBeforeCompile = (sh) => { sh.uniforms.surfWet = WET; };
+  if (kind === 'road') mat.onBeforeCompile = (sh) => { sh.uniforms.surfWet = WET; sh.uniforms.surfFlat = WETSKY.flat; sh.uniforms.surfSky = WETSKY.sky; };
   mat.needsUpdate = true;
   return mat;
 }

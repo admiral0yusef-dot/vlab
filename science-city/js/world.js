@@ -128,6 +128,14 @@ export function collide(pos, rad) {
   return hit;
 }
 const free = (x, z, r) => !collide({ x, z }, r);
+/* موضع عمود الإشارة: على الرصيف حتماً. يمين القادم أولاً ثم يساره، ولا يقبل أي نقطة فوق إسفلت (ولا الشارع المجاور أو المتقاطع) */
+function curbSpot(n, dx, dz, w) {
+  for (const side of [1, -1]) for (const extra of [0.8, 1.6, 2.6, 3.8]) for (const along of [8, 10, 12.5]) {
+    const off = w / 2 + extra, x = n.x + dx * along - dz * off * side, z = n.z + dz * along + dx * off * side;
+    if (roadDist(x, z) > 0.45 && free(x, z, 0.3)) return [x, z, off * side];
+  }
+  return null;
+}
 
 /* ---------- الدواوير ---------- */
 export const ROUNDS = META.rounds.map(([x, z, r]) => ({ x, z, r }));
@@ -247,9 +255,9 @@ function addDoor(B, S, b) {
 /* إشارة ضوئية على الطراز المتّبع في شوارعنا: عمود معدني بقاعدة مخططة أصفر وأسود، ذراع ممتدة فوق الشارع
    عليها رأس أسود بثلاثة أضواء، ورأس ثانٍ على العمود بارتفاع نظر السائق */
 let glowT = null, lightM = null;
-function trafficLight(g, fx, poleM, x, y, z, yaw, arm) {
+function trafficLight(g, fx, poleM, x, y, z, yaw, arm, mirror) {
   if (!glowT) { glowT = canvasTex(64, 64, (c) => { const r = c.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(0.35, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); }); lightM = { box: std(0x0b0d10, { roughness: 0.6 }), pole: std(0x9aa1a8, { roughness: 0.4, metalness: 0.75 }), yellow: std(0xf5c518, { roughness: 0.6 }), lamp: new THREE.CircleGeometry(0.2, 20), small: new THREE.CircleGeometry(0.13, 14) }; }
-  const dx = Math.sin(yaw), dz = Math.cos(yaw), ix = Math.cos(yaw), iz = -Math.sin(yaw); /* (dx,dz) نحو السائق، (ix,iz) نحو وسط الشارع */
+  const dx = Math.sin(yaw), dz = Math.cos(yaw), ix = Math.cos(yaw) * (mirror ? -1 : 1), iz = -Math.sin(yaw) * (mirror ? -1 : 1); /* (dx,dz) نحو السائق، (ix,iz) نحو وسط الشارع */
   const part = (w, h, d, m, side, f, up) => { const o = box(w, h, d, m, x + ix * side + dx * f, y + up, z + iz * side + dz * f, fx); o.rotation.y = yaw; return o; };
   cyl(0.13, 0.17, 6.4, lightM.pole, x, y + 3.2, z, fx, 10);
   for (let i = 0; i < 6; i++) cyl(0.19, 0.19, 0.2, i % 2 ? lightM.box : lightM.yellow, x, y + 0.1 + i * 0.2, z, fx, 10);
@@ -373,7 +381,7 @@ export function buildWorld(scene, quality) {
     /* إشارات ضوئية عند التقاطعات الرئيسية */
     for (const n of t.n) { if (n.e.length < 3 || n.off > 0.3) continue; const arms = n.e.filter((e) => e.c <= 3 && !e.tunnel && e.len > 9); if (arms.length < 3 || arms.some((e) => e.one && e.w < 9 && e.c > 2) || W.signals.some((s) => Math.hypot(s.n.x - n.x, s.n.z - n.z) < 70)) continue;
       const sig = { n, phase: (n.i * 7) % 16, lamps: [], t };
-      arms.slice(0, 4).forEach((e) => { const m = e.a === n ? e.b : e.a, dx = (m.x - n.x) / e.len, dz = (m.z - n.z) / e.len, x = n.x + dx * 8 - dz * (e.w / 2 + 0.8), z = n.z + dz * 8 + dx * (e.w / 2 + 0.8), y = terrainH(x, z); sig.lamps.push({ ...trafficLight(g, fx, signM, x, y, z, Math.atan2(dx, dz), Math.max(1.6, Math.min(6, e.w / 2))), axis: Math.abs(dx) > Math.abs(dz) ? 0 : 1 }); addObst(t, { kind: 'pole', x, y, z, r: 0.15 });
+      arms.slice(0, 4).forEach((e) => { const m = e.a === n ? e.b : e.a, dx = (m.x - n.x) / e.len, dz = (m.z - n.z) / e.len, spot = curbSpot(n, dx, dz, e.w); if (spot) { const [x, z, off] = spot, y = terrainH(x, z); sig.lamps.push({ ...trafficLight(g, fx, signM, x, y, z, Math.atan2(dx, dz), Math.max(1.6, Math.min(6, Math.abs(off) - e.w / 4)), off < 0), axis: Math.abs(dx) > Math.abs(dz) ? 0 : 1 }); addObst(t, { kind: 'pole', x, y, z, r: 0.15 }); }
         for (let q = -e.w / 2 + 0.5; q < e.w / 2 - 0.3; q += 0.9) { const at_ = (s2, o2) => { const px = n.x + dx * s2 - dz * o2, pz = n.z + dz * s2 + dx * o2; return [px, terrainH(px, pz) + 0.36, pz]; }; mark.quadT(at_(5.4, q), at_(7.4, q), at_(7.4, q + 0.45), at_(5.4, q + 0.45), 4, [0.93, 0.93, 0.9]); }
         { const wx = n.x + dx * 6.4 + dz * (e.w / 2 + 0.8), wz = n.z + dz * 6.4 - dx * (e.w / 2 + 0.8); if (roadDist(wx, wz) > 0.2 && free(wx, wz, 0.5)) { const wy = terrainH(wx, wz); postSign(g, fx, signM, 'walk', wx, wy, wz, Math.atan2(dx, dz)); addObst(t, { kind: 'pole', x: wx, y: wy, z: wz, r: 0.1 }); } } });
       W.signals.push(sig); }

@@ -156,7 +156,7 @@ function onImpact(a, b, c) {
 }
 function playerHit(imp) {
   E.kick(Math.min(0.55, imp * 0.03));
-  if (imp > 3 && navigator.vibrate) try { navigator.vibrate(Math.min(140, imp * 10)); } catch (e) {}
+  if (imp > 3 && S.vibe && navigator.vibrate) try { navigator.vibrate(Math.min(140, imp * 10)); } catch (e) {}
   const v = E.player.veh;
   if (imp > 4.5) { S.safety = Math.max(0, S.safety - 3); E.kmReset(); if (E.gameT - crashT > 4.5) { crashT = E.gameT; UI.coach('angry', L('دير بالك! سوق على مهلك.', 'Watch out! Safety first.'), 'ar-5'); } save(); }
   if (v.m.userData.dmg > 0.85 && !v.warned) { v.warned = true; UI.toast(L('🔧 السيارة تضررت كثيراً: صلّحها من المرآب أو خذ سيارة ثانية', '🔧 Badly damaged: repair it in the garage or take another car'), 4500); }

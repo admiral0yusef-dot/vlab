@@ -2,7 +2,7 @@ import * as THREE from '../lib/three.module.min.js';
 export { THREE };
 export const $ = (s, el) => (el || document).querySelector(s);
 export const SAVE_KEY = 'scity_save_v1';
-const fresh = () => ({ v: 1, name: '', char: 0, coat: 0, extra: { glasses: false, bag: true, badge: true }, car: 'sedan', paint: 0, owned: ['sedan'], xp: 0, coins: 100, stars: {}, badges: [], done: {}, orbs: [], visited: [], helped: {}, daily: null, lang: 'ar', q: 'auto', sound: true, music: true, radio: 95.3, radioOn: false, pos: null, safety: 100, started: false });
+const fresh = () => ({ v: 1, name: '', char: 0, coat: 0, extra: { glasses: false, bag: true, badge: true }, car: 'sedan', paint: 0, owned: ['sedan'], xp: 0, coins: 100, stars: {}, badges: [], done: {}, orbs: [], visited: [], helped: {}, daily: null, lang: 'ar', q: 'auto', sound: true, music: true, radio: 95.3, radioOn: false, pos: null, safety: 100, started: false, vol: { master: 1, music: 1, sfx: 1, voice: 1 }, sens: 1, vibe: true, stats: { time: 0, tries: 0, best: {} }, badgeAt: {} });
 export let S = fresh();
 try { const r = JSON.parse(localStorage.getItem(SAVE_KEY)); if (r && r.v === 1) S = Object.assign(fresh(), r); } catch (e) {}
 let saveT = 0;

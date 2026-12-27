@@ -41,7 +41,7 @@ function loadHls() {
 function stopStream() { cur = null; if (hls) { hls.destroy(); hls = null; } if (au) { au.pause(); au.removeAttribute('src'); au.load(); } }
 function playStation(st) {
   if (cur === st) { if (au && au.paused) au.play().catch(() => {}); return; }
-  stopStream(); cur = st; const a = audioEl(); a.volume = S.sound ? 0.85 : 0; status(L('جارٍ الاتصال…', 'Connecting…'));
+  stopStream(); cur = st; const a = audioEl(); a.volume = S.sound ? 0.85 * S.vol.master * S.vol.music : 0; status(L('جارٍ الاتصال…', 'Connecting…'));
   if (window.__SC_OFFLINE) return outside(st);
   const go = () => a.play().catch((e) => { if (e && e.name === 'NotAllowedError') status(L('اضغط زر تشغيل', 'Press Play')); });
   if (st.hls && !a.canPlayType('application/vnd.apple.mpegurl')) {
@@ -69,7 +69,7 @@ export function seek(dir) { const f = S.radio || 95.3, list = dir > 0 ? STATIONS
 export function toggleRadio() { S.radioOn = !S.radioOn; save(); draw(); apply(); if (S.radioOn) show(true); }
 export function show(v) { const p = $('#radio'); if (!p) return; p.hidden = v === undefined ? !p.hidden : !v; draw(); }
 export function setInCar(v) { if (v === inCar) return; inCar = v; if (!v) show(false); apply(); }
-export function syncSound() { if (au) au.volume = S.sound ? 0.85 : 0; apply(); }
+export function syncSound() { if (au) au.volume = S.sound ? 0.85 * S.vol.master * S.vol.music : 0; apply(); }
 export function initRadio() {
   const dial = $('#rDial'), marks = $('#rMarks');
   for (const s of STATIONS) { const i = document.createElement('i'); i.style.left = ((s.f - 87.5) / 20.5 * 100) + '%'; marks.appendChild(i); }

@@ -10,7 +10,7 @@ import { loadModels } from './models.js';
 import { initSecrets, updateSecrets, secretNear, secretUse, flying, flyStep, flyCamera, stopFlight, makePlane, flyYaw } from './secret.js';
 import { makeEnv } from './gfx.js';
 import { makePost } from './post.js';
-import { WET } from './surface.js';
+import { WET, WETSKY } from './surface.js';
 import { soundscape } from './soundscape.js';
 import { createLaw } from './law.js';
 import { setupControls } from './controls.js';
@@ -26,6 +26,7 @@ import { createDelivery } from './delivery.js';
 import { createJobs } from './jobs.js';
 import { pushSnap, samplePeer, sendEvery } from './sync.js';
 import * as G from './game.js';
+import { createMenu, stats } from './menu.js';
 import { initHelpers, updateHelpers, nearHelper, helpTalk, helpers, helpedCount, nameOf } from './helpers.js';
 import { initCrowd, updateCrowd, loiterers } from './crowd.js';
 import { makeView, clampView, toScreen, toWorld, zoomAt, panBy, gestures } from './mapview.js';
@@ -42,7 +43,7 @@ let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
 catch (e) { $('#loading').textContent = 'هذا المتصفح لا يدعم WebGL — افتح اللعبة في متصفح أحدث.'; throw e; }
 let dynScale = 1, postRef = null, perfL = 0; // درجة التخفيف عند بطء الجهاز 0..3
-const setPx = () => { renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, perfL ? 1 : qp().px) * dynScale); renderer.setSize(innerWidth, innerHeight, false); if (postRef) postRef.setSize(innerWidth, innerHeight, renderer.getPixelRatio()); };
+const setPx = () => { renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, perfL ? 1.25 : qp().px) * dynScale); renderer.setSize(innerWidth, innerHeight, false); if (postRef) postRef.setSize(innerWidth, innerHeight, renderer.getPixelRatio()); };
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = qp().shadow > 0; renderer.shadowMap.type = THREE.PCFShadowMap;
 installSurfaces(Q());
@@ -87,7 +88,7 @@ function updateSky(dt) {
   if (drizzleT > 0 && (drizzleT -= dt) <= 0) forced = null;
   const w = forced || weather; rainK = lerp(rainK, w === 'rain' ? 1 : 0, Math.min(1, dt * 0.7));
   /* الشارع يبتل بسرعة ويجف ببطء، فيبقى لامعاً بعد المطر */
-  wet = w === 'rain' ? Math.min(1, wet + dt * 0.3) : Math.max(0, wet - dt * 0.006); WET.value = wet;
+  wet = w === 'rain' ? Math.min(1, wet + dt * 0.3) : Math.max(0, wet - dt * 0.006); WET.value = wet; WETSKY.flat.value = post ? 0 : 1; WETSKY.sky.value.copy(fogCol).lerp(sunFog, 0.12).multiplyScalar(0.8);
   let i = 0; while (dayT > KEYS[i + 1][0]) i++; const a = KEYS[i], b = KEYS[i + 1], k = (dayT - a[0]) / (b[0] - a[0]);
   skyTop.copy(a[1]).lerp(b[1], k); skyHor.copy(a[2]).lerp(b[2], k); let day = lerp(a[3], b[3], k); const golden = Math.abs(dayT - GOLD) < 0.004; if (golden) { skyTop.set(0x3f78c8); skyHor.set(0xf2c794); day = 0.84; } night = 1 - day;
   const gray = w === 'rain' ? 0.65 : w === 'cloudy' ? 0.45 : w === 'fog' ? 0.55 : 0; const g = C(0x8b95a5).multiplyScalar(0.25 + day * 0.75); skyTop.lerp(g, gray); skyHor.lerp(g, gray * 0.8);
@@ -141,7 +142,7 @@ addEventListener('keydown', (e) => {
 addEventListener('keyup', (e) => (keys[e.code] = false));
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 canvas.addEventListener('pointerdown', (e) => { initAudio(); if (look.id === null) { look.id = e.pointerId; look.lx = e.clientX; look.ly = e.clientY; canvas.setPointerCapture(e.pointerId); } });
-canvas.addEventListener('pointermove', (e) => { if (e.pointerId !== look.id) return; look.yaw -= (e.clientX - look.lx) * 0.0055; look.pitch = clamp(look.pitch + (e.clientY - look.ly) * 0.004, -0.05, 1.1); look.lx = e.clientX; look.ly = e.clientY; look.t = 2.5; });
+canvas.addEventListener('pointermove', (e) => { if (e.pointerId !== look.id) return; look.yaw -= (e.clientX - look.lx) * 0.0055 * S.sens; look.pitch = clamp(look.pitch + (e.clientY - look.ly) * 0.004 * S.sens, -0.05, 1.1); look.lx = e.clientX; look.ly = e.clientY; look.t = 2.5; });
 const lookEnd = (e) => { if (e.pointerId === look.id) look.id = null; };
 canvas.addEventListener('pointerup', lookEnd); canvas.addEventListener('pointercancel', lookEnd);
 canvas.addEventListener('wheel', (e) => (zoom = clamp(zoom + e.deltaY * 0.001, 0.6, 2)), { passive: true });
@@ -243,14 +244,15 @@ function experiment() {
   const m = MISSIONS.find((x) => x.lab === cur.id);
   if (!active || active.m !== m) return mentor(cur.id);
   if (active.stage < 2) return mentor(cur.id);
-  player.emote = 'experiment'; player.emoteT = 9999; const ctx = { miss: active.miss };
+  player.emote = 'experiment'; player.emoteT = 9999; const ctx = { miss: active.miss }; stats().tries++; save();
   UI.panel(m.icon + ' ' + T(m.title), (el) => EXPERIMENTS[m.lab](el, cur, ctx, () => complete(m, ctx)), { cls: 'side', onClose: () => { if (active) active.miss = ctx.miss; if (player.emote === 'experiment') player.emote = null; } });
 }
 function complete(m, ctx) {
-  const stars = G.finishMission(m, ctx.miss); active = null; UI.closeAll(); player.emote = 'victory'; player.emoteT = 3.5; sfx('win'); UI._cm = null; UI.coach('happy', L('مبروك يا بطل، خلّصت المهمة!', 'Congratulations! Mission complete.'), 'ar-7');
+  const had = S.badges.slice(), best = stats().best; if (best[m.id] == null || ctx.miss < best[m.id]) best[m.id] = ctx.miss; const stars = G.finishMission(m, ctx.miss); const won = S.badges.filter((b) => !had.includes(b)).map((b) => L(G.BADGES[b][1], G.BADGES[b][2])); active = null; UI.closeAll(); player.emote = 'victory'; player.emoteT = 3.5; sfx('win'); UI._cm = null; UI.coach('happy', L('مبروك يا بطل، خلّصت المهمة!', 'Congratulations! Mission complete.'), 'ar-7');
   if (NET.room) NET.send('done', { m: m.id, stars });
   UI.panel('🏆 ' + L('تمت المهمة بنجاح', 'Mission complete'), (el, close) => {
-    el.innerHTML = '<div class="stars">' + '★'.repeat(stars) + '<span>' + '★'.repeat(3 - stars) + '</span></div><p>' + T(m.title) + ' · ' + L('الأخطاء: ', 'Mistakes: ') + ctx.miss + '</p><p class="hint">' + (stars < 3 ? L('أعد المهمة دون أخطاء لتحصل على باقي المكافأة.', 'Replay without mistakes to earn the rest.') : L('إتقان كامل! تحقّق من المرآب.', 'Perfect! Check the garage.')) + '</p><div class="row"><button class="btn pri" data-c>' + L('متابعة', 'Continue') + '</button><button class="btn" data-x>📚 ' + L('التجربة الكاملة في VLab', 'Full VLab experiment') + '</button></div>';
+    el.innerHTML = '<div class="stars">' + '★'.repeat(stars) + '<span>' + '★'.repeat(3 - stars) + '</span></div><p>' + T(m.title) + ' · ' + L('الأخطاء: ', 'Mistakes: ') + ctx.miss + '</p>' + (won.length ? '<p class="qq">' + L('إنجاز جديد: ', 'New achievement: ') + won.join('، ') + '</p>' : '') + '<p class="hint">' + (stars < 3 ? L('أعد المهمة دون أخطاء لتحصل على باقي المكافأة.', 'Replay without mistakes to earn the rest.') : L('إتقان كامل! تحقّق من المرآب.', 'Perfect! Check the garage.')) + '</p><div class="row"><button class="btn pri" data-c>' + L('متابعة', 'Continue') + '</button><button class="btn" data-x>📚 ' + L('التجربة الكاملة في VLab', 'Full VLab experiment') + '</button></div>';
+    const nx = G.nextMission(); el.insertAdjacentHTML('beforeend', '<div class="row">' + (nx ? '<button class="btn pri" data-nx>' + L('المهمة التالية', 'Next mission') + '</button>' : '') + '<button class="btn" data-re>' + L('إعادة المهمة', 'Replay') + '</button><button class="btn" data-mm>' + L('القائمة الرئيسية', 'Main menu') + '</button></div>'); const b = el.querySelector('[data-nx]'); if (b) b.onclick = () => startMission(nx.id); el.querySelector('[data-re]').onclick = () => startMission(m.id); el.querySelector('[data-mm]').onclick = () => { close(); toMenu(); };
     el.querySelector('[data-c]').onclick = close; el.querySelector('[data-x]').onclick = () => openVlab(m.exp);
   });
 }
@@ -491,28 +493,61 @@ function openProfile() {
     el.innerHTML = '<div class="big">' + L('المستوى ', 'Level ') + level() + ' · <bdi>' + S.xp + ' XP</bdi> · ⭐ ' + G.totalStars() + '</div>' + SUB.map(([k, a, e]) => '<div class="li">' + L(a, e) + '<span class="st">' + '★'.repeat(S.stars[k] || 0) + '<i>' + '★'.repeat(3 - (S.stars[k] || 0)) + '</i></span></div>').join('') + '<div class="li">🚦 ' + L('سلامة القيادة', 'Road safety') + ' <bdi>' + S.safety + '%</bdi></div><h3>' + L('حقيبتي', 'Inventory') + '</h3><div class="li">⚛️ ' + L('ذرات ذهبية', 'Golden atoms') + ' <bdi>' + S.orbs.length + '/20</bdi></div><div class="li">🗺️ ' + L('مناطق مكتشفة', 'Areas found') + ' <bdi>' + S.visited.filter((v) => v[1] !== ':').length + '/' + AREAS.length + '</bdi></div><div class="li">🙋 ' + L('ناس ساعدتهم', 'People helped') + ' <bdi>' + helpedCount() + '/' + helpers.length + '</bdi></div><div class="li">🚗 ' + L('مركبات', 'Vehicles') + ' <bdi>' + S.owned.length + '/' + CARS.length + '</bdi></div><h3>' + L('الشارات', 'Badges') + '</h3><div class="grid">' + Object.keys(G.BADGES).map((k) => { const b = G.BADGES[k], on = S.badges.includes(k); return '<div class="card v ' + (on ? 'sel' : 'locked') + '"><div class="ico">' + (on ? b[0] : '🔒') + '</div><b>' + L(b[1], b[2]) + '</b><small>' + L(b[3], b[4]) + '</small></div>'; }).join('') + '</div>';
   });
 }
-function openSettings() {
+function openSettings(stack) {
   UI.panel('⚙️ ' + L('الإعدادات', 'Settings'), (el) => {
     const seg = (name, list, val, on) => '<p>' + name + '</p><div class="row">' + list.map(([k, t]) => '<button class="btn ' + (val === k ? 'on' : '') + '" data-' + on + '="' + k + '">' + t + '</button>').join('') + '</div>';
+    const range = (k, name) => '<label>' + name + '<input type="range" min="0" max="100" value="' + Math.round(S.vol[k] * 100) + '" data-v="' + k + '"></label>';
+    const extra = () => '<h3>' + L('مستوى الصوت', 'Volume') + '</h3>' + range('master', L('العام', 'Master')) + range('music', L('الموسيقى', 'Music')) + range('sfx', L('المؤثرات', 'Effects')) + range('voice', L('الأصوات المسجلة', 'Voice')) +
+      '<h3>' + L('التحكم', 'Controls') + '</h3><label>' + L('حساسية الكاميرا', 'Camera sensitivity') + '<input type="range" min="50" max="200" value="' + Math.round(S.sens * 100) + '" data-sens></label>' +
+      (navigator.vibrate ? '<div class="row"><button class="btn ' + (S.vibe ? 'on' : '') + '" data-vibe>' + L('الاهتزاز عند الصدمات', 'Vibration on crashes') + '</button></div>' : '') +
+      '<div class="row">' + (document.fullscreenEnabled ? '<button class="btn" data-full>' + L('ملء الشاشة', 'Fullscreen') + '</button>' : '') + '<button class="btn" data-def>' + L('الإعدادات الافتراضية', 'Restore defaults') + '</button>' + (menu.hasBackup() ? '<button class="btn" data-bk>' + L('استرجاع التقدم السابق', 'Restore previous progress') + '</button>' : '') + '</div><p class="hint">' + L('لجهاز ضعيف اختر جودة الرسوم «خفيفة».', 'On a weak device choose Low graphics.') + '</p>';
     const draw = () => {
-      el.innerHTML = seg(L('اللغة', 'Language'), [['ar', 'العربية'], ['en', 'English']], S.lang, 'l') + seg(L('جودة الرسوم', 'Graphics'), [['auto', L('تلقائي', 'Auto')], ['low', L('خفيفة', 'Low')], ['med', L('متوسطة', 'Medium')], ['high', L('عالية', 'High')]], S.q, 'q') + seg(L('المؤثرات', 'Sound'), [[true, L('تشغيل', 'On')], [false, L('إيقاف', 'Off')]], S.sound, 's') + seg(L('الموسيقى', 'Music'), [[true, L('تشغيل', 'On')], [false, L('إيقاف', 'Off')]], S.music, 'm') + seg(L('الطقس', 'Weather'), [['auto', L('متغير', 'Changing')], ['clear', L('صحو', 'Clear')], ['rain', L('مطر', 'Rain')], ['fog', L('ضباب', 'Fog')]], forced || 'auto', 'w') + seg(L('الوقت', 'Time'), [['0.72', L('ذهبية', 'Golden')], ['0.3', L('صباح', 'Morning')], ['0.5', L('ظهر', 'Noon')], ['0.74', L('غروب', 'Sunset')], ['0.9', L('ليل', 'Night')]], '', 't') + '<p class="hint">' + L('تغيير اللغة أو الجودة يعيد تحميل اللعبة (التقدم محفوظ).', 'Language or graphics changes reload the game (progress is kept).') + '</p><button class="btn" data-r>' + L('مسح التقدم والبدء من جديد', 'Erase progress') + '</button>';
+      el.innerHTML = seg(L('اللغة', 'Language'), [['ar', 'العربية'], ['en', 'English']], S.lang, 'l') + seg(L('جودة الرسوم', 'Graphics'), [['auto', L('تلقائي', 'Auto')], ['low', L('خفيفة', 'Low')], ['med', L('متوسطة', 'Medium')], ['high', L('عالية', 'High')]], S.q, 'q') + seg(L('المؤثرات', 'Sound'), [[true, L('تشغيل', 'On')], [false, L('إيقاف', 'Off')]], S.sound, 's') + seg(L('الموسيقى', 'Music'), [[true, L('تشغيل', 'On')], [false, L('إيقاف', 'Off')]], S.music, 'm') + seg(L('الطقس', 'Weather'), [['auto', L('متغير', 'Changing')], ['clear', L('صحو', 'Clear')], ['rain', L('مطر', 'Rain')], ['fog', L('ضباب', 'Fog')]], forced || 'auto', 'w') + seg(L('الوقت', 'Time'), [['0.72', L('ذهبية', 'Golden')], ['0.3', L('صباح', 'Morning')], ['0.5', L('ظهر', 'Noon')], ['0.74', L('غروب', 'Sunset')], ['0.9', L('ليل', 'Night')]], '', 't') + '<p class="hint">' + L('تغيير اللغة أو الجودة يعيد تحميل اللعبة (التقدم محفوظ).', 'Language or graphics changes reload the game (progress is kept).') + '</p><button class="btn" data-r>' + L('مسح التقدم والبدء من جديد', 'Erase progress') + '</button>' + extra();
       el.querySelectorAll('[data-l],[data-q]').forEach((b) => (b.onclick = () => { if (b.dataset.l) S.lang = b.dataset.l; else { S.q = b.dataset.q; S.perf = 0; } save(true); location.reload(); }));
       el.querySelectorAll('[data-s],[data-m]').forEach((b) => (b.onclick = () => { if (b.dataset.s) S.sound = b.dataset.s === 'true'; else S.music = b.dataset.m === 'true'; save(); setSound(S.sound, S.music); syncSound(); draw(); }));
+      el.querySelectorAll('[data-v]').forEach((r) => (r.oninput = () => { S.vol[r.dataset.v] = r.value / 100; save(); setSound(S.sound, S.music); syncSound(); }));
+      el.querySelector('[data-sens]').oninput = (e) => { S.sens = e.target.value / 100; save(); };
+      const q = (s) => el.querySelector(s);
+      if (q('[data-vibe]')) q('[data-vibe]').onclick = () => { S.vibe = !S.vibe; save(); draw(); };
+      if (q('[data-full]')) q('[data-full]').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
+      q('[data-def]').onclick = () => { Object.assign(S, { vol: { master: 1, music: 1, sfx: 1, voice: 1 }, sens: 1, vibe: true, sound: true, music: true }); save(); setSound(true, true); syncSound(); draw(); };
+      if (q('[data-bk]')) q('[data-bk]').onclick = () => menu.restore();
       el.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { forced = b.dataset.w === 'auto' ? null : b.dataset.w; draw(); }));
       el.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { dayT = +b.dataset.t; }));
       let sure = 0; el.querySelector('[data-r]').onclick = (e) => { if (!sure++) { e.target.textContent = L('اضغط مرة أخرى للتأكيد', 'Tap again to confirm'); return; } resetSave(); location.reload(); };
     };
     draw();
-  });
+  }, { stack: stack === true });
 }
 function startJob(k) { if (cur || flying()) { UI.closeAll(); return UI.toast(L('اطلع للشارع أولاً', 'Go outside first')); } jobs.start(k); }
-function menuInGame() {
-  UI.panel('☰ ' + L('القائمة', 'Menu'), (el) => {
-    const items = [['📋', L('المهمات', 'Missions'), openMissions], ['📦', delivery.active ? L('إلغاء التوصيل', 'Cancel delivery') : L('توصيل طلبات', 'Delivery'), () => { if (delivery.active) { delivery.cancel(); UI.closeAll(); } else { jobs.cancel(true); delivery.start(); } }], ...(jobs.kind ? [['', L('خلص الشغل', 'End shift'), () => { jobs.cancel(); UI.closeAll(); }]] : [['', L('شغل تاكسي', 'Taxi job'), () => startJob('taxi')], ['', L('باص الكوستر', 'Coaster line'), () => startJob('coaster')]]), ['🗺️', L('الخريطة', 'Map'), openMap], ['🚗', L('المرآب', 'Garage'), openGarage], ['🧑‍🔬', L('الشخصية', 'Character'), openCreator], ['🏅', L('ملفي', 'Profile'), openProfile], ['👥', L('اللعب الجماعي', 'Multiplayer'), openMulti], ['📢', L('استدعاء السيارة', 'Call my car'), () => { UI.closeAll(); summon(); }], ['🏛️', L('انتقل إلى المقر', 'Go to HQ'), () => { UI.closeAll(); if (cur) exitLab(); teleport(PLACES.hq.x, PLACES.hq.z + 18); }], ['❓', L('طريقة اللعب', 'How to play'), openHelp], ['⚙️', L('الإعدادات', 'Settings'), openSettings]];
-    el.innerHTML = '<div class="grid">' + items.map((i, n) => '<button class="tile" data-i="' + n + '"><span>' + i[0] + '</span>' + i[1] + '</button>').join('') + '</div><a class="btn" href="/">' + L('العودة إلى منصة VLab', 'Back to VLab') + '</a>';
-    el.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => items[+b.dataset.i][2]()));
-  });
+let paused = false, menu = null;
+function toMenu() {
+  if (!started) return;
+  if (cur) exitLab(); UI.closeAll(); stopAuto(); paused = false;
+  S.pos = [Math.round(player.pos.x), Math.round(player.pos.z)]; save(true);
+  started = false; document.body.classList.remove('playing', 'driving'); engine(false, 0, false); siren(0); crowd(0); ambience(0.15, 0); radioInCar(false); menu.show();
 }
+function play() {
+  menu.hide(); initAudio(); W.warm(player.pos.x, player.pos.z);
+  document.body.classList.add('playing'); started = true; camPos.set(player.pos.x, player.pos.y + 4, player.pos.z + 8);
+  if (!S.started) return openCreator();
+  if (NET.pending) return openMulti();
+  setTimeout(() => UI.coach('happy', L('نوّرت عمّان من جديد، اشتقنالك!', 'Welcome back! Amman missed you.'), 'ar-8'), 700);
+}
+function menuInGame() {
+  if (!started) return;
+  UI.panel(L('اللعبة متوقفة', 'Paused'), (el, shut) => {
+    const items = [['📋', L('المهمات', 'Missions'), openMissions], ['📦', delivery.active ? L('إلغاء التوصيل', 'Cancel delivery') : L('توصيل طلبات', 'Delivery'), () => { if (delivery.active) { delivery.cancel(); UI.closeAll(); } else { jobs.cancel(true); delivery.start(); } }], ...(jobs.kind ? [['', L('خلص الشغل', 'End shift'), () => { jobs.cancel(); UI.closeAll(); }]] : [['', L('شغل تاكسي', 'Taxi job'), () => startJob('taxi')], ['', L('باص الكوستر', 'Coaster line'), () => startJob('coaster')]]), ['🗺️', L('الخريطة', 'Map'), openMap], ['🚗', L('المرآب', 'Garage'), openGarage], ['🧑‍🔬', L('الشخصية', 'Character'), openCreator], ['🏅', L('ملفي', 'Profile'), openProfile], ['👥', L('اللعب الجماعي', 'Multiplayer'), openMulti], ['📢', L('استدعاء السيارة', 'Call my car'), () => { UI.closeAll(); summon(); }], ['🏛️', L('انتقل إلى المقر', 'Go to HQ'), () => { UI.closeAll(); if (cur) exitLab(); teleport(PLACES.hq.x, PLACES.hq.z + 18); }], ['❓', L('طريقة اللعب', 'How to play'), openHelp], ['⚙️', L('الإعدادات', 'Settings'), openSettings]];
+    const top = [['r', L('متابعة اللعب', 'Resume'), 'pri'], ...(active ? [['x', L('إعادة المهمة', 'Restart mission'), '']] : []), ['s', L('الإعدادات', 'Settings'), ''], ['m', L('القائمة الرئيسية', 'Main menu'), ''], ['e', L('الخروج إلى VLab', 'Exit to VLab'), '']];
+    el.innerHTML = top.map((t) => '<button class="btn wide ' + t[2] + '" data-p="' + t[0] + '">' + t[1] + '</button>').join('') + '<div class="grid">' + items.filter((i) => i[2] !== openSettings).map((i, n) => '<button class="tile" data-i="' + n + '"><span>' + i[0] + '</span>' + i[1] + '</button>').join('') + '</div>';
+    const acts = { r: shut, x: () => startMission(active.m.id), s: openSettingsStack, m: toMenu, e: () => menu.exit() };
+    el.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { sfx('click'); acts[b.dataset.p](); }));
+    items.splice(0, items.length, ...items.filter((i) => i[2] !== openSettings));
+    el.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => items[+b.dataset.i][2]()));
+  }, { onClose: () => (paused = false) });
+  paused = !NET.room;
+}
+const openSettingsStack = () => openSettings(true);
 function openHelp() {
   UI.panel('❓ ' + L('طريقة اللعب', 'How to play'), (el) => { el.innerHTML = '<div class="li">' + (TOUCH ? L('وأنت ماشي: العصا للحركة، وأزرار «اركض» و«نط» و«اركب». وأنت بالسيارة: «يسار» و«يمين» و«بنزين» و«فرامل» و«درفت» و«انزل». اسحب الشاشة لتدوير الكاميرا.', 'On foot: joystick, Run, Jump, Get in. Driving: Left, Right, Gas, Brake, Drift, Get out. Drag the screen to look.') : L('WASD للحركة، الفأرة (سحب) للكاميرا، Shift للركض، Space للقفز أو الفرامل، G للزامور، T للراديو.', 'WASD to move, drag to look, Shift to run, Space to jump or brake, G for horn, T for radio.')) + '</div><div class="li">' + L('🚗 زر السيارة (F): اركب أو انزل أو استدعِها.', '🚗 Car button (F): get in, out, or call it.') + '</div><div class="li">' + L('✋ زر التفاعل (E): ادخل المباني وتحدّث وجرّب.', '✋ Use (E): enter, talk, experiment.') + '</div><div class="li">' + L('🟦 اتبع الأسهم الزرقاء إلى هدفك. M للخريطة.', '🟦 Follow the blue arrows. M for the map.') + '</div><div class="li">' + L('❓ ناس في الشوارع بدهم مساعدتك بسؤال علمي: النقط البرتقالية على الخريطة.', '❓ People around town need help with a science question: the orange dots on the map.') + '</div><div class="li">' + L('🔍 كبّر الخريطة: أزرار + و − تحت الخريطة الصغيرة، وداخل الخريطة الكبيرة بإصبعين أو بعجلة الفأرة.', '🔍 Zoom the map: + and − under the small map; in the big map pinch or use the mouse wheel.') + '</div><div class="li">' + L('⭐ النجوم تفتح مركبات جديدة. بلا أخطاء = 3 نجوم.', '⭐ Stars unlock vehicles. No mistakes = 3 stars.') + '</div><div class="li">' + L('🚦 احترم الإشارة الحمراء.', '🚦 Stop at red lights.') + '</div><div class="li">' + L('📻 راديو السيارة: زر الراديو أو R، و N للمحطة التالية. الإذاعات بثّ مباشر من الإنترنت (قائمة radio-browser.info).', '📻 Car radio: radio button or R, N for next. Live internet streams (radio-browser.info list).') + '</div><div class="li">' + L('🚙 بتقدر تاخد أي سيارة، بس إذا صدمت فيها أو قطعت الإشارة بتلحقك الشرطة.', '🚙 You can take any car, but crash it or run a red light and the police will follow.') + '</div><p class="hint">' + L('الشخصيات من مكتبة Microsoft Rocketbox (رخصة MIT).', 'Characters: Microsoft Rocketbox library (MIT licence).') + '<br>' + L('مجسمات السيارات: ', 'Car models: ') + '<bdi dir="ltr">Flagship Luxury Saloon, V12 Grand Tourer, Mid-Engine Supercar, Electric Luxury Fastback, Luxury Seven-Seat SUV, Luxury Crew-Cab Pickup, Desert Performance Pickup, VIP Luxury Van by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0</bdi>' + L(' (معدّلة: مبسّطة للعبة).', ' (modified: simplified for the game).') + '</p>'; });
 }
@@ -736,7 +771,8 @@ let last = performance.now(), frames = 0, fpsT = 0, fps = 60, cullT = 0, menuOrb
 function ease(l) {
   perfL = Math.max(0, Math.min(3, l)); if (!perfL) return;
   const desk = !!postRef;
-  post = null; dynScale = desk ? [1, 0.95, 0.85, 0.65][perfL] : [1, 0.85, 0.75, 0.65][perfL];
+  if (perfL >= 2) post = null; /* الانعكاس الحقيقي يبقى في الدرجة الأولى، والدقة لا تنزل لحد التبكسل */
+  dynScale = desk ? [1, 0.95, 0.9, 0.85][perfL] : [1, 0.92, 0.88, 0.82][perfL];
   if (perfL >= 2) { sun.castShadow = false; if (lights) lights.lite(); }
   setPx();
 }
@@ -750,6 +786,7 @@ function watchFps() {
 const test = { paused: false };
 function step(dt) {
   gameT += dt;
+  if (started) stats().time += dt;
   if (!started) { const a = gameT * 0.05, c = area('citadel'); const cy = terrainH(c.x, c.z); camera.position.set(c.x + Math.cos(a) * 190, cy + 62, c.z + Math.sin(a) * 190); camera.lookAt(c.x, cy + 4, c.z); updateSky(dt * 0.2); updateVehicles(dt); cullT -= dt; if (cullT < 0) { cullT = 0.1; W.update(c.x, c.z, 1); } return; }
   const inp = UI.open ? { x: 0, y: 0 } : moveInput();
   frameN++;
@@ -783,13 +820,14 @@ function render() {
 function loop(now) {
   requestAnimationFrame(loop); const real = Math.min(0.15, Math.max(0, (now - last) / 1000)); last = now; if (test.paused || document.hidden) return;
   const n = Math.max(1, Math.ceil(real / 0.05 - 0.01)), dt = real / n;
-  for (let i = 0; i < n; i++) step(dt);
+  if (!paused) for (let i = 0; i < n; i++) step(dt);
   render();
   frames++; fpsT += real; if (fpsT > 2.5) { fps = frames / fpsT; frames = 0; fpsT = 0; watchFps(); }
 }
 
 /* ---------- الإقلاع ---------- */
 const law = createLaw({ player, S, save, UI, L, W, POIS, signalGreen, gameT: () => gameT, sfx, busy: () => !!cur || ride.on || flying(), goTo: (x, z) => goTo(x, z), repair: () => { repairOwn(); if (player.veh) repairCar(player.veh.m); }, stop: () => { stopAuto(); if (player.inCar) { player.veh.vx = player.veh.vz = player.veh.w = 0; player.carV = 0; } } });
+$('#obj b').onclick = () => $('#obj').classList.toggle('min');
 vehEnv.violation = law.violation; vehEnv.hurt = law.hurt;
 $('#dmg').onclick = () => { if (!player.inCar) return; if (S.coins < 10) return UI.toast(L('التصليح بـ10 🪙', 'Repair costs 10 🪙')); S.coins -= 10; repairCar(player.veh.m); player.veh.warned = false; save(); sfx('ok'); UI.toast(L('🔧 تصلّحت السيارة ‎−10 🪙', '🔧 Car repaired −10 🪙')); };
 let lights = null, controls = null;
@@ -808,13 +846,14 @@ function boot() {
   spotsList = initSecrets({ say: (id, ms) => setTimeout(() => { if (S.lang === 'ar' && (id !== 'ar-18' || flying())) voice(id, 1, 0, true); }, ms || 0), S, W, scene, player, look, save, sfx, engine, siren, UI, area, BOUNDS, terrainH, groundY, nearestRoad, roadDist, collide, obstacles, POIS, vehicles, spawnAt });
   $('#bJump').addEventListener('pointerdown', () => { if (flying()) keys.Space = true; }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('#bJump').addEventListener(ev, () => { if (flying()) keys.Space = false; });
   $('#toasts').innerHTML = ''; player.h = 0; look.yaw = Math.PI;
-  $('#loading').hidden = true; $('#start').hidden = false; $('#playBtn').textContent = S.started ? L('تابع المغامرة', 'Continue') : L('ابدأ المغامرة', 'Start adventure');
-  $('#playBtn').onclick = () => { initAudio(); if (S.started) setTimeout(() => UI.coach('happy', L('نوّرت عمّان من جديد، اشتقنالك!', 'Welcome back! Amman missed you.'), 'ar-8'), 700); $('#start').hidden = true; document.body.classList.add('playing'); started = true; camPos.set(player.pos.x, player.pos.y + 4, player.pos.z + 8); if (!S.started) openCreator(); else if (NET.pending) openMulti(); };
-  $('#langBtn').onclick = () => { S.lang = S.lang === 'ar' ? 'en' : 'ar'; save(true); location.reload(); };
+  $('#loading').hidden = true;
+  menu = createMenu({ play, toMenu, openSettings: () => openSettings(true), openHelp, playing: () => started, freeze: () => { started = false; }, playMission: (id) => { play(); startMission(id); } });
+  menu.show();
   NET.pending = /[?&]room=/.test(location.search);
   setInterval(() => { if (started && !cur) { S.pos = [Math.round(player.pos.x), Math.round(player.pos.z)]; save(); } }, 4000);
   addEventListener('pagehide', () => { if (started) { const p = cur ? player.back : player.pos; S.pos = [Math.round(p.x), Math.round(p.z)]; save(true); } NET.leave(); });
   requestAnimationFrame(loop);
+  if (menu.autoStart()) play();
 }
 /* خطّاف للاختبار الآلي */
 controls = setupControls({ keys, L, player }); controls(null);

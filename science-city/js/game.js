@@ -23,7 +23,7 @@ export const BADGES = {
   team: ['🤝', 'روح الفريق', 'Team spirit', 'أنجز تحدياً جماعياً', 'Finish a team challenge'],
   helper: ['🏘️', 'ابن البلد', 'Good neighbour', 'ساعد 10 من أهالي عمّان', 'Help 10 people around Amman']
 };
-export function badge(id) { if (S.badges.includes(id)) return; S.badges.push(id); save(); const b = BADGES[id]; sfx('win'); UI.banner(b[0] + ' ' + L(b[1], b[2]), L('شارة جديدة', 'New badge')); }
+export function badge(id) { if (S.badges.includes(id)) return; S.badges.push(id); (S.badgeAt || (S.badgeAt = {}))[id] = today(); save(); const b = BADGES[id]; sfx('win'); UI.banner(b[0] + ' ' + L(b[1], b[2]), L('شارة جديدة', 'New badge')); }
 export const totalStars = () => Object.values(S.stars).reduce((a, b) => a + b, 0);
 export const carUnlocked = (c) => !c.req || (S.stars[c.req] || 0) >= 2;
 export const buyCar = (id) => { const c = CARS.find((x) => x.id === id); if (S.owned.includes(id)) return true; if (!carUnlocked(c) || S.coins < c.price) return false; S.coins -= c.price; S.owned.push(id); save(true); return true; };
