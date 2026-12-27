@@ -1,5 +1,6 @@
 /* شغل السواقة: تاكسي يوصل راكب لمشواره، وباص كوستر على خط فيه مواقف يحمّل وينزّل */
 import { THREE, canvasTex } from './core.js';
+import { voice } from './audio.js';
 import { CHAR_KEYS, makeHuman, animHuman } from './actors.js';
 import { groundY } from './world.js';
 import { pickStops } from './delivery.js';
@@ -59,6 +60,9 @@ export function createJobs({ S, save, L, UI, sfx, scene, player, dest, reroute, 
   const door = () => { const h = player.carH; return { x: player.pos.x - Math.cos(h) * 1.5 + Math.sin(h) * 0.9, z: player.pos.z + Math.sin(h) * 1.5 + Math.cos(h) * 0.9 }; };
 
   /* يجهّز المحطة: الشارع، الرصيف، والناس المنتظرين */
+  /* أصوات الركاب والسائق: كل عبارة بوقتها، ولا تتكرر قبل دقيقة ونص */
+  const spoke = {};
+  const talk = (ids, ms) => { const now = performance.now() / 1000, free = ids.filter((i) => !spoke[i] || now - spoke[i] > 90); if (!free.length || S.lang !== 'ar') return; const id = free[Math.random() * free.length | 0]; spoke[id] = now; setTimeout(() => voice(id, 1, 0), ms || 0); };
   const prepare = () => {
     const a = job.list[job.i], r = a, sw = { x: a.wx, z: a.wz }, ux = Math.sin(a.h), uz = Math.cos(a.h), face = Math.atan2(a.x - a.wx, a.z - a.wz);
     Object.assign(a, { sx: a.x, sz: a.z });
@@ -109,6 +113,8 @@ export function createJobs({ S, save, L, UI, sfx, scene, player, dest, reroute, 
       w.to = { x: a.wx + (Math.random() - 0.5) * 5, z: a.wz + (Math.random() - 0.5) * 5 }; w.after = 'leave';
     }
     job.on -= off;
+    if (job.kind === 'taxi') talk(off ? ['r-6'] : [/عبدون/.test(a.ar) ? 'r-1' : /صويلح/.test(a.ar) ? 'r-2' : 'k-1'], off ? 500 : 200);
+    else talk(off ? ['r-3', 'r-4'] : ['r-5', 'n-2'], 200);
     if (off && job.kind === 'taxi') { const fare = 8 + Math.round(job.dist / 60); S.coins += fare; save(); sfx('coin'); UI.toast(L('وصل الراكب، الأجرة ' + fare + ' عملة', 'Fare: ' + fare + ' coins'), 3500); }
     else if (off) UI.toast(L('نزل ' + off, off + ' got off'), 2000);
     for (const w of job.waiting) { w.to = p; w.after = 'board'; }
@@ -141,7 +147,7 @@ export function createJobs({ S, save, L, UI, sfx, scene, player, dest, reroute, 
         if (!w.to) { animHuman(w.m, 'idle', 0, dt, 0); continue; }
         const g = w.m.position, dx = w.to.x - g.x, dz = w.to.z - g.z, d = Math.hypot(dx, dz), step = 2.4 * dt;
         if (d <= Math.max(step, 0.5)) {
-          if (w.after === 'board' && job) { job.on++; drop(w); job.waiting = job.waiting.filter((q) => q !== w); if (job.kind === 'coaster') { S.coins += 3; save(); sfx('coin'); } aim(); }
+          if (w.after === 'board' && job) { job.on++; drop(w); job.waiting = job.waiting.filter((q) => q !== w); if (!job.waiting.length) talk(job.kind === 'taxi' ? ['k-3'] : ['k-2'], 900); if (job.kind === 'coaster') { S.coins += 3; save(); sfx('coin'); } aim(); }
           else drop(w);
           continue;
         }
@@ -149,6 +155,7 @@ export function createJobs({ S, save, L, UI, sfx, scene, player, dest, reroute, 
       }
       if (!job) return;
       if (ownType() !== job.kind) { if (dest.set === job.d) dest.set = null; job = null; clear(); bare(); reroute(); return; }
+      if (job.on && player.inCar && Math.abs(player.carV) > 17) talk(['k-4']);
       if (dest.set !== job.d) { if (dest.set) return cancel(); dest.set = job.d; reroute(); }
       const a = job.list[job.i], near = Math.hypot(player.pos.x - a.sx, player.pos.z - a.sz) < 14;
       const stopped = player.inCar && player.veh && player.veh.own && near && Math.abs(player.carV) < 1.5;

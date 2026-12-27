@@ -1,7 +1,7 @@
 /* أبراج ومساجد عمّان المشهورة بأشكالها الحقيقية: نماذج أصلية مرسومة برمجياً اعتماداً على صور المباني نفسها */
 import { THREE, canvasTex, std, box, cyl, ball } from './core.js';
 
-export function towerBuilders({ W, addSolid, quality }) {
+export function towerBuilders({ W, addSolid, quality, EDGES }) {
   const lo = quality === 'low', N = lo ? 28 : 48;
   const lit = (m) => { (W.signMats || (W.signMats = [])).push(m); return m; };
   /* واجهة: خلية فيها 4 طوابق و4 فتحات، ونسخة ليلية شبابيكها مضيئة */
@@ -114,6 +114,54 @@ export function towerBuilders({ W, addSolid, quality }) {
         box(6, 0.8, 6, wood, x, h + 5.6, z, g); box(3.4, 2.4, 3.4, cream, x, h + 7.2, z, g); dome(1.8, x, h + 8.4, z); addSolid(a.x + x, a.z + z, 2.7, 2.7, 0);
       }
       addSolid(a.x, a.z, 20, 17, 0);
+    },
+    /* فورسيزنز (الدوار الخامس): برج حجري أبيض 15 طابقاً بواجهة زجاجية منحنية وقمة متدرجة */
+    fourseasons(g, a) {
+      const st = stoneWin('#f0ebdd', '#3d5668', 30, 40), gl = glass('#5d8fb0', '#47789b', '#eef2f4', false);
+      slab(g, 24, 8, 17, stoneWin('#e3dac2', '#33495a', 42, 36), 0, 0, 0);
+      slab(g, 17, 33, 10, st, 0, 8, -1);
+      shell(g, gl, 35, () => [5, 4, 0, 3.6], { y0: 8, rows: 1 });
+      shell(g, cream, 1, () => [5.4, 4.4, 0, 3.6], { y0: 43, rows: 1 });
+      for (const s of [-1, 1]) slab(g, 4.4, 37, 11.4, st, s * 8.4, 8, -1);
+      slab(g, 11, 5, 8, st, 0, 41, -1.5); slab(g, 6, 3, 5, cream, 0, 46, -1.5);
+      addSolid(a.x, a.z, 12, 9, 0);
+    },
+    /* أبراج إعمار: برجا مكاتب توأمان بإطار حجري وزجاج كحلي */
+    emmar(g, a) {
+      const gl = glass('#2c4a66', '#203a54', '#8fa6b8', false), st = stoneWin('#e4dac1', '#2c4258', 38, 44);
+      slab(g, 45, 7, 16, stoneWin('#d9cfb4', '#2f404c', 44, 34), 0, 0, 0);
+      for (const s of [-1, 1]) {
+        slab(g, 15, 44, 12, gl, s * 12, 7, 0);
+        for (const t of [-1, 1]) slab(g, 3, 46, 13, st, s * 12 + t * 7.2, 7, 0);
+        slab(g, 17.6, 2, 13.4, cream, s * 12, 51, 0); slab(g, 8, 4, 8, st, s * 12, 53, 0);
+      }
+      g.rotation.y = 0.074; addSolid(a.x, a.z, 22.5, 8, 0);
+    },
+    /* بوليفارد العبدلي: شارع مشاة بين عمارات حجرية، فوقه مظلات قماشية بيضاء ونخيل */
+    blvd(g, a) {
+      const st = [stoneWin('#dccbA6', '#34495a', 30, 44), stoneWin('#e8ddc3', '#3b5365', 40, 40), glass('#4b7a98', '#3d6884', '#d8cdb0', false)];
+      const tent = std(0xfaf8f2, { roughness: 0.55, side: THREE.DoubleSide }), leaf = std(0x3f7d3a, { roughness: 1 }), pave = std(0x8f9aa4, { roughness: 0.8 });
+      const busy = (x, z, hw, hd) => EDGES.some((e) => !e.tunnel && [0, 0.25, 0.5, 0.75, 1].some((t) => Math.abs(e.a.x + (e.b.x - e.a.x) * t - x) < hw + 3 && Math.abs(e.a.z + (e.b.z - e.a.z) * t - z) < hd + 3));
+      for (let k = 0; k < 8; k++) {
+        const x = -63 + k * 18;
+        for (const s of [-1, 1]) {
+          if (busy(a.x + x, a.z + s * 12, 8, 5)) continue;
+          const h = 18 + ((k + (s > 0 ? 1 : 0)) % 3) * 3;
+          slab(g, 16, h, 10, st[(k + (s > 0 ? 2 : 0)) % 3], x, 0, s * 12); slab(g, 16.6, 1, 10.6, cream, x, h, s * 12); slab(g, 16.3, 0.6, 10.3, cream, x, 4.2, s * 12);
+          slab(g, 14, 3.4, 0.3, dark, x, 0.3, s * 6.95);
+          addSolid(a.x + x, a.z + s * 12, 8, 5, 0);
+        }
+        if (busy(a.x + x, a.z, 8, 6)) continue;
+        box(18, 0.12, 14, pave, x, 0.08, 0, g);
+        if (k % 2 === 0) { /* مظلة مشدودة بقمة */
+          const geo = new THREE.ConeGeometry(9, 4.5, 4, 1, true); geo.rotateY(Math.PI / 4);
+          const m = new THREE.Mesh(geo, tent); m.position.set(x, 17.5, 0); m.scale.set(1.25, 1, 1.05); g.add(m);
+          cyl(0.12, 0.12, 6, steel, x, 21, 0, g, 6);
+        } else for (const s of [-1, 1]) {
+          cyl(0.18, 0.3, 5.5, wood, x, 2.75, s * 4.6, g, 7);
+          for (let i = 0; i < 7; i++) { const q = i / 7 * 6.2832, f = new THREE.Mesh(new THREE.ConeGeometry(0.4, 3, 4), leaf); f.position.set(x + Math.cos(q) * 1.2, 5.5, s * 4.6 + Math.sin(q) * 1.2); f.rotation.set(0, -q, -Math.PI / 2 - 0.35); f.scale.z = 0.25; g.add(f); }
+        }
+      }
     },
   };
 

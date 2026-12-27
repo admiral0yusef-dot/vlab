@@ -6,8 +6,8 @@ import { CHURCHES, MOSQUES } from './worship.js';
 import { MALLS } from './mallshapes.js';
 import { area } from './data.js';
 
-/* يصير true بعد إضافة تسجيل audio/adhan.mp3 */
-const HAS_ADHAN = false;
+/* تسجيلات الأستاذ يوسف: البياعين v، الناس p، مناداة الباص n، التكسي k، الأذان adhan */
+const HAS_ADHAN = true;
 const MARKET = ['balad', 'theatre', 'sweifieh', 'boulevard', 'jabal', 'gardens'];
 const mallAt = Object.values(MALLS).map((m) => [m.p.reduce((s, q) => s + q[0], 0) / m.p.length, m.p.reduce((s, q) => s + q[1], 0) / m.p.length]);
 const near = (list, p) => { let best = 1e9, at = null; for (const q of list) { const d = Math.hypot(q[0] - p.x, q[1] - p.z); if (d < best) { best = d; at = q; } } return [best, at]; };
@@ -47,10 +47,10 @@ export function soundscape(dt, o) {
   const set = (k, n) => Array.from({ length: n }, (_, i) => k + '-' + (i + 1));
   let who = null, wd = 14; for (const q of peds) { if (!q.g.visible) continue; const g = q.g.position, d = Math.hypot(g.x - p.x, g.z - p.z); if (d < wd) { wd = d; who = g; } }
   let said = false;
-  if (bus && bd < 20) said = say(['d-1', 'd-2'], ...ears(bus.x, bus.z));
-  else if (taxi && td < 14) said = say(['d-3'], ...ears(taxi.x, taxi.z));
-  else if (busy > 0.3) said = say(set('b', 6), 0.3 + busy * 0.45, Math.random() * 1.4 - 0.7);
-  else if (who && !player.inCar) said = say(set('s', 10), ...ears(who.x, who.z));
+  if (bus && bd < 20) said = say(set('n', 2), ...ears(bus.x, bus.z));
+  else if (taxi && td < 14) said = say(['k-1'], ...ears(taxi.x, taxi.z));
+  else if (market > 0.35 && night < 0.6) said = say(set('v', 6), 0.35 + market * 0.45, Math.random() * 1.4 - 0.7);
+  else if (who && !player.inCar) said = say(set('p', 8), ...ears(who.x, who.z));
   else if (car && player.inCar && cd < 10) said = say([Math.abs(player.carV) < 2 ? 'd-4' : Math.abs(player.carV) > 20 ? 'd-5' : 'd-6'], ...ears(car.x, car.z));
-  lifeT = said ? 35 + Math.random() * 30 : 5;
+  lifeT = said ? 30 + Math.random() * 30 : 5;
 }
