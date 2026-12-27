@@ -22,6 +22,7 @@ import { UI } from './ui.js';
 import { NET, nick } from './net.js';
 import { createRide } from './ride.js';
 import { createDelivery } from './delivery.js';
+import { createJobs } from './jobs.js';
 import { pushSnap, samplePeer, sendEvery } from './sync.js';
 import * as G from './game.js';
 import { initHelpers, updateHelpers, nearHelper, helpTalk, helpers, helpedCount, nameOf } from './helpers.js';
@@ -198,6 +199,7 @@ function updatePickups(dt) {
 let active = null; /* {m, stage: 0 اذهب، 1 تحدث، 2 جرّب، miss} */
 const dest = { set: null, path: null, t: 0 };
 const delivery = createDelivery({ S, save, L, UI, sfx, player, dest, flying: () => flying(), reroute: () => (routeT = 0) });
+const jobs = createJobs({ S, save, L, UI, sfx, scene, player, dest, reroute: () => (routeT = 0), ownType: () => ownCar() && ownCar().type, restoreCar: () => setCar(), takeCar: (stats, color) => { delivery.cancel(true); stopAuto(); ride.cancel(); leaveAll(); player.inCar = false; player.stats = stats; setOwn(stats, color); summon(); hopIn(); } });
 function startMission(id) {
   const m = MISSIONS.find((x) => x.id === id); if (!G.missionOpen(m)) return UI.toast(L('أنجز مهمتين أولاً', 'Finish two missions first'));
   active = { m, stage: cur && cur.id === m.lab ? 1 : 0, miss: 0 }; dest.set = null; if (cur && cur.id === 'earth') resetRocks();
@@ -355,7 +357,7 @@ let routeT = 0, path = null; const arrowGeo = (() => { const sh = new THREE.Shap
 const dot = new THREE.Object3D();
 function updateRoute(dt) {
   routeT -= dt; const o = objective();
-  if (routeT < 0) { routeT = 2.5; path = Math.hypot(o.x - player.pos.x, o.z - player.pos.z) > 25 ? route(player.pos.x, player.pos.z, o.x, o.z) : null; if (dest.set && !path) { dest.set = null; UI.toast(L('وصلت إلى وجهتك', 'You arrived')); } }
+  if (routeT < 0) { routeT = 2.5; path = Math.hypot(o.x - player.pos.x, o.z - player.pos.z) > 25 ? route(player.pos.x, player.pos.z, o.x, o.z) : null; if (dest.set && !dest.set.keep && !path) { dest.set = null; UI.toast(L('وصلت إلى وجهتك', 'You arrived')); } }
   let n = 0;
   if (path) { let skip = 9; const wave = performance.now() / 110; for (let i = 0; i < path.length - 1 && n < 48; i++) { const [ax, az] = path[i], [bx, bz] = path[i + 1], len = Math.hypot(bx - ax, bz - az); let k = skip; for (; k < len && n < 48; k += 5) { const x = lerp(ax, bx, k / len), z = lerp(az, bz, k / len), big = 0.8 + 0.3 * Math.max(0, Math.sin(wave - n * 0.9)); dot.position.set(x, groundY(x, z) + 0.45, z); dot.rotation.set(0, Math.atan2(bx - ax, bz - az), 0); dot.scale.setScalar(big); dot.updateMatrix(); routeDots.setMatrixAt(n++, dot.matrix); } skip = k - len; } }
   routeDots.count = n; routeDots.instanceMatrix.needsUpdate = true;
@@ -459,7 +461,7 @@ function openMap() {
     paint();
   }, { cls: 'full', onClose: () => off() });
 }
-function teleport(x, z) { delivery.cancel(true); ride.cancel(); stopFlight(); auto = null; W.warm(x, z); leaveAll(); player.inCar = false; player.pos.set(x, groundY(x, z) + 0.3, z); collide(player.pos, 1); player.model.visible = true; scene.add(player.model); engine(false, 0, false); summon(); camPos.set(x, player.pos.y + 8, z + 12); routeT = 0; }
+function teleport(x, z) { delivery.cancel(true); jobs.cancel(true); ride.cancel(); stopFlight(); auto = null; W.warm(x, z); leaveAll(); player.inCar = false; player.pos.set(x, groundY(x, z) + 0.3, z); collide(player.pos, 1); player.model.visible = true; scene.add(player.model); engine(false, 0, false); summon(); camPos.set(x, player.pos.y + 8, z + 12); routeT = 0; }
 
 /* ---------- القوائم ---------- */
 function openMissions() {
@@ -500,9 +502,10 @@ function openSettings() {
     draw();
   });
 }
+function startJob(k) { if (cur || flying()) { UI.closeAll(); return UI.toast(L('اطلع للشارع أولاً', 'Go outside first')); } jobs.start(k); }
 function menuInGame() {
   UI.panel('☰ ' + L('القائمة', 'Menu'), (el) => {
-    const items = [['📋', L('المهمات', 'Missions'), openMissions], ['📦', delivery.active ? L('إلغاء التوصيل', 'Cancel delivery') : L('توصيل طلبات', 'Delivery'), () => { if (delivery.active) { delivery.cancel(); UI.closeAll(); } else delivery.start(); }], ['🗺️', L('الخريطة', 'Map'), openMap], ['🚗', L('المرآب', 'Garage'), openGarage], ['🧑‍🔬', L('الشخصية', 'Character'), openCreator], ['🏅', L('ملفي', 'Profile'), openProfile], ['👥', L('اللعب الجماعي', 'Multiplayer'), openMulti], ['📢', L('استدعاء السيارة', 'Call my car'), () => { UI.closeAll(); summon(); }], ['🏛️', L('انتقل إلى المقر', 'Go to HQ'), () => { UI.closeAll(); if (cur) exitLab(); teleport(PLACES.hq.x, PLACES.hq.z + 18); }], ['❓', L('طريقة اللعب', 'How to play'), openHelp], ['⚙️', L('الإعدادات', 'Settings'), openSettings]];
+    const items = [['📋', L('المهمات', 'Missions'), openMissions], ['📦', delivery.active ? L('إلغاء التوصيل', 'Cancel delivery') : L('توصيل طلبات', 'Delivery'), () => { if (delivery.active) { delivery.cancel(); UI.closeAll(); } else { jobs.cancel(true); delivery.start(); } }], ...(jobs.kind ? [['', L('خلص الشغل', 'End shift'), () => { jobs.cancel(); UI.closeAll(); }]] : [['', L('شغل تاكسي', 'Taxi job'), () => startJob('taxi')], ['', L('باص الكوستر', 'Coaster line'), () => startJob('coaster')]]), ['🗺️', L('الخريطة', 'Map'), openMap], ['🚗', L('المرآب', 'Garage'), openGarage], ['🧑‍🔬', L('الشخصية', 'Character'), openCreator], ['🏅', L('ملفي', 'Profile'), openProfile], ['👥', L('اللعب الجماعي', 'Multiplayer'), openMulti], ['📢', L('استدعاء السيارة', 'Call my car'), () => { UI.closeAll(); summon(); }], ['🏛️', L('انتقل إلى المقر', 'Go to HQ'), () => { UI.closeAll(); if (cur) exitLab(); teleport(PLACES.hq.x, PLACES.hq.z + 18); }], ['❓', L('طريقة اللعب', 'How to play'), openHelp], ['⚙️', L('الإعدادات', 'Settings'), openSettings]];
     el.innerHTML = '<div class="grid">' + items.map((i, n) => '<button class="tile" data-i="' + n + '"><span>' + i[0] + '</span>' + i[1] + '</button>').join('') + '</div><a class="btn" href="/">' + L('العودة إلى منصة VLab', 'Back to VLab') + '</a>';
     el.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => items[+b.dataset.i][2]()));
   });
@@ -743,7 +746,7 @@ function step(dt) {
   updateCamera(dt);
   if (preview) { const fx = Math.sin(look.yaw), fz = Math.cos(look.yaw), y = player.pos.y; const wide = innerWidth > 760, side = wide ? (S.lang === 'ar' ? -1.2 : 1.2) : 0; preview.g.position.set(player.pos.x, y, player.pos.z); camera.position.set(player.pos.x + fx * 3.7 - fz * side, y + 1.55, player.pos.z + fz * 3.7 + fx * side); camera.lookAt(player.pos.x - fz * side, y + (wide ? 1 : 0.1), player.pos.z + fx * side); preview.m.rotation.y = look.yaw + Math.sin(gameT * 0.5) * 0.4; animHuman(preview.m, preview.a, gameT, dt, preview.a === 'walk' ? 2 : preview.a === 'run' ? 5 : 0); }
   if (cur) { for (const f of cur.anim) f(gameT, dt); }
-  else { updateVehicles(dt); law.update(dt, !!auto); updateNpcs(dt); updateHelpers(dt); updateCrowd(dt); updatePickups(dt); updateRace(); delivery.update(); updateRoute(dt); if (W.portals.sea) W.portals.sea.material.opacity = 0.4 + Math.sin(gameT * 3) * 0.12; cullT -= dt; if (cullT < 0) { cullT = 0.07; cull(); } }
+  else { updateVehicles(dt); law.update(dt, !!auto); updateNpcs(dt); updateHelpers(dt); updateCrowd(dt); updatePickups(dt); updateRace(); delivery.update(); jobs.update(dt); updateRoute(dt); if (W.portals.sea) W.portals.sea.material.opacity = 0.4 + Math.sin(gameT * 3) * 0.12; cullT -= dt; if (cullT < 0) { cullT = 0.07; cull(); } }
   updateSky(dt); updateRemotes(dt); sendPos(); updateHud(dt);
   if (lights) lights.update(dt, night, !!cur);
   streetLife(dt);
@@ -796,7 +799,7 @@ function boot() {
 }
 /* خطّاف للاختبار الآلي */
 controls = setupControls({ keys, L, player }); controls(null);
-window.SC = { delivery, dest, setTime: (v) => (dayT = v), get law() { return law; }, get lights() { return lights; }, get night() { return night; }, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
+window.SC = { jobs, startJob, delivery, dest, setTime: (v) => (dayT = v), get law() { return law; }, get lights() { return lights; }, get night() { return night; }, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
 boot();
 
 /* المرشد يعلّق بتعابير وجهه على ما يحدث */
@@ -862,7 +865,7 @@ function autoStep(dt) {
 }
 function autoUi() {
   const show = started && !cur && !UI.open && !flying() && !ride.on && (auto || (() => { const o = objective(); return Math.hypot(o.x - player.pos.x, o.z - player.pos.z) > 60; })());
-  autoBtn.hidden = !show; jumpBtn.hidden = !show || !!auto || net.race && net.race.on; const tj = L('⚡ انقلني فوراً', '⚡ Jump there'); if (jumpBtn.textContent !== tj) jumpBtn.textContent = tj; const t = auto ? L('⏹ أوقف القيادة التلقائية', '⏹ Stop auto drive') : L('🧭 خذني إلى المهمة', '🧭 Drive me there'); if (autoBtn.textContent !== t) autoBtn.textContent = t;
+  autoBtn.hidden = !show; jumpBtn.hidden = !show || !!auto || delivery.active || !!jobs.kind || net.race && net.race.on; const tj = L('⚡ انقلني فوراً', '⚡ Jump there'); if (jumpBtn.textContent !== tj) jumpBtn.textContent = tj; const t = auto ? L('⏹ أوقف القيادة التلقائية', '⏹ Stop auto drive') : L('🧭 خذني إلى المهمة', '🧭 Drive me there'); if (autoBtn.textContent !== t) autoBtn.textContent = t;
 }
 setInterval(autoUi, 300);
 
