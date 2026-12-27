@@ -78,7 +78,7 @@ export const SPEC = {
     top: [[-4.55, 1.36], [-4.46, 1.42], [0, 1.38], [4.3, 1.34], [4.55, 1.2]],
     roof: [[-4.53, 1.44], [-4.48, 2.7], [-4.1, 2.95], [0, 2.98], [4.1, 2.95], [4.44, 2.75], [4.5, 2.1], [4.53, 1.36]],
     ws: 4.05, rw: -4.3, pillars: [[3.35, .07, 'p'], [2.45, .05, 'p'], [1.5, .05, 'p'], [.55, .05, 'p'], [-.4, .05, 'p'], [-1.35, .05, 'p'], [-2.3, .05, 'p'], [-3.25, .06, 'p']], cp: -4.2, doors: [4.1, 3.35, 2.45], tumble: .08 },
-  coaster: { L: 3.45, W: 2.08, r: 0.4, fa: 2.35, ra: -1.55, gc: 0.36, mass: 3800, face: 'bus', stripe: 0x1f8a4c, bus: true,
+  coaster: { L: 3.45, W: 2.08, r: 0.4, fa: 2.35, ra: -1.55, gc: 0.36, mass: 3800, face: 'bus', stripe: 0x12b5b8, bus: true, coaster: true,
     top: [[-3.45, 1.38], [-3.36, 1.44], [0, 1.4], [3.1, 1.38], [3.36, 1.32], [3.45, 1.2]],
     roof: [[-3.43, 1.46], [-3.38, 2.35], [-3.0, 2.62], [0, 2.66], [2.6, 2.64], [3.05, 2.5], [3.3, 2.05], [3.42, 1.38]],
     ws: 2.85, rw: -3.2, pillars: [[2.2, .06, 'p'], [1.35, .045, 'p'], [.55, .045, 'p'], [-.25, .045, 'p'], [-1.05, .045, 'p'], [-1.85, .045, 'p'], [-2.65, .05, 'p']], cp: -3.15, doors: [2.95, 2.3, 1.45], tumble: .1 }
@@ -204,6 +204,8 @@ function atlas() {
     g.fillStyle = '#0f7a3d'; g.fillRect(32, 132, 192, 56); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.strokeRect(36, 136, 184, 48); g.fillStyle = '#ffffff'; g.font = '700 16px Cairo, Tahoma'; g.fillText('محافظة العاصمة', 128, 148); g.font = '900 28px Cairo, Tahoma'; g.fillText('تكسي عمّان', 128, 170); g.font = '800 54px Cairo, Tahoma'; g.fillStyle = '#0b3d91'; g.fillText('سرفيس', 384, 160);
     g.font = '800 42px Cairo, Tahoma'; g.fillStyle = '#ffffff'; g.fillText('شرطة السير', 640, 160);
     g.fillStyle = '#f7c61b'; g.fillRect(768, 128, 256, 64); g.fillStyle = '#141414'; g.font = '800 38px Cairo, Tahoma'; g.fillText('TAXI تكسي', 896, 161);
+    g.fillStyle = '#f7c61b'; g.fillRect(0, 192, 256, 64); g.fillStyle = '#0f5132'; g.font = '900 28px Cairo, Tahoma'; g.fillText('صويلح - وسط البلد', 128, 225, 244);
+    g.fillStyle = '#ffffff'; g.fillRect(256, 192, 256, 64); g.fillStyle = '#0b3d91'; g.fillText('صويلح - المحطة', 384, 225, 244);
     g.fillStyle = '#f4f4f2'; g.fillRect(768, 192, 256, 64); g.fillStyle = '#0b3d91'; g.fillText('سرفيس', 896, 225);
   });
   return atlasT;
@@ -298,7 +300,19 @@ function carGeos(type, lo) {
   if (s.clad) strip(body, s.ra + R, s.fa - R, 16, (z) => bot(z) - 0.002, (z) => bot(z) + 0.13, 0.012, TRIM, 0.8, 0);
   else strip(body, s.ra + R, s.fa - R, 16, (z) => bot(z), (z) => bot(z) + 0.05, 0.008, TRIM, 0.6, 0.2);
   if (s.stripe && !s.bus) strip(body, -L + 0.16, L - 0.3, 56, (z) => belt(z) - 0.2, (z) => belt(z) - 0.1, 0.014, s.stripe, 0.35, 0.3);
-  if (s.bus) { strip(body, -L + 0.14, L - 0.2, 56, (z) => Math.max(bot(z) + 0.1, 0.93), 1.06, 0.012, s.stripe, 0.4, 0.3); strip(body, -L + 0.14, L - 0.2, 56, (z) => Math.max(bot(z) + 0.05, 1.11), 1.16, 0.012, 0xd8a018, 0.4, 0.3); for (const z of s.doors) strip(body, z - 0.008, z + 0.008, 1, bot(z) + 0.1, belt(z) - 0.02, 0.008, 0x07080a, 0.9, 0, [-1]); }
+  if (s.coaster) {
+    /* كوستر أردني: نصف سفلي تركواز، شبك عفش على السقف، غمازات برتقالية، ولوحة الخط الصفراء */
+    strip(body, -L + 0.1, L - 0.12, 56, (z) => bot(z) + 0.09, 1.02, 0.03, 0x12b5b8, 0.35, 0.3);
+    const ry = 2.72;
+    for (const k of [1, -1]) { body.box(0.05, 0.05, 3.9, k * 0.78, ry + 0.16, -0.75, CHROME, 0.3, 1); for (let z = -2.6; z <= 1.1; z += 0.74) body.box(0.04, 0.18, 0.04, k * 0.78, ry + 0.06, z, CHROME, 0.3, 1); }
+    for (let z = -2.6; z <= 1.1; z += 0.74) body.box(1.56, 0.03, 0.05, 0, ry + 0.02, z, CHROME, 0.3, 1);
+    for (const [x, z, w, h, d, c] of [[-0.3, -1.9, 0.75, 0.34, 0.55, 0x1e293b], [0.34, -1.2, 0.55, 0.42, 0.4, 0x991b1b], [-0.2, -0.35, 0.9, 0.24, 0.6, 0x7c5a3a]]) body.box(w, h, d, x, ry + 0.04 + h / 2, z, c, 0.8, 0.05);
+    for (const k of [1, -1]) body.box(0.2, 0.11, 0.05, k * (hw - 0.22), P.botAt(L) + 0.34, L + 0.02, lit.amber, 0.25, 0.3);
+    body.box(1.0, 0.2, 0.04, 0, P.botAt(L) + 0.34, L + 0.012, DARK, 0.6, 0.4);
+  } else if (s.bus) {
+    strip(body, L - 1.5, L - 0.12, 14, (z) => bot(z) + 0.03, 0.92, 0.016, 0x3aa0e0, 0.35, 0.3);
+  }
+  if (s.bus && !s.coaster) { strip(body, -L + 0.14, L - 0.2, 56, (z) => Math.max(bot(z) + 0.1, 0.93), 1.06, 0.012, s.stripe, 0.4, 0.3); strip(body, -L + 0.14, L - 0.2, 56, (z) => Math.max(bot(z) + 0.05, 1.11), 1.16, 0.012, 0xd8a018, 0.4, 0.3); for (const z of s.doors) strip(body, z - 0.008, z + 0.008, 1, bot(z) + 0.1, belt(z) - 0.02, 0.008, 0x07080a, 0.9, 0, [-1]); }
   /* أقواس العجلات وبطانتها */
   for (const z of [s.fa, s.ra]) for (const k of [1, -1]) {
     const x = P.sideX(z, s.r + R * 0.6);
@@ -422,6 +436,11 @@ function carGeos(type, lo) {
       a.deco([-0.24, ys - 0.06, -0.165], [0.24, ys - 0.06, -0.165], [-0.24, ys + 0.06, -0.165], [0.24, ys + 0.06, -0.165], [0, 0, 1], scell);
       a.deco([0.24, ys - 0.06, -0.335], [-0.24, ys - 0.06, -0.335], [0.24, ys + 0.06, -0.335], [-0.24, ys + 0.06, -0.335], [0, 0, -1], scell);
     }
+    if (s.bus) {
+      const rc = cell(s.coaster ? 0 : 256, 192, 256, 64), z0 = -L + 0.55, z1 = z0 + 1.25, y0 = 1.06, y1 = 1.34, x = (z, y) => P.sideX(z, y) + 0.022;
+      a.deco([x(z1, y0), y0, z1], [x(z0, y0), y0, z0], [x(z1, y1), y1, z1], [x(z0, y1), y1, z0], [1, 0, 0], rc);
+      a.deco([-x(z0, y0), y0, z0], [-x(z1, y0), y0, z1], [-x(z0, y1), y1, z0], [-x(z1, y1), y1, z1], [-1, 0, 0], rc);
+    }
     if (s.sign) {
       const tc = s.sign === 'taxi' ? cell(32, 132, 192, 56) : s.sign === 'servees' ? cell(280, 132, 208, 56) : cell(520, 132, 240, 56);
       const za = s.doors[1] + 0.2, zc = za + 0.62, y0 = belt(za) - (s.sign === 'police' ? 0.22 : 0.46), y1 = y0 + 0.15;
@@ -493,6 +512,7 @@ const blobGeo = new Map(), blobMat = () => M.blob || (M.blob = new THREE.MeshBas
 
 /* ---------- السيارة ---------- */
 export function makeCar(type, color, own, driver) {
+  if (type === 'coaster' || type === 'citybus') color = 0xf4f6f8; /* الباصات بيضاء كما في شوارع عمّان */
   if (model(type)) return makeModelCar(type, color, own, driver);
   const G = carGeos(type), s = G.s, root = new THREE.Group(), tilt = new THREE.Group(); root.add(tilt);
   const paint = paintMat(color);
