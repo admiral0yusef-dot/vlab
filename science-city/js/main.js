@@ -27,6 +27,7 @@ import { createJobs } from './jobs.js';
 import { pushSnap, samplePeer, sendEvery } from './sync.js';
 import * as G from './game.js';
 import { createMenu, stats } from './menu.js';
+import { initBrt, updateBrt, nearStation, stations, paths as brtPaths, stationName } from './brt.js';
 import { buildStores, nearStore, cullStores, createMarket, worn } from './market.js';
 import { initHelpers, updateHelpers, nearHelper, helpTalk, helpers, helpedCount, nameOf } from './helpers.js';
 import { initCrowd, updateCrowd, loiterers } from './crowd.js';
@@ -279,6 +280,7 @@ function findNear() {
   for (const o of npcs) if (Math.hypot(p.x - o.x, p.z - o.z) < 3.6) return { label: L('تحدّث مع ', 'Talk to ') + T([o.n.ar, o.n.en]).split('—')[0], npc: o.n };
   const hp = nearHelper(p); if (hp) return { label: (S.helped[hp.d.id] ? L('تحدّث مع ', 'Talk to ') : L('ساعد ', 'Help ')) + nameOf(hp), help: hp };
   const shop = nearStore(p, 3.5); if (shop) return { label: L('اشتري من ', 'Shop at ') + L(shop.ar, shop.en), shop };
+  const brt = nearStation(p); if (brt) return { label: L('اركب الباص السريع (5 عملات)', 'Take the BRT (5 coins)'), brt };
   const rd = ride.prompt(); if (rd) return rd;
   const t = nearTarget(p); if (t) return { label: t.label, car: 1 };
   return null;
@@ -288,6 +290,7 @@ function interact() {
   if (UI.open) return; const n = near; if (!n) return;
   if (n.ride) return n.ride === 'off' ? ride.leave() : ride.join(n.ride); if (n.fly) return secretUse(n.fly); if (n.car) return toggleCar(); if (n.place) return enter(n.place); if (n.npc) return talk(n.npc);
   if (n.shop) return market.open(n.shop);
+  if (n.brt) return openBrt(n.brt);
   if (n.help) { player.emote = 'interact'; player.emoteT = 1.5; return helpTalk(n.help); }
   const s = n.st; player.emote = 'interact'; player.emoteT = 0.8;
   if (s.kind === 'exit') return exitLab(); if (s.kind === 'exp') return experiment(); if (s.kind === 'mentor') return mentor(cur.id); if (s.kind === 'board') return openMissions(); if (s.kind === 'garage') return openGarage(); if (s.kind === 'multi') return openMulti(); if (s.kind === 'profile') return openProfile();
@@ -417,6 +420,7 @@ function drawMap(g, w, h, cx, cz, scale, big) {
   for (const [color, thin, wide, match] of [['#33425c', big ? 0.35 : 2, 5, (c) => c >= 4], ['#6b7f9f', big ? 0.9 : 3, 8, (c) => c === 3 || c === 2], ['#d9b45a', big ? 1.8 : 4, 11, (c) => c < 2]]) {
     g.strokeStyle = color; g.lineWidth = big ? Math.max(thin, wide * scale) : thin * clamp(scale / 0.36, 0.7, 2);
     g.beginPath(); for (const e of roads) if (e.c <= minor && match(e.c)) { g.moveTo(X(e.a.x), Y(e.a.z)); g.lineTo(X(e.b.x), Y(e.b.z)); } g.stroke(); }
+  g.strokeStyle = '#ef4444'; g.lineWidth = big ? 3 : 2; for (const q of brtPaths) { g.beginPath(); q.forEach(([x, z], i) => (i ? g.lineTo(X(x), Y(z)) : g.moveTo(X(x), Y(z)))); g.stroke(); }
   if (path) { g.strokeStyle = '#22d3ee'; g.lineWidth = big ? 4 : 3; g.beginPath(); path.forEach(([x, z], i) => (i ? g.lineTo(X(x), Y(z)) : g.moveTo(X(x), Y(z)))); g.stroke(); }
   g.textAlign = 'center'; g.textBaseline = 'middle';
   if (big) mapNames(g, w, h, X, Y, big, roads);
@@ -525,6 +529,17 @@ function openSettings(stack) {
     draw();
   }, { stack: stack === true });
 }
+function openBrt(from) {
+  UI.panel(L('الباص سريع التردد', 'Amman BRT'), (el, close) => {
+    el.innerHTML = '<p class="hint">' + (from ? L('أنت في محطة ', 'You are at ') + stationName(from) + L('. الأجرة 5 عملات.', '. Fare 5 coins.') : L('الخط الأحمر على الخريطة. اذهب إلى أي محطة لتركب.', 'The red line on the map. Go to a station to ride.')) + '</p>' +
+      stations.filter((s) => s !== from).map((s) => '<div class="li">' + stationName(s) + '<button class="btn pri" data-s="' + s.id + '"' + (from && S.coins < 5 ? ' disabled' : '') + '>' + (from ? L('انزل هنا', 'Ride here') : L('دلّني', 'Guide me')) + '</button></div>').join('');
+    el.querySelectorAll('[data-s]').forEach((b) => (b.onclick = () => {
+      const to = stations.find((s) => s.id === b.dataset.s); close(); UI.closeAll();
+      if (from) { if (S.coins < 5) return; S.coins -= 5; save(true); teleport(to.x, to.z); sfx('door'); UI.toast(L('وصلت محطة ', 'Arrived at ') + stationName(to)); }
+      else { if (cur) exitLab(); dest.set = { name: L('محطة ', 'Station ') + stationName(to), x: to.x, z: to.z }; routeT = 0; }
+    }));
+  });
+}
 function startJob(k) { if (cur || flying()) { UI.closeAll(); return UI.toast(L('اطلع للشارع أولاً', 'Go outside first')); } jobs.start(k); }
 let paused = false, menu = null;
 function toMenu() {
@@ -543,7 +558,7 @@ function play() {
 function menuInGame() {
   if (!started) return;
   UI.panel(L('اللعبة متوقفة', 'Paused'), (el, shut) => {
-    const items = [['📋', L('المهمات', 'Missions'), openMissions], ['📦', delivery.active ? L('إلغاء التوصيل', 'Cancel delivery') : L('توصيل طلبات', 'Delivery'), () => { if (delivery.active) { delivery.cancel(); UI.closeAll(); } else { jobs.cancel(true); delivery.start(); } }], ...(jobs.kind ? [['', L('خلص الشغل', 'End shift'), () => { jobs.cancel(); UI.closeAll(); }]] : [['', L('شغل تاكسي', 'Taxi job'), () => startJob('taxi')], ['', L('باص الكوستر', 'Coaster line'), () => startJob('coaster')]]), ['', L('المطاعم والمحلات', 'Shops'), () => market.openList()], ['', L('حقيبتي', 'My bag'), () => market.openBag()], ['🗺️', L('الخريطة', 'Map'), openMap], ['🚗', L('المرآب', 'Garage'), openGarage], ['🧑‍🔬', L('الشخصية', 'Character'), openCreator], ['🏅', L('ملفي', 'Profile'), openProfile], ['👥', L('اللعب الجماعي', 'Multiplayer'), openMulti], ['📢', L('استدعاء السيارة', 'Call my car'), () => { UI.closeAll(); summon(); }], ['🏛️', L('انتقل إلى المقر', 'Go to HQ'), () => { UI.closeAll(); if (cur) exitLab(); teleport(PLACES.hq.x, PLACES.hq.z + 18); }], ['❓', L('طريقة اللعب', 'How to play'), openHelp], ['⚙️', L('الإعدادات', 'Settings'), openSettings]];
+    const items = [['📋', L('المهمات', 'Missions'), openMissions], ['📦', delivery.active ? L('إلغاء التوصيل', 'Cancel delivery') : L('توصيل طلبات', 'Delivery'), () => { if (delivery.active) { delivery.cancel(); UI.closeAll(); } else { jobs.cancel(true); delivery.start(); } }], ...(jobs.kind ? [['', L('خلص الشغل', 'End shift'), () => { jobs.cancel(); UI.closeAll(); }]] : [['', L('شغل تاكسي', 'Taxi job'), () => startJob('taxi')], ['', L('باص الكوستر', 'Coaster line'), () => startJob('coaster')]]), ['', L('الباص السريع', 'BRT'), () => openBrt(null)], ['', L('المطاعم والمحلات', 'Shops'), () => market.openList()], ['', L('حقيبتي', 'My bag'), () => market.openBag()], ['🗺️', L('الخريطة', 'Map'), openMap], ['🚗', L('المرآب', 'Garage'), openGarage], ['🧑‍🔬', L('الشخصية', 'Character'), openCreator], ['🏅', L('ملفي', 'Profile'), openProfile], ['👥', L('اللعب الجماعي', 'Multiplayer'), openMulti], ['📢', L('استدعاء السيارة', 'Call my car'), () => { UI.closeAll(); summon(); }], ['🏛️', L('انتقل إلى المقر', 'Go to HQ'), () => { UI.closeAll(); if (cur) exitLab(); teleport(PLACES.hq.x, PLACES.hq.z + 18); }], ['❓', L('طريقة اللعب', 'How to play'), openHelp], ['⚙️', L('الإعدادات', 'Settings'), openSettings]];
     const top = [['r', L('متابعة اللعب', 'Resume'), 'pri'], ...(active ? [['x', L('إعادة المهمة', 'Restart mission'), '']] : []), ['s', L('الإعدادات', 'Settings'), ''], ['m', L('القائمة الرئيسية', 'Main menu'), ''], ['e', L('الخروج إلى VLab', 'Exit to VLab'), '']];
     el.innerHTML = top.map((t) => '<button class="btn wide ' + t[2] + '" data-p="' + t[0] + '">' + t[1] + '</button>').join('') + '<div class="grid">' + items.filter((i) => i[2] !== openSettings).map((i, n) => '<button class="tile" data-i="' + n + '"><span>' + i[0] + '</span>' + i[1] + '</button>').join('') + '</div>';
     const acts = { r: shut, x: () => startMission(active.m.id), s: openSettingsStack, m: toMenu, e: () => menu.exit() };
@@ -808,7 +823,7 @@ function step(dt) {
   if (preview) { const fx = Math.sin(look.yaw), fz = Math.cos(look.yaw), y = player.pos.y; const wide = innerWidth > 760, side = wide ? (S.lang === 'ar' ? -1.2 : 1.2) : 0; preview.g.position.set(player.pos.x, y, player.pos.z); camera.position.set(player.pos.x + fx * 3.7 - fz * side, y + 1.55, player.pos.z + fz * 3.7 + fx * side); camera.lookAt(player.pos.x - fz * side, y + (wide ? 1 : 0.1), player.pos.z + fx * side); preview.m.rotation.y = look.yaw + Math.sin(gameT * 0.5) * 0.4; animHuman(preview.m, preview.a, gameT, dt, preview.a === 'walk' ? 2 : preview.a === 'run' ? 5 : 0); }
   if (cur) { for (const f of cur.anim) f(gameT, dt); }
   else { updateVehicles(dt); law.update(dt, !!auto); updateNpcs(dt); updateHelpers(dt); updateCrowd(dt); updatePickups(dt); updateRace(); delivery.update(); jobs.update(dt); updateRoute(dt); if (W.portals.sea) W.portals.sea.material.opacity = 0.4 + Math.sin(gameT * 3) * 0.12; cullT -= dt; if (cullT < 0) { cullT = 0.07; cull(); } }
-  if (!cur) cullStores(player.pos);
+  if (!cur) { cullStores(player.pos); updateBrt(dt, player.pos); }
   updateSky(dt); updateRemotes(dt); sendPos(); updateHud(dt);
   if (lights) lights.update(dt, night, !!cur);
   streetLife(dt);
@@ -850,7 +865,7 @@ function boot() {
   lights = createNightLights({ scene, W, player, real: Q() !== 'low' });
   if (S.q === 'auto' && S.perf) ease(S.perf);
   initHelpers({ scene, player, low: Q() === 'low', get time() { return gameT; } }); initCrowd(vehEnv, qp().crowd, qp().see);
-  setCar(); summon(); buildStores(scene);
+  setCar(); summon(); buildStores(scene); initBrt(scene);
   spotsList = initSecrets({ say: (id, ms) => setTimeout(() => { if (S.lang === 'ar' && (id !== 'ar-18' || flying())) voice(id, 1, 0, true); }, ms || 0), S, W, scene, player, look, save, sfx, engine, siren, UI, area, BOUNDS, terrainH, groundY, nearestRoad, roadDist, collide, obstacles, POIS, vehicles, spawnAt });
   $('#bJump').addEventListener('pointerdown', () => { if (flying()) keys.Space = true; }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('#bJump').addEventListener(ev, () => { if (flying()) keys.Space = false; });
   $('#toasts').innerHTML = ''; player.h = 0; look.yaw = Math.PI;
