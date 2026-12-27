@@ -722,7 +722,7 @@ function updatePeds(dt) {
     if (d > 180) { spawnPed(p); continue; }
     let threat = null; const g = p.g.position;
     if (d < 130) for (const v of vehicles) if (Math.abs(v.x - g.x) < 7 && Math.abs(v.z - g.z) < 7 && Math.hypot(v.vx, v.vz) > 3 && (v.state !== 'ai' || boxDist(v, g) < 0.8)) { threat = v; break; }
-    if (threat) { if (p.dodge <= 0 && threat === E.player.veh && R() < 0.3) { const [vol, pan] = ears(g.x, g.z); voice('d-5', vol * 0.8, pan); } p.dodge = 1.3; }
+    if (threat) { if (p.dodge <= 0 && threat === E.player.veh && R() < 0.3 && E.gameT - (p.shoutAll || shout.t) > 40) { shout.t = E.gameT; const [vol, pan] = ears(g.x, g.z); voice('d-5', vol * 0.8, pan); } p.dodge = 1.3; }
     let state = 'walk', speed = p.v;
     if (p.dodge > 0) { p.dodge -= dt; p.off = lerp(p.off, 1.7, Math.min(1, dt * 7)); state = p.dodge > 0.75 ? 'run' : 'wave'; speed = p.dodge > 0.75 ? 4 : 0; }
     else if (!p.cross) { p.off = lerp(p.off, 0, Math.min(1, dt * 1.4)); walkPed(p, dt); a = edgeAt(p, sideOff(p)); }
@@ -795,6 +795,7 @@ export function initVehicles(env, qp) {
   for (let i = 0; i < qp.cars; i++) addTraffic(i);
   for (let i = 0; i < qp.peds; i++) { const g = makePerson(PEOPLE[i % PEOPLE.length]); E.scene.add(g); const p = { g, ped: true, v: 0.95 + R() * 0.45, side: R() < 0.5 ? 1 : -1, off: 0, dodge: 0 }; spawnPed(p, 12); peds.push(p); }
 }
+const shout = { t: -99 };
 export function updateVehicles(dt) {
   const P = E.player;
   for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= dt) < 0) later.splice(i, 1)[0].fn();
