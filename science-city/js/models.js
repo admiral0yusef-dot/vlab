@@ -33,8 +33,9 @@ function load(name, level) {
   return wait.get(key);
 }
 /* تحميل دقة السير قبل بناء المدينة، بمهلة حتى لا تعلق اللعبة على شبكة بطيئة */
-export function loadModels(ms = 20000) {
-  return Promise.race([Promise.all([...new Set(Object.values(MODEL_OF))].map((n) => load(n, 'lo'))), new Promise((r) => setTimeout(r, ms))]);
+export function loadModels(ms = 20000, onStep) {
+  const names = [...new Set(Object.values(MODEL_OF))]; let done = 0;
+  return Promise.race([Promise.all(names.map((n) => Promise.resolve(load(n, 'lo')).then((r) => { if (onStep) onStep(++done, names.length); return r; }))), new Promise((r) => setTimeout(r, ms))]);
 }
 export const loadHi = (type) => (MODEL_OF[type] ? load(MODEL_OF[type], 'hi') : Promise.resolve(false));
 export const model = (type, level = 'lo') => (MODEL_OF[type] ? data.get(MODEL_OF[type] + '.' + level) : undefined);
