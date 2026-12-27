@@ -72,7 +72,7 @@ export function flyStep(dt, inp, keys) {
   const gy = E.terrainH(f.x, f.z), want = gy + (f.land ? 0 : f.alt);
   f.y += clamp(want - f.y, -34 * dt, (f.v > 20 ? 26 : 0) * dt);
   plane.g.position.set(f.x, f.y, f.z); plane.g.rotation.order = 'YXZ'; plane.g.rotation.set(clamp((f.y - want) * 0.01, -0.25, 0.25), f.yaw, f.roll);
-  P.pos.set(f.x, f.y, f.z); P.speed = 0; P.vy = 0; E.engine(true, f.v * 0.5, true, 'ev');
+  P.pos.set(f.x, f.y, f.z); P.speed = 0; P.vy = 0; E.engine(true, f.v * 0.5, true, false);
   if (f.land && f.y - gy < 4) { const r = E.nearestRoad(f.x, f.z); stopFlight(); P.pos.set(r.x, E.groundY(r.x, r.z) + 0.3, r.z); E.collide(P.pos, 1); E.sfx('coin'); E.say('ar-19'); E.UI.toast(L('هبطت بالسلامة. الطيارة رجعت لمكانها عند حصص أونلاين.', 'Landed. The plane is back at Hisas Online.'), 5000); }
 }
 export function flyCamera(dt, camera, camPos) {

@@ -6768,6 +6768,284 @@ window.__h3=window.__h3||function(KEY,flag,build,update,R){
   ['الزاوية الحرجة للألماس (n = 2.42) تقريبًا:','24.4°','41.8°','65.6°']];
 })();
 
+/* ===== الجولة الرابعة والعشرون (28 ديسمبر 2026): صف 27 و28 من خطة plan3d =====
+   G12-PHY-17 حركة جسيم مشحون في مجال مغناطيسي → مشهد three.js حقيقي فوق الرسم القديم (g12_lorentz) · علم YQ_3D_LORENTZ=false يعيد الرسم القديم
+   G5-PHY-05  صفات الخيال في العدسة المحدبة     → محاكاة JavaLab لمقعد بصريات (lens، لهذه التجربة فقط) · علم YQ_JL_LENS5=false يعيد الرسم القديم
+   الرسم القديم يبقى كما هو ويُستدعى عند الفشل أو عند إطفاء العلم */
+
+/* ================= 27) G12-PHY-17: حركة جسيم مشحون في مجال مغناطيسي (three.js) ================= */
+(function(){
+ if(typeof S==='undefined'||!S.g12_lorentz||S.g12_lorentz.__d3||window.YQ_3D_LORENTZ===false||!window.__jlP12||typeof Q3==='undefined')return;
+ var H=window.__jlP12,L=H.L,KEY='g12_lorentz',old=S.g12_lorentz.f;
+ window.YQ_3D_LORENTZ=true;
+ var PT=[['بروتون','Proton',1.673e-27,1.602e-19,1,0xef4444,'#fca5a5'],['إلكترون','Electron',9.109e-31,1.602e-19,-1,0x3b82f6,'#93c5fd'],['جسيم ألفا','Alpha particle',6.645e-27,3.204e-19,1,0xf59e0b,'#fcd34d']];
+ var D={T:null,loading:0,fail:0,r:null,sc:null,cam:null,w:null,last:0,view:0,key:''},VW=400,VH=320;
+ function isMine(){try{return typeof cur!=='undefined'&&cur&&cur[3]===KEY}catch(e){return false}}
+ function load(){if(D.T||D.loading||D.fail)return;D.loading=1;
+  try{import('/offroad/lib/three.module.min.js').then(function(m){D.T=m;D.loading=0}).catch(function(e){D.fail=1;D.loading=0;console.warn('3D Lorentz',e)})}catch(e){D.fail=1;D.loading=0}}
+ function kill(){try{if(D.sc)D.sc.traverse(function(q){if(q.geometry)q.geometry.dispose();if(q.material){if(q.material.map)q.material.map.dispose();q.material.dispose()}});if(D.r){D.r.dispose();if(D.r.forceContextLoss)D.r.forceContextLoss()}}catch(e){}D.r=D.sc=D.cam=D.w=null;D.view=0}
+ setInterval(function(){if(D.r&&(!isMine()||performance.now()-D.last>8000))kill()},3000);
+ function glow(T,c0,c1){var c=document.createElement('canvas');c.width=c.height=128;var g=c.getContext('2d'),gr=g.createRadialGradient(64,64,2,64,64,64);gr.addColorStop(0,c0);gr.addColorStop(.4,c1);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,128,128);var t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
+ /* سهم: عمود + رأس مخروطي، طوله وموضعه واتجاهه يتغيّر كل إطار */
+ function mkArrow(T,color,rad){var g=new T.Group(),m=new T.MeshStandardMaterial({color:color,emissive:color,emissiveIntensity:.5,roughness:.4,metalness:.1}),
+  sh=new T.Mesh(D.cyl,m),hd=new T.Mesh(D.cone,m);sh.scale.set(rad,1,rad);hd.scale.set(rad*3.2,1,rad*3.2);g.add(sh);g.add(hd);g.userData={sh:sh,hd:hd,hl:Math.max(.18,rad*7)};return g}
+ function setArrow(a,from,dir,len){var u=a.userData,V=D.T.Vector3,hl=Math.min(u.hl,len*.5),sl=Math.max(.001,len-hl);
+  a.position.copy(from);a.quaternion.setFromUnitVectors(new V(0,1,0),dir.clone().normalize());
+  u.sh.scale.y=sl;u.sh.position.y=sl/2;u.hd.scale.y=hl;u.hd.position.y=sl+hl/2}
+ function init(T){
+  var mob=/Mobi|Android/i.test(navigator.userAgent),k=Math.min(window.devicePixelRatio||1,mob?1.5:2),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+  r.setPixelRatio(1);r.setSize(Math.round(VW*k),Math.round(VH*k),false);
+  var s=D.sc=new T.Scene();s.background=new T.Color(0x030712);
+  D.w=new T.Group();s.add(D.w);
+  s.add(new T.AmbientLight(0xffffff,.75));
+  var dl=new T.DirectionalLight(0xffffff,2.0);dl.position.set(4,7,8);s.add(dl);
+  var fl=new T.DirectionalLight(0x93c5fd,.8);fl.position.set(-6,-2,-5);s.add(fl);
+  D.cyl=new T.CylinderGeometry(1,1,1,10,1);D.cone=new T.ConeGeometry(1,1,12,1);D.sph=new T.SphereGeometry(1,28,20);
+  var i,j;
+  /* قطبا المغناطيس: لوحان شفافان أمام مستوى الحركة (N) وخلفه (S): المجال من N إلى S، أي إلى داخل الصفحة */
+  function plate(z,col){var g=new T.BoxGeometry(8.6,6.6,.12),m=new T.Mesh(g,new T.MeshStandardMaterial({color:col,transparent:true,opacity:.17,roughness:.5,metalness:.3,depthWrite:false}));
+   m.position.z=z;D.w.add(m);var e=new T.LineSegments(new T.EdgesGeometry(g),new T.LineBasicMaterial({color:col,transparent:true,opacity:.75}));e.position.z=z;D.w.add(e)}
+  plate(2.2,0xdc2626);plate(-2.2,0x2563eb);
+  /* أسهم المجال B (إلى -z): كثافة ثابتة وطولها يزداد مع B */
+  D.bar=[];var bm=new T.MeshStandardMaterial({color:0x94a3b8,emissive:0x64748b,emissiveIntensity:.5,roughness:.5,transparent:true,opacity:.85});
+  for(i=-2;i<=2;i++)for(j=-1;j<=1;j++){var a=new T.Group(),sh=new T.Mesh(D.cyl,bm),hd=new T.Mesh(D.cone,bm);sh.scale.set(.028,1,.028);hd.scale.set(.09,1,.09);a.add(sh);a.add(hd);a.userData={sh:sh,hd:hd};a.position.set(i*1.8,j*2.1,0);a.rotation.x=-Math.PI/2;D.w.add(a);D.bar.push(a)}
+  /* المسار الدائري المتقطع + المركز + الجسيم + أثره */
+  var pts=[];for(i=0;i<=128;i++){var an=i/128*Math.PI*2;pts.push(new T.Vector3(Math.cos(an),Math.sin(an),0))}
+  var lg=new T.BufferGeometry().setFromPoints(pts);D.ring=new T.Line(lg,new T.LineDashedMaterial({color:0xfde047,transparent:true,opacity:.6,dashSize:.14,gapSize:.1}));
+  D.ring.computeLineDistances();D.w.add(D.ring);
+  D.cen=new T.Mesh(D.sph,new T.MeshBasicMaterial({color:0xfde047}));D.cen.scale.set(.06,.06,.06);D.w.add(D.cen);
+  D.rad=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3(1,0,0)]),new T.LineBasicMaterial({color:0xe2e8f0,transparent:true,opacity:.7}));D.w.add(D.rad);
+  D.pm=new T.MeshStandardMaterial({color:0xef4444,emissive:0x330909,roughness:.25,metalness:.15});
+  D.p=new T.Mesh(D.sph,D.pm);D.p.scale.set(.26,.26,.26);D.w.add(D.p);
+  D.pg=new T.Sprite(new T.SpriteMaterial({map:glow(T,'rgba(255,255,255,.7)','rgba(255,255,255,.14)'),depthWrite:false,transparent:true,blending:T.AdditiveBlending,color:0xef4444}));D.pg.scale.set(1.5,1.5,1);D.w.add(D.pg);
+  var NT=72,tp=new Float32Array(NT*3),tc=new Float32Array(NT*3);D.nt=NT;
+  var tg=new T.BufferGeometry();tg.setAttribute('position',new T.BufferAttribute(tp,3));tg.setAttribute('color',new T.BufferAttribute(tc,3));
+  D.tr=new T.Line(tg,new T.LineBasicMaterial({vertexColors:true}));D.tr.frustumCulled=false;D.w.add(D.tr);
+  D.va=mkArrow(T,0x38bdf8,.045);D.fa=mkArrow(T,0xf43f5e,.045);D.w.add(D.va);D.w.add(D.fa);
+  D.cam=new T.PerspectiveCamera(32,VW/VH,.1,200);D.r=r}
+ function prj(x,y,z){var v=new D.T.Vector3(x,y,z);D.w.localToWorld(v);v.project(D.cam);return[(v.x+1)/2*VW,(1-v.y)/2*VH]}
+ function phys(v){var p=PT[v.k|0],vel=v.u*1e6,r=p[2]*vel/(p[3]*v.b),Tp=2*Math.PI*p[2]/(p[3]*v.b);
+  return{p:p,r:r,T:Tp,rp:Cl(26*Math.log10(r*1e5+1.3)+14,16,104),cyc:p[4],B:+v.b}}
+ function fm(r){return r>=.01?r.toFixed(3)+' m':(r*1000).toFixed(3)+' mm'}
+ function draw3(P,t){
+  var T=D.T,V=T.Vector3,Rs=Math.max(.6,P.rp*.03),th=t*2.2*P.cyc,c=Math.cos(th),s=Math.sin(th),i;
+  if(!D.view){D.view=1;Q3.yaw=.42;Q3.pitch=.3;Q3.zoom=1;Q3.idle=0}
+  /* المسار والمركز */
+  D.ring.scale.set(Rs,Rs,1);
+  /* الجسيم (لونه حسب النوع) */
+  D.p.position.set(c*Rs,s*Rs,0);D.pg.position.copy(D.p.position);D.pg.material.color.setHex(P.p[5]);D.pm.color.setHex(P.p[5]);D.pm.emissive.setHex(P.p[5]);D.pm.emissiveIntensity=.35;
+  /* نصف القطر */
+  D.rad.scale.set(Rs,1,1);D.rad.rotation.z=th;
+  /* الأثر: قوس خلف الجسيم (مضيء قرب الجسيم، يتلاشى خلفه) */
+  var pa=D.tr.geometry.attributes.position,ca=D.tr.geometry.attributes.color,N=D.nt,cc=new T.Color(P.p[5]);
+  for(i=0;i<N;i++){var f=i/(N-1),a2=th-P.cyc*f*2.3;pa.setXYZ(i,Math.cos(a2)*Rs,Math.sin(a2)*Rs,0);var q=Math.pow(1-f,1.4);ca.setXYZ(i,cc.r*q,cc.g*q,cc.b*q)}
+  pa.needsUpdate=true;ca.needsUpdate=true;
+  /* v مماسّ للمسار، وF نحو المركز (F = qv×B) */
+  var tdir=new V(-s*P.cyc,c*P.cyc,0),fdir=new V(-c,-s,0),pos=D.p.position;
+  setArrow(D.va,pos,tdir,1.25);setArrow(D.fa,pos,fdir,Math.min(1.1,Rs*.7+.35));
+  /* أسهم B: الطول يزداد مع log B */
+  var bl=.8+1.5*(Math.log10(P.B)+2)/2,ar,b2;
+  for(i=0;i<D.bar.length;i++){ar=D.bar[i];var u=ar.userData,hl=.26;u.sh.scale.y=Math.max(.05,bl-hl);u.sh.position.y=u.sh.scale.y/2;u.hd.scale.y=hl;u.hd.position.y=u.sh.scale.y+hl/2;
+   ar.position.z=bl/2}
+  /* الكاميرا */
+  var zm=Math.max(.6,Math.min(2.2,Q3.zoom||1)),DS=21/zm,pt=Math.max(-1.3,Math.min(1.3,Q3.pitch));
+  D.w.rotation.y=Q3.yaw;D.cam.position.set(0,Math.sin(pt)*DS,Math.cos(pt)*DS);D.cam.lookAt(0,0,0);D.cam.setViewOffset(VW,VH,0,-30,VW,VH);D.cam.updateMatrixWorld();D.cam.updateProjectionMatrix();D.w.updateMatrixWorld();
+  D.r.setViewport(0,0,D.r.domElement.width,D.r.domElement.height);D.r.render(D.sc,D.cam);
+  return{Rs:Rs,c:c,s:s,pos:pos.clone(),tdir:tdir,fdir:fdir}}
+ function labels(P,G,v){
+  var pp=prj(G.pos.x,G.pos.y,G.pos.z),tv=prj(G.pos.x+G.tdir.x*1.6,G.pos.y+G.tdir.y*1.6,0),fv=prj(G.pos.x+G.fdir.x*1.15,G.pos.y+G.fdir.y*1.15,0),
+   mid=prj(G.c*G.Rs*.5,G.s*G.Rs*.5,0),pn=prj(-4.0,3.0,2.2),ps=prj(-4.0,3.0,-2.2),bl=prj(3.4,-2.8,0);
+  QT(P.cyc>0?'+':'−',pp[0],pp[1]+1,'#fff',11);
+  QT('v',tv[0],tv[1],'#7dd3fc',11);QT('F',fv[0],fv[1],'#fda4af',11);
+  cx.save();cx.translate(mid[0],mid[1]);QT('r',0,-6,'#e2e8f0',10);cx.restore();
+  QT('N',pn[0],pn[1],'#fca5a5',11);QT('S',ps[0],ps[1],'#93c5fd',11);
+  QT('B ⊗',bl[0],bl[1],'#cbd5e1',11);
+  QT(L('B داخل الصفحة (من القطب N إلى S)','B into the page (from pole N to S)'),200,56,'#94a3b8',9.5);
+  QT('r = '+fm(P.r)+(L('  (المسار غير مطابق للمقياس)','  (path not to scale)')),200,70,'#fde68a',9.5);
+  QT(L('الدوران '+(P.cyc>0?'عكس':'مع')+' عقارب الساعة (كما يُرى من أمام الصفحة)','Motion is '+(P.cyc>0?'counter-clockwise':'clockwise')+' (seen from in front of the page)'),200,84,'#e2e8f0',9)}
+ S.g12_lorentz.f=function(v,t){
+  var res;
+  /* الرسم القديم أولًا: يحفظ اللوحة والقراءات، ثم يُغطّى المشهد (0–398 px) بمشهد three.js */
+  res=old(v,t);
+  try{
+   H.bank(cur[0]+"|"+cur[2],BANK);
+   D.last=performance.now();
+   if(window.YQ_3D_LORENTZ&&!D.fail&&!document.hidden){
+    load();
+    if(D.T){if(!D.r)init(D.T);
+     try{
+      Q3.use();Q3.noAuto=true;
+      var P=phys(v),G=draw3(P,Math.abs(+t||0)),nm=cx.__noMat;cx.__noMat=1;cx.save();cx.beginPath();cx.rect(0,0,388,320);cx.clip();cx.shadowBlur=0;cx.shadowColor='transparent';cx.setLineDash([]);
+      cx.drawImage(D.r.domElement,0,0,VW,VH);
+      labels(P,G,v);
+      cx.restore();cx.__noMat=nm;
+      Qhint3(L('اسحب لتدوير المشهد · مرّر العجلة للتكبير','Drag to rotate · wheel to zoom'),200);
+     }catch(er){console.warn('3D Lorentz fallback',er);D.fail=1;kill();try{cx.restore()}catch(x){}return old(v,t)}}}
+  }catch(e2){console.warn('Lorentz 3D',e2);try{cx.restore()}catch(x){}}
+  return res};
+ S.g12_lorentz.__d3=1;
+ var BANK=[
+  ['عند مضاعفة سرعة جسيم مشحون (مع بقاء المجال B ثابتًا) فإن نصف قطر مساره الدائري:','يتضاعف','يقل إلى النصف','لا يتغير'],
+  ['عند زيادة المجال المغناطيسي B (مع ثبات السرعة) فإن نصف قطر المسار:','يقل','يزداد','لا يتغير'],
+  ['بروتون وإلكترون لهما السرعة نفسها في المجال نفسه؛ نصف قطر مسار أيهما أكبر؟','البروتون لأن كتلته أكبر','الإلكترون لأن شحنته أكبر','متساويان'],
+  ['إذا دخل جسيم مشحون مجالًا مغناطيسيًا موازيًا لسرعته فإن القوة المغناطيسية عليه:','صفر','أكبر ما يمكن','تعتمد على كتلته فقط']];
+})();
+
+/* ================= 28) G5-PHY-05: صفات الخيال في العدسة المحدبة — JavaLab (مقعد بصريات) ================= */
+(function(){
+ if(typeof S==='undefined'||!S.lens||S.lens.__jl||window.YQ_JL_LENS5===false||!window.__jlP12)return;
+ var H=window.__jlP12,L=H.L,seg=H.seg,box=H.box,dot=H.dot,NAME='صفات الخيال في العدسة المحدبة',old=S.lens.f;
+ window.YQ_JL_LENS5=true;
+ var M={ph:0,paused:false,step:0,last:null,recs:[],key:null,since:0,on:0,reset:function(){M.ph=0;M.recs=[];M.paused=false;M.since=0}};
+ var XE=205,AY=146,CW=404,CY0=24,CY1=266,HO=3,SY=7;
+ function isMine(){try{return typeof cur!=='undefined'&&cur&&cur[3]==='lens'&&cur[2]===NAME}catch(e){return false}}
+ function fx(x,d){return isFinite(x)?x.toFixed(d):'∞'}
+ /* العدسة الرقيقة: 1/f = 1/u + 1/v ، m = −v/u  (f موجبة للمحدبة وسالبة للمقعرة) */
+ function phys(v){
+  var conv=+v.k===1,fa=+v.f,f=conv?fa:-fa,u=+v.u,inf=Math.abs(1/f-1/u)<1e-9,vi=inf?Infinity:1/(1/f-1/u),m=inf?Infinity:-vi/u,mm=Math.abs(m);
+  var zone,nat,ori,siz,real=!inf&&vi>0,eq=Math.abs(u-2*fa)<.5;
+  if(!conv){zone=L('بين العدسة والبؤرة F₁ (جهة الجسم)','Between lens and F₁ (object side)');nat='v';ori='u';siz='d'}
+  else if(inf){zone=L('في اللانهاية','At infinity')}
+  else if(vi<0){zone=L('جهة الجسم، أبعد من الجسم','Object side, farther than the object');nat='v';ori='u';siz='m'}
+  else{zone=eq?L('عند 2F₂ تمامًا','Exactly at 2F₂'):u>2*fa?L('بين F₂ و 2F₂','Between F₂ and 2F₂'):L('بعد 2F₂','Beyond 2F₂');nat='r';ori='i';siz=eq?'s':mm<1?'d':'m'}
+  return{conv:conv,fa:fa,f:f,u:u,inf:inf,v:vi,m:m,mm:mm,real:real,zone:zone,nat:nat,ori:ori,siz:siz,hi:HO*m,eq:eq}}
+ function T_nat(P){return P.inf?'—':P.nat==='r'?L('حقيقية','Real'):L('تقديرية','Virtual')}
+ function T_ori(P){return P.inf?'—':P.ori==='i'?L('مقلوبة','Inverted'):L('معتدلة','Upright')}
+ function T_siz(P){return P.inf?'—':P.siz==='s'?L('مساوية للجسم','Same size'):P.siz==='m'?L('مكبّرة','Magnified'):L('مصغّرة','Diminished')}
+ function arrow(x,y1,y2,c,w,dash,al){cx.globalAlpha=al==null?1:al;seg(x,y1,x,y2,c,w,dash);var s=y2<y1?1:-1;cx.fillStyle=c;cx.strokeStyle=c;cx.beginPath();cx.moveTo(x,y2);cx.lineTo(x-4,y2+s*8);cx.lineTo(x+4,y2+s*8);cx.closePath();if(!dash)cx.fill();else{cx.setLineDash(dash);cx.stroke();cx.setLineDash([])}cx.globalAlpha=1}
+ function ray(x1,y1,x2,y2,col,w,dash,al){cx.globalAlpha=al==null?1:al;seg(x1,y1,x2,y2,col,w||1.5,dash);cx.globalAlpha=1}
+ /* نبضات ضوء تتحرك على مسار الشعاع (3 نقاط: ثم تتجه بعد العدسة) */
+ function pulse(pts,col){var tot=0,i,ls=[];for(i=1;i<pts.length;i++){var l=Math.hypot(pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]);ls.push(l);tot+=l}
+  if(tot<2)return;for(var j=0;j<3;j++){var p=((M.ph*60+j*tot/3)%tot),k=0;while(k<ls.length-1&&p>ls[k]){p-=ls[k];k++}var q=ls[k]?p/ls[k]:0;dot(pts[k][0]+(pts[k+1][0]-pts[k][0])*q,pts[k][1]+(pts[k+1][1]-pts[k][1])*q,col,2.3)}}
+ function curves(P){var o=[],x;for(x=3;x<=60;x+=1){var d=1/P.f-1/x;o.push([x,Math.abs(d)<1e-9?NaN:1/d])}return o}
+ function draw(P,v){
+  var i,nm=cx.__noMat;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent';cx.setLineDash([]);cx.fillStyle='#030712';cx.fillRect(0,0,640,320);
+  /* مقياس الرسم: يتكيّف ليتسع الجسم والصورة */
+  var left=Math.max(P.u,P.v<0?-P.v:0,2*P.fa),right=Math.max(2*P.fa,P.v>0&&isFinite(P.v)?Math.min(P.v,70):0);
+  var SX=Math.max(1.5,Math.min(3.4,172/(left+4),172/(right+4)));
+  var ox=XE-P.u*SX,ty=AY-HO*SY,fp=P.f*SX,F2x=XE+P.f*SX,F1x=XE-P.f*SX,ax=P.fa*SX;
+  cx.save();cx.beginPath();cx.rect(0,CY0,CW,CY1-CY0);cx.clip();
+  /* مناطق الجسم المتميّزة (للمحدبة): u>2f ، f<u<2f ، u<f بألوان خافتة على المحور */
+  if(P.conv){var zs=[[XE-2*ax,-1e3,'rgba(56,189,248,.05)'],[XE-ax,XE-2*ax,'rgba(250,204,21,.05)'],[XE,XE-ax,'rgba(244,114,182,.05)']];
+   cx.fillStyle='rgba(56,189,248,.045)';cx.fillRect(0,AY-2,XE-2*ax,4);cx.fillStyle='rgba(250,204,21,.07)';cx.fillRect(XE-2*ax,AY-2,ax,4);cx.fillStyle='rgba(244,114,182,.09)';cx.fillRect(XE-ax,AY-2,ax,4)}
+  /* المحور البصري ومسطرة بالسنتيمتر */
+  seg(0,AY,CW,AY,'#475569',1);
+  var st=SX>=2.4?5:10,d;
+  for(d=-80;d<=80;d+=st){var X=XE+d*SX;if(X<4||X>CW-4)continue;var big=d%(st*2)===0;seg(X,AY,X,AY+(big?7:4),'rgba(148,163,184,.7)',1);if(big&&d!==0)QT(String(Math.abs(d)),X,AY+17,'#64748b',7.5)}
+  QT('cm',CW-12,AY+17,'#64748b',7.5);
+  /* العدسة */
+  var top=AY-100,bot=AY+100;
+  cx.beginPath();
+  if(P.conv){cx.moveTo(XE,top);cx.bezierCurveTo(XE+16,top+36,XE+16,bot-36,XE,bot);cx.bezierCurveTo(XE-16,bot-36,XE-16,top+36,XE,top)}
+  else{cx.moveTo(XE-10,top);cx.lineTo(XE+10,top);cx.bezierCurveTo(XE+2,top+36,XE+2,bot-36,XE+10,bot);cx.lineTo(XE-10,bot);cx.bezierCurveTo(XE-2,bot-36,XE-2,top+36,XE-10,top)}
+  cx.fillStyle='rgba(56,189,248,.16)';cx.strokeStyle='#7dd3fc';cx.lineWidth=1.4;cx.fill();cx.stroke();
+  QT(P.conv?L('عدسة محدبة','Convex lens'):L('عدسة مقعرة','Concave lens'),XE,top-6,'#7dd3fc',9.5);
+  /* البؤرتان F و2F */
+  var fm=[[F1x,'F₁'],[F2x,'F₂']];if(P.conv){fm.push([XE-2*ax,'2F₁']);fm.push([XE+2*ax,'2F₂'])}
+  for(i=0;i<fm.length;i++){dot(fm[i][0],AY,i<2?'#fbbf24':'#f59e0b',i<2?3:2.4);QT(fm[i][1],fm[i][0],AY-9,i<2?'#fbbf24':'#f59e0b',8.5)}
+  /* الجسم */
+  arrow(ox,AY,ty,'#fde047',2.6);QT(L('الجسم','Object'),ox,AY+30,'#fde047',9);
+  /* الأشعة الثلاثة */
+  var Y1=ty,imgx=P.inf?null:XE+P.v*SX,imgy=P.inf?null:AY-P.hi*SY;
+  var far=CW-6;
+  /* 1) موازٍ للمحور ثم عبر البؤرة F₂ (أو كأنه من F₁ للمقعرة) */
+  var sg=P.f>0?1:-1,d1x=sg*(F2x-XE),d1y=sg*(AY-Y1),k1=(far-XE)/d1x;
+  ray(ox,ty,XE,Y1,'#38bdf8',1.5);ray(XE,Y1,XE+d1x*k1,Y1+d1y*k1,'#38bdf8',1.5);
+  if(!P.real&&!P.inf)ray(XE,Y1,imgx,imgy,'#38bdf8',1.1,[4,4],.8);
+  if(!P.conv)ray(XE,Y1,F2x-0,AY,'#38bdf8',1,[2,4],.5);
+  /* 2) عبر مركز العدسة بلا انحراف */
+  var d2x=XE-ox,d2y=AY-ty,k2=(far-XE)/d2x;ray(ox,ty,XE,AY,'#a78bfa',1.5);ray(XE,AY,XE+d2x*k2,AY+d2y*k2,'#a78bfa',1.5);
+  if(!P.real&&!P.inf)ray(XE,AY,imgx,imgy,'#a78bfa',1.1,[4,4],.8);
+  /* 3) متجه نحو F₁ (يعبر العدسة أو كأنه صادر عنها) ثم يخرج موازيًا */
+  var den=F1x-ox,Y3=Math.abs(den)<1e-6?null:ty+(AY-ty)*(XE-ox)/den;
+  if(Y3!=null&&Math.abs(Y3-AY)<400){ray(ox,ty,XE,Y3,'#34d399',1.5);ray(XE,Y3,far,Y3,'#34d399',1.5);
+   if(!P.real&&!P.inf)ray(XE,Y3,imgx,imgy,'#34d399',1.1,[4,4],.8);
+   if(P.conv&&P.u<P.fa)ray(ox,ty,F1x,AY,'#34d399',1,[2,4],.5)}
+  /* نبضات الضوء */
+  if(!P.inf){pulse([[ox,ty],[XE,Y1],[XE+d1x*k1,Y1+d1y*k1]],'#e0f2fe');pulse([[ox,ty],[XE,AY],[XE+d2x*k2,AY+d2y*k2]],'#ede9fe')}
+  /* الصورة: شاشة للحقيقية، وسهم متقطع للتقديرية */
+  if(!P.inf&&imgx>6&&imgx<CW-6){
+   if(P.real){seg(imgx,AY-92,imgx,AY+92,'rgba(226,232,240,.35)',2.2);QT(L('شاشة','Screen'),imgx,AY-97,'#94a3b8',8.5);arrow(imgx,AY,imgy,'#34d399',2.8)}
+   else arrow(imgx,AY,imgy,'#fb7185',2,[5,4]);
+   QT(L('الصورة','Image'),imgx,imgy<AY?imgy-12:imgy+22,P.real?'#34d399':'#fb7185',9)}
+  else if(!P.inf)QT(L('الصورة خارج حدود المقعد','Image beyond the bench'),XE+100,AY-110,'#fbbf24',8.5);
+  else QT(L('الأشعة المنكسرة متوازية: لا تتكوّن صورة','Refracted rays are parallel: no image'),XE+60,AY-110,'#fde047',9);
+  /* قياس u و v بمسطرة */
+  var my=CY1-8;seg(ox,my,XE,my,'#fde047',1);seg(ox,my-4,ox,my+4,'#fde047',1);seg(XE,my-4,XE,my+4,'#fde047',1);QT('u = '+P.u+' cm',(ox+XE)/2,my-5,'#fde047',9);
+  if(!P.inf&&isFinite(imgx)&&imgx>6&&imgx<CW-6){var c3=P.real?'#34d399':'#fb7185';seg(XE,my,imgx,my,c3,1);seg(imgx,my-4,imgx,my+4,c3,1);QT('|v| = '+Math.abs(P.v).toFixed(1)+' cm',(imgx+XE)/2,my-5,c3,9)}
+  cx.restore();
+  /* شريط المناطق تحت المحور */
+  if(P.conv){QT('u > 2f',XE-2*ax-26<30?30:XE-2*ax-26,CY1+11,'#38bdf8',8);QT('f < u < 2f',XE-1.5*ax,CY1+11,'#facc15',8);QT('u < f',XE-.5*ax,CY1+11,'#f472b6',8)}
+  /* ===== لوحة القراءات ===== */
+  box(416,30,218,92);
+  QT('1/f = 1/u + 1/v      f = '+(P.conv?'+':'−')+P.fa+' cm',525,44,'#facc15',9.5);
+  QT(P.inf?L('u = f  →  1/v = 0  (لا صورة)','u = f  →  1/v = 0  (no image)'):'v = '+P.v.toFixed(1)+' cm     m = −v/u = '+P.m.toFixed(2),525,58,'#7dd3fc',10);
+  QT(L('مكان الصورة: ','Image: ')+P.zone,525,72,'#e2e8f0',8.5);
+  QT(T_nat(P),470,92,P.real?'#34d399':'#fb7185',11);QT(T_ori(P),525,92,'#a78bfa',11);QT(T_siz(P),585,92,'#fbbf24',11);
+  QT(P.inf?'':L('طول الصورة = '+Math.abs(P.hi).toFixed(1)+' cm  ('+(P.mm*100).toFixed(0)+'% من الجسم)','Image height = '+Math.abs(P.hi).toFixed(1)+' cm  ('+(P.mm*100).toFixed(0)+'% of object)'),525,110,'#94a3b8',8.5);
+  /* ===== رسم v مقابل u ===== */
+  box(416,126,218,106);QT(L('v مقابل u (جدول القياس يُسجَّل تلقائيًا)','v vs u (readings are logged)'),525,138,'#cbd5e1',8.5);
+  var gx0=444,gx1=624,gy0=224,gy1=146,V0=-40,V1=90;
+  function GX(a){return gx0+a/60*(gx1-gx0)}function GY(q){return gy0-(Math.max(V0,Math.min(V1,q))-V0)/(V1-V0)*(gy0-gy1)}
+  for(i=0;i<=3;i++){var qv=V0+i*(V1-V0)/3;}
+  [-40,0,40,80].forEach(function(q){seg(gx0,GY(q),gx1,GY(q),q===0?'#475569':'rgba(148,163,184,.14)',1);QT(String(q),gx0-8,GY(q)+3,'#94a3b8',7)});
+  [0,20,40,60].forEach(function(a){QT(String(a),GX(a),gy0+8,'#94a3b8',7)});
+  seg(gx0,gy0,gx0,gy1,'#475569',1);QT('u (cm)',gx1-8,gy0+17,'#64748b',7);QT('v',gx0+8,gy1-5,'#64748b',7.5);
+  if(P.conv){seg(GX(P.fa),gy0,GX(P.fa),gy1,'rgba(251,191,36,.5)',1,[3,3]);QT('f',GX(P.fa),gy1-4,'#fbbf24',7.5);seg(GX(2*P.fa),gy0,GX(2*P.fa),gy1,'rgba(245,158,11,.35)',1,[3,3]);if(2*P.fa<=60)QT('2f',GX(2*P.fa),gy1-4,'#f59e0b',7.5)}
+  var cv=curves(P),pen=false;cx.lineWidth=1.8;cx.strokeStyle='#38bdf8';cx.beginPath();
+  for(i=0;i<cv.length;i++){var y=cv[i][1],ok=isFinite(y)&&!(i>0&&P.conv&&cv[i-1][0]<P.fa&&cv[i][0]>P.fa);if(!ok){pen=false;continue}var px=GX(cv[i][0]),py=GY(y);if(!pen){cx.moveTo(px,py);pen=true}else cx.lineTo(px,py)}
+  cx.stroke();
+  for(i=0;i<M.recs.length;i++){var q=M.recs[i];if(isFinite(q.v))dot(GX(q.u),GY(q.v),'rgba(253,224,71,.65)',2.4)}
+  if(!P.inf){seg(GX(P.u),gy0,GX(P.u),GY(P.v),'rgba(253,224,71,.4)',1,[3,3]);dot(GX(P.u),GY(P.v),P.real?'#34d399':'#fb7185',3.8)}
+  /* ===== جدول القياسات ===== */
+  box(416,236,218,78);
+  var hx=[430,462,498],hd=['u','v','m'];for(i=0;i<3;i++)QT(hd[i],hx[i],248,'#7dd3fc',8);QT(L('صفات الصورة','Image properties'),594,248,'#7dd3fc',8);
+  seg(422,252,628,252,'#243449',1);
+  var rows=[],kk;for(kk=M.recs.length-1;kk>=0&&rows.length<4;kk--)rows.push(M.recs[kk]);
+  for(i=0;i<rows.length;i++){var q2=rows[i],yy=264+i*12;QT(String(q2.u),hx[0],yy,'#fde047',8);QT(isFinite(q2.v)?q2.v.toFixed(1):'∞',hx[1],yy,'#7dd3fc',8);QT(isFinite(q2.m)?q2.m.toFixed(2):'—',hx[2],yy,'#fda4af',8);
+   QT(q2.txt,626,yy,'#cbd5e1',7.5,'right')}
+  if(!rows.length)QT(L('حرّك u أو f وستُسجَّل القياسات تلقائيًا','Move u or f and readings are logged'),525,282,'#64748b',8);
+  H.btns(M.paused);
+  cx.restore();cx.__noMat=nm}
+ S.lens.f=function(v,t){
+  if(!window.YQ_JL_LENS5||!isMine())return old.apply(this,arguments);
+  var P=phys(v),res;
+  try{
+   H.bank(cur[0]+"|"+cur[2],BANK);
+   var now=typeof t==='number'?t:performance.now()/1000,dt=M.last==null||document.hidden?0:Math.min(.1,Math.max(0,now-M.last));
+   if(M.last!=null&&now<M.last-.5){M.recs=[];M.ph=0}
+   M.last=now;M.on=performance.now();
+   if(M.paused){dt=0;if(M.step){dt=.05;M.step=0}}
+   M.ph+=dt;
+   var key=v.k+'|'+v.u+'|'+v.f;if(M.key!==key){M.key=key;M.since=0}else M.since+=dt;
+   if(M.since>.9&&!M.recs.some(function(q){return q.u===P.u&&q.f===P.f&&q.k===(P.conv?1:0)})){M.recs.push({u:P.u,f:P.f,k:P.conv?1:0,v:P.v,m:P.m,txt:P.inf?'—':T_nat(P)+' · '+T_ori(P)+' · '+T_siz(P)});if(M.recs.length>12)M.recs.shift()}
+   draw(P,v);
+   var ar=P.conv?(P.inf?'الجسم عند البؤرة (u = f): 1/v = 0، فتخرج الأشعة متوازية ولا تتكوّن صورة.':P.v<0?'الجسم بين العدسة والبؤرة (u < f): صورة تقديرية معتدلة مكبّرة (v = '+P.v.toFixed(1)+' سم) على جانب الجسم، وتعمل العدسة كعدسة مكبّرة.':
+     (P.u>2*P.fa?'الجسم أبعد من 2f: صورة حقيقية مقلوبة مصغّرة بين F₂ و2F₂ (v = '+P.v.toFixed(1)+' سم، m = '+P.m.toFixed(2)+').':P.eq?'الجسم عند 2f: صورة حقيقية مقلوبة مساوية للجسم عند 2F₂ (v = '+P.v.toFixed(1)+' سم، m = '+P.m.toFixed(2)+').':'الجسم بين f و2f: صورة حقيقية مقلوبة مكبّرة أبعد من 2F₂ (v = '+P.v.toFixed(1)+' سم، m = '+P.m.toFixed(2)+').')):
+     'العدسة المقعرة تعطي دائمًا صورة تقديرية معتدلة مصغّرة بين العدسة والبؤرة (v = '+P.v.toFixed(1)+' سم، m = '+P.m.toFixed(2)+').';
+   var en=P.conv?(P.inf?'The object is at the focus (u = f): 1/v = 0, the refracted rays are parallel and no image forms.':P.v<0?'Object between lens and focus (u < f): a virtual, upright, magnified image (v = '+P.v.toFixed(1)+' cm) on the object side — a magnifying glass.':
+     (P.u>2*P.fa?'Object beyond 2f: a real, inverted, diminished image between F₂ and 2F₂ (v = '+P.v.toFixed(1)+' cm, m = '+P.m.toFixed(2)+').':P.eq?'Object at 2f: a real, inverted image the same size as the object at 2F₂ (v = '+P.v.toFixed(1)+' cm, m = '+P.m.toFixed(2)+').':'Object between f and 2f: a real, inverted, magnified image beyond 2F₂ (v = '+P.v.toFixed(1)+' cm, m = '+P.m.toFixed(2)+').')):
+     'A concave lens always gives a virtual, upright, diminished image between the lens and the focus (v = '+P.v.toFixed(1)+' cm, m = '+P.m.toFixed(2)+').';
+   res=L('📐 '+(P.conv?'عدسة محدبة (مجمِّعة)':'عدسة مقعرة (مفرِّقة)')+': البعد البؤري f = '+(P.conv?'+':'−')+P.fa+' سم، وبعد الجسم u = '+P.u+' سم.\n🔍 '+ar+'\n✏️ 1/f = 1/u + 1/v ⟹ '+(P.inf?'1/v = 0':'v = '+P.v.toFixed(1)+' سم')+'، m = −v/u'+(P.inf?'':' = '+P.m.toFixed(2))+'.\n🎨 الأزرق: شعاع موازٍ للمحور، البنفسجي: عبر مركز العدسة، الأخضر: عبر البؤرة. الخط المتقطع امتداد وهمي (صورة تقديرية).',
+    '📐 '+(P.conv?'Convex (converging) lens':'Concave (diverging) lens')+': focal length f = '+(P.conv?'+':'−')+P.fa+' cm, object distance u = '+P.u+' cm.\n🔍 '+en+'\n✏️ 1/f = 1/u + 1/v ⟹ '+(P.inf?'1/v = 0':'v = '+P.v.toFixed(1)+' cm')+', m = −v/u'+(P.inf?'':' = '+P.m.toFixed(2))+'.\n🎨 Blue: ray parallel to the axis, purple: through the lens centre, green: through the focus. Dashed lines are virtual extensions (virtual image).');
+  }catch(e){console.warn('JavaLab lens',e);try{cx.restore()}catch(x){}return old.apply(this,arguments)}
+  return res};
+ /* أزرار الإيقاف المؤقت والخطوة وإعادة الضبط */
+ (function(){var cv=document.getElementById('cv');if(!cv)return;
+  cv.addEventListener('pointerdown',function(e){
+   if(!window.YQ_JL_LENS5||!isMine()||performance.now()-M.on>600)return;
+   var rc=cv.getBoundingClientRect(),x=(e.clientX-rc.left)/rc.width*640,y=(e.clientY-rc.top)/rc.height*320,i,b;
+   for(i=0;i<H.BT.length;i++){b=H.BT[i];if(x>=b[0]-2&&x<=b[0]+b[2]+2&&y>=b[1]-4&&y<=b[1]+b[2]+4){
+    if(b[3]==='pause')M.paused=!M.paused;else if(b[3]==='step'){M.paused=true;M.step=1}else{M.reset()}
+    e.stopPropagation();return}}},true)})();
+ S.lens.__jl=1;
+ var BANK=[
+  ['عندما يكون الجسم أبعد من 2f أمام عدسة محدبة فإن الصورة:','حقيقية مقلوبة مصغّرة','حقيقية مقلوبة مكبّرة','تقديرية معتدلة مكبّرة'],
+  ['العدسة المحدبة تعمل كعدسة مكبّرة عندما يكون الجسم:','بين العدسة والبؤرة','عند 2f','أبعد من 2f'],
+  ['عندما يكون الجسم عند البؤرة تمامًا (u = f) فإن الصورة:','لا تتكوّن (الأشعة المنكسرة متوازية)','حقيقية مكبّرة','تقديرية مصغّرة'],
+  ['الصورة التي يمكن استقبالها على شاشة تكون:','حقيقية','تقديرية','معتدلة دائمًا']];
+})();
+
 /* ===== 43 تجربة جديدة لدروس لم تكن لها تجارب (10 ديسمبر 2026) — الملف A: أدوات مشتركة + الصفوف 1–4 ===== */
 const N4EN=(function(){try{return /[?&]lang=en\b/.test(location.search)||(!/[?&]lang=ar\b/.test(location.search)&&localStorage.getItem('yq_lang')==='en')}catch(e){return false}})();
 const N4L=(a,e)=>N4EN?e:a;

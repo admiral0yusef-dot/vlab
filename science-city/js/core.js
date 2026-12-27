@@ -1,9 +1,8 @@
-import { drawEmblem } from './emblem.js';
 import * as THREE from '../lib/three.module.min.js';
 export { THREE };
 export const $ = (s, el) => (el || document).querySelector(s);
 export const SAVE_KEY = 'scity_save_v1';
-const fresh = () => ({ v: 1, name: '', char: 0, coat: 0, extra: { glasses: false, bag: true, badge: true }, car: 'sedan', paint: 0, owned: ['sedan'], xp: 0, coins: 100, stars: {}, badges: [], done: {}, orbs: [], visited: [], helped: {}, daily: null, lang: 'ar', q: 'auto', sound: true, music: true, radio: 95.3, radioOn: false, pos: null, safety: 100, started: false, vol: { master: 1, music: 1, sfx: 1, voice: 1 }, sens: 1, vibe: true, stats: { time: 0, tries: 0, best: {} }, badgeAt: {} });
+const fresh = () => ({ v: 1, name: '', char: 0, coat: 0, extra: { glasses: false, bag: true, badge: true }, car: 'sedan', paint: 0, owned: ['sedan'], xp: 0, coins: 100, stars: {}, badges: [], done: {}, orbs: [], visited: [], helped: {}, daily: null, lang: 'ar', q: 'auto', sound: true, music: true, radio: 95.3, radioOn: false, pos: null, safety: 100, started: false });
 export let S = fresh();
 try { const r = JSON.parse(localStorage.getItem(SAVE_KEY)); if (r && r.v === 1) S = Object.assign(fresh(), r); } catch (e) {}
 let saveT = 0;
@@ -30,13 +29,6 @@ export function canvasTex(w, h, draw, repeat) {
   return t;
 }
 export function labelSprite(text, color, scale) {
-  /* أسماء المعالم والمباني: شارتها الخاصة فوق الاسم */
-  const m = /^(📍|🌉|🏛️|🏨|🎡|🎓|🏥|🛍️|🏺|🌳|✈️|🗼|📸|🏢|🔓|🇯🇴) ?(.+)$/u.exec(text);
-  if (m) {
-    const name = m[2], t = canvasTex(512, 224, (g) => { drawEmblem(g, 256, 62, 56, name); g.font = '800 46px Cairo, Tahoma, sans-serif'; const w = Math.min(500, g.measureText(name).width + 44); g.fillStyle = 'rgba(8,16,34,.82)'; g.beginPath(); g.roundRect((512 - w) / 2, 130, w, 80, 24); g.fill(); g.fillStyle = color || '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(name, 256, 172, 480); });
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false })), k = scale || 1; s.scale.set(8 * k, 3.5 * k, 1); return s;
-  }
-
   const t = canvasTex(512, 96, (g) => { g.font = '700 46px Cairo, Tahoma, sans-serif'; const w = Math.min(500, g.measureText(text).width + 44); g.fillStyle = 'rgba(8,16,34,.82)'; g.beginPath(); g.roundRect((512 - w) / 2, 8, w, 80, 24); g.fill(); g.fillStyle = color || '#fff'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 50, 480); });
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false }));
   const k = scale || 1; s.scale.set(8 * k, 1.5 * k, 1); return s;

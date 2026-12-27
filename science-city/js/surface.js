@@ -56,17 +56,20 @@ const FRAG = /* glsl */`
     vec4 n1 = texture2D(surfMap, sUv * 0.019), n2 = texture2D(surfMap, sUv * 0.13 + 0.31), n3 = texture2D(surfMap, sUv * 0.9);
     vec3 dust = vec3(0.30, 0.21, 0.12);
   #if defined(SURF_ROAD)
-    /* إسفلت معبّد: لا تشققات ولا رقع ولا غبار. البرك تظهر مع المطر فقط */
-    diffuseColor.rgb *= vec3(1.40, 1.33, 1.23); /* رمادي إسفلت لا أسود */
-    diffuseColor.rgb *= (0.94 + 0.12 * n2.g) * (0.94 + 0.12 * n1.g);
-    float near_ = 1.0 - smoothstep(10.0, 40.0, length(vViewPosition));
-    diffuseColor.rgb *= 1.0 + (smoothstep(0.72, 0.96, n3.b) * 0.20 - (1.0 - smoothstep(0.05, 0.28, n3.b)) * 0.14) * near_; /* حبيبات ناعمة */
-    surfHeight = n3.b * 0.25;
-    surfRough = (n2.r - 0.5) * 0.08;
+    float patchD = smoothstep(0.80, 0.82, n1.g), patchL = smoothstep(0.86, 0.875, texture2D(surfMap, sUv * 0.043 + 0.7).r);
+    diffuseColor.rgb *= (0.80 + 0.40 * n3.b) * (0.90 + 0.20 * n2.g) * (1.0 - 0.34 * patchD) * (1.0 + 0.22 * patchL);
+    float crack = smoothstep(0.55, 0.95, n2.a) * step(0.45, n1.r);
+    diffuseColor.rgb *= 1.0 - 0.3 * crack;
+    diffuseColor.rgb = mix(diffuseColor.rgb, dust * 0.75, smoothstep(0.55, 1.0, n1.r) * 0.28);
+    surfHeight = n3.b * 0.55 + n2.g * 0.3 - crack * 0.9 + patchD * 0.2;
+    surfRough = (n2.r - 0.5) * 0.2 - patchD * 0.12;
+    float pm = texture2D(surfMap, sUv * 0.011 + 0.37).r + (n2.g - 0.5) * 0.10 + (n3.g - 0.5) * 0.025;
     float flatness = smoothstep(0.985, 0.997, abs(sN.y));
-    surfPuddle = 0.0;
-    diffuseColor.rgb *= 1.0 - 0.28 * surfWet * flatness;
-    surfRough -= surfWet * 0.22;
+    surfPuddle = smoothstep(0.886, 0.902, pm) * flatness;
+    float damp = smoothstep(0.845, 0.889, pm) * flatness * (1.0 - surfPuddle);
+    diffuseColor.rgb *= 1.0 - 0.24 * damp - 0.5 * surfPuddle;
+    surfRough -= damp * 0.45;
+    surfHeight *= 1.0 - surfPuddle;
   #elif defined(SURF_GROUND)
     diffuseColor.rgb *= (0.82 + 0.34 * n2.g) * (0.86 + 0.28 * n3.b);
     diffuseColor.rgb = mix(diffuseColor.rgb, dust, smoothstep(0.45, 0.95, n1.r) * 0.55);
@@ -141,11 +144,6 @@ const BUMP = /* glsl */`
 #endif
 `;
 const SSS = /* glsl */`
-#ifdef SURF_ROAD
-  /* بلا وهج أبيض: لمعة الشمس على الإسفلت خفيفة، وتزيد قليلاً مع المطر */
-  reflectedLight.directSpecular *= 0.10 + 0.25 * surfWet;
-  reflectedLight.indirectSpecular *= 0.30 + 0.45 * surfWet;
-#endif
 #if (defined(SURF_LEAF) || defined(SURF_CLOTH) || defined(SURF_SKIN)) && NUM_DIR_LIGHTS > 0
   {
     vec3 sunL = directionalLights[0].direction;
@@ -163,10 +161,7 @@ const SSS = /* glsl */`
 `;
 const ALPHA = /* glsl */`
 #ifdef SURF_ROAD
-  gl_FragColor.a = 1.0 - max(surfPuddle, surfWet * 0.5); /* ألفا = قابلية الانعكاس (تقرؤها سلسلة ما بعد الرسم) */
-#endif
-#ifdef SURF_SHOPWIN
-  gl_FragColor.a = 1.0 - 0.34 * (1.0 - smoothstep(0.07, 0.2, dot(diffuseColor.rgb, vec3(0.2126, 0.7152, 0.0722))));
+  gl_FragColor.a = 1.0 - surfPuddle;
 #endif
 `;
 
@@ -191,9 +186,6 @@ const PCSS = /* glsl */`
       }
 `;
 
-export const WET = { value: 0 }; /* بلل الشارع 0..1 */
-/* بلا سلسلة انعكاس (أجهزة ضعيفة): المي تعكس لون السماء داخل خامة الشارع نفسها */
-export const WETSKY = { flat: { value: 0 }, sky: { value: new THREE.Color(0x9fb6d8) } };
 let done = false;
 export function installSurfaces(quality) {
   if (done) return; done = true;
@@ -203,11 +195,11 @@ export function installSurfaces(quality) {
   C.common = C.common + '\n' + PARS;
   after('project_vertex', VERT);
   C.color_pars_vertex = C.color_pars_vertex + '\n#ifdef SURF_WALL\nattribute float surfH;\n#endif\n';
-  C.map_pars_fragment = C.map_pars_fragment + '\n#ifdef STANDARD\nuniform sampler2D surfMap;\n#ifndef SURF_BUMP\n#ifdef SURF_WALL\n#define SURF_BUMP 0.02\n#else\n#define SURF_BUMP 0.035\n#endif\n#endif\n#ifndef SURF_SCALE\n#define SURF_SCALE 1.0\n#endif\n#ifdef SURF_ROAD\nuniform float surfWet, surfFlat;\nuniform vec3 surfSky;\n#endif\n#endif\n';
+  C.map_pars_fragment = C.map_pars_fragment + '\n#ifdef STANDARD\nuniform sampler2D surfMap;\n#ifndef SURF_BUMP\n#ifdef SURF_WALL\n#define SURF_BUMP 0.02\n#else\n#define SURF_BUMP 0.035\n#endif\n#endif\n#ifndef SURF_SCALE\n#define SURF_SCALE 1.0\n#endif\n#endif\n';
   C.color_fragment = C.color_fragment + '\n#ifdef STANDARD\n#ifdef SURF_ROAD\nvec3 sN0 = vec3(0.0, 1.0, 0.0);\n#endif\n' + FRAG + '\n#endif\n';
   C.roughnessmap_fragment = C.roughnessmap_fragment + '\n#ifdef STANDARD\n' + ROUGH + '\n#endif\n';
   C.metalnessmap_fragment = C.metalnessmap_fragment + '\n#ifdef STANDARD\n' + METAL + '\n#endif\n';
-  if (quality !== 'low') C.normal_fragment_maps = C.normal_fragment_maps + '\n#ifdef STANDARD\n' + BUMP + '\n#endif\n'; /* على الهاتف: النتوءات المشتقة تظهر تحبيباً */
+  C.normal_fragment_maps = C.normal_fragment_maps + '\n#ifdef STANDARD\n' + BUMP + '\n#endif\n';
   C.lights_fragment_end = C.lights_fragment_end + '\n#ifdef STANDARD\n' + SSS + '\n#endif\n';
   C.opaque_fragment = C.opaque_fragment + '\n#ifdef STANDARD\n' + ALPHA + '\n#endif\n';
   const src = C.shadowmap_pars_fragment, a = src.indexOf('#if defined( SHADOWMAP_TYPE_PCF )'), b = src.indexOf('#elif defined( SHADOWMAP_TYPE_PCF_SOFT )', a);
@@ -220,7 +212,6 @@ export function surf(mat, kind, extra) {
   const d = mat.defines || (mat.defines = {});
   if (kind) d['SURF_' + kind.toUpperCase()] = '';
   if (extra) Object.assign(d, extra);
-  if (kind === 'road') mat.onBeforeCompile = (sh) => { sh.uniforms.surfWet = WET; sh.uniforms.surfFlat = WETSKY.flat; sh.uniforms.surfSky = WETSKY.sky; };
   mat.needsUpdate = true;
   return mat;
 }

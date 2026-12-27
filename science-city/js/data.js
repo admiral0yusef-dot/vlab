@@ -6,7 +6,7 @@ export const AREAS = [
   P('c1', 'الدوار الأول', '1st Circle', 31.95071, 35.92299), P('c2', 'الدوار الثاني', '2nd Circle', 31.95155, 35.91568), P('c3', 'الدوار الثالث', '3rd Circle', 31.95399, 35.91067), P('c4', 'الدوار الرابع', '4th Circle', 31.95599, 35.89623), P('c5', 'الدوار الخامس', '5th Circle', 31.9596, 35.8848), P('c6', 'الدوار السادس', '6th Circle', 31.9606, 35.8703), P('c7', 'الدوار السابع', '7th Circle', 31.9588, 35.8580), P('c8', 'الدوار الثامن', '8th Circle', 31.95663, 35.8472),
   P('mecca', 'شارع مكة', 'Mecca Street', 31.97457, 35.86542), P('madina', 'شارع المدينة المنورة', 'Madina St.', 31.9850, 35.8680), P('gardens', 'شارع الجاردنز', 'Gardens Street', 31.99109, 35.86829), P('unist', 'شارع الملكة رانيا', 'Queen Rania Street', 31.9990, 35.8830), P('uj', 'الجامعة الأردنية', 'University of Jordan', 32.0125, 35.8735),
   P('abdoun', 'دوار عبدون', 'Abdoun Circle', 31.94886, 35.89253), P('sweifieh', 'الصويفية', 'Sweifieh', 31.9573, 35.8608), P('shmeisani', 'الشميساني', 'Shmeisani', 31.9700, 35.9010), P('dakhliya', 'دوار الداخلية', 'Interior Circle', 31.9729, 35.9095), P('weibdeh', 'جبل اللويبدة', 'Jabal Al-Weibdeh', 31.9580, 35.9200), P('jabal', 'شارع الرينبو', 'Rainbow Street', 31.9495, 35.9287), P('balad', 'وسط البلد', 'Downtown', 31.9505, 35.9340), P('ashrafieh', 'الأشرفية', 'Ashrafieh', 31.93835, 35.9332),
-  P('theatre', 'المدرج الروماني', 'Roman Theatre', 31.9522, 35.9390), P('citadel', 'جبل القلعة', 'Citadel Hill', 31.9546, 35.9345), P('boulevard', 'البوليفارد', 'Boulevard', 31.9651, 35.9052), P('sports', 'المدينة الرياضية', 'Sports City', 31.9853, 35.8982), P('marka', 'ماركا', 'Marka', 31.9725, 35.9720), P('tabarbour', 'طبربور', 'Tabarbour', 32.0010, 35.9360), P('jubeiha', 'الجبيهة', 'Jubeiha', 32.0230, 35.8690), P('khalda', 'خلدا', 'Khalda', 31.9947, 35.8303), P('sweileh', 'صويلح', 'Sweileh', 32.0239, 35.8422), P('tlaa', 'تلاع العلي', 'Tlaa Al-Ali', 31.9890, 35.8570), P('hparks', 'حدائق الحسين', 'King Hussein Park', 31.9842, 35.8265), P('jara', 'سوق جارا', 'Souk Jara', 31.94939, 35.93032), P('mahatta', 'المحطة', 'Al-Mahatta', 31.9668, 35.9632)
+  P('theatre', 'المدرج الروماني', 'Roman Theatre', 31.9522, 35.9390), P('citadel', 'جبل القلعة', 'Citadel Hill', 31.9546, 35.9345), P('boulevard', 'البوليفارد', 'Boulevard', 31.9651, 35.9052), P('sports', 'المدينة الرياضية', 'Sports City', 31.9853, 35.8982), P('marka', 'ماركا', 'Marka', 31.9725, 35.9720), P('tabarbour', 'طبربور', 'Tabarbour', 32.0010, 35.9360), P('jubeiha', 'الجبيهة', 'Jubeiha', 32.0230, 35.8690), P('khalda', 'خلدا', 'Khalda', 31.9947, 35.8303), P('tlaa', 'تلاع العلي', 'Tlaa Al-Ali', 31.9890, 35.8570), P('hparks', 'حدائق الحسين', 'King Hussein Park', 31.9842, 35.8265), P('jara', 'سوق جارا', 'Souk Jara', 31.94939, 35.93032), P('mahatta', 'المحطة', 'Al-Mahatta', 31.9668, 35.9632)
 ];
 export const area = (id) => AREAS.find((a) => a.id === id);
 export const CHARS = [
@@ -29,15 +29,7 @@ export const CARS = [
   { id: 'sport', ar: 'رياضية', en: 'Sports', price: 600, top: 42, acc: 15, type: 'sport', req: 'phys' },
   { id: 'lab', ar: 'مختبر متنقل', en: 'Mobile lab', price: 500, top: 27, acc: 8, type: 'van', req: 'chem' },
   { id: 'explore', ar: 'مركبة استكشاف', en: 'Explorer rover', price: 450, top: 31, acc: 11, type: 'rover', req: 'earth' },
-  { id: 'rescue', ar: 'إنقاذ علمي', en: 'Science rescue', price: 550, top: 34, acc: 12, type: 'rescue', req: 'bio' },
-  { id: 'hatch', ar: 'هاتشباك صغيرة', en: 'City hatchback', price: 80, top: 27, acc: 10.5, type: 'hatch' },
-  { id: 'evx', ar: 'كروس أوفر كهربائية', en: 'Electric crossover', price: 320, top: 34, acc: 13, type: 'evx' },
-  { id: 'lux', ar: 'سيدان فاخرة', en: 'Luxury sedan', price: 500, top: 40, acc: 12, type: 'lux' },
-  { id: 'box4', ar: 'جيب مربع فاخر', en: 'Boxy luxury 4x4', price: 650, top: 31, acc: 10, type: 'box4' },
-  { id: 'bigsuv', ar: 'SUV أمريكية كبيرة', en: 'Full-size SUV', price: 450, top: 32, acc: 10, type: 'bigsuv' },
-  { id: 'evpick', ar: 'بيك أب كهربائي', en: 'Electric pickup', price: 600, top: 35, acc: 14, type: 'evpick' },
-  { id: 'muscle', ar: 'كوبيه أمريكية', en: 'Muscle coupe', price: 700, top: 44, acc: 15, type: 'muscle' },
-  { id: 'super', ar: 'سوبر كار', en: 'Supercar', price: 1200, top: 55, acc: 20, type: 'super' }
+  { id: 'rescue', ar: 'إنقاذ علمي', en: 'Science rescue', price: 550, top: 34, acc: 12, type: 'rescue', req: 'bio' }
 ];
 export const PAINTS = [0x1d4ed8, 0xf1f5f9, 0xb91c1c, 0x111827, 0x0f766e, 0xf59e0b, 0x7c3aed, 0x94a3b8];
 export const NPCS = [
