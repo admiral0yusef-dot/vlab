@@ -45,7 +45,7 @@ const ENG = {
   v8: [34, 1.4, 62, 13, 0.51, 190, 0.11, 'sawtooth', 'square'],
   diesel: [30, 1.5, 24, 6, 0.26, 150, 0.12, 'square', 'square']
 };
-const ENG_OF = { ev: 'ev', evx: 'ev', evpick: 'ev', hybrid: 'hybrid', hatch: 'small', sport: 'sport', race: 'sport', super: 'sport', muscle: 'v8', box4: 'v8', bigsuv: 'v8', coaster: 'diesel', citybus: 'diesel', tank: 'diesel', x4: 'v8', pickup: 'diesel' };
+const ENG_OF = { prius: 'hybrid', lc70: 'diesel', cyber: 'ev', p911: 'sport', ev: 'ev', evx: 'ev', evpick: 'ev', hybrid: 'hybrid', hatch: 'small', sport: 'sport', race: 'sport', super: 'sport', muscle: 'v8', box4: 'v8', bigsuv: 'v8', coaster: 'diesel', citybus: 'diesel', tank: 'diesel', x4: 'v8', pickup: 'diesel' };
 let engKind = '';
 export function engine(on, speed, throttle, type) {
   if (!ac) return; drive = on && Math.abs(speed) > 2; const t = ac.currentTime, sp = Math.abs(speed), k = ENG_OF[type] || 'car', [idle, rise, jump, span, ratio, cut, gain, w1, w2] = ENG[k], gear = (sp % span) / span;
@@ -155,7 +155,7 @@ const HORNS = {
   bus: [[155, 185, 233], 'sawtooth', 1.05, 1300, 0.16],
   tank: [[110, 139], 'square', 0.9, 900, 0.14]
 };
-const HORN_OF = { ev: 'ev', evx: 'ev', hybrid: 'ev', hatch: 'small', sedan: 'car', taxi: 'car', servees: 'car', police: 'car', lux: 'suv', suv: 'suv', x4: 'suv', bigsuv: 'suv', rover: 'suv', box4: 'suv', pickup: 'suv', evpick: 'ev', van: 'suv', ambulance: 'suv', rescue: 'suv', sport: 'sport', race: 'sport', super: 'sport', muscle: 'sport', coaster: 'coaster', citybus: 'bus', tank: 'tank' };
+const HORN_OF = { prius: 'ev', lc70: 'suv', cyber: 'ev', p911: 'sport', ev: 'ev', evx: 'ev', hybrid: 'ev', hatch: 'small', sedan: 'car', taxi: 'car', servees: 'car', police: 'car', lux: 'suv', suv: 'suv', x4: 'suv', bigsuv: 'suv', rover: 'suv', box4: 'suv', pickup: 'suv', evpick: 'ev', van: 'suv', ambulance: 'suv', rescue: 'suv', sport: 'sport', race: 'sport', super: 'sport', muscle: 'sport', coaster: 'coaster', citybus: 'bus', tank: 'tank' };
 export function carHorn(type, v = 1) {
   if (!ac || !S.sound) return; const kind = HORN_OF[type] || 'car', [fs, wave, dur, cut, gain] = HORNS[kind], t = ac.currentTime;
   const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = 1.4; f.connect(g); g.connect(bus);
