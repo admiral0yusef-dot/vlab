@@ -91,7 +91,7 @@ function updateSky(dt) {
   const clearDay = day > 0.45 && gray < 0.2; phys.visible = clearDay; sky.visible = !clearDay;
   if (clearDay) { const u = phys.material.uniforms; u.sunPosition.value.copy(sunDir); u.cloud.value = 0.3 + gray; u.t.value = gameT; }
   scene.environmentIntensity = golden ? 0.72 : 0.15 + day * 0.65;
-  for (const m of W.wallMats) m.emissiveIntensity = golden ? 0.35 : night > 0.5 ? (night - 0.5) * 2.6 : 0;
+  for (const m of W.wallMats.concat(W.signMats || [])) m.emissiveIntensity = golden ? 0.35 : night > 0.5 ? (night - 0.5) * 2.6 : 0;
   { const U = sky.material.uniforms, low = 1 - Math.min(1, Math.max(0, Math.sin(ang)) * 1.6); if (golden) U.sunD.value.copy(GOLD_DIR); else U.sunD.value.set(sx, Math.max(-0.1, Math.sin(ang)), 0.45).normalize(); U.sunC.value.setRGB(1, 0.92 - low * 0.35, 0.8 - low * 0.55).multiplyScalar(day * (1 - gray)); U.cloud.value = 0.25 + gray; U.t.value = gameT;
     const key = [Math.round(dayT * 60), Math.round(gray * 10)].join(); if (key !== envKey) { envKey = key; scene.environment = scene.userData.env = env(skyTop, skyHor, day * (1 - gray * 0.4), U.sunD.value); }
     for (const f of W.farMats) f.m.color.setHex(f.base).multiplyScalar(0.12 + day * 0.88).lerp(skyHor, f.mix); }

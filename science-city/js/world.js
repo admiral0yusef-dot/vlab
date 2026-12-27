@@ -1,5 +1,6 @@
 /* مدينة عمّان الحقيقية: الشوارع والمباني والتضاريس من بيانات مفتوحة، تُبنى حول اللاعب قطعةً قطعة */
 import { surf } from './surface.js';
+import { makeIdentity, facadeTint, modernGlass } from './identity.js';
 import { THREE, clamp, lerp, rng, canvasTex, labelSprite, std, box, cyl, ball, L } from './core.js';
 import { PLACES } from './data.js';
 import { META, DATA } from './amman.js';
@@ -305,13 +306,17 @@ export function buildWorld(scene, quality) {
     const B = [Builder(), Builder(), Builder()], RF = Builder();
     for (const b of t.b) {
       b.y = terrainH(b.x, b.z); let lo = b.y; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const c = corner(b, u * b.w / 2, v * b.d / 2, 0); lo = Math.min(lo, terrainH(c[0], c[2])); }
-      const c = TINT[b.s * 7 | 0], fl = b.lv, gl = fl >= 9; if (lo < b.y - 0.15) walls(RF, b, 0.04, lo - 0.6, b.y + 0.05, () => [0, 0, 1, 1], [0.66, 0.6, 0.5]);
+      const c = facadeTint(b, TINT[b.s * 7 | 0]), fl = b.lv, gl = fl >= 9 || modernGlass(b); if (lo < b.y - 0.15) walls(RF, b, 0.04, lo - 0.6, b.y + 0.05, () => [0, 0, 1, 1], [0.66, 0.6, 0.5]);
       walls(B[gl ? 2 : b.s < 0.5 ? 0 : 1], b, 0, b.y, b.y + b.h, gl ? (l) => [0, 0, Math.max(1, Math.round(l / 1.6)) / 8, fl / 8] : (l) => { const u = Math.floor(b.s * 4) / 4; return [u, 0, u + Math.max(1, Math.round(l / 2.5)) / 4, fl / 4]; }, gl ? [1, 1, 1] : c, 0.8);
       const q = 0.62 + (b.s * 13 % 1) * 0.2; top(RF, b, 0, b.y + b.h, [q, q * 0.96, q * 0.88]);
     }
     B.forEach((q, i) => { if (q.n) { const m = q.mesh(W.wallMats[i]); m.castShadow = m.receiveShadow = !low; g.add(m); } }); if (RF.n) { const m = RF.mesh(roofMat); m.receiveShadow = !low; g.add(m); }
     void R; g.traverse((m) => { m.matrixAutoUpdate = false; }); scene.add(g); t.base = g;
   }
+
+  const identity = makeIdentity({ Builder, terrainH, nearestRoad, roadDist, free, addSolid, addObst, low });
+  for (const m of identity.shared) own.add(m);
+  W.signMats = identity.mats;
 
   /* تفاصيل قريبة: شوارع وأرصفة ومحال وأشجار وسيارات مركونة */
   function detail(t) {
@@ -341,13 +346,15 @@ export function buildWorld(scene, quality) {
     mergeStatic(dk, new Set());
     for (const e of t.p) strip(walk, e, 0, e.w, e.c === 7 ? 0.35 : 0.22, e.c === 7 ? [0.8, 0.74, 0.62] : [0.92, 0.88, 0.8], 4);
     for (const n of t.n) { let w = 0, c = 5; for (const e of n.e) { if (e.w > w) w = e.w; if (e.c < c) c = e.c; } road.fan(n.x, (n.off > 0.3 ? n.y : terrainH(n.x, n.z)) + 0.245 + (5 - c) * 0.022, n.z, w / 2, w > 8 ? 12 : 9, 9, [0.4, 0.42, 0.45]); }
+    /* هوية الحي: محال وبلكونات وأثاث شارع */
+    const idn = identity.build(t, (v, sc, rot) => leaf.push([v[0], v[1] + 3 * sc, v[2], rot, sc])); g.add(idn.group);
     for (const b of t.b) {
       const y = b.y + b.h, c = TINT[b.s * 7 | 0], cap = [c[0] * 0.92, c[1] * 0.9, c[2] * 0.86];
       if (Math.min(b.w, b.d) > 4) { walls(roof, b, 0.14, y - 0.22, y + 0.55, () => [0, 0, 1, 1], cap); const iw = { ...b, w: -b.w + 0.3, d: b.d - 0.3 }; walls(roof, iw, 0, y, y + 0.55, () => [0, 0, 1, 1], [cap[0] * 0.7, cap[1] * 0.7, cap[2] * 0.7]);
         if (b.lv > 2 && b.s < 0.75) { const p = corner(b, b.w * 0.22, -b.d * 0.2, 0), k = { x: p[0], z: p[2], w: 2.8, d: 2.6, a: b.a }; walls(roof, k, 0, y, y + 2.3, () => [0, 0, 1, 1], cap); top(roof, k, 0.1, y + 2.3, [0.66, 0.63, 0.57]); }
         if (b.lv < 9) for (let i = 0; i < 1 + (b.s * 3 | 0); i++) { const p = corner(b, -b.w * 0.25 + i * 1.3, b.d * 0.22, y + 0.75); tank.push(p); } if (b.s > 0.55) { const p = corner(b, -b.w * 0.15, -b.d * 0.2, y + 0.6); sol.push([p[0], p[1], p[2], 0]); } }
-      if (b.shop) walls(shop, b, 0.07, b.y - 0.1, b.y + 3.3, (l) => { const u = (b.s * 8 | 0) / 8; return [u, 0, u + Math.max(1, Math.round(l / 3.6)) / 8, 1]; }, [1, 1, 1], 0.8);
-      else if (Math.min(b.w, b.d) > 3) addDoor(door, step, b);
+      if (b.shop && !idn.shops.has(b)) walls(shop, b, 0.07, b.y - 0.1, b.y + 3.3, (l) => { const u = (b.s * 8 | 0) / 8; return [u, 0, u + Math.max(1, Math.round(l / 3.6)) / 8, 1]; }, [1, 1, 1], 0.8);
+      else if (!idn.shops.has(b) && Math.min(b.w, b.d) > 3) addDoor(door, step, b);
     }
     /* مساجد الأحياء في مواقعها */
     for (const m of t.m) { const y = terrainH(m.x, m.z), q = new THREE.Group(); q.position.set(m.x, y, m.z); q.rotation.y = m.a; const s = Math.min(m.w, m.d); box(m.w, 8, m.d, stoneM, 0, 2.6, 0, q); box(m.w + 0.5, 0.5, m.d + 0.5, stoneM, 0, 6.7, 0, q); for (let i = -1; i <= 1; i++) for (const f of [-1, 1]) box(s * 0.13, 2.6, 0.1, pdM, i * m.w * 0.28, 3.2, f * (m.d / 2 + 0.02), q); cyl(s * 0.3, s * 0.32, 1.2, stoneM, 0, 7.4, 0, q, 20); const d = new THREE.Mesh(new THREE.SphereGeometry(s * 0.3, 20, 10, 0, 6.2832, 0, Math.PI / 2), domeM); d.position.y = 8; d.scale.y = 1.15; q.add(d);
