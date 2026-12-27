@@ -1,6 +1,6 @@
 /* المطاعم والمحلات: شراء أكل وملابس بعملات اللعبة (ليست نقوداً حقيقية)، وبيع الملابس، وحقيبة.
    أسماء المحلات نصّ فقط بلا شعارات. */
-import { THREE, S, save, L, T, std, labelSprite } from './core.js';
+import { THREE, S, save, L, T, std, labelSprite, canvasTex } from './core.js';
 import { geo } from './data.js';
 import { UI } from './ui.js';
 import { sfx } from './audio.js';
@@ -24,7 +24,8 @@ export const ITEMS = {
 };
 export const STORES = [
   { id: 'habibah', ar: 'كنافة حبيبة', en: 'Habibah Sweets', at: [31.9516, 35.9346], items: ['kunafa', 'water'], color: 0xb45309 },
-  { id: 'hashem', ar: 'مطعم هاشم', en: 'Hashem Restaurant', at: [31.9527, 35.9332], items: ['falafel', 'hummus', 'water'], color: 0x15803d },
+  { id: 'hashem', ar: 'مطعم هاشم', en: 'Hashem Restaurant', at: [31.9527, 35.9332], items: ['falafel', 'hummus', 'water'], color: 0x15803d, board: ['#14909f', '#ffe9b0', 'مطعم هاشم', 'HASHEM REST.'] },
+  { id: 'alquds', ar: 'فلافل القدس', en: 'Al Quds Falafel', at: [31.9507, 35.9243], items: ['falafel', 'water'], color: 0x991b1b, board: ['#121216', '#ef2b33', 'فلافل القدس', 'Al Quds Falafel 1966'] },
   { id: 'kaak', ar: 'مخبز صلاح الدين', en: 'Salahuddin Bakery', at: [31.9506, 35.9240], items: ['kaak', 'water'], color: 0x92400e },
   { id: 'shawarma', ar: 'شاورما الدوار الثاني', en: '2nd Circle Shawarma', at: [31.9515, 35.9157], items: ['shawarma', 'juice', 'water'], color: 0xb91c1c },
   { id: 'mansaf', ar: 'مطعم المنسف', en: 'Mansaf House', at: [31.9573, 35.8608], items: ['mansaf', 'juice', 'water'], color: 0x1d4ed8 },
@@ -60,7 +61,11 @@ export function buildStores(scene) {
     for (const sx of [-0.82, 0.82]) add(new THREE.CylinderGeometry(0.03, 0.03, 2.3, 8), post, sx, 1.15, -0.5);
     for (let i = 0; i < 6; i++) { const a = add(new THREE.BoxGeometry(0.32, 0.05, 0.95), i % 2 ? white : col, -0.8 + i * 0.32, 2.28, -0.2); a.rotation.x = 0.22; }
     for (let i = 0; i < 4; i++) add(new THREE.SphereGeometry(0.1, 10, 8), std([0xf59e0b, 0xd97706, 0x84cc16, 0xef4444][i]), -0.55 + i * 0.36, 1.02, -0.22);
-    const sign = labelSprite(L(s.ar, s.en), '#fde68a', 0.55); sign.position.set(0, 2.9, -0.2); g.add(sign);
+    if (s.board) { /* لافتة المحل بألوانها المعروفة */
+      const [bg, fg, l1, l2] = s.board, t = canvasTex(1024, 300, (c) => { c.fillStyle = bg; c.fillRect(0, 0, 1024, 300); c.fillStyle = fg; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '900 130px Cairo, Tahoma'; c.fillText(l1, 512, 100, 980); c.font = '800 80px Georgia, serif'; c.fillText(l2, 512, 232, 980); });
+      add(new THREE.PlaneGeometry(3.4, 1), new THREE.MeshBasicMaterial({ map: t, side: THREE.DoubleSide }), 0, 2.95, -0.48);
+    }
+    const sign = labelSprite(L(s.ar, s.en), '#fde68a', 0.55); sign.position.set(0, s.board ? 4 : 2.9, -0.2); g.add(sign);
     scene.add(g); s.g = g;
   }
 }

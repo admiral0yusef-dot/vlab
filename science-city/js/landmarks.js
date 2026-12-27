@@ -9,6 +9,7 @@ import { MALLS } from './mallshapes.js';
 import { jordanFlags } from './streets.js';
 import { buildMore } from './landmarks2.js';
 import { towerBuilders } from './towers.js';
+import { mallFront } from './fronts.js';
 
 /* المعرّف، الاسم، خط العرض، خط الطول، نصف قطر التسوية، ارتفاع اللافتة */
 const M = [
@@ -17,7 +18,7 @@ const M = [
   ['hercules', 'معبد هرقل', 'Temple of Hercules', 31.95374, 35.93489, 14, 22], ['umayyad', 'القصر الأموي', 'Umayyad Palace', 31.95589, 35.93368, 17, 20], ['theatre', 'المدرج الروماني', 'Roman Theatre', 31.95156, 35.93935, 24, 26], ['nymph', 'سبيل الحوريات', 'Nymphaeum', 31.95015, 35.93618, 8, 13],
   ['raghadan', 'قصر رغدان', 'Raghadan Palace', 31.95542, 35.9465, 16, 16], ['flag', 'سارية رغدان', 'Raghadan Flagpole', 31.95655, 35.9456, 5, 0], ['rayaflag', 'علم الأردن — حديقة الراية', 'Jordan Flag, Al Raya Park', 31.97107, 35.93573, 6, 30], ['gate1', 'بوابة الأردن', 'Jordan Gate', 31.96189, 35.86898, 9, 34], ['gate2', '', '', 31.96301, 35.8688, 9, 0], ['leroyal', 'فندق لو رويال', 'Le Royal Hotel', 31.95333, 35.90917, 15, 70],
   ['stadium', 'ستاد عمّان الدولي', 'Amman Stadium', 31.98515, 35.90267, 50, 26], ['martyr', 'صرح الشهيد', "Martyrs' Memorial", 31.98653, 35.90633, 14, 18], ['iskan', 'مجمع بنك الإسكان', 'Housing Bank Complex', 31.97121, 35.90709, 13, 30], ['jmuseum', 'متحف الأردن', 'The Jordan Museum', 31.94559, 35.92743, 15, 14],
-  ['taj', 'تاج مول', 'Taj Mall', 31.94106, 35.88812, 24, 20], ['mecca', 'مكة مول', 'Mecca Mall', 31.97765, 35.84369, 26, 20], ['city', 'سيتي مول', 'City Mall', 31.9805, 35.83773, 22, 20], ['galleria', 'جاليريا مول', 'Galleria Mall', 31.95931, 35.86212, 13, 18],
+  ['taj', 'تاج مول', 'Taj Mall', 31.94106, 35.88812, 24, 20], ['ritz', 'فندق الريتز كارلتون', 'The Ritz-Carlton', 31.96097, 35.88193, 14, 56], ['fairmont', 'فندق فيرمونت', 'Fairmont Amman', 31.95987, 35.88118, 14, 56], ['mecca', 'مكة مول', 'Mecca Mall', 31.97765, 35.84369, 26, 20], ['city', 'سيتي مول', 'City Mall', 31.9805, 35.83773, 22, 20], ['galleria', 'جاليريا مول', 'Galleria Mall', 31.95931, 35.86212, 13, 18],
   ['uj', 'برج ساعة الجامعة', 'University Clock Tower', 32.0121, 35.8727, 11, 30], ['ujmosque', 'مسجد الجامعة', 'University Mosque', 32.01798, 35.86664, 11, 18], ['kcancer', 'مركز الحسين للسرطان', 'King Hussein Cancer Center', 32.00447, 35.87655, 18, 32], ['fourseasons', 'فندق فورسيزنز', 'Four Seasons', 31.96177, 35.88111, 13, 56], ['emmar', 'أبراج إعمار', 'Emmar Towers', 31.96104, 35.87381, 24, 62], ['blvd', 'بوليفارد العبدلي', 'Abdali Boulevard', 31.96449, 35.9057, 24, 30], ['blvdw', '', '', 31.96449, 35.90485, 22, 0], ['blvde', '', '', 31.96449, 35.90655, 22, 0], ['autom', 'متحف السيارات الملكي', 'Royal Automobile Museum', 31.98307, 35.82633, 15, 13], ['children', 'متحف الأطفال', "Children's Museum", 31.98438, 35.82572, 13, 14]
 ];
 const AT = M.map(([id, ar, en, la, lo, r, ly]) => { const [x, z] = geo(la, lo); return { id, ar, en, x, z, r, ly }; });
@@ -45,12 +46,14 @@ export function buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES, c
     for (let y = 0; y < 256; y += 18) for (let x = -((y / 18) % 2) * 22; x < 512; x += 44) { c.fillStyle = (x * 7 + y) % 3 ? 'rgba(255,248,230,.18)' : 'rgba(130,105,70,.14)'; c.fillRect(x + 1, y + 1, 42, 16); }
     if (kind === 'arch') for (let x = 36; x < 512; x += 128) { c.fillStyle = stoneDark; c.beginPath(); c.arc(x + 28, 92, 38, Math.PI, 0); c.rect(x - 10, 92, 76, 126); c.fill(); c.fillStyle = glassCol; c.beginPath(); c.arc(x + 28, 92, 28, Math.PI, 0); c.rect(x, 92, 56, 120); c.fill(); c.fillStyle = wall; c.fillRect(x + 26, 66, 4, 146); c.fillRect(x, 148, 56, 4); }
     if (kind === 'glass') { c.fillStyle = glassCol; c.fillRect(0, 34, 340, 180); c.fillStyle = 'rgba(255,255,255,.25)'; for (let x = 0; x < 340; x += 42) c.fillRect(x, 34, 4, 180); c.fillRect(0, 120, 340, 5); c.fillStyle = stoneDark; c.fillRect(340, 0, 12, 256); c.fillStyle = glassCol; c.fillRect(398, 60, 68, 140); }
+    if (kind === 'ribbon') { c.fillStyle = 'rgba(245,247,250,.92)'; c.fillRect(0, 0, 512, 244); c.fillStyle = 'rgba(120,130,145,.35)'; for (let y = 0; y < 244; y += 30) c.fillRect(0, y, 512, 2); for (let x = 0; x < 512; x += 64) c.fillRect(x, 0, 2, 244); for (const y of [56, 150]) { c.fillStyle = glassCol; c.fillRect(30, y, 300, 30); c.fillStyle = 'rgba(255,255,255,.7)'; for (let x = 30; x < 330; x += 20) c.fillRect(x, y, 3, 30); } }
+    if (kind === 'holes') { for (let y = 28; y < 200; y += 20) for (let x = 20; x < 300; x += 20) { c.fillStyle = (x + y) % 60 ? stoneDark : glassCol; c.fillRect(x, y, 8, 9); } c.fillStyle = glassCol; c.fillRect(340, 20, 130, 224); c.fillStyle = 'rgba(255,255,255,.35)'; for (let x = 340; x < 470; x += 26) c.fillRect(x, 20, 3, 224); }
     if (kind === 'fins') for (let x = 0; x < 512; x += 64) { c.fillStyle = glassCol; c.fillRect(x + 16, 24, 36, 208); c.fillStyle = stoneDark; c.fillRect(x + 8, 16, 9, 224); }
     if (kind === 'bands') for (let y = 40; y < 230; y += 104) { c.fillStyle = stoneDark; c.fillRect(0, y - 8, 512, 8); c.fillStyle = glassCol; c.fillRect(0, y, 512, 54); c.fillStyle = 'rgba(255,255,255,.3)'; for (let x = 0; x < 512; x += 32) c.fillRect(x, y, 3, 54); }
     c.fillStyle = stoneDark; c.fillRect(0, 244, 512, 12);
   }, true) });
   const shopfront = new THREE.MeshStandardMaterial({ roughness: 0.4, map: canvasTex(512, 128, (c) => { c.fillStyle = '#b8a47c'; c.fillRect(0, 0, 512, 128); for (let x = 0; x < 512; x += 128) { c.fillStyle = '#233747'; c.fillRect(x + 10, 26, 108, 96); c.fillStyle = 'rgba(255,214,140,.75)'; c.fillRect(x + 16, 54, 44, 62); c.fillRect(x + 68, 54, 44, 62); c.fillStyle = '#e8dcc0'; c.fillRect(x + 10, 26, 108, 16); c.fillStyle = '#233747'; c.fillRect(x + 62, 42, 4, 80); } }, true) });
-  const STYLE = { mecca: ['#e2d3b0', '#bfa878', '#3f627b', 'arch'], city: ['#e9ddc2', '#a8916a', '#3c7aa6', 'glass'], taj: ['#eadfc4', '#c2a77a', '#35566e', 'arch'], abdmall: ['#e7e1d3', '#b3a892', '#46728c', 'fins'], galleria: ['#d9ccb0', '#8f7d5e', '#3d6d8f', 'bands'] };
+  const STYLE = { mecca: ['#e8eaee', '#c3b08a', '#2f4d6c', 'ribbon'], city: ['#ecdfbf', '#a8916a', '#2f7f86', 'holes'], taj: ['#e9ebe4', '#b8a482', '#2a455c', 'bands'], abdmall: ['#e7e1d3', '#b3a892', '#46728c', 'fins'], galleria: ['#d9ccb0', '#8f7d5e', '#3d6d8f', 'bands'] };
   const quad = (p, q, y0, y1, u, v, mat, g) => { const geo_ = new THREE.BufferGeometry(); geo_.setAttribute('position', new THREE.Float32BufferAttribute([p[0], y0, p[1], q[0], y0, q[1], q[0], y1, q[1], p[0], y1, p[1]], 3)); geo_.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, u, 0, u, v, 0, v], 2)); geo_.setIndex([0, 2, 1, 0, 3, 2]); geo_.computeVertexNormals(); g.add(new THREE.Mesh(geo_, mat)); };
   const mall = (g, a, id, col) => {
     const M = MALLS[id], h = M.h, c = std(col, { roughness: 0.4 }), hex = '#' + new THREE.Color(col).getHexString(), name = L(a.ar, a.en), base = terrainH(a.x, a.z), mat = facade(...STYLE[id]);
@@ -71,15 +74,16 @@ export function buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES, c
     const long = edges.filter((e) => e.len > 16).sort((p, q) => (q.len - q.road * 2.5) - (p.len - p.road * 2.5));
     long.slice(0, 4).forEach((e, k) => {
       const ry = Math.atan2(e.nx, e.nz), at = (along, out) => [e.mx + e.ux * along + e.nx * out, e.mz + e.uz * along + e.nz * out], sw = Math.min(30, e.len * 0.6);
-      if (k < 2) {
+      if (k === 0 && /^(mecca|city|taj)$/.test(id)) {
+        /* الواجهة الرئيسية بشكلها الحقيقي؛ out: المسافة المتاحة قبل الشارع */
+        mallFront(id, g, { x: e.mx, z: e.mz, ry, g0, yb, h, w: e.len, out: Math.max(3, Math.min(9, roadDist(a.x + e.mx + e.nx * 8, a.z + e.mz + e.nz * 8) + 4)) }, seg);
+      } else if (k < 2) {
         const [ex, ez] = at(0, 0.9), atr = box(Math.min(16, e.len * 0.45), h * 0.92 + g0 - yb, 1.8, glass, ex, (yb + g0 + h * 0.92) / 2, ez, g); atr.rotation.y = ry;
         const [cx, cz] = at(0, 3.6), can = box(Math.min(20, e.len * 0.55), 0.55, 5.4, c, cx, g0 + 4.8, cz, g); can.rotation.y = ry;
         for (const s of [-1, 1]) { const [px, pz] = at(s * Math.min(9, e.len * 0.24), 5.8); cyl(0.24, 0.24, g0 + 4.8 - yb, steel, px, (yb + g0 + 4.8) / 2, pz, g, 10); }
         const [sx, sz] = at(0, 2.15); sign(g, name, sw, g0 + h * 0.76, sz, hex, ry); g.children[g.children.length - 1].position.x = sx;
       } else { const [sx, sz] = at(0, 0.5); sign(g, name, sw, g0 + h * 0.76, sz, hex, ry); g.children[g.children.length - 1].position.x = sx; }
     });
-    /* برج تاج مول المربع وعليه اسمه */
-    if (id === 'taj' && long.length) { const e = long[0], tx = e.mx + e.ux * e.len * 0.32 - e.nx * 4, tz = e.mz + e.uz * e.len * 0.32 - e.nz * 4, ry = Math.atan2(e.nx, e.nz); const tw = box(9, h + 14 + g0 - yb, 9, mat, tx, (yb + g0 + h + 14) / 2, tz, g); tw.rotation.y = ry; box(10.2, 1, 10.2, pale, tx, g0 + h + 14.4, tz, g).rotation.y = ry; sign(g, 'TAJ', 8, g0 + h + 10, tz + e.nz * 4.75, hex, ry); g.children[g.children.length - 1].position.x = tx + e.nx * 4.75; }
     /* معدات السطح */
     let seed = n; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
     const xs = P.map((p) => p[0]), zs = P.map((p) => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);

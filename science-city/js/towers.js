@@ -1,5 +1,6 @@
 /* أبراج ومساجد عمّان المشهورة بأشكالها الحقيقية: نماذج أصلية مرسومة برمجياً اعتماداً على صور المباني نفسها */
 import { THREE, canvasTex, std, box, cyl, ball } from './core.js';
+import { logoMat } from './fronts.js';
 
 export function towerBuilders({ W, addSolid, quality, EDGES }) {
   const lo = quality === 'low', N = lo ? 28 : 48;
@@ -100,31 +101,60 @@ export function towerBuilders({ W, addSolid, quality, EDGES }) {
     },
     /* مسجد الملك الحسين (حدائق الحسين): سور أبيض مسنّن وأربع مآذن مربّعة وقباب نحاسية */
     khmosque(g, a) {
-      const wall = facade((c, night) => { if (!night) { c.fillStyle = '#efe9d8'; c.fillRect(0, 0, 256, 256); c.fillStyle = 'rgba(130,110,75,.18)'; for (let y = 0; y < 256; y += 32) c.fillRect(0, y, 256, 3); } for (let x = 40; x < 256; x += 128) { c.fillStyle = night ? '#ffd58a' : '#5b4a33'; c.beginPath(); c.arc(x + 24, 120, 22, Math.PI, 0); c.rect(x + 2, 120, 44, 80); c.fill(); } }, { roughness: 0.85 });
+      const sand = std(0xe8d5a6, { roughness: 0.85 });
+      const wall = facade((c, night) => { if (!night) { c.fillStyle = '#e6d19f'; c.fillRect(0, 0, 256, 256); c.fillStyle = 'rgba(130,110,75,.18)'; for (let y = 0; y < 256; y += 32) c.fillRect(0, y, 256, 3); } for (let x = 40; x < 256; x += 128) { c.fillStyle = night ? '#ffd58a' : '#5b4a33'; c.beginPath(); c.arc(x + 24, 120, 22, Math.PI, 0); c.rect(x + 2, 120, 44, 80); c.fill(); } }, { roughness: 0.85 });
       slab(g, 40, 8, 34, wall, 0, 0, 0);
-      const merlon = (cx, cz, w, d, y) => { for (let x = -w / 2; x <= w / 2; x += 2) for (const s of [-1, 1]) box(1, 1, 0.7, cream, cx + x, y, cz + s * d / 2, g); for (let z = -d / 2 + 2; z < d / 2; z += 2) for (const s of [-1, 1]) box(0.7, 1, 1, cream, cx + s * w / 2, y, cz + z, g); };
+      const merlon = (cx, cz, w, d, y) => { for (let x = -w / 2; x <= w / 2; x += 2) for (const s of [-1, 1]) box(1, 1, 0.7, sand, cx + x, y, cz + s * d / 2, g); for (let z = -d / 2 + 2; z < d / 2; z += 2) for (const s of [-1, 1]) box(0.7, 1, 1, sand, cx + s * w / 2, y, cz + z, g); };
       merlon(0, 0, 40, 34, 8.5);
       slab(g, 26, 5, 20, wall, 0, 8, -5); merlon(0, -5, 26, 20, 13.5);
-      const dome = (r, x, y, z) => { cyl(r * 1.05, r * 1.1, r * 0.6, cream, x, y + r * 0.3, z, g, 16); const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 12, 0, 6.2832, 0, Math.PI / 2), copper); m.position.set(x, y + r * 0.6, z); m.scale.y = 1.15; g.add(m); cyl(0.06, 0.12, r * 0.6, gold, x, y + r * 2, z, g, 6); };
+      const dome = (r, x, y, z) => { cyl(r * 1.05, r * 1.1, r * 0.6, sand, x, y + r * 0.3, z, g, 16); const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 12, 0, 6.2832, 0, Math.PI / 2), copper); m.position.set(x, y + r * 0.6, z); m.scale.y = 1.15; g.add(m); cyl(0.06, 0.12, r * 0.6, gold, x, y + r * 2, z, g, 6); };
       dome(5, 0, 13, -5);
       for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
         const x = sx * 20, z = sz * 17, h = sz > 0 ? 27 : 24;
-        slab(g, 5, h, 5, wall, x, 0, z); box(6.4, 0.8, 6.4, cream, x, h, z, g); box(6, 1.1, 6, wood, x, h + 1, z, g);
-        for (const i of [-1, 1]) for (const j of [-1, 1]) box(0.7, 4, 0.7, cream, x + i * 1.7, h + 3.4, z + j * 1.7, g);
-        box(6, 0.8, 6, wood, x, h + 5.6, z, g); box(3.4, 2.4, 3.4, cream, x, h + 7.2, z, g); dome(1.8, x, h + 8.4, z); addSolid(a.x + x, a.z + z, 2.7, 2.7, 0);
+        slab(g, 5, h, 5, wall, x, 0, z); box(6.4, 0.8, 6.4, sand, x, h, z, g); box(6, 1.1, 6, wood, x, h + 1, z, g);
+        for (const i of [-1, 1]) for (const j of [-1, 1]) box(0.7, 4, 0.7, sand, x + i * 1.7, h + 3.4, z + j * 1.7, g);
+        box(6, 0.8, 6, wood, x, h + 5.6, z, g); box(3.4, 2.4, 3.4, sand, x, h + 7.2, z, g); dome(1.8, x, h + 8.4, z); addSolid(a.x + x, a.z + z, 2.7, 2.7, 0);
       }
       addSolid(a.x, a.z, 20, 17, 0);
     },
-    /* فورسيزنز (الدوار الخامس): برج حجري أبيض 15 طابقاً بواجهة زجاجية منحنية وقمة متدرجة */
+    /* فورسيزنز (الدوار الخامس): برج حجري أبيض بأعمدة طولية بارزة وتاج مضيء، ومنصة طويلة برواق أعمدة */
     fourseasons(g, a) {
-      const st = stoneWin('#f0ebdd', '#3d5668', 30, 40), gl = glass('#5d8fb0', '#47789b', '#eef2f4', false);
-      slab(g, 24, 8, 17, stoneWin('#e3dac2', '#33495a', 42, 36), 0, 0, 0);
-      slab(g, 17, 33, 10, st, 0, 8, -1);
-      shell(g, gl, 35, () => [5, 4, 0, 3.6], { y0: 8, rows: 1 });
-      shell(g, cream, 1, () => [5.4, 4.4, 0, 3.6], { y0: 43, rows: 1 });
-      for (const s of [-1, 1]) slab(g, 4.4, 37, 11.4, st, s * 8.4, 8, -1);
-      slab(g, 11, 5, 8, st, 0, 41, -1.5); slab(g, 6, 3, 5, cream, 0, 46, -1.5);
-      addSolid(a.x, a.z, 12, 9, 0);
+      const st = stoneWin('#efe6cf', '#3d5263', 20, 44), pod = stoneWin('#e6dabb', '#33495a', 34, 40);
+      slab(g, 17, 46, 12, st, 0, 0, -4);
+      for (let i = -3; i <= 3; i++) for (const s of [-1, 1]) box(0.55, 40, 0.5, cream, i * 2.7, 24, -4 + s * 6.15, g);
+      for (let i = -2; i <= 2; i++) for (const s of [-1, 1]) box(0.5, 40, 0.55, cream, s * 8.65, 24, -4 + i * 2.7, g);
+      slab(g, 18.6, 1.2, 13.6, cream, 0, 46, -4); slab(g, 15, 3.6, 10, cream, 0, 47.2, -4); textSign(g, 'FOUR SEASONS HOTEL', 13, 0, 49, 1.15, '#6b5a36');
+      slab(g, 22, 8, 10, pod, 0, 0, 6);
+      for (let i = -5; i <= 5; i++) cyl(0.32, 0.36, 4.4, cream, i * 2.05, 10.2, 10.4, g, 8);
+      box(22.4, 0.6, 1.4, cream, 0, 12.7, 10.4, g);
+      for (const x of [-7, -2.5, 2.5, 7]) for (const z of [13.2, 17]) cyl(0.22, 0.22, 5.4, white, x, 2.7, z, g, 6);
+      for (const z of [13.2, 17]) box(14.6, 0.35, 0.35, white, 0, 5.5, z, g); for (const x of [-7, -2.5, 2.5, 7]) box(0.35, 0.35, 4.1, white, x, 5.5, 15.1, g);
+      addSolid(a.x, a.z + 1, 11.2, 11, 0);
+    },
+    /* الريتز كارلتون: برجان حجريان متدرجان بأعمدة، على قاعدة بأقواس */
+    ritz(g, a) {
+      const st = stoneWin('#e4d4ae', '#3a4b58', 24, 40), roof = std(0x32435c, { roughness: 0.5, metalness: 0.35 });
+      const base = facade((c, night) => { if (!night) { c.fillStyle = '#e8dbbb'; c.fillRect(0, 0, 256, 256); } for (let x = 8; x < 256; x += 64) { c.fillStyle = night ? '#ffd58a' : '#4a3f30'; c.beginPath(); c.arc(x + 24, 96, 20, Math.PI, 0); c.rect(x + 4, 96, 40, 130); c.fill(); } }, { roughness: 0.85 });
+      slab(g, 26, 8, 15, base, 0, 0, 0); box(26.6, 0.7, 15.6, cream, 0, 8.3, 0, g);
+      for (const s of [-1, 1]) {
+        const x = s * 7.2, h = s < 0 ? 46 : 43;
+        const step = (w, d, y0, hh) => { slab(g, w, hh, d, st, x, y0, -0.5); box(w + 0.9, 0.55, d + 0.9, cream, x, y0 + hh, -0.5, g); for (const t of [-1, 1]) for (const u of [-1, 0, 1]) box(0.45, hh, 0.45, cream, x + u * w * 0.33, y0 + hh / 2, -0.5 + t * (d / 2 + 0.15), g); };
+        step(11, 11, 8, h * 0.45); step(9.8, 9.8, 8 + h * 0.45, h * 0.28); step(8.4, 8.4, 8 + h * 0.73, h * 0.14);
+        slab(g, 7.4, 1.6, 7.4, roof, x, 8 + h * 0.87, -0.5);
+      }
+      textSign(g, 'THE RITZ-CARLTON', 9, 0, 6.4, 7.65, '#6b5a36');
+      addSolid(a.x, a.z, 13.2, 7.7, 0);
+    },
+    /* فيرمونت: لوح حجري بشبابيك منتظمة وشريط زجاجي طولي، وجناح غامق تشقّه خطوط ضوء */
+    fairmont(g, a) {
+      const st = stoneWin('#dcc6a8', '#2b3947', 34, 24), pod = stoneWin('#c9ad8b', '#5a4630', 40, 48);
+      slab(g, 22, 40, 9, st, 2, 0, -5);
+      slab(g, 4.4, 45, 9.6, st, 14.8, 0, -5); slab(g, 3, 36, 0.3, dark, 14.8, 6, -0.1); textSign(g, 'Fairmont', 4.2, 14.8, 43, -0.1, '#fff');
+      slab(g, 17, 10, 8, pod, 5, 0, 4); box(9, 0.5, 4, white, 9, 4.6, 9.4, g);
+      const lines = facade((c, night) => { c.fillStyle = night ? '#000' : '#191b21'; c.fillRect(0, 0, 256, 256); c.strokeStyle = night ? '#ffc46b' : '#d8a860'; c.lineWidth = 4; for (let i = 0; i < 5; i++) { c.beginPath(); c.moveTo(0, 60 + i * 44); c.lineTo(60, 42 + i * 44); c.lineTo(110, 50 + i * 44); c.lineTo(190, 8 + i * 44); c.lineTo(256, 12 + i * 44); c.stroke(); } }, { roughness: 0.5 });
+      slab(g, 11, 24, 12, stoneWin('#d5bfa0', '#2b3947', 1, 1), -12, 0, 2);
+      const m = new THREE.Mesh(new THREE.PlaneGeometry(9, 21), lines); m.position.set(-12, 11.5, 8.06); g.add(m);
+      addSolid(a.x + 1, a.z, 17, 9, 0);
     },
     /* أبراج إعمار: برجا مكاتب توأمان بإطار حجري وزجاج كحلي */
     emmar(g, a) {
@@ -141,6 +171,8 @@ export function towerBuilders({ W, addSolid, quality, EDGES }) {
     blvd(g, a) {
       const st = [stoneWin('#dccbA6', '#34495a', 30, 44), stoneWin('#e8ddc3', '#3b5365', 40, 40), glass('#4b7a98', '#3d6884', '#d8cdb0', false)];
       const tent = std(0xfaf8f2, { roughness: 0.55, side: THREE.DoubleSide }), leaf = std(0x3f7d3a, { roughness: 1 }), pave = std(0x8f9aa4, { roughness: 0.8 });
+      const screen = facade((c, night) => { if (!night) { c.fillStyle = '#dcc7a0'; c.fillRect(0, 0, 256, 256); c.fillStyle = '#b49a70'; for (let y = 0; y < 256; y += 64) c.fillRect(0, y, 256, 5); } for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const x = j * 64 + 8, y = i * 64 + 10; if (night && (i + j) % 3) continue; c.fillStyle = night ? '#ffd58a' : '#33495a'; c.fillRect(x, y, 48, 48); if ((i * 3 + j) % 2 === 0) { c.fillStyle = night ? '#000' : '#8a6c46'; for (let q = 0; q < 26; q += 6) c.fillRect(x, y + q * 1.8, 30, 4); } } }, { roughness: 0.8 });
+      st[0] = screen; st[1] = screen;
       const busy = (x, z, hw, hd) => EDGES.some((e) => !e.tunnel && [0, 0.25, 0.5, 0.75, 1].some((t) => Math.abs(e.a.x + (e.b.x - e.a.x) * t - x) < hw + 3 && Math.abs(e.a.z + (e.b.z - e.a.z) * t - z) < hd + 3));
       for (let k = 0; k < 8; k++) {
         const x = -63 + k * 18;
@@ -152,15 +184,16 @@ export function towerBuilders({ W, addSolid, quality, EDGES }) {
           addSolid(a.x + x, a.z + s * 12, 8, 5, 0);
         }
         if (busy(a.x + x, a.z, 8, 6)) continue;
-        if (k % 2 === 0) { /* مظلة مشدودة بقمة */
-          const geo = new THREE.ConeGeometry(9, 4.5, 4, 1, true); geo.rotateY(Math.PI / 4);
-          const m = new THREE.Mesh(geo, tent); m.position.set(x, 17.5, 0); m.scale.set(1.25, 1, 1.05); g.add(m);
-          cyl(0.12, 0.12, 6, steel, x, 21, 0, g, 6);
+        if (k % 2 === 0) { /* شراع قماشي مشدود بين العمارتين وسارية */
+          const lift = (k % 4 === 0) ? 1 : -1, P = [[-8, 14.5, -6.6 * lift], [9, 11, 6.6 * lift], [6, 18.5, -5 * lift]], geo = new THREE.BufferGeometry();
+          geo.setAttribute('position', new THREE.Float32BufferAttribute(P.flatMap(([px, py, pz]) => [x + px, py, pz]), 3)); geo.setIndex([0, 1, 2]); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, tent));
+          cyl(0.14, 0.2, 21, steel, x + 6, 10.5, -5 * lift, g, 7);
         } else for (const s of [-1, 1]) {
           cyl(0.18, 0.3, 5.5, wood, x, 2.75, s * 4.6, g, 7);
           for (let i = 0; i < 7; i++) { const q = i / 7 * 6.2832, f = new THREE.Mesh(new THREE.ConeGeometry(0.4, 3, 4), leaf); f.position.set(x + Math.cos(q) * 1.2, 5.5, s * 4.6 + Math.sin(q) * 1.2); f.rotation.set(0, -q, -Math.PI / 2 - 0.35); f.scale.z = 0.25; g.add(f); }
         }
       }
+      for (const s of [-1, 1]) { const x = s * 72; if (busy(a.x + x, a.z, 3, 4)) continue; box(0.6, 7.4, 8.4, white, x, 3.7, 0, g); for (const t of [-1, 1]) { const m = new THREE.Mesh(new THREE.PlaneGeometry(7.8, 7.8 * 0.55), logoMat('abdali')); m.position.set(x + t * 0.32, 4.6, 0); m.rotation.y = t * Math.PI / 2; g.add(m); } addSolid(a.x + x, a.z, 0.4, 4.2, 0); }
     },
   };
 
