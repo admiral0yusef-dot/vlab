@@ -5,7 +5,7 @@ import { terrainH, groundY, edgeY, edgesNear, nearestRoad, roadDist, collide, si
 import { makeCar, setDriver, openDoor, dentCar, repairCar, ownLights, spec, GB, bodyMat, setCarNight, setCarQuality, setDetail, useHi } from './cars.js';
 import { makePerson, drive, preload } from './people.js';
 import { area } from './data.js';
-import { sfx, voice, speak, impact, scrape, siren, engine, skid } from './audio.js';
+import { sfx, voice, speak, impact, scrape, siren, engine, skid, carHorn } from './audio.js';
 import { UI } from './ui.js';
 
 const R = rng(99);
@@ -167,7 +167,7 @@ function ears(x, z) { const p = E.camera.position, dx = x - p.x, dz = z - p.z, d
 function react(o, imp) {
   if (E.gameT - o.sayT < 6) return; o.sayT = E.gameT;
   bubble(o, imp > 7 ? L('شو هاد يا زلمة! خرّبت السيارة!', 'My car! Watch where you go!') : L('على مهلك يا زلمة!', 'Slow down, man!'));
-  setTimeout(() => voice('d-5', ...ears(o.x, o.z)), 250); if (imp < 6) sfx('horn');
+  setTimeout(() => voice('d-5', ...ears(o.x, o.z)), 250); if (imp < 6) carHorn(o.type);
   if (imp > 6.5 && !o.out) o.wantOut = true; /* ينزل بعد أن تقف السيارة */
 }
 /* السائق ينزل من سيارته */
@@ -497,7 +497,7 @@ export function summon() {
   if (r.d > 4.5) { const q = { x: P.pos.x + 3.4, z: P.pos.z + 1 }; collide(q, 2); if (Math.hypot(q.x - P.pos.x, q.z - P.pos.z) < 5) best = q; }
   own.x = best.x; own.z = best.z; own.y = groundY(best.x, best.z) + 0.3; own.yaw = r.h; own.vx = own.vz = own.w = 0; own.state = 'parked'; openDoor(own.m, 0); pose(own, 1);
   if (!P.inCar) { P.veh = own; P.car = own.m; P.carH = own.yaw; P.carV = 0; }
-  sfx('horn'); UI.toast(L('وصلت سيارتك', 'Your car is here'));
+  carHorn(own.type, 0.7); UI.toast(L('وصلت سيارتك', 'Your car is here'));
 }
 /* عند الانتقال السريع أو دخول مبنى */
 export function leaveAll() { if (seq || E.player.inCar) forceOut(); endPolice(); }

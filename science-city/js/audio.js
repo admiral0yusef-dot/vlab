@@ -122,7 +122,7 @@ export function siren(vol) {
 }
 export function crash() { burst(140, 0.8, 0.35, 1.2, 0, 'lowpass'); burst(2200, 0.6, 0.18, 0.35, 0, 'bandpass'); }
 /* زامور بعيد، عصفور، صرصور ليل */
-export function farHorn(v) { if (!ac || !S.sound) return; const f = 330 + Math.random() * 130, n = Math.random() < 0.5 ? 2 : 1; for (let i = 0; i < n; i++) setTimeout(() => { note(f, 0.22, 'square', 0.035 * v); note(f * 1.25, 0.22, 'square', 0.03 * v); }, i * 260); }
+export function farHorn(v) { if (!ac || !S.sound) return; return carHorn(['sedan', 'sedan', 'taxi', 'suv', 'hybrid', 'coaster', 'citybus'][Math.random() * 7 | 0], v * 0.3); const f = 330 + Math.random() * 130, n = Math.random() < 0.5 ? 2 : 1; for (let i = 0; i < n; i++) setTimeout(() => { note(f, 0.22, 'square', 0.035 * v); note(f * 1.25, 0.22, 'square', 0.03 * v); }, i * 260); }
 export function bird(v) { if (!ac || !S.sound) return; const n = 2 + (Math.random() * 4 | 0), f = 2600 + Math.random() * 1700; for (let i = 0; i < n; i++) { const t = ac.currentTime + i * 0.13, o = ac.createOscillator(), g = ac.createGain(); o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * (1.1 + Math.random() * 0.35), t + 0.05); o.frequency.exponentialRampToValueAtTime(f * 0.9, t + 0.1); g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.05 * v, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.11); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.13); } }
 export function cricket() { if (!ac || !S.sound) return; for (let i = 0; i < 5; i++) { const t = ac.currentTime + i * 0.06, o = ac.createOscillator(), g = ac.createGain(); o.type = 'triangle'; o.frequency.value = 4300; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.014, t + 0.01); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.045); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.05); } }
 
@@ -143,6 +143,25 @@ export function busIdle(v, pan) {
     o.connect(f); f.connect(g); if (p) { g.connect(p); p.connect(bus); } else g.connect(bus); o.start(); lfo.start(); bi = { g, p };
   }
   bi.g.gain.setTargetAtTime(S.sound ? v * 0.22 : 0, ac.currentTime, 0.25); if (bi.p) bi.p.pan.setTargetAtTime(pan, ac.currentTime, 0.2);
+}
+/* زمور حسب فئة المركبة: [ترددات النغمات المتزامنة، نوع الموجة، المدة، فتحة المرشّح، الشدة] */
+const HORNS = {
+  car: [[420, 505], 'sawtooth', 0.55, 2600, 0.11],
+  small: [[470, 588], 'sawtooth', 0.42, 3000, 0.09],
+  sport: [[440, 554, 660], 'sawtooth', 0.45, 3600, 0.085],
+  suv: [[335, 420], 'sawtooth', 0.65, 2200, 0.13],
+  ev: [[520, 652], 'triangle', 0.5, 3200, 0.2],
+  coaster: [[277, 349, 415], 'sawtooth', 0.5, 2000, 0.12],
+  bus: [[155, 185, 233], 'sawtooth', 1.05, 1300, 0.16],
+  tank: [[110, 139], 'square', 0.9, 900, 0.14]
+};
+const HORN_OF = { ev: 'ev', evx: 'ev', hybrid: 'ev', hatch: 'small', sedan: 'car', taxi: 'car', servees: 'car', police: 'car', lux: 'suv', suv: 'suv', x4: 'suv', bigsuv: 'suv', rover: 'suv', box4: 'suv', pickup: 'suv', evpick: 'ev', van: 'suv', ambulance: 'suv', rescue: 'suv', sport: 'sport', race: 'sport', super: 'sport', muscle: 'sport', coaster: 'coaster', citybus: 'bus', tank: 'tank' };
+export function carHorn(type, v = 1) {
+  if (!ac || !S.sound) return; const kind = HORN_OF[type] || 'car', [fs, wave, dur, cut, gain] = HORNS[kind], t = ac.currentTime;
+  const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = 1.4; f.connect(g); g.connect(bus);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain * v, t + (kind === 'bus' ? 0.07 : 0.02)); g.gain.setValueAtTime(gain * v, t + dur); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.12);
+  for (const hz of fs) for (const d of [-4, 4]) { const o = ac.createOscillator(), og = ac.createGain(); o.type = wave; o.frequency.value = hz; o.detune.value = d; og.gain.value = 1 / fs.length; o.connect(og); og.connect(f); o.start(t); o.stop(t + dur + 0.15); }
+  if (kind === 'coaster') setTimeout(() => carHorn('sedan', v * 0.8), (dur + 0.1) * 1000); /* تزمير الكوستر المزدوج */
 }
 export function taxiBeep(v) { if (!ac || !S.sound) return; for (let i = 0; i < 2; i++) setTimeout(() => note(470, 0.14, 'square', 0.06 * v), i * 210); }
 export function adhan(v) { voice('adhan', v, 0, true); }

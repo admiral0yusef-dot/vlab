@@ -18,7 +18,7 @@ import { createNightLights } from './nightlights.js';
 import { installSurfaces } from './surface.js';
 import { Sky } from '../lib/Sky.js';
 import { buildInterior, EXPERIMENTS, quiz, q as mkq } from './labs.js';
-import { initAudio, engine, ambience, sfx, setSound, speak, sfxHook, voice, crowd, footstep, farHorn, bird, cricket, siren } from './audio.js';
+import { initAudio, engine, ambience, sfx, setSound, speak, sfxHook, voice, crowd, footstep, farHorn, bird, cricket, siren, carHorn } from './audio.js';
 import { UI } from './ui.js';
 import { NET, nick } from './net.js';
 import { createRide } from './ride.js';
@@ -142,7 +142,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape') { if (UI.open) UI.closeAll(); else menuInGame(); return; }
   if (e.code === 'Tab') { if (UI.open) UI.closeAll(); else menuInGame(); return; }
   if (UI.open || e.repeat) return;
-  if (e.code === 'KeyP') drizzle(); if (e.code === 'KeyE') interact(); if (e.code === 'KeyF') toggleCar(); if (e.code === 'KeyM') openMap(); if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'Space') jumpReq = true; if (e.code === 'KeyG') sfx('horn'); if (e.code === 'KeyT' && player.inCar) radioShow(); if (e.code === 'KeyR') tumble(); if (e.code === 'KeyO') nameTags(); if (e.code === 'KeyN' && player.inCar) radioSeek(1);
+  if (e.code === 'KeyP') drizzle(); if (e.code === 'KeyE') interact(); if (e.code === 'KeyF') toggleCar(); if (e.code === 'KeyM') openMap(); if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'Space') jumpReq = true; if (e.code === 'KeyG') honk(); if (e.code === 'KeyT' && player.inCar) radioShow(); if (e.code === 'KeyR') tumble(); if (e.code === 'KeyO') nameTags(); if (e.code === 'KeyN' && player.inCar) radioSeek(1);
 });
 addEventListener('keyup', (e) => (keys[e.code] = false));
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -156,7 +156,8 @@ canvas.addEventListener('wheel', (e) => (zoom = clamp(zoom + e.deltaY * 0.001, 0
 const hold = (id, code) => { const b = $(id); const on = (v) => (e) => { e.preventDefault(); keys[code] = v; }; b.addEventListener('pointerdown', on(true)); b.addEventListener('pointerup', on(false)); b.addEventListener('pointercancel', on(false)); b.addEventListener('pointerleave', on(false)); };
 hold('#bL', 'TouchLeft'); hold('#bR', 'TouchRight');
 hold('#bGas', 'TouchGas'); hold('#bBrake', 'TouchBrake'); hold('#bDrift', 'TouchDrift');
-$('#bJump').onclick = () => (jumpReq = true); $('#bUse').onclick = () => interact(); $('#bCar').onclick = () => toggleCar(); $('#bMap').onclick = () => openMap(); $('#bMenu').onclick = () => menuInGame(); $('#bCam').onclick = () => (camMode = (camMode + 1) % 3); $('#bHorn').onclick = () => sfx('horn'); $('#prompt').onclick = () => interact();
+$('#bJump').onclick = () => (jumpReq = true); $('#bUse').onclick = () => interact(); $('#bCar').onclick = () => toggleCar(); $('#bMap').onclick = () => openMap(); $('#bMenu').onclick = () => menuInGame(); $('#bCam').onclick = () => (camMode = (camMode + 1) % 3); $('#bHorn').onclick = () => honk();
+const honk = () => { if (sfxHook.fn) sfxHook.fn('horn'); carHorn((player.veh || ownCar() || {}).type); }; $('#prompt').onclick = () => interact();
 
 let gameT = 0;
 /* ما تحتاجه المركبات من اللعبة */
