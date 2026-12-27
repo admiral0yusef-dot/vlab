@@ -5,6 +5,7 @@ import { surf } from './surface.js';
 import { THREE, canvasTex, rng } from './core.js';
 import { spline } from './loft.js';
 import { sitIn } from './people.js';
+import { model, merge, loadHi } from './models.js';
 
 /* ---------- القياسات: top خط الغطاء والحزام، roof خط السقف، ws/rw بداية الزجاجين، cp نهاية الزجاج الجانبي ---------- */
 export const SPEC = {
@@ -199,7 +200,8 @@ function atlas() {
     ['22-31875', '14-90263', '31-44710', '10-58812'].forEach((v, i) => plate(i * 256, 0, '#f4f4f2', '#141414', v));
     ['50-12407', '50-33961', '56-22180', '56-71055'].forEach((v, i) => plate(i * 256, 64, '#1d6e39', '#ffffff', v));
     g.textAlign = 'center'; g.textBaseline = 'middle';
-    g.font = '800 54px Cairo, Tahoma'; g.fillStyle = '#141414'; g.fillText('تكسي', 128, 160); g.fillStyle = '#0b3d91'; g.fillText('سرفيس', 384, 160);
+    /* لوحة باب التكسي الأردني: خضراء */
+    g.fillStyle = '#0f7a3d'; g.fillRect(32, 132, 192, 56); g.strokeStyle = '#ffffff'; g.lineWidth = 3; g.strokeRect(36, 136, 184, 48); g.fillStyle = '#ffffff'; g.font = '700 16px Cairo, Tahoma'; g.fillText('محافظة العاصمة', 128, 148); g.font = '900 28px Cairo, Tahoma'; g.fillText('تكسي عمّان', 128, 170); g.font = '800 54px Cairo, Tahoma'; g.fillStyle = '#0b3d91'; g.fillText('سرفيس', 384, 160);
     g.font = '800 42px Cairo, Tahoma'; g.fillStyle = '#ffffff'; g.fillText('شرطة السير', 640, 160);
     g.fillStyle = '#f7c61b'; g.fillRect(768, 128, 256, 64); g.fillStyle = '#141414'; g.font = '800 38px Cairo, Tahoma'; g.fillText('TAXI تكسي', 896, 161);
     g.fillStyle = '#f4f4f2'; g.fillRect(768, 192, 256, 64); g.fillStyle = '#0b3d91'; g.fillText('سرفيس', 896, 225);
@@ -491,6 +493,7 @@ const blobGeo = new Map(), blobMat = () => M.blob || (M.blob = new THREE.MeshBas
 
 /* ---------- السيارة ---------- */
 export function makeCar(type, color, own, driver) {
+  if (model(type)) return makeModelCar(type, color, own, driver);
   const G = carGeos(type), s = G.s, root = new THREE.Group(), tilt = new THREE.Group(); root.add(tilt);
   const paint = paintMat(color);
   const add = (geo, mat, parent, cast) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast !== false; m.receiveShadow = false; (parent || tilt).add(m); return m; };
@@ -524,6 +527,117 @@ export function makeCar(type, color, own, driver) {
   if (type === 'tank') armour(root, tilt, color);
   return root;
 }
+/* ---------- السيارة من مجسم مرخص ---------- */
+const mcache = new Map();
+function modelGeos(type, level) {
+  const m = model(type, level === 'hi' ? 'hi' : 'lo'); if (!m) return null;
+  const s = spec(type), k = 2 * s.L / (m.max[2] - m.min[2]), key = m.name + level + k.toFixed(3); if (mcache.has(key)) return mcache.get(key);
+  const cz = -(m.min[2] + m.max[2]) / 2, far = level === 'far', pass = m.pivots.Slide ? 'Slide' : 'Door_RR';
+  const alone = new Set(['Door_FL', pass, 'Wheel_FL', 'Steering_Wheel', 'far', 'farwheel']);
+  const off = (part) => { const p = m.pivots[part] || [0, 0, 0]; return [p[0], p[1], p[2] + cz]; };
+  const at = (part) => { const p = off(part); return new THREE.Vector3(p[0] * k, p[1] * k, p[2] * k); };
+  const set = (match, offset) => Object.fromEntries(['paint', 'body', 'glass', 'head', 'tail'].map((g) => [g, merge(m, (part, pg) => pg === g && match(part), k, offset)]));
+  const out = {
+    m, k, pass, body: far ? set((p) => p === 'far', () => [0, 0, cz]) : set((p) => !alone.has(p), off),
+    door: set((p) => !far && p === 'Door_FL'), door2: set((p) => !far && p === pass),
+    wheel: merge(m, (p) => p === (far ? 'farwheel' : 'Wheel_FL'), k), steer: merge(m, (p) => !far && p === 'Steering_Wheel', k),
+    pivot: at('Door_FL'), pivot2: at(pass), steerAt: at('Steering_Wheel'), r: m.r * k,
+    wheels: ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'].map((w) => at(w))
+  };
+  mcache.set(key, out); return out;
+}
+/* أعلى نقطة للسقف قرب z */
+function roofY(g, z) { let y = 0; for (const n of ['paint', 'body', 'glass']) y = Math.max(y, reach(g.body[n], 1, 2, z - 0.05, z + 0.05, 0, -0.25, 0.25)); return y; }
+/* أقصى امتداد على محور out لكل مثلث يقطع النافذة (المثلثات الكبيرة قد لا يكون لها رأس داخلها) */
+function reach(geo, out, ax, a0, a1, bx, b0, b1) {
+  const P = geo.attributes.position.array, I = geo.index.array; let best = 0;
+  for (let t = 0; t < I.length; t += 3) {
+    const i = I[t] * 3, j = I[t + 1] * 3, k = I[t + 2] * 3;
+    if (Math.max(P[i + ax], P[j + ax], P[k + ax]) < a0 || Math.min(P[i + ax], P[j + ax], P[k + ax]) > a1) continue;
+    if (Math.max(P[i + bx], P[j + bx], P[k + bx]) < b0 || Math.min(P[i + bx], P[j + bx], P[k + bx]) > b1) continue;
+    best = Math.max(best, P[i + out], P[j + out], P[k + out]);
+  }
+  return best;
+}
+const signCache = new Map();
+function modelSigns(type, g) {
+  const s = spec(type), near = g.door.paint.attributes.position.count > 0, key = type + g.k.toFixed(3) + near; if (signCache.has(key)) return signCache.get(key);
+  const k = g.k, m = g.m, cz = -(m.min[2] + m.max[2]) / 2, pub = !!(s.public || s.bus);
+  const plates = [0, 1, 2, 3].map((pl) => {
+    const a = GB(), c = PLATE(pl, pub);
+    for (const [side, dir] of [['f', 1], ['b', -1]]) {
+      const q = m.plates[side];
+      const z = q ? ((dir > 0 ? q[5] : q[2]) + cz) * k + dir * 0.012 : dir * (s.L + 0.015), y = q ? (q[1] + q[4]) / 2 * k : dir > 0 ? 0.45 : 0.75, w = 0.3, h = 0.075;
+      a.deco([-w * dir, y - h, z], [w * dir, y - h, z], [-w * dir, y + h, z], [w * dir, y + h, z], [0, 0, dir], c);
+    }
+    return a;
+  });
+  let lamp = null, ys = 0, door = null;
+  if (s.sign === 'taxi' || s.sign === 'servees') {
+    ys = roofY(g, -0.25) - 0.02;
+    const scell = s.sign === 'taxi' ? cell(768, 128, 256, 64) : cell(768, 192, 256, 64);
+    for (const a of plates) { a.deco([-0.24, ys + 0.05, -0.165], [0.24, ys + 0.05, -0.165], [-0.24, ys + 0.17, -0.165], [0.24, ys + 0.17, -0.165], [0, 0, 1], scell); a.deco([0.24, ys + 0.05, -0.335], [-0.24, ys + 0.05, -0.335], [0.24, ys + 0.17, -0.335], [-0.24, ys + 0.17, -0.335], [0, 0, -1], scell); }
+    const b = GB(); b.box(0.52, 0.14, 0.16, 0, ys + 0.11, -0.25, s.sign === 'taxi' ? 0xf7c61b : 0xf4f4f2, 0.4, 0.2); for (const x of [-0.18, 0.18]) b.box(0.05, 0.06, 0.1, x, ys + 0.03, -0.25, 0x15171b, 0.5, 0.3); lamp = b.build();
+  }
+  if (s.sign && near) {
+    const tc = s.sign === 'taxi' ? cell(32, 132, 192, 56) : s.sign === 'servees' ? cell(280, 132, 208, 56) : cell(520, 132, 240, 56);
+    const dp = g.door.paint, bb = dp.boundingBox, len = bb.max.z - bb.min.z, za = bb.min.z + len * 0.22, zc = za + 0.6, y0 = 0.56 - g.pivot.y, y1 = y0 + 0.14;
+    let x = reach(dp, 0, 1, y0, y1, 2, za, zc);
+    x += 0.014;
+    const d = GB(); d.deco([x, y0, zc], [x, y0, za], [x, y1, zc], [x, y1, za], [1, 0, 0], tc); door = d.build();
+    const rx = -(x + g.pivot.x), Z0 = g.pivot.z + za, Z1 = g.pivot.z + zc, Y0 = y0 + g.pivot.y, Y1 = y1 + g.pivot.y;
+    for (const a of plates) a.deco([rx, Y0, Z0], [rx, Y0, Z1], [rx, Y1, Z0], [rx, Y1, Z1], [-1, 0, 0], tc);
+  }
+  const out = { decos: plates.map((a) => a.build()), lamp, door, roof: roofY(g, -0.2) };
+  signCache.set(key, out); return out;
+}
+function makeModelCar(type, color, own, driver) {
+  const G = modelGeos(type, 'lo'), s = G ? spec(type) : null, S = modelSigns(type, G), root = new THREE.Group(), tilt = new THREE.Group(); root.add(tilt);
+  const paint = paintMat(color);
+  const add = (geo, mat, parent, cast) => { const m = new THREE.Mesh(geo, mat); m.castShadow = cast !== false; m.receiveShadow = false; (parent || tilt).add(m); return m; };
+  const head = own ? lightMat(0.35) : sharedHead(), tail = own ? lightMat(0.45) : sharedTail();
+  const five = (set, parent) => { const o = { paint: add(set.paint, paint, parent), body: add(set.body, bodyMat(), parent), glass: add(set.glass, glassMat(), parent, false), head: add(set.head, head, parent, false), tail: add(set.tail, tail, parent, false) }; o.glass.renderOrder = 2; return o; };
+  const body = five(G.body);
+  const door = new THREE.Group(); door.position.copy(G.pivot); tilt.add(door);
+  const door2 = new THREE.Group(); door2.position.copy(G.pivot2); tilt.add(door2);
+  const dm = five(G.door, door), dm2 = five(G.door2, door2);
+  const decoM = add(S.decos[Math.random() * 4 | 0], decoMat(), tilt, false);
+  if (S.lamp) add(S.lamp, bodyMat());
+  if (S.door) add(S.door, decoMat(), door, false);
+  const steerG = new THREE.Group(); steerG.position.copy(G.steerAt); steerG.quaternion.fromArray(G.m.steerQ); tilt.add(steerG);
+  const steer = add(G.steer, bodyMat(), steerG, false);
+  const blurMat = new THREE.MeshBasicMaterial({ map: blurTex(), transparent: true, opacity: 0, depthWrite: false }); root.userData.blur = blurMat;
+  const wheels = G.wheels.map((p, i) => {
+    const side = i % 2 ? -1 : 1, st = new THREE.Group(); st.position.copy(p); root.add(st);
+    const spin = new THREE.Group(); st.add(spin); const w = add(G.wheel, bodyMat(), spin); if (side < 0) w.rotation.y = Math.PI;
+    const disc = add(blurGeo || (blurGeo = new THREE.CircleGeometry(1, 28)), blurMat, st, false); disc.scale.setScalar(G.r * 0.68); disc.rotation.y = side * Math.PI / 2; disc.position.x = side * 0.17; disc.visible = false;
+    return { steer: st, spin, disc, mesh: w, front: i < 2, side };
+  });
+  let bg = blobGeo.get(s); if (!bg) blobGeo.set(s, (bg = new THREE.PlaneGeometry(s.W + 0.8, s.L * 2 + 0.9).rotateX(-Math.PI / 2)));
+  const shadow = add(bg, blobMat(), root, false); shadow.position.y = 0.04;
+  /* المقعد: ارتفاعه من قياس اللعبة، وموضعه خلف مقود المجسم */
+  const seat = new THREE.Vector3(G.steerAt.x, Math.min(carGeos(type, true).seat.y, G.steerAt.y + 0.02), G.steerAt.z - 0.52);
+  const drv = new THREE.Mesh(); drv.position.copy(seat); drv.position.y += 0.02; tilt.add(drv);
+  sitIn(drv, SEATED[driver > 0 ? driver : 0]); if (driver === -1) drv.visible = false;
+  let siren = null;
+  if (s.siren) siren = [[-0.3, 0xef4444, 0xff0000], [0.3, 0x3b82f6, 0x0040ff]].map(([x, c, e]) => { const m = add(new THREE.BoxGeometry(0.5, 0.14, 0.28), new THREE.MeshStandardMaterial({ color: c, emissive: e, emissiveIntensity: 0.3, roughness: 0.2 })); m.position.set(x, S.roof + 0.06, -0.2); return m; });
+  root.userData = { own: !!own, tilt, wheels, head, tail, paint, r: G.r, siren, type, spec: s, L: s.L, W: s.W, parts: { paint: body.paint, body: body.body, glass: body.glass, lights: [body.head, body.tail], deco: decoM }, driver: drv, pax: null, door, hole: null, seat, doorLen: 1.1, dmg: 0, model: { level: 'lo', body, door: dm, door2: dm2, steer, door2G: door2, pass: G.pass } };
+  return root;
+}
+/* دقة المجسم حسب الحاجة: hi لسيارة اللاعب، lo قريباً، far بعيداً. المنبعجة تبقى على دقتها */
+export function setDetail(car, level) {
+  const u = car.userData, md = u.model; if (!md || md.level === level || u.shared) return;
+  const G = modelGeos(u.type, level); if (!G) return;
+  md.level = level;
+  for (const [meshes, set] of [[md.body, G.body], [md.door, G.door], [md.door2, G.door2]]) for (const n in meshes) meshes[n].geometry = set[n];
+  md.steer.geometry = G.steer; u.wheels.forEach((w) => (w.mesh.geometry = G.wheel));
+}
+export function useHi(car) { const u = car.userData; if (!u.model || SIMPLE) return; loadHi(u.type).then((ok) => { if (ok && u.driven) setDetail(car, 'hi'); }); }
+/* باب الركاب: k من 0 إلى 1 */
+export function openSideDoor(car, k) {
+  const md = car.userData.model; if (!md) return;
+  if (md.pass === 'Slide') { const g = md.door2G; if (g.userData.z === undefined) { g.userData.z = g.position.z; g.userData.x = g.position.x; } g.position.x = g.userData.x - Math.min(1, k * 4) * 0.12; g.position.z = g.userData.z - k * 1.05; } else md.door2G.rotation.y = k * 1.1;
+}
 /* دبابة: تغطي هيكل السيارة بجنازير وبرج ومدفع للزينة (لا تطلق) */
 function armour(root, tilt, color) {
   const u = root.userData, hull = new THREE.MeshStandardMaterial({ color, roughness: 0.75, metalness: 0.35 }), track = new THREE.MeshStandardMaterial({ color: 0x17191b, roughness: 0.9, metalness: 0.4 });
@@ -539,17 +653,22 @@ function armour(root, tilt, color) {
 export function setDriver(car, v) { const d = car.userData.driver; if (v === -1) { d.visible = false; return; } sitIn(d, SEATED[v] || SEATED[0]); d.visible = true; }
 export function setPaint(car, color) { car.userData.paint.color.set(color); }
 /* فتح الباب: k من 0 (مغلق) إلى 1 */
-export function openDoor(car, k) { const u = car.userData; u.door.visible = u.hole.visible = k > 0.02; u.door.rotation.y = -k * 1.15; }
+export function openDoor(car, k) { const u = car.userData; if (u.model) { u.door.rotation.y = -k * 1.1; return; } u.door.visible = u.hole.visible = k > 0.02; u.door.rotation.y = -k * 1.15; }
 
 /* ---------- السيارة المركونة: هندسة واحدة تُرسم بالمئات ---------- */
 const parked = new Map();
 export function parkedGeometry(type) {
   if (parked.has(type)) return parked.get(type);
-  const G = carGeos(type, true), s = G.s, list = [];
+  const F = modelGeos(type, 'far'), G = F ? null : carGeos(type, true), s = spec(type), list = [];
   const take = (g, pm, col, rg, mt) => { const x = g.clone(); const n = x.attributes.position.count; const P = new Float32Array(n).fill(pm); x.setAttribute('pm', new THREE.BufferAttribute(P, 1)); if (col !== undefined) { _c.set(col); const a = x.attributes.color; for (let i = 0; i < n; i++) a.setXYZ(i, _c.r, _c.g, _c.b); } if (rg !== undefined) { const a = x.attributes.rm; for (let i = 0; i < n; i++) a.setXY(i, rg, mt); } list.push(x); return x; };
-  take(G.paint, 1, 0xffffff, 0.32, 0.55); take(G.body, 0); take(G.glass, 0, 0x26343f, 0.08, 0.6); take(G.head, 0, undefined, 0.2, 0.3); take(G.tail, 0, undefined, 0.2, 0.3);
-  const wg = wheelGeo(s.r, true);
-  for (const z of [s.fa, s.ra]) for (const k of [1, -1]) { const x = take(wg, 0); if (k < 0) x.rotateY(Math.PI); x.translate(k * (s.W / 2 - 0.13), s.r, z); }
+  if (F) {
+    for (const n in F.body) if (F.body[n].index.count) take(F.body[n], n === 'paint' ? 1 : 0);
+    F.wheels.forEach((p, i) => { const x = take(F.wheel, 0); if (i % 2) x.rotateY(Math.PI); x.translate(p.x, p.y, p.z); });
+  } else {
+    take(G.paint, 1, 0xffffff, 0.32, 0.55); take(G.body, 0); take(G.glass, 0, 0x26343f, 0.08, 0.6); take(G.head, 0, undefined, 0.2, 0.3); take(G.tail, 0, undefined, 0.2, 0.3);
+    const wg = wheelGeo(s.r, true);
+    for (const z of [s.fa, s.ra]) for (const k of [1, -1]) { const x = take(wg, 0); if (k < 0) x.rotateY(Math.PI); x.translate(k * (s.W / 2 - 0.13), s.r, z); }
+  }
   let vc = 0, ic = 0; for (const g of list) { vc += g.attributes.position.count; ic += g.index.count; }
   const out = new THREE.BufferGeometry(), I = new (vc > 65535 ? Uint32Array : Uint16Array)(ic);
   for (const [name, size] of [['position', 3], ['normal', 3], ['color', 3], ['rm', 2], ['pm', 1]]) { const a = new Float32Array(vc * size); let at = 0; for (const g of list) { a.set(g.attributes[name].array, at); at += g.attributes[name].array.length; } out.setAttribute(name, new THREE.BufferAttribute(a, size)); }
@@ -560,6 +679,8 @@ export function parkedGeometry(type) {
 const plated = new Map();
 export function parkedPlates(type) {
   if (plated.has(type)) return plated.get(type);
+  const F = modelGeos(type, 'far');
+  if (F) { const g = modelSigns(type, F).decos[type.length % 4]; plated.set(type, g); return g; }
   const G = carGeos(type, true), s = G.s, a = GB(), c = PLATE(type.length % 4, !!(s.public || s.bus));
   const zf = s.L + 0.03, zb = -s.L - 0.026, y = G.P.botAt(s.L) + 0.18, yr = s.bed ? 0.9 : G.P.botAt(-s.L) + 0.3, pw = 0.32, ph = 0.15;
   a.deco([-pw, y, zf], [pw, y, zf], [-pw, y + ph, zf], [pw, y + ph, zf], [0, 0, 1], c);
@@ -593,7 +714,7 @@ export function dentCar(car, p, dir, k) {
       if (glassy && k > 0.3 && d < R * 0.8 && n2 > 0.42) col.setXYZ(i, 0.45, 0.55, 0.62);
       if (lamp && k > 0.25 && d < R * 0.75) col.setXYZ(i, 0.015, 0.015, 0.015);
     }
-    if (hit) { pos.needsUpdate = true; if (col) col.needsUpdate = true; g.computeVertexNormals(); g.computeBoundingSphere(); }
+    if (hit) { pos.needsUpdate = true; if (col) col.needsUpdate = true; g.computeVertexNormals(); const nn = g.attributes.normal.array; for (let j = 0; j < nn.length; j += 3) if (!nn[j] && !nn[j + 1] && !nn[j + 2]) nn[j + 1] = 1; g.computeBoundingSphere(); }
   }
   if (k > 0.55) for (const w of u.wheels) if (Math.hypot(w.steer.position.x - p.x, w.steer.position.z - p.z) < 1.2) w.steer.rotation.z = w.side * 0.13;
   u.dmg = Math.min(1.5, u.dmg + 0.02 + k * 0.14);

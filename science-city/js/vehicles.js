@@ -2,7 +2,7 @@
    شرطة السير، المشاة، أغراض الرصيف التي تتكسر، والجزيئات. لا دهس ولا أسلحة: المشاة يبتعدون دائماً. */
 import { THREE, S, save, L, clamp, lerp, angLerp, rng, labelSprite } from './core.js';
 import { terrainH, groundY, edgeY, edgesNear, nearestRoad, roadDist, collide, signalGreen, obstacles, takeParked, shake, animateShakes, BOUNDS, roundAt, deckUnder, deckNear } from './world.js';
-import { makeCar, setDriver, openDoor, dentCar, repairCar, ownLights, spec, GB, bodyMat, setCarNight, setCarQuality } from './cars.js';
+import { makeCar, setDriver, openDoor, dentCar, repairCar, ownLights, spec, GB, bodyMat, setCarNight, setCarQuality, setDetail, useHi } from './cars.js';
 import { makePerson, drive, preload } from './people.js';
 import { area } from './data.js';
 import { sfx, voice, speak, impact, scrape, siren, engine, skid } from './audio.js';
@@ -55,7 +55,7 @@ function pose(v, dt, roll) {
   m.position.set(v.x, v.y, v.z); m.rotation.order = 'YXZ'; m.rotation.y = v.yaw; m.rotation.x = lerp(m.rotation.x, pitch, Math.min(1, dt * 8));
   m.userData.tilt.rotation.z = lerp(m.userData.tilt.rotation.z, roll || 0, Math.min(1, dt * 6));
 }
-function spin(v, vf, dt, steer) { const bm = v.m.userData.blur, fast = Math.min(0.9, Math.max(0, (Math.abs(vf) - 4) / 9)); if (bm) bm.opacity = fast; for (const w of v.m.userData.wheels) { if (w.disc) w.disc.visible = fast > 0.02; w.spin.rotation.x += vf * dt / v.m.userData.r; if (w.front) w.steer.rotation.y = lerp(w.steer.rotation.y, steer || 0, Math.min(1, dt * 10)); } }
+function spin(v, vf, dt, steer) { const bm = v.m.userData.blur, fast = Math.min(0.9, Math.max(0, (Math.abs(vf) - 4) / 9)); if (bm) bm.opacity = fast; for (const w of v.m.userData.wheels) { if (w.disc) w.disc.visible = fast > 0.02; w.spin.rotation.x += vf * dt / v.m.userData.r; if (w.front) w.steer.rotation.y = lerp(w.steer.rotation.y, steer || 0, Math.min(1, dt * 10)); } const md = v.m.userData.model; if (md) md.steer.rotation.z = lerp(md.steer.rotation.z, -(steer || 0) * 3, Math.min(1, dt * 10)); }
 
 /* ---------- دفعة الاصطدام (فيزياء مستوية) ---------- */
 function bounce(v, cx, cz, nx, nz, e) {
@@ -757,6 +757,8 @@ export function updateVehicles(dt) {
     if (v !== (police && police.v) && v !== own && !v.traffic && v !== P.veh && v.state !== 'held' && d > 200 && !v.out) { dispose(v); continue; }
     if (d < 70) damageSmoke(v, dt);
     v.m.visible = d < 330;
+    const u = v.m.userData; u.driven = P.inCar && v === P.veh;
+    if (u.model) { if (u.driven) { if (u.model.level !== 'hi') useHi(v.m); } else if (d > (u.model.level === 'far' ? 55 : 65)) setDetail(v.m, 'far'); else setDetail(v.m, 'lo'); }
   }
   if (police) drivePolice(dt);
   /* اصطدام المركبات ببعضها */
