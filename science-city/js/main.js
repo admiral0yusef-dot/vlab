@@ -27,6 +27,7 @@ import { createJobs } from './jobs.js';
 import { pushSnap, samplePeer, sendEvery } from './sync.js';
 import * as G from './game.js';
 import { createMenu, stats } from './menu.js';
+import { watchVersion } from './update.js';
 import { initBrt, updateBrt, nearStation, stations, paths as brtPaths, stationName } from './brt.js';
 import { buildStores, nearStore, cullStores, createMarket, worn } from './market.js';
 import { initHelpers, updateHelpers, nearHelper, helpTalk, helpers, helpedCount, nameOf } from './helpers.js';
@@ -908,7 +909,7 @@ function boot() {
   spotsList = initSecrets({ say: (id, ms) => setTimeout(() => { if (S.lang === 'ar' && (id !== 'ar-18' || flying())) voice(id, 1, 0, true); }, ms || 0), S, W, scene, player, look, save, sfx, engine, siren, UI, area, BOUNDS, terrainH, groundY, nearestRoad, roadDist, collide, obstacles, POIS, vehicles, spawnAt });
   $('#bJump').addEventListener('pointerdown', () => { if (flying()) keys.Space = true; }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('#bJump').addEventListener(ev, () => { if (flying()) keys.Space = false; });
   $('#toasts').innerHTML = ''; player.h = 0; look.yaw = Math.PI;
-  window.ldSet(100, 100); $('#loading').hidden = true;
+  window.ldSet(100, 100); $('#loading').hidden = true; watchVersion();
   menu = createMenu({ play, toMenu, openSettings: () => openSettings(true), openHelp, playing: () => started, freeze: () => { started = false; }, playMission: (id) => { play(); startMission(id); } });
   menu.show();
   NET.pending = /[?&]room=/.test(location.search);

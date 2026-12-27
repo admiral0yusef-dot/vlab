@@ -522,7 +522,7 @@ export function setCarNight(night) { if (M.headS) M.headS.emissiveIntensity = ni
 export function ownLights(car) { const u = car.userData; if (u.own) return; u.own = true; u.head = lightMat(0.35); u.tail = lightMat(0.45); u.parts.lights[0].material = u.head; u.parts.lights[1].material = u.tail; }
 let blurGeo = null, blurT = null;
 const blurTex = () => blurT || (blurT = canvasTex(128, 128, (g) => { const gr = g.createRadialGradient(64, 64, 6, 64, 64, 63); gr.addColorStop(0, '#8b9096'); gr.addColorStop(0.45, '#4a4f55'); gr.addColorStop(0.72, '#aab0b6'); gr.addColorStop(0.86, '#2a2d31'); gr.addColorStop(1, 'rgba(20,20,22,0)'); g.fillStyle = gr; g.beginPath(); g.arc(64, 64, 63, 0, 7); g.fill(); g.lineWidth = 2; for (let i = 0; i < 26; i++) { g.strokeStyle = i % 2 ? 'rgba(255,255,255,.28)' : 'rgba(0,0,0,.25)'; g.beginPath(); g.arc(64, 64, 10 + (i * 37 % 46), i * 1.7, i * 1.7 + 2.2); g.stroke(); } }));
-const paintMat = (color) => surf(SIMPLE ? new THREE.MeshStandardMaterial({ color, metalness: 0.55, roughness: 0.3, envMapIntensity: 1.2 }) : new THREE.MeshPhysicalMaterial({ color, metalness: 0.5, roughness: 0.34, clearcoat: 1, clearcoatRoughness: 0.05, envMapIntensity: 1.15 }), 'paint', { SURF_LOCAL: '' });
+const paintMat = (color) => surf(SIMPLE ? new THREE.MeshStandardMaterial({ color, metalness: 0.3, roughness: 0.42, envMapIntensity: 0.85 }) : new THREE.MeshPhysicalMaterial({ color, metalness: 0.3, roughness: 0.42, clearcoat: 0.6, clearcoatRoughness: 0.22, envMapIntensity: 0.85 }) /* لمعة هادئة: اللمعة الحادة تُظهر أوجه المجسم فيبدو مكسّراً */, 'paint', { SURF_LOCAL: '' });
 let _blob;
 function blobTex() { if (_blob) return _blob; _blob = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 6, 32, 32, 32); r.addColorStop(0, 'rgba(0,0,0,.68)'); r.addColorStop(0.65, 'rgba(0,0,0,.45)'); r.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); }); return _blob; }
 const blobGeo = new Map(), blobMat = () => M.blob || (M.blob = new THREE.MeshBasicMaterial({ map: blobTex(), transparent: true, depthWrite: false }));
@@ -570,7 +570,8 @@ function modelGeos(type, level) {
   const m = model(type, level === 'hi' ? 'hi' : 'lo'); if (!m) return null;
   const s = spec(type), k = 2 * s.L / (m.max[2] - m.min[2]), key = m.name + level + k.toFixed(3); if (mcache.has(key)) return mcache.get(key);
   const cz = -(m.min[2] + m.max[2]) / 2, far = level === 'far', pass = m.pivots.Slide ? 'Slide' : 'Door_RR';
-  const alone = new Set(['Door_FL', pass, 'Wheel_FL', 'Steering_Wheel', 'far', 'farwheel']);
+  /* العجلات الأربع تُرسم متحركة على حدة، فلا تُدمج نسخة ثابتة منها في الهيكل */
+  const alone = new Set(['Door_FL', pass, 'Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR', 'Steering_Wheel', 'far', 'farwheel']);
   const off = (part) => { const p = m.pivots[part] || [0, 0, 0]; return [p[0], p[1], p[2] + cz]; };
   const at = (part) => { const p = off(part); return new THREE.Vector3(p[0] * k, p[1] * k, p[2] * k); };
   const set = (match, offset) => Object.fromEntries(['paint', 'body', 'glass', 'head', 'tail'].map((g) => [g, merge(m, (part, pg) => pg === g && match(part), k, offset)]));
@@ -581,7 +582,23 @@ function modelGeos(type, level) {
     pivot: at('Door_FL'), pivot2: at(pass), steerAt: at('Steering_Wheel'), r: m.r * k,
     wheels: ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'].map((w) => at(w))
   };
+  if (!far) for (const [d, piv] of [[out.door, out.pivot], [out.door2, out.pivot2]]) openDoorway(out.body, d, piv);
   mcache.set(key, out); return out;
+}
+/* فتحة الباب: ما يبقى من صاج الهيكل خلف الباب يُقص، حتى تظهر المقصورة حين ينفتح */
+function openDoorway(body, door, piv) {
+  const p = door.paint; if (!p.attributes.position.count) return;
+  p.computeBoundingBox(); const b = p.boundingBox, side = Math.sign(piv.x) || 1;
+  const x0 = Math.min(Math.abs(b.min.x + piv.x), Math.abs(b.max.x + piv.x)) - 0.04, x1 = Math.max(Math.abs(b.min.x + piv.x), Math.abs(b.max.x + piv.x)) + 0.06;
+  const y0 = b.min.y + piv.y + 0.06, y1 = b.min.y + piv.y + (b.max.y - b.min.y) * 0.9, z0 = b.min.z + piv.z + 0.05, z1 = b.max.z + piv.z - 0.05;
+  for (const g of [body.paint, body.glass]) {
+    const P = g.attributes.position.array, I = g.index.array, keep = [];
+    for (let t = 0; t < I.length; t += 3) {
+      const a = I[t] * 3, c = I[t + 1] * 3, d = I[t + 2] * 3, x = (P[a] + P[c] + P[d]) / 3, y = (P[a + 1] + P[c + 1] + P[d + 1]) / 3, z = (P[a + 2] + P[c + 2] + P[d + 2]) / 3;
+      if (!(x * side > x0 && x * side < x1 && y > y0 && y < y1 && z > z0 && z < z1)) keep.push(I[t], I[t + 1], I[t + 2]);
+    }
+    if (keep.length < I.length) g.setIndex(keep);
+  }
 }
 /* أعلى نقطة للسقف قرب z */
 function roofY(g, z) { let y = 0; for (const n of ['paint', 'body', 'glass']) y = Math.max(y, reach(g.body[n], 1, 2, z - 0.05, z + 0.05, 0, -0.25, 0.25)); return y; }
@@ -690,7 +707,9 @@ function armour(root, tilt, color) {
 export function setDriver(car, v) { const d = car.userData.driver; if (v === -1) { d.visible = false; return; } sitIn(d, SEATED[v] || SEATED[0]); d.visible = true; }
 export function setPaint(car, color) { car.userData.paint.color.set(color); }
 /* فتح الباب: k من 0 (مغلق) إلى 1 */
-export function openDoor(car, k) { const u = car.userData; if (u.model) { u.door.rotation.y = -k * 1.1; return; } u.door.visible = u.hole.visible = k > 0.02; u.door.rotation.y = -k * 1.15; }
+/* خامة المقصورة المضاءة: ألوان المجسم تشعّ قليلاً والباب مفتوح فتظهر المقاعد والمقود */
+const cabinMat = () => M.cabin || (M.cabin = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, emissive: 0xffffff, emissiveIntensity: 0.55, envMapIntensity: 1.1 }), 'car-cabin', (sh) => { rmShader(sh, false); sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb + 0.04;'); }));
+export function openDoor(car, k) { const u = car.userData; if (u.model) { u.door.rotation.y = -k * 1.3; const m = k > 0.05 ? cabinMat() : bodyMat(); u.model.body.body.material = m; u.model.door.body.material = m; u.model.steer.material = m; return; } u.door.visible = u.hole.visible = k > 0.02; u.door.rotation.y = -k * 1.15; }
 
 /* ---------- السيارة المركونة: هندسة واحدة تُرسم بالمئات ---------- */
 const parked = new Map();
