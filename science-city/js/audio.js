@@ -10,7 +10,7 @@ export function initAudio() {
   const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = buf.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = (l + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.5; }
   const noise = (type, f) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; const g = ac.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(master); s.start(); return g; };
   ambG = noise('lowpass', 500); rainG = noise('highpass', 900);
-  musG = ac.createGain(); musG.gain.value = S.music ? 0.13 : 0; musG.connect(master);
+  musG = ac.createGain(); musG.gain.value = S.music ? 0.055 : 0; musG.connect(master);
   musTimer = setInterval(music, 120);
   crowdG = ac.createGain(); crowdG.gain.value = 0; crowdG.connect(master); load('crowd').then((b) => { if (!b) return; const s = ac.createBufferSource(); s.buffer = b; s.loop = true; s.connect(crowdG); s.start(); });
 }
@@ -41,7 +41,7 @@ export function engine(on, speed, throttle, electric) {
   eng[0].frequency.setTargetAtTime(f, t, 0.05); eng[1].frequency.setTargetAtTime(f * (electric ? 2.01 : 0.5), t, 0.05);
   engF.frequency.setTargetAtTime(220 + sp * 14 + (throttle ? 250 : 0), t, 0.1); engG.gain.setTargetAtTime(on ? (electric ? 0.025 : 0.07) + (throttle ? 0.03 : 0) : 0, t, 0.1);
 }
-export function ambience(city, rain) { if (!ac) return; ambG.gain.setTargetAtTime(clamp(city, 0, 1) * 0.12, ac.currentTime, 0.5); rainG.gain.setTargetAtTime(rain * 0.16, ac.currentTime, 0.5); }
+export function ambience(city, rain) { if (!ac) return; ambG.gain.setTargetAtTime(clamp(city, 0, 1) * 0.05, ac.currentTime, 0.5); rainG.gain.setTargetAtTime(rain * 0.16, ac.currentTime, 0.5); }
 export const sfxHook = { fn: null };
 export function sfx(k) {
   if (sfxHook.fn) sfxHook.fn(k);
@@ -49,10 +49,10 @@ export function sfx(k) {
   const seq = { ok: [[660, 0], [880, 90]], bad: [[220, 0], [160, 110]], win: [[523, 0], [659, 110], [784, 220], [1047, 330]], coin: [[988, 0], [1319, 70]], click: [[520, 0]], horn: [[392, 0], [330, 0]], door: [[300, 0], [450, 80]], drop: [[900, 0]], fizz: [[2400, 0], [2900, 60], [2200, 120]] }[k] || [];
   for (const [f, d] of seq) setTimeout(() => note(f, k === 'horn' ? 0.4 : 0.22, k === 'bad' || k === 'horn' ? 'square' : 'sine', k === 'horn' ? 0.12 : 0.18), d);
 }
-export function setSound(s, m) { if (!ac) return; master.gain.value = s ? 0.8 : 0; musG.gain.value = m ? 0.13 * duck : 0; }
+export function setSound(s, m) { if (!ac) return; master.gain.value = s ? 0.8 : 0; musG.gain.value = m ? 0.055 * duck : 0; }
 /* الراديو يُسكت موسيقى اللعبة، وبين المحطات تشويش */
 let duck = 1, hissG = null;
-export function musicDuck(k) { if (duck === k) return; duck = k; if (ac && musG) musG.gain.setTargetAtTime(S.music ? 0.13 * k : 0, ac.currentTime, 0.2); }
+export function musicDuck(k) { if (duck === k) return; duck = k; if (ac && musG) musG.gain.setTargetAtTime(S.music ? 0.055 * k : 0, ac.currentTime, 0.2); }
 export function radioNoise(v) {
   if (!ac) return;
   if (!hissG) {

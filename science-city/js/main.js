@@ -21,6 +21,7 @@ import { initAudio, engine, ambience, sfx, setSound, speak, sfxHook, voice, crow
 import { UI } from './ui.js';
 import { NET, nick } from './net.js';
 import { createRide } from './ride.js';
+import { createDelivery } from './delivery.js';
 import { pushSnap, samplePeer, sendEvery } from './sync.js';
 import * as G from './game.js';
 import { initHelpers, updateHelpers, nearHelper, helpTalk, helpers, helpedCount, nameOf } from './helpers.js';
@@ -196,6 +197,7 @@ function updatePickups(dt) {
 /* ---------- المهمات ---------- */
 let active = null; /* {m, stage: 0 اذهب، 1 تحدث، 2 جرّب، miss} */
 const dest = { set: null, path: null, t: 0 };
+const delivery = createDelivery({ S, save, L, UI, sfx, player, dest, flying: () => flying(), reroute: () => (routeT = 0) });
 function startMission(id) {
   const m = MISSIONS.find((x) => x.id === id); if (!G.missionOpen(m)) return UI.toast(L('أنجز مهمتين أولاً', 'Finish two missions first'));
   active = { m, stage: cur && cur.id === m.lab ? 1 : 0, miss: 0 }; dest.set = null; if (cur && cur.id === 'earth') resetRocks();
@@ -203,7 +205,7 @@ function startMission(id) {
 }
 function objective() {
   if (net.race && net.race.on) { const a = area(RACE[net.race.i]); return { text: L('السباق: ', 'Race: ') + L(a.ar, a.en) + ' (' + (net.race.i + 1) + '/' + RACE.length + ')', x: a.x, z: a.z }; }
-  if (dest.set) return { text: L('وجهتك: ', 'Destination: ') + dest.set.name, x: dest.set.x, z: dest.set.z };
+  if (dest.set) return { text: (delivery.active ? '' : L('وجهتك: ', 'Destination: ')) + dest.set.name, x: dest.set.x, z: dest.set.z };
   if (active) { const p = PLACES[active.m.lab]; return { text: T(active.m.goals[active.stage]), x: p.x, z: p.z + doorZ(active.m.lab) }; }
   if (S.free) return { text: L('🕊️ لعب حر: اكبس على الخريطة 🗺️ واختار وين بدك تروح', '🕊️ Free play: tap the map and pick where to go'), x: player.pos.x, z: player.pos.z, free: true };
   const n = G.nextMission(), p = PLACES.hq; return { text: n ? L('اذهب إلى المقر أو افتح المهمات: ', 'Visit HQ or open Missions: ') + T(n.title) : L('أنهيت القصة! أعد اللعب للحصول على 3 نجوم', 'Story done! Replay for 3 stars'), x: p.x, z: p.z + 16 };
@@ -457,7 +459,7 @@ function openMap() {
     paint();
   }, { cls: 'full', onClose: () => off() });
 }
-function teleport(x, z) { ride.cancel(); stopFlight(); auto = null; W.warm(x, z); leaveAll(); player.inCar = false; player.pos.set(x, groundY(x, z) + 0.3, z); collide(player.pos, 1); player.model.visible = true; scene.add(player.model); engine(false, 0, false); summon(); camPos.set(x, player.pos.y + 8, z + 12); routeT = 0; }
+function teleport(x, z) { delivery.cancel(true); ride.cancel(); stopFlight(); auto = null; W.warm(x, z); leaveAll(); player.inCar = false; player.pos.set(x, groundY(x, z) + 0.3, z); collide(player.pos, 1); player.model.visible = true; scene.add(player.model); engine(false, 0, false); summon(); camPos.set(x, player.pos.y + 8, z + 12); routeT = 0; }
 
 /* ---------- القوائم ---------- */
 function openMissions() {
@@ -500,7 +502,7 @@ function openSettings() {
 }
 function menuInGame() {
   UI.panel('☰ ' + L('القائمة', 'Menu'), (el) => {
-    const items = [['📋', L('المهمات', 'Missions'), openMissions], ['🗺️', L('الخريطة', 'Map'), openMap], ['🚗', L('المرآب', 'Garage'), openGarage], ['🧑‍🔬', L('الشخصية', 'Character'), openCreator], ['🏅', L('ملفي', 'Profile'), openProfile], ['👥', L('اللعب الجماعي', 'Multiplayer'), openMulti], ['📢', L('استدعاء السيارة', 'Call my car'), () => { UI.closeAll(); summon(); }], ['🏛️', L('انتقل إلى المقر', 'Go to HQ'), () => { UI.closeAll(); if (cur) exitLab(); teleport(PLACES.hq.x, PLACES.hq.z + 18); }], ['❓', L('طريقة اللعب', 'How to play'), openHelp], ['⚙️', L('الإعدادات', 'Settings'), openSettings]];
+    const items = [['📋', L('المهمات', 'Missions'), openMissions], ['📦', delivery.active ? L('إلغاء التوصيل', 'Cancel delivery') : L('توصيل طلبات', 'Delivery'), () => { if (delivery.active) { delivery.cancel(); UI.closeAll(); } else delivery.start(); }], ['🗺️', L('الخريطة', 'Map'), openMap], ['🚗', L('المرآب', 'Garage'), openGarage], ['🧑‍🔬', L('الشخصية', 'Character'), openCreator], ['🏅', L('ملفي', 'Profile'), openProfile], ['👥', L('اللعب الجماعي', 'Multiplayer'), openMulti], ['📢', L('استدعاء السيارة', 'Call my car'), () => { UI.closeAll(); summon(); }], ['🏛️', L('انتقل إلى المقر', 'Go to HQ'), () => { UI.closeAll(); if (cur) exitLab(); teleport(PLACES.hq.x, PLACES.hq.z + 18); }], ['❓', L('طريقة اللعب', 'How to play'), openHelp], ['⚙️', L('الإعدادات', 'Settings'), openSettings]];
     el.innerHTML = '<div class="grid">' + items.map((i, n) => '<button class="tile" data-i="' + n + '"><span>' + i[0] + '</span>' + i[1] + '</button>').join('') + '</div><a class="btn" href="/">' + L('العودة إلى منصة VLab', 'Back to VLab') + '</a>';
     el.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => items[+b.dataset.i][2]()));
   });
@@ -741,7 +743,7 @@ function step(dt) {
   updateCamera(dt);
   if (preview) { const fx = Math.sin(look.yaw), fz = Math.cos(look.yaw), y = player.pos.y; const wide = innerWidth > 760, side = wide ? (S.lang === 'ar' ? -1.2 : 1.2) : 0; preview.g.position.set(player.pos.x, y, player.pos.z); camera.position.set(player.pos.x + fx * 3.7 - fz * side, y + 1.55, player.pos.z + fz * 3.7 + fx * side); camera.lookAt(player.pos.x - fz * side, y + (wide ? 1 : 0.1), player.pos.z + fx * side); preview.m.rotation.y = look.yaw + Math.sin(gameT * 0.5) * 0.4; animHuman(preview.m, preview.a, gameT, dt, preview.a === 'walk' ? 2 : preview.a === 'run' ? 5 : 0); }
   if (cur) { for (const f of cur.anim) f(gameT, dt); }
-  else { updateVehicles(dt); law.update(dt, !!auto); updateNpcs(dt); updateHelpers(dt); updateCrowd(dt); updatePickups(dt); updateRace(); updateRoute(dt); if (W.portals.sea) W.portals.sea.material.opacity = 0.4 + Math.sin(gameT * 3) * 0.12; cullT -= dt; if (cullT < 0) { cullT = 0.07; cull(); } }
+  else { updateVehicles(dt); law.update(dt, !!auto); updateNpcs(dt); updateHelpers(dt); updateCrowd(dt); updatePickups(dt); updateRace(); delivery.update(); updateRoute(dt); if (W.portals.sea) W.portals.sea.material.opacity = 0.4 + Math.sin(gameT * 3) * 0.12; cullT -= dt; if (cullT < 0) { cullT = 0.07; cull(); } }
   updateSky(dt); updateRemotes(dt); sendPos(); updateHud(dt);
   if (lights) lights.update(dt, night, !!cur);
   streetLife(dt);
@@ -794,7 +796,7 @@ function boot() {
 }
 /* خطّاف للاختبار الآلي */
 controls = setupControls({ keys, L, player }); controls(null);
-window.SC = { setTime: (v) => (dayT = v), get law() { return law; }, get lights() { return lights; }, get night() { return night; }, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
+window.SC = { delivery, dest, setTime: (v) => (dayT = v), get law() { return law; }, get lights() { return lights; }, get night() { return night; }, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
 boot();
 
 /* المرشد يعلّق بتعابير وجهه على ما يحدث */
