@@ -285,7 +285,7 @@ export function buildWorld(scene, quality) {
   const roundMats = { stone: std(0xe6d9bd, { roughness: 0.8 }), water: std(0x3f8fb0, { roughness: 0.04, metalness: 0.6 }), flower: [std(0xd94a3d), std(0xf2c230), std(0xf5f5f5)] };
   const pdM = std(0x11161d, { roughness: 0.25, metalness: 0.5 }), PARK = low ? 130 : quality === 'med' ? 200 : 300;
   /* أنواع وألوان السيارات المركونة بنسب تشبه شوارع عمّان */
-  const PT = [['sedan', 34], ['hybrid', 24], ['suv', 14], ['pickup', 12], ['x4', 6], ['taxi', 6], ['ev', 4]], PC = [[0xf4f4f2, 40], [0xc3c7cc, 18], [0x14161a, 14], [0x6e747c, 12], [0x8e1b1b, 6], [0x1d3f72, 6], [0xc9b892, 4]];
+  const PT = [['sedan', 34], ['hybrid', 24], ['suv', 14], ['pickup', 12], ['x4', 6], ['taxi', 6], ['ev', 4], ['hatch', 14], ['evx', 7], ['lux', 4], ['box4', 4], ['bigsuv', 4], ['muscle', 2], ['evpick', 2]], PC = [[0xf4f4f2, 40], [0xc3c7cc, 18], [0x14161a, 14], [0x6e747c, 12], [0x8e1b1b, 6], [0x1d3f72, 6], [0xc9b892, 4]];
   const weigh = (list, r) => { let t = r * list.reduce((a, b) => a + b[1], 0); for (const [v, w] of list) if ((t -= w) <= 0) return v; return list[0][0]; };
   const stoneM = std(0xe6d9bd, { roughness: 0.85 }), domeM = std(0x5a9a8f, { roughness: 0.35, metalness: 0.3 }), signM = std(0x64748b, { metalness: 0.7, roughness: 0.4 });
   const o = new THREE.Object3D(), own = new Set([tankG, solG, pineG, leafG, cypG, ptG, pfG, poleG, headG]);

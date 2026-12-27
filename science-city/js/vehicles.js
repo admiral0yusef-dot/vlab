@@ -13,9 +13,10 @@ const fwd = (a) => [Math.sin(a), Math.cos(a)], lft = (a) => [Math.cos(a), -Math.
 const angDiff = (a, b) => Math.atan2(Math.sin(a - b), Math.cos(a - b));
 const weigh = (list, r) => { let t = (r === undefined ? R() : r) * list.reduce((a, b) => a + b[1], 0); for (const [v, w] of list) if ((t -= w) <= 0) return v; return list[0][0]; };
 const PEOPLE = ['thobe', 'm1', 'm2', 'f1', 'hj'], DRIVER_BODY = ['m1', 'thobe', 'hj', 'yousef', 'm2'];
-const KINDS = [['sedan', 28], ['hybrid', 20], ['taxi', 14], ['suv', 9], ['pickup', 9], ['x4', 6], ['servees', 6], ['ev', 5], ['coaster', 3]];
+const KINDS = [['sedan', 28], ['hybrid', 20], ['taxi', 14], ['suv', 9], ['pickup', 9], ['x4', 6], ['servees', 6], ['ev', 5], ['coaster', 3], ['hatch', 14], ['evx', 9], ['lux', 6], ['box4', 5], ['bigsuv', 5], ['muscle', 3], ['evpick', 3], ['super', 1]];
 const COLORS = [[0xf4f4f2, 40], [0xc3c7cc, 18], [0x14161a, 14], [0x6e747c, 12], [0x8e1b1b, 6], [0x1d3f72, 6], [0xc9b892, 4]];
-const STATS = { sedan: [30, 10], hybrid: [29, 10], taxi: [30, 10], servees: [29, 9.5], suv: [29, 9.5], x4: [30, 10], pickup: [28, 9], ev: [33, 13], coaster: [22, 6], police: [36, 13], sport: [42, 15], van: [27, 8], rescue: [34, 12], rover: [31, 11], ambulance: [34, 12], race: [52, 19], tank: [14, 7] };
+/* [السرعة القصوى، التسارع، الفرملة، التماسك الجانبي، حدة المقود] */
+const STATS = { lux: [40, 12, 24, 11, 0.95], hatch: [27, 10.5, 23, 11, 1.12], box4: [31, 10, 19, 9, 0.85], bigsuv: [32, 10, 19, 8.5, 0.82], muscle: [44, 15, 21, 7, 1], super: [55, 20, 30, 14, 1.12], evx: [34, 13, 24, 10.5, 1], evpick: [35, 14, 20, 9, 0.85], citybus: [20, 4.5, 14, 9, 0.7], sedan: [30, 10], hybrid: [29, 10], taxi: [30, 10], servees: [29, 9.5], suv: [29, 9.5], x4: [30, 10], pickup: [28, 9], ev: [33, 13], coaster: [22, 6], police: [36, 13], sport: [42, 15], van: [27, 8], rescue: [34, 12], rover: [31, 11], ambulance: [34, 12], race: [52, 19], tank: [14, 7] };
 const NAME = { ambulance: ['الإسعاف', 'ambulance'], race: ['سيارة السباق', 'race car'], tank: ['الدبابة', 'tank'], police: ['سيارة الشرطة', 'police car'], sedan: ['السيارة', 'car'], hybrid: ['سيارة الهايبرد', 'hybrid'], ev: ['الكهربائية', 'electric car'], suv: ['الجيب', 'SUV'], x4: ['الجيب', '4x4'], pickup: ['البيك أب', 'pickup'], taxi: ['التكسي', 'taxi'], servees: ['السرفيس', 'service taxi'], coaster: ['الكوستر', 'minibus'], police: ['سيارة الشرطة', 'police car'], van: ['الفان', 'van'], sport: ['الرياضية', 'sports car'], rescue: ['سيارة الإنقاذ', 'rescue'], rover: ['المركبة', 'rover'] };
 
 let E = null, Q = null;
@@ -27,7 +28,7 @@ function veh(type, color, o) {
   const s = spec(type), m = makeCar(type, color, o && o.own, o && o.driver);
   E.scene.add(m);
   const st = STATS[type] || STATS.sedan;
-  const v = Object.assign({ m, type, color, x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, w: 0, mass: s.mass, I: s.mass * (s.L * s.L * 4 + s.W * s.W) / 12, L: s.L, W: s.W, seat: m.userData.seat, top: st[0], acc: st[1], state: 'parked', own: false, driver: -1, ai: null, stopT: 0, hitT: -9, dentT: -9, sayT: -9, smokeT: 0, out: null }, o || {});
+  const v = Object.assign({ m, type, color, x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, w: 0, mass: s.mass, I: s.mass * (s.L * s.L * 4 + s.W * s.W) / 12, L: s.L, W: s.W, seat: m.userData.seat, top: st[0], acc: st[1], brk: st[2] || 22, grip: st[3] || 10, turn: st[4] || 1, state: 'parked', own: false, driver: -1, ai: null, stopT: 0, hitT: -9, dentT: -9, sayT: -9, smokeT: 0, out: null }, o || {});
   vehicles.push(v); return v;
 }
 function dispose(v) {
@@ -229,8 +230,8 @@ function spawnTraffic(v, near) {
   v.x = p.x; v.z = p.z; v.y = p.y + 0.3; v.yaw = Math.atan2(p.dx, p.dz); v.state = 'ai'; a.v = a.max * 0.6; v.vx = v.vz = v.w = 0; v.stopT = 0; pose(v, 1);
 }
 function addTraffic(i) {
-  const type = i % 11 === 5 ? 'coaster' : i % 8 === 3 ? 'taxi' : weigh(KINDS), color = type === 'taxi' ? 0xf5bf00 : type === 'servees' || type === 'coaster' ? 0xf4f4f2 : weigh(COLORS), driver = weigh([[0, 45], [1, 32], [2, 23]]);
-  const v = veh(type, color, { state: 'ai', driver, traffic: true, ai: { e: null, dir: 1, lane: 1, s: 0, wait: 0, ghost: 0, v: 0, max: type === 'coaster' ? 8 : 9 + R() * 6 } });
+  const type = i % 17 === 9 ? 'citybus' : i % 11 === 5 ? 'coaster' : i % 8 === 3 ? 'taxi' : weigh(KINDS), color = type === 'taxi' ? 0xf5bf00 : type === 'servees' || type === 'coaster' || type === 'citybus' ? 0xf4f4f2 : weigh(COLORS), driver = weigh([[0, 45], [1, 32], [2, 23]]);
+  const v = veh(type, color, { state: 'ai', driver, traffic: true, ai: { e: null, dir: 1, lane: 1, s: 0, wait: 0, ghost: 0, v: 0, max: type === 'coaster' || type === 'citybus' ? 8 : 9 + R() * 6 } });
   spawnTraffic(v, E.player.pos); return v;
 }
 function driveAI(v, dt) {
@@ -297,7 +298,7 @@ function falling(v, dt) {
     onImpact(v, null, { imp, x: v.x, z: v.z, nx: 0, nz: 1, kind: 'wall' }); fx.dust(v.x, v.y, v.z, 14); fx.smoke(v.x, v.y + 0.8, v.z, 1.2, 1.4); v.m.rotation.z = 0;
   }
   pose(v, dt); if (v.fall) { v.m.rotation.x += 0.25; v.m.rotation.z = q.roll * Math.min(1, (q.top - v.y) / 6); }
-  P.carV = Math.hypot(v.vx, v.vz); P.pos.set(v.x, v.y, v.z); engine(true, 0, false, v.type === 'ev');
+  P.carV = Math.hypot(v.vx, v.vz); P.pos.set(v.x, v.y, v.z); engine(true, 0, false, v.type);
 }
 
 /* ---------- قيادة اللاعب ---------- */
@@ -329,14 +330,14 @@ export function playerDrive(dt, inp, keys) {
   if (inp.y > 0.1) vf += (vf < 0 ? 24 : acc * (1 - Math.max(0, vf) / (top * 1.15))) * inp.y * dt;
   else if (inp.y < -0.1) vf += (vf > 0.5 ? -26 : -6) * -inp.y * dt;
   else vf -= Math.sign(vf) * Math.min(Math.abs(vf), 3.2 * dt);
-  if (brake) vf -= Math.sign(vf) * Math.min(Math.abs(vf), 22 * dt);
+  if (brake) vf -= Math.sign(vf) * Math.min(Math.abs(vf), v.brk * dt);
   if (v.fall) return falling(v, dt);
   const off = roadDist(v.x, v.z) > 3.5; if (off && Math.abs(vf) > 14) vf -= Math.sign(vf) * (/x4|rover|pickup/.test(v.type) ? 2 : 9) * dt;
   vf = clamp(vf, -8, top);
-  vl *= Math.exp(-(brake && Math.abs(vf) > 8 ? 1.8 : E.wet > 0.5 ? 6 : 10) * dt);
+  vl *= Math.exp(-(brake && Math.abs(vf) > 8 ? 1.8 : E.wet > 0.5 ? v.grip * 0.6 : v.grip) * dt);
   /* مقود أنعم: لا يقفز من صفر إلى آخره */
   v.st = lerp(v.st || 0, inp.x, Math.min(1, dt * (Math.abs(inp.x) > Math.abs(v.st || 0) ? 6.5 : 11)));
-  const steer = -v.st * (1.9 - Math.min(1.25, Math.abs(vf) / 26)) * (E.wet > 0.5 ? 0.88 : 1) * (brake ? 1.35 : 1) * (1 - 0.15 * dmg);
+  const steer = -v.st * v.turn * (1.9 - Math.min(1.25, Math.abs(vf) / 26)) * (E.wet > 0.5 ? 0.88 : 1) * (brake ? 1.35 : 1) * (1 - 0.15 * dmg);
   v.w *= Math.exp(-2.6 * dt);
   v.yaw += (steer * clamp(vf / 7, -1, 1) * (drift ? 1.25 : 1) + v.w) * dt;
   const want = drift && Math.abs(inp.x) > 0.15 ? clamp(steer * 0.55, -0.75, 0.75) : 0;
@@ -374,7 +375,7 @@ export function playerDrive(dt, inp, keys) {
   E.moved(moved);
   /* الإشارة الحمراء */
   redCool -= dt; if (redCool < 0 && Math.abs(vf) > 6) for (const s of E.W.signals) if (Math.hypot(v.x - s.n.x, v.z - s.n.z) < 7) { const ax = Math.abs(Math.sin(v.yaw)) > 0.7 ? 0 : 1; if (!signalGreen(s, ax, E.gameT)) { redCool = 8; S.safety = Math.max(0, S.safety - 5); S.coins = Math.max(0, S.coins - 5); E.kmReset(); sfx('bad'); UI.toast(L('🚦 قطعت الإشارة الحمراء: ‎−5 🪙', '🚦 Red light: −5 🪙')); UI.coach('angry', L('الإشارة حمرا! وقّف وقّف!', 'Red light! Stop!'), 'ar-21'); save(); if (!v.own) wantPolice(); } else redCool = 3; break; }
-  engine(true, vf, inp.y > 0.1, v.type === 'ev');
+  engine(true, vf, inp.y > 0.1, v.type);
 }
 let scrapeT = 0;
 function fx_scrape(h) { if (E.gameT - scrapeT < 0.09) return; scrapeT = E.gameT; scrape(0.8); fx.sparks(h.x, E.player.veh.y + 0.55, h.z, h.nx, h.nz, 6); }

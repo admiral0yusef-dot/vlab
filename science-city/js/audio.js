@@ -35,11 +35,24 @@ function music() {
     step++; nextT += s16;
   }
 }
-export function engine(on, speed, throttle, electric) {
-  if (!ac) return; drive = on && Math.abs(speed) > 2; const t = ac.currentTime, sp = Math.abs(speed), gear = (sp % 9) / 9;
-  const f = electric ? 90 + sp * 22 : 42 + sp * 2 + gear * 45;
-  eng[0].frequency.setTargetAtTime(f, t, 0.05); eng[1].frequency.setTargetAtTime(f * (electric ? 2.01 : 0.5), t, 0.05);
-  engF.frequency.setTargetAtTime(220 + sp * 14 + (throttle ? 250 : 0), t, 0.1); engG.gain.setTargetAtTime(on ? (electric ? 0.025 : 0.07) + (throttle ? 0.03 : 0) : 0, t, 0.1);
+/* صوت المحرك حسب فئة المركبة: [تردد الخمول، ارتفاعه مع السرعة، قفزة الغيار، مدى الغيار، نسبة المذبذب الثاني، الفلتر، الشدة، موجة أولى، موجة ثانية] */
+const ENG = {
+  car: [42, 2, 45, 9, 0.5, 220, 0.07, 'sawtooth', 'square'],
+  small: [52, 2.4, 60, 7, 0.5, 260, 0.06, 'sawtooth', 'square'],
+  hybrid: [50, 3, 14, 16, 2, 200, 0.035, 'triangle', 'sine'],
+  ev: [90, 22, 0, 9, 2.01, 420, 0.025, 'sine', 'triangle'],
+  sport: [66, 3.6, 110, 12, 1.5, 420, 0.085, 'sawtooth', 'sawtooth'],
+  v8: [34, 1.4, 62, 13, 0.51, 190, 0.11, 'sawtooth', 'square'],
+  diesel: [30, 1.5, 24, 6, 0.26, 150, 0.12, 'square', 'square']
+};
+const ENG_OF = { ev: 'ev', evx: 'ev', evpick: 'ev', hybrid: 'hybrid', hatch: 'small', sport: 'sport', race: 'sport', super: 'sport', muscle: 'v8', box4: 'v8', bigsuv: 'v8', coaster: 'diesel', citybus: 'diesel', tank: 'diesel', x4: 'v8', pickup: 'diesel' };
+let engKind = '';
+export function engine(on, speed, throttle, type) {
+  if (!ac) return; drive = on && Math.abs(speed) > 2; const t = ac.currentTime, sp = Math.abs(speed), k = ENG_OF[type] || 'car', [idle, rise, jump, span, ratio, cut, gain, w1, w2] = ENG[k], gear = (sp % span) / span;
+  if (k !== engKind) { engKind = k; eng[0].type = w1; eng[1].type = w2; }
+  const f = idle + sp * rise + gear * jump;
+  eng[0].frequency.setTargetAtTime(f, t, 0.05); eng[1].frequency.setTargetAtTime(f * ratio, t, 0.05);
+  engF.frequency.setTargetAtTime(cut + sp * 14 + (throttle ? 250 : 0), t, 0.1); engG.gain.setTargetAtTime(on ? gain + (throttle ? 0.03 : 0) : 0, t, 0.1);
 }
 export function ambience(city, rain) { if (!ac) return; ambG.gain.setTargetAtTime(clamp(city, 0, 1) * 0.05, ac.currentTime, 0.5); rainG.gain.setTargetAtTime(rain * 0.16, ac.currentTime, 0.5); }
 export const sfxHook = { fn: null };

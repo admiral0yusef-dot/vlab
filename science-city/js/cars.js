@@ -40,6 +40,43 @@ export const SPEC = {
     top: [[-2.45, 1.0], [-2.4, 1.1], [0, 1.08], [1.4, 1.08], [1.9, 1.03], [2.3, .9], [2.45, .78]],
     roof: [[-2.42, 1.12], [-2.36, 1.95], [-1.8, 2.1], [.6, 2.1], [1.05, 2.0], [1.55, 1.6], [1.95, 1.04]],
     ws: 1.0, rw: -2.3, pillars: [[.3, .06, 'k'], [-.9, .07, 'p']], cp: -1.9, doors: [1.65, .3, -.9], tumble: .12 },
+  /* ---------- أسطول إضافي: تصاميم أصلية بلا شعارات ولا أسماء شركات ---------- */
+  lux: { L: 2.66, W: 1.93, r: 0.37, fa: 1.66, ra: -1.56, gc: 0.16, mass: 2100, face: 'car', grille: 'tall', spokes: 10,
+    top: [[-2.66, .84], [-2.56, .99], [-2.1, 1.04], [-1.5, 1.05], [-1.05, 1.02], [0, .99], [.85, .975], [1.6, .96], [2.3, .92], [2.55, .86], [2.66, .77]],
+    roof: [[-1.6, 1.05], [-1.2, 1.33], [-.75, 1.47], [-.2, 1.5], [.25, 1.45], [.6, 1.3], [1.02, .97]],
+    ws: .2, rw: -.75, pillars: [[-.2, .05, 'k'], [-1.18, .035, 'k']], cp: -1.12, doors: [.92, -.2, -1.28] },
+  hatch: { L: 1.92, W: 1.72, r: 0.31, fa: 1.22, ra: -1.18, gc: 0.17, mass: 1100, face: 'car', spokes: 6,
+    top: [[-1.92, .92], [-1.86, 1.04], [-1.3, 1.03], [0, .97], [.8, .94], [1.35, .86], [1.75, .77], [1.92, .66]],
+    roof: [[-1.84, 1.05], [-1.66, 1.42], [-1.0, 1.53], [-.2, 1.55], [.25, 1.47], [.65, 1.24], [1.02, .95]],
+    ws: .2, rw: -1.45, pillars: [[-.2, .045, 'k']], cp: -1.34, doors: [.78, -.2, -.96] },
+  box4: { L: 2.36, W: 1.98, r: 0.43, fa: 1.5, ra: -1.42, gc: 0.3, mass: 2500, face: 'suv', clad: true, steps: true, spare: true, grille: 'round', spokes: 8,
+    top: [[-2.36, 1.2], [-2.32, 1.29], [0, 1.29], [1.0, 1.29], [1.1, 1.22], [2.2, 1.19], [2.36, 1.1]],
+    roof: [[-2.33, 1.31], [-2.3, 1.98], [-2.0, 2.05], [.55, 2.05], [.75, 2.0], [.86, 1.7], [1.0, 1.31]],
+    ws: .68, rw: -2.24, pillars: [[-.12, .07, 'k'], [-1.22, .08, 'p']], cp: -2.14, doors: [.96, -.12, -1.16], tumble: .07 },
+  bigsuv: { L: 2.68, W: 2.02, r: 0.43, fa: 1.66, ra: -1.62, gc: 0.29, mass: 2700, face: 'suv', clad: true, rails: true, steps: true, grille: 'tall', spokes: 6,
+    top: [[-2.68, 1.14], [-2.62, 1.26], [-1.5, 1.26], [0, 1.2], [1.15, 1.2], [2.0, 1.18], [2.5, 1.1], [2.68, .98]],
+    roof: [[-2.62, 1.27], [-2.52, 1.84], [-2.0, 1.98], [0, 2.0], [.5, 1.93], [.9, 1.66], [1.32, 1.2]],
+    ws: .45, rw: -2.4, pillars: [[-.05, .06, 'k'], [-1.25, .08, 'p']], cp: -2.3, doors: [1.14, -.05, -1.2], tumble: .14 },
+  muscle: { L: 2.45, W: 1.95, r: 0.37, fa: 1.55, ra: -1.45, gc: 0.14, mass: 1750, face: 'car', spoiler: true, stripe: 0xf4f4f2, spokes: 5,
+    top: [[-2.45, .9], [-2.36, 1.04], [-1.9, 1.06], [-1.2, 1.01], [-.3, .93], [.5, .91], [1.3, .93], [2.0, .89], [2.35, .83], [2.45, .72]],
+    roof: [[-1.82, 1.04], [-1.2, 1.28], [-.7, 1.34], [-.3, 1.34], [.05, 1.26], [.6, .92]],
+    ws: -.2, rw: -.95, pillars: [], cp: -1.05, doors: [.5, -.95] },
+  super: { L: 2.3, W: 2.03, r: 0.36, fa: 1.44, ra: -1.36, gc: 0.1, mass: 1450, face: 'car', spoiler: true, spokes: 10,
+    top: [[-2.3, .76], [-2.2, .94], [-1.5, 1.0], [-.8, .92], [.2, .83], [1.0, .81], [1.45, .8], [1.85, .66], [2.15, .54], [2.3, .44]],
+    roof: [[-1.45, .98], [-.8, 1.1], [-.25, 1.17], [.25, 1.16], [.6, 1.08], [1.32, .8]],
+    ws: .3, rw: -.45, pillars: [], cp: -.65, doors: [.95, -.45], tumble: .3 },
+  evx: { L: 2.36, W: 1.93, r: 0.38, fa: 1.55, ra: -1.5, gc: 0.19, mass: 2000, face: 'ev', floating: true, clad: true, spokes: 12,
+    top: [[-2.36, .98], [-2.26, 1.12], [-1.5, 1.14], [-.4, 1.08], [.7, 1.04], [1.5, .98], [2.05, .87], [2.36, .7]],
+    roof: [[-2.16, 1.14], [-1.8, 1.42], [-1.1, 1.6], [-.3, 1.66], [.4, 1.62], [1.0, 1.38], [1.55, .99]],
+    ws: .45, rw: -1.6, pillars: [[-.12, .04, 'k']], cp: -1.55, doors: [1.25, -.12, -1.2] },
+  evpick: { L: 2.72, W: 2.02, r: 0.42, fa: 1.78, ra: -1.6, gc: 0.28, mass: 2900, face: 'ev', clad: true, bed: [-0.95, 0.95, 1.3], grille: 'bar', spokes: 7,
+    top: [[-.95, 1.3], [0, 1.27], [1.3, 1.22], [2.2, 1.12], [2.72, .96]],
+    roof: [[-.93, 1.32], [-.6, 1.72], [-.05, 1.9], [.5, 1.82], [1.0, 1.56], [1.55, 1.2]],
+    ws: .35, rw: -.6, pillars: [[-.05, .08, 'k']], cp: -.62, doors: [1.2, -.02, -.82], tumble: .22 },
+  citybus: { L: 4.55, W: 2.3, r: 0.46, fa: 3.05, ra: -2.4, gc: 0.34, mass: 9000, face: 'bus', stripe: 0x1d4ed8, bus: true, spokes: 8,
+    top: [[-4.55, 1.36], [-4.46, 1.42], [0, 1.38], [4.3, 1.34], [4.55, 1.2]],
+    roof: [[-4.53, 1.44], [-4.48, 2.7], [-4.1, 2.95], [0, 2.98], [4.1, 2.95], [4.44, 2.75], [4.5, 2.1], [4.53, 1.36]],
+    ws: 4.05, rw: -4.3, pillars: [[3.35, .07, 'p'], [2.45, .05, 'p'], [1.5, .05, 'p'], [.55, .05, 'p'], [-.4, .05, 'p'], [-1.35, .05, 'p'], [-2.3, .05, 'p'], [-3.25, .06, 'p']], cp: -4.2, doors: [4.1, 3.35, 2.45], tumble: .08 },
   coaster: { L: 3.45, W: 2.08, r: 0.4, fa: 2.35, ra: -1.55, gc: 0.36, mass: 3800, face: 'bus', stripe: 0x1f8a4c, bus: true,
     top: [[-3.45, 1.38], [-3.36, 1.44], [0, 1.4], [3.1, 1.38], [3.36, 1.32], [3.45, 1.2]],
     roof: [[-3.43, 1.46], [-3.38, 2.35], [-3.0, 2.62], [0, 2.66], [2.6, 2.64], [3.05, 2.5], [3.3, 2.05], [3.42, 1.38]],
@@ -174,8 +211,8 @@ const PLATE = (i, pub) => cell((i % 4) * 256, pub ? 64 : 0, 256, 64);
 
 /* ---------- العجلة ---------- */
 const wheelCache = new Map();
-function wheelGeo(r, lo) {
-  const key = r + (lo ? 'lo' : ''); if (wheelCache.has(key)) return wheelCache.get(key);
+function wheelGeo(r, lo, spokes = 5) {
+  const key = r + (lo ? 'lo' : 's' + spokes); if (wheelCache.has(key)) return wheelCache.get(key);
   const g = GB(), rubber = 0x141416, silver = 0xc9ced4;
   if (lo) { g.cyl(r, r, 0.22, 0, 0, 0, rubber, 0.92, 0, 0, 0, Math.PI / 2, 10); g.cyl(r * 0.62, r * 0.62, 0.03, 0.11, 0, 0, 0x9aa0a8, 0.3, 0.9, 0, 0, Math.PI / 2, 10); const out = g.build(); wheelCache.set(key, out); return out; }
   const lathe = new THREE.LatheGeometry([[r * 0.66, -0.11], [r * 0.9, -0.125], [r * 0.975, -0.105], [r, -0.07], [r, 0.07], [r * 0.975, 0.105], [r * 0.9, 0.125], [r * 0.66, 0.11]].map(([a, b]) => new THREE.Vector2(a, b)), 18);
@@ -184,7 +221,7 @@ function wheelGeo(r, lo) {
   g.cyl(r * 0.65, r * 0.65, 0.2, 0, 0, 0, 0x2a2d32, 0.5, 0.8, 0, 0, Math.PI / 2, 14, true);
   g.cyl(r * 0.64, r * 0.64, 0.015, 0.02, 0, 0, 0x33373d, 0.45, 0.85, 0, 0, Math.PI / 2, 14);
   g.cyl(r * 0.42, r * 0.42, 0.02, 0.045, 0, 0, 0x8d939b, 0.35, 0.95, 0, 0, Math.PI / 2, 14);
-  for (let i = 0; i < 5; i++) for (const off of [-0.11, 0.11]) { const a = i * Math.PI * 0.4 + off; g.box(0.022, r * 0.5, 0.034, 0.093, Math.cos(a) * r * 0.39, Math.sin(a) * r * 0.39, silver, 0.22, 1, a + off * 0.5, 0, 0); }
+  for (let i = 0; i < spokes; i++) for (const off of spokes > 8 ? [0] : [-0.11, 0.11]) { const a = i * Math.PI * 2 / spokes + off; g.box(0.022, r * 0.5, 0.034, 0.093, Math.cos(a) * r * 0.39, Math.sin(a) * r * 0.39, silver, 0.22, 1, a + off * 0.5, 0, 0); }
   g.cyl(r * 0.17, r * 0.19, 0.035, 0.105, 0, 0, silver, 0.2, 1, 0, 0, Math.PI / 2, 10);
   g.cyl(r * 0.07, r * 0.07, 0.02, 0.128, 0, 0, 0x202226, 0.4, 0.8, 0, 0, Math.PI / 2, 8);
   const out = g.build(); wheelCache.set(key, out); return out;
@@ -307,6 +344,13 @@ function carGeos(type, lo) {
       else fq(body, zf + 0.004, 1, -w * 0.55, w * 0.55, bF + 0.04, -w * 0.66, w * 0.66, bF + 0.14, DARK, 0.6, 0.3);
       for (const k of [1, -1]) fq(head, zf + 0.018, 1, k * w * 0.7, k * w * 0.84, bF + (suv ? 0.09 : 0.07), k * w * 0.7, k * w * 0.84, bF + (suv ? 0.14 : 0.12), lit.fog, 0.1, 0.3);
     }
+    if (s.grille === 'tall') {
+      fq(body, zf + 0.014, 1, -w * 0.3, w * 0.3, bF + 0.12, -w * 0.36, w * 0.36, h1, DARK, 0.3, 0.7);
+      for (let i = -4; i <= 4; i++) fq(body, zf + 0.02, 1, i * w * 0.07 - 0.008, i * w * 0.07 + 0.008, bF + 0.14, i * w * 0.078 - 0.008, i * w * 0.078 + 0.008, h1 - 0.02, CHROME, 0.18, 1);
+      fq(body, zf + 0.022, 1, -w * 0.37, w * 0.37, h1 - 0.01, -w * 0.37, w * 0.37, h1 + 0.012, CHROME, 0.18, 1);
+    }
+    if (s.grille === 'round') for (const k of [1, -1]) { const x = k * w * 0.7, y = h0 + 0.02; body.geo(new THREE.TorusGeometry(0.13, 0.022, 8, 20), CHROME, 0.2, 1, x, y, zf + 0.03); head.geo(new THREE.CircleGeometry(0.115, 20), lit.head, 0.1, 0.2, x, y, zf + 0.028); body.box(0.2, 0.06, 0.12, k * w * 0.78, tF + 0.035, L - 0.16, TRIM, 0.6, 0.3); }
+    if (s.grille === 'bar') { fq(head, zf + 0.02, 1, -xF(tF - 0.03) * 0.99, xF(tF - 0.03) * 0.99, tF - 0.045, -xF(tF) * 0.99, xF(tF) * 0.99, tF - 0.008, lit.white, 0.1, 0.2); fq(body, zf + 0.012, 1, -w * 0.8, w * 0.8, bF, -w * 0.9, w * 0.9, bF + 0.22, 0x0d0f12, 0.7, 0.3); }
     /* المؤخرة */
     if (s.bed) {
       for (const k of [1, -1]) { fq(tail, zb - 0.002, -1, k * wr * 0.87, k * xR(0.86) * 0.995, 0.86, k * wr * 0.87, k * xR(1.12) * 0.995, 1.12, lit.tail, 0.15, 0.2); fq(tail, zb - 0.006, -1, k * wr * 0.88, k * xR(0.9) * 0.98, 0.9, k * wr * 0.88, k * xR(0.95) * 0.98, 0.95, lit.white, 0.15, 0.2); }
@@ -359,7 +403,7 @@ function carGeos(type, lo) {
     body.box(P.hwAt(zd) * 1.55, 0.13, 0.26, 0, belt(zd) + 0.02, zd, CAB, 0.85, 0.1);
     body.geo(new THREE.TorusGeometry(0.165, 0.022, 8, 24), 0x0b0c0e, 0.5, 0.2, driverX, yb + 0.02, seatZ + 0.5, -0.5);
     const seat = (x, z, wid, y) => { body.box(wid, 0.44, 0.11, x, y + 0.02, z - 0.16, 0x30333a, 0.9, 0.02, -0.14); body.box(wid * 0.55, 0.14, 0.09, x, y + 0.33, z - 0.21, 0x30333a, 0.9, 0.02); };
-    if (s.bus) { seat(driverX, seatZ, 0.5, yb); for (let z = 1.15; z > -3; z -= 0.72) for (const k of [1, -1]) seat(k * 0.62, z, 0.66, yb); }
+    if (s.bus) { seat(driverX, seatZ, 0.5, yb); for (let z = L - 2.3; z > -L + 0.45; z -= 0.72) for (const k of [1, -1]) seat(k * 0.62, z, 0.66, yb); }
     else { seat(driverX, seatZ, 0.46, yb - 0.05); seat(-driverX, seatZ, 0.46, yb - 0.05); if (s.doors.length > 2) body.box(P.hwAt(s.doors[2]) * 1.45, 0.4, 0.13, 0, belt(s.doors[2]) - 0.04, s.doors[2] + 0.12, 0x30333a, 0.9, 0.02, -0.2); }
   }
 
@@ -391,7 +435,7 @@ function carGeos(type, lo) {
   let pax = null;
   if (s.bus && !lo) {
     const R2 = rng(12); pax = [];
-    for (let z = 1.15; z > -3; z -= 0.72) for (const k of [1, -1]) if (R2() < 0.65) pax.push([k * (0.55 + R2() * 0.16), yb + 0.09, z, RIDERS[pax.length % RIDERS.length]]);
+    for (let z = L - 2.3; z > -L + 0.45; z -= 0.72) for (const k of [1, -1]) if (R2() < (s.L > 4 ? 0.4 : 0.65)) pax.push([k * (0.55 + R2() * 0.16), yb + 0.09, z, RIDERS[pax.length % RIDERS.length]]);
   }
 
   /* الباب الأمامي الأيسر: يظهر عند فتحه فقط */
@@ -454,7 +498,7 @@ export function makeCar(type, color, own, driver) {
   const head = own ? lightMat(0.35) : sharedHead(), tail = own ? lightMat(0.45) : sharedTail();
   const lights = [add(G.head, head, tilt, false), add(G.tail, tail, tilt, false)];
   const decoM = add(G.decos[Math.random() * 4 | 0], decoMat(), tilt, false);
-  const wheels = [], wg = wheelGeo(s.r);
+  const wheels = [], wg = wheelGeo(s.r, false, s.spokes);
   /* قرص ضبابي يظهر على الجنط عند السرعة (مصراع 180 درجة) */
   const blurMat = new THREE.MeshBasicMaterial({ map: blurTex(), transparent: true, opacity: 0, depthWrite: false }); root.userData.blur = blurMat;
   for (const z of [s.fa, s.ra]) for (const k of [1, -1]) {

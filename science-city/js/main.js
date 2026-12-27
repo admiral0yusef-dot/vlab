@@ -877,7 +877,7 @@ function autoStep(dt) {
   A.s += A.v * dt; A.pass = Math.max(0, (A.pass || 0) - A.v * dt); A.side = lerp(A.side || 0, A.pass > 6 ? 3 : 0, Math.min(1, dt * 1.8));
   const [px, pz] = along(d, A.s), h = headAt(d, A.s), [x, z] = A.side > 0.2 ? offIsland(px + Math.cos(h) * A.side, pz - Math.sin(h) * A.side, v.y > terrainH(px, pz) + 1.5 ? { el: true } : null) : [px, pz], yaw = v.yaw + angDiff(h, v.yaw) * Math.min(1, dt * (2.5 + A.v * 0.25));
   const done = A.s >= d.len - 0.8 || Math.hypot(A.t.x - x, A.t.z - z) < 14;
-  autoMove(x, z, yaw, dt, A.v); player.carH = yaw; player.carV = A.v; engine(true, A.v, true, v.type === 'ev');
+  autoMove(x, z, yaw, dt, A.v); player.carH = yaw; player.carV = A.v; engine(true, A.v, true, v.type);
   if (done) { stopAuto(); UI.coach('happy', L('وصلنا! يلا نبلّش التجربة.', 'We are here. Let us start the experiment!'), 'ar-6'); }
 }
 function autoUi() {

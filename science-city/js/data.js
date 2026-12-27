@@ -29,7 +29,15 @@ export const CARS = [
   { id: 'sport', ar: 'رياضية', en: 'Sports', price: 600, top: 42, acc: 15, type: 'sport', req: 'phys' },
   { id: 'lab', ar: 'مختبر متنقل', en: 'Mobile lab', price: 500, top: 27, acc: 8, type: 'van', req: 'chem' },
   { id: 'explore', ar: 'مركبة استكشاف', en: 'Explorer rover', price: 450, top: 31, acc: 11, type: 'rover', req: 'earth' },
-  { id: 'rescue', ar: 'إنقاذ علمي', en: 'Science rescue', price: 550, top: 34, acc: 12, type: 'rescue', req: 'bio' }
+  { id: 'rescue', ar: 'إنقاذ علمي', en: 'Science rescue', price: 550, top: 34, acc: 12, type: 'rescue', req: 'bio' },
+  { id: 'hatch', ar: 'هاتشباك صغيرة', en: 'City hatchback', price: 80, top: 27, acc: 10.5, type: 'hatch' },
+  { id: 'evx', ar: 'كروس أوفر كهربائية', en: 'Electric crossover', price: 320, top: 34, acc: 13, type: 'evx' },
+  { id: 'lux', ar: 'سيدان فاخرة', en: 'Luxury sedan', price: 500, top: 40, acc: 12, type: 'lux' },
+  { id: 'box4', ar: 'جيب مربع فاخر', en: 'Boxy luxury 4x4', price: 650, top: 31, acc: 10, type: 'box4' },
+  { id: 'bigsuv', ar: 'SUV أمريكية كبيرة', en: 'Full-size SUV', price: 450, top: 32, acc: 10, type: 'bigsuv' },
+  { id: 'evpick', ar: 'بيك أب كهربائي', en: 'Electric pickup', price: 600, top: 35, acc: 14, type: 'evpick' },
+  { id: 'muscle', ar: 'كوبيه أمريكية', en: 'Muscle coupe', price: 700, top: 44, acc: 15, type: 'muscle' },
+  { id: 'super', ar: 'سوبر كار', en: 'Supercar', price: 1200, top: 55, acc: 20, type: 'super' }
 ];
 export const PAINTS = [0x1d4ed8, 0xf1f5f9, 0xb91c1c, 0x111827, 0x0f766e, 0xf59e0b, 0x7c3aed, 0x94a3b8];
 export const NPCS = [
