@@ -30,7 +30,7 @@ import { initCrowd, updateCrowd, loiterers } from './crowd.js';
 import { makeView, clampView, toScreen, toWorld, zoomAt, panBy, gestures } from './mapview.js';
 
 const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
-const autoQ = () => (TOUCH ? 'low' : (navigator.hardwareConcurrency >= 8 ? 'high' : 'med'));
+const autoQ = () => (TOUCH ? 'low' : 'med'); // «عالية» تبقى اختياراً يدوياً من الإعدادات
 const Q = () => (S.q === 'auto' ? autoQ() : S.q);
 const QP = { low: { px: 1.75, shadow: 0, far: 460, cars: 9, peds: 11, crowd: 10, see: 70 }, med: { px: 1.4, shadow: 1024, far: 800, cars: 28, peds: 30, crowd: 22, see: 90 }, high: { px: 2, shadow: 2048, far: 1200, cars: 42, peds: 46, crowd: 30, see: 110 } };
 const qp = () => QP[Q()];
@@ -40,8 +40,8 @@ const canvas = $('#gl');
 let renderer;
 try { renderer = new THREE.WebGLRenderer({ canvas, antialias: false, powerPreference: 'high-performance' }); }
 catch (e) { $('#loading').textContent = 'هذا المتصفح لا يدعم WebGL — افتح اللعبة في متصفح أحدث.'; throw e; }
-let dynScale = 1, postRef = null;
-const setPx = () => { renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, qp().px) * dynScale); renderer.setSize(innerWidth, innerHeight, false); if (postRef) postRef.setSize(innerWidth, innerHeight, renderer.getPixelRatio()); };
+let dynScale = 1, postRef = null, perfL = 0; // درجة التخفيف عند بطء الجهاز 0..3
+const setPx = () => { renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, perfL ? 1 : qp().px) * dynScale); renderer.setSize(innerWidth, innerHeight, false); if (postRef) postRef.setSize(innerWidth, innerHeight, renderer.getPixelRatio()); };
 renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.enabled = qp().shadow > 0; renderer.shadowMap.type = THREE.PCFShadowMap;
 installSurfaces(Q());
@@ -51,10 +51,11 @@ addEventListener('resize', () => { camera.aspect = innerWidth / innerHeight; cam
 setPx();
 
 /* بيئة انعكاس تتبع لون السماء، وسلسلة المعالجة في الجودة المتوسطة والعالية */
-const env = makeEnv(renderer), post = Q() === 'low' ? null : makePost(renderer, camera, Q());
+const env = makeEnv(renderer);
+let post = Q() === 'low' ? null : makePost(renderer, camera, Q());
 let envKey = '';
 postRef = post;
-if (post) { const fit = () => post.setSize(innerWidth, innerHeight, renderer.getPixelRatio()); addEventListener('resize', fit); fit(); }
+if (post) { const p0 = post, fit = () => p0.setSize(innerWidth, innerHeight, renderer.getPixelRatio()); addEventListener('resize', fit); fit(); }
 else { const v = document.createElement('div'); v.style.cssText = 'position:fixed;inset:0;pointer-events:none;background:radial-gradient(ellipse at center,transparent 58%,rgba(24,10,2,.34) 100%)'; canvas.after(v); }
 
 const W = buildWorld(scene, Q());
@@ -493,7 +494,7 @@ function openSettings() {
     const seg = (name, list, val, on) => '<p>' + name + '</p><div class="row">' + list.map(([k, t]) => '<button class="btn ' + (val === k ? 'on' : '') + '" data-' + on + '="' + k + '">' + t + '</button>').join('') + '</div>';
     const draw = () => {
       el.innerHTML = seg(L('اللغة', 'Language'), [['ar', 'العربية'], ['en', 'English']], S.lang, 'l') + seg(L('جودة الرسوم', 'Graphics'), [['auto', L('تلقائي', 'Auto')], ['low', L('خفيفة', 'Low')], ['med', L('متوسطة', 'Medium')], ['high', L('عالية', 'High')]], S.q, 'q') + seg(L('المؤثرات', 'Sound'), [[true, L('تشغيل', 'On')], [false, L('إيقاف', 'Off')]], S.sound, 's') + seg(L('الموسيقى', 'Music'), [[true, L('تشغيل', 'On')], [false, L('إيقاف', 'Off')]], S.music, 'm') + seg(L('الطقس', 'Weather'), [['auto', L('متغير', 'Changing')], ['clear', L('صحو', 'Clear')], ['rain', L('مطر', 'Rain')], ['fog', L('ضباب', 'Fog')]], forced || 'auto', 'w') + seg(L('الوقت', 'Time'), [['0.72', L('ذهبية', 'Golden')], ['0.3', L('صباح', 'Morning')], ['0.5', L('ظهر', 'Noon')], ['0.74', L('غروب', 'Sunset')], ['0.9', L('ليل', 'Night')]], '', 't') + '<p class="hint">' + L('تغيير اللغة أو الجودة يعيد تحميل اللعبة (التقدم محفوظ).', 'Language or graphics changes reload the game (progress is kept).') + '</p><button class="btn" data-r>' + L('مسح التقدم والبدء من جديد', 'Erase progress') + '</button>';
-      el.querySelectorAll('[data-l],[data-q]').forEach((b) => (b.onclick = () => { if (b.dataset.l) S.lang = b.dataset.l; else S.q = b.dataset.q; save(true); location.reload(); }));
+      el.querySelectorAll('[data-l],[data-q]').forEach((b) => (b.onclick = () => { if (b.dataset.l) S.lang = b.dataset.l; else { S.q = b.dataset.q; S.perf = 0; } save(true); location.reload(); }));
       el.querySelectorAll('[data-s],[data-m]').forEach((b) => (b.onclick = () => { if (b.dataset.s) S.sound = b.dataset.s === 'true'; else S.music = b.dataset.m === 'true'; save(); setSound(S.sound, S.music); syncSound(); draw(); }));
       el.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { forced = b.dataset.w === 'auto' ? null : b.dataset.w; draw(); }));
       el.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { dayT = +b.dataset.t; }));
@@ -728,7 +729,22 @@ function updateHud(dt) {
 function cull() { const p = started && !cur ? player.pos : camera.position; W.update(p.x, p.z, 1); for (const g of W.chunks) g.visible = Math.hypot(g.userData.cx - camera.position.x, g.userData.cz - camera.position.z) < W.VIEW + 300; }
 
 /* ---------- الحلقة ---------- */
-let last = performance.now(), frames = 0, fpsT = 0, fps = 60, cullT = 0, menuOrbit = true;
+let last = performance.now(), frames = 0, fpsT = 0, fps = 60, cullT = 0, menuOrbit = true, slowN = 0, fastN = 0, skipN = 2, eased = false;
+/* الجهاز البطيء: نخفّف المؤثرات على درجات حتى تبقى الحركة سلسة، دون حذف أي شيء من المدينة */
+function ease(l) {
+  perfL = Math.max(0, Math.min(3, l)); if (!perfL) return;
+  const desk = !!postRef;
+  post = null; dynScale = desk ? [1, 0.95, 0.85, 0.65][perfL] : [1, 0.85, 0.75, 0.65][perfL];
+  if (perfL >= 2) { sun.castShadow = false; if (lights) lights.lite(); }
+  setPx();
+}
+function watchFps() {
+  if (S.q !== 'auto' || !started || cur) return;
+  if (skipN > 0) { skipN--; return; }
+  slowN = fps < 34 ? slowN + 1 : 0; fastN = fps > 55 ? fastN + 1 : 0;
+  if (slowN >= 2 && perfL < 3) { ease(perfL + 1); S.perf = perfL; save(); slowN = 0; skipN = 1; }
+  else if (fastN >= 24 && perfL > 0 && !eased) { eased = true; S.perf = perfL - 1; save(); } // دقيقة سلسة: نجرّب درجة أعلى في المرة القادمة
+}
 const test = { paused: false };
 function step(dt) {
   gameT += dt;
@@ -767,7 +783,7 @@ function loop(now) {
   const n = Math.max(1, Math.ceil(real / 0.05 - 0.01)), dt = real / n;
   for (let i = 0; i < n; i++) step(dt);
   render();
-  frames++; fpsT += real; if (fpsT > 3) { fps = frames / fpsT; frames = 0; fpsT = 0; if (S.q === 'auto') { const ns = fps < 26 ? Math.max(0.85, dynScale - 0.08) : fps > 52 ? Math.min(1, dynScale + 0.1) : dynScale; if (ns !== dynScale) { dynScale = ns; setPx(); } } }
+  frames++; fpsT += real; if (fpsT > 2.5) { fps = frames / fpsT; frames = 0; fpsT = 0; watchFps(); }
 }
 
 /* ---------- الإقلاع ---------- */
@@ -784,6 +800,7 @@ function boot() {
   initVehicles(vehEnv, { q: Q(), cars: qp().cars, peds: qp().peds });
   if (!W.lampGroups) W.lampGroups = new Set();
   lights = createNightLights({ scene, W, player, real: Q() !== 'low' });
+  if (S.q === 'auto' && S.perf) ease(S.perf);
   initHelpers({ scene, player, low: Q() === 'low', get time() { return gameT; } }); initCrowd(vehEnv, qp().crowd, qp().see);
   setCar(); summon();
   spotsList = initSecrets({ say: (id, ms) => setTimeout(() => { if (S.lang === 'ar' && (id !== 'ar-18' || flying())) voice(id, 1, 0, true); }, ms || 0), S, W, scene, player, look, save, sfx, engine, siren, UI, area, BOUNDS, terrainH, groundY, nearestRoad, roadDist, collide, obstacles, POIS, vehicles, spawnAt });
@@ -799,7 +816,7 @@ function boot() {
 }
 /* خطّاف للاختبار الآلي */
 controls = setupControls({ keys, L, player }); controls(null);
-window.SC = { jobs, startJob, delivery, dest, setTime: (v) => (dayT = v), get law() { return law; }, get lights() { return lights; }, get night() { return night; }, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
+window.SC = { get perf() { return { level: perfL, fps, post: !!post }; }, ease, jobs, startJob, delivery, dest, setTime: (v) => (dayT = v), get law() { return law; }, get lights() { return lights; }, get night() { return night; }, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
 boot();
 
 /* المرشد يعلّق بتعابير وجهه على ما يحدث */

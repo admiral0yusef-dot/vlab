@@ -43,6 +43,8 @@ export function createNightLights({ scene, W, player, real }) {
   show(false);
 
   return {
+    /* جهاز بطيء: نزيل الأضواء الحقيقية وتبقى بقع الإنارة المرسومة */
+    lite() { for (const o of [...beams, ...lampL, ...signL, ...(tailL ? [tailL] : [])]) scene.remove(o); },
     get on() { return on; }, stats: () => ({ lamps: lamps.length, signs: spots.length }), count: () => lampL.length + signL.length + (tailL ? 1 : 0),
     update(dt, night, indoor) {
       const want = night > 0.5 && !indoor; if (want !== on) { show(want); at = null; }
