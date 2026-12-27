@@ -1,0 +1,129 @@
+/* أبراج ومساجد عمّان المشهورة بأشكالها الحقيقية: نماذج أصلية مرسومة برمجياً اعتماداً على صور المباني نفسها */
+import { THREE, canvasTex, std, box, cyl, ball } from './core.js';
+
+export function towerBuilders({ W, addSolid, quality }) {
+  const lo = quality === 'low', N = lo ? 28 : 48;
+  const lit = (m) => { (W.signMats || (W.signMats = [])).push(m); return m; };
+  /* واجهة: خلية فيها 4 طوابق و4 فتحات، ونسخة ليلية شبابيكها مضيئة */
+  const facade = (draw, o) => {
+    const day = canvasTex(256, 256, (c) => draw(c, false), true), nt = canvasTex(256, 256, (c) => { c.fillStyle = '#000'; c.fillRect(0, 0, 256, 256); draw(c, true); }, true);
+    return lit(std(0xffffff, Object.assign({ map: day, emissive: 0xffffff, emissiveMap: nt, emissiveIntensity: 0, side: THREE.DoubleSide }, o)));
+  };
+  const glass = (a, b, line, fins) => facade((c, night) => {
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const k = (i * 7 + j * 5) % 6; if (night) { if (k < 2) { c.fillStyle = k ? '#ffd58a' : '#bfe0ff'; c.fillRect(j * 64 + 8, i * 64 + 10, 50, 44); } } else { c.fillStyle = k < 3 ? a : b; c.fillRect(j * 64, i * 64, 64, 64); } }
+    if (!night) { c.fillStyle = line; for (let i = 0; i < 4; i++) c.fillRect(0, i * 64, 256, 7); for (let x = 0; x < 256; x += fins ? 32 : 64) c.fillRect(x, 0, fins ? 6 : 3, 256); }
+  }, { roughness: 0.16, metalness: 0.55, envMapIntensity: 1.2 });
+  const stoneWin = (wall, win, w, h) => facade((c, night) => {
+    if (!night) { c.fillStyle = wall; c.fillRect(0, 0, 256, 256); c.fillStyle = 'rgba(120,95,60,.22)'; for (let y = 0; y < 256; y += 64) c.fillRect(0, y, 256, 4); }
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const on = (i * 5 + j * 3) % 4 === 0; if (night && !on) continue; c.fillStyle = night ? '#ffd58a' : win; c.fillRect(j * 64 + (64 - w) / 2, i * 64 + (64 - h) / 2, w, h); }
+  }, { roughness: 0.85 });
+
+  /* غلاف أملس: fn(t) يعطي [نصف العرض، نصف العمق، إزاحة س، إزاحة ع]، وp يربّع الزوايا */
+  const shell = (g, mat, h, fn, { p = 2, y0 = 0, rows = 28, from = 0, to = 1, cap = true } = {}) => {
+    const pos = [], uv = [], idx = [], n = N;
+    const pt = (rx, rz, cx, cz, a) => { const c = Math.cos(a), s = Math.sin(a); return [cx + Math.sign(c) * rx * Math.abs(c) ** (2 / p), cz + Math.sign(s) * rz * Math.abs(s) ** (2 / p)]; };
+    const base = fn(0); const around = [0]; let prev = null;
+    for (let j = 0; j <= n; j++) { const q = pt(base[0], base[1], 0, 0, (from + (to - from) * j / n) * 6.2832); if (prev) around.push(around[j - 1] + Math.hypot(q[0] - prev[0], q[1] - prev[1])); prev = q; }
+    for (let i = 0; i <= rows; i++) { const t = i / rows, [rx, rz, cx = 0, cz = 0] = fn(t); for (let j = 0; j <= n; j++) { const [x, z] = pt(rx, rz, cx, cz, (from + (to - from) * j / n) * 6.2832); pos.push(x, y0 + t * h, z); uv.push(around[j] / 9, (y0 + t * h) / 9); } }
+    for (let i = 0; i < rows; i++) for (let j = 0; j < n; j++) { const a = i * (n + 1) + j, b = a + n + 1; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+    if (cap) { const [, , cx = 0, cz = 0] = fn(1), c = pos.length / 3; pos.push(cx, y0 + h, cz); uv.push(0, 0); for (let j = 0; j < n; j++) idx.push(rows * (n + 1) + j, c, rows * (n + 1) + j + 1); }
+    const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); geo.setIndex(idx); geo.computeVertexNormals();
+    const m = new THREE.Mesh(geo, mat); g.add(m); return m;
+  };
+  /* صندوق بواجهة متكررة بمقاس ثابت للطابق */
+  const slab = (g, w, h, d, mat, x, y0, z) => { const m = box(w, h, d, mat, x, y0 + h / 2, z, g), u = m.geometry.attributes.uv; const S = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]]; for (let f = 0; f < 6; f++) for (let k = 0; k < 4; k++) { const i = f * 4 + k; u.setXY(i, u.getX(i) * S[f][0] / 9, u.getY(i) * S[f][1] / 9); } return m; };
+  const textSign = (g, text, w, x, y, z, color) => { const t = canvasTex(512, 128, (c) => { c.font = '900 84px Cairo, Arial'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = color || '#fff'; c.fillText(text, 256, 68, 500); }); const m = new THREE.Mesh(new THREE.PlaneGeometry(w, w / 4), new THREE.MeshBasicMaterial({ map: t, transparent: true })); m.position.set(x, y, z); g.add(m); return m; };
+
+  const white = std(0xf5f4ee, { roughness: 0.6 }), steel = std(0xcfd8df, { metalness: 0.75, roughness: 0.3 }), gold = std(0xd9a93a, { metalness: 0.9, roughness: 0.25 }), bronze = std(0xb08a55, { metalness: 0.7, roughness: 0.35 }), cream = std(0xe9dfc6, { roughness: 0.85 }), wood = std(0x7a4f2e, { roughness: 0.8 }), copper = std(0xb8644a, { metalness: 0.45, roughness: 0.4 }), dark = std(0x1b2a36, { roughness: 0.35 });
+
+  return {
+    /* روتانا: برج زجاجي على شكل رصاصة، مقطعه بيضوي، وأمامه جسم زجاجي منحني */
+    rotana(g, a) {
+      const k = (t) => t < 0.5 ? 1 + 0.06 * Math.sin(t / 0.5 * 3.1416) : Math.max(0.06, Math.sqrt(1 - ((t - 0.5) / 0.51) ** 2.3));
+      const blue = glass('#2f5f86', '#24496c', '#9db8cc', true);
+      shell(g, blue, 113, (t) => [8.8 * k(t), 6.8 * k(t)], { rows: 40 });
+      shell(g, bronze, 109, (t) => [8.95 * k(t * 0.965), 6.95 * k(t * 0.965)], { rows: 40, from: 0.43, to: 0.5, cap: false });
+      const front = glass('#7fb4d4', '#5f97bd', '#e8f0f5', false);
+      shell(g, front, 36, () => [8.4, 5.2, 1.5, 5.4], { p: 2.4, rows: 3 });
+      shell(g, white, 1.2, () => [8.8, 5.6, 1.5, 5.4], { p: 2.4, y0: 36, rows: 1 });
+      addSolid(a.x, a.z + 2, 10, 9, 0);
+    },
+    /* W عمّان: لوح زجاجي غامق يشقّه خط ذهبي متعرّج مستوحى من السيق */
+    wamman(g, a) {
+      const dk = glass('#31505e', '#263f4c', '#6d8691', false);
+      slab(g, 14, 92, 8.5, dk, 0, 0, 0);
+      const crack = [[-0.4, 0], [1.9, 0], [1.3, 22], [2.3, 41], [1.0, 58], [2.6, 76], [2.2, 92], [0.2, 92], [0.8, 74], [-0.2, 60], [0.9, 40], [-0.1, 21]];
+      const gm = lit(std(0xd8b36a, { metalness: 0.6, roughness: 0.3, emissive: 0xffc46b, emissiveIntensity: 0, side: THREE.DoubleSide })), sh = new THREE.Shape(crack.map(([x, y]) => new THREE.Vector2(x, y)));
+      for (const s of [1, -1]) { const m = new THREE.Mesh(new THREE.ShapeGeometry(sh), gm); m.position.z = s * 4.32; g.add(m); }
+      slab(g, 6, 3, 8.5, dk, -4, 92, 0); textSign(g, 'W', 7, -4.2, 88, 4.4);
+      const pod = stoneWin('#d9c7a0', '#3c4d57', 40, 30); slab(g, 20, 10, 12, pod, 2, 0, 5); slab(g, 9, 5, 9, pod, -5, 10, 5);
+      addSolid(a.x + 1, a.z + 3, 10.5, 9, 0);
+    },
+    /* لو رويال (الدوار الثالث): أسطوانتان من الحجر فوق بعض وبينهما رواق أعمدة */
+    leroyal(g, a) {
+      const st = stoneWin('#e6dcc4', '#34434f', 24, 32), pod = stoneWin('#dfd3b6', '#2f404c', 40, 34);
+      slab(g, 27, 8, 21, pod, 0, 0, 1);
+      shell(g, st, 17, () => [12.6, 12.6], { y0: 8, rows: 1 });
+      shell(g, cream, 0.9, () => [13.1, 13.1], { y0: 25, rows: 1 });
+      shell(g, dark, 4.6, () => [10, 10], { y0: 25.9, rows: 1 });
+      for (let i = 0; i < 20; i++) { const t = i / 20 * 6.2832; cyl(0.45, 0.45, 4.6, cream, Math.cos(t) * 12, 28.2, Math.sin(t) * 12, g, 8); }
+      shell(g, cream, 1.2, () => [12.8, 12.8], { y0: 30.5, rows: 1 });
+      shell(g, st, 30, () => [11.2, 11.2], { y0: 31.7, rows: 1 });
+      shell(g, cream, 2.2, () => [11.6, 11.6], { y0: 61.7, rows: 1 });
+      textSign(g, 'LE ROYAL', 11, 0, 59, 11.9, '#5a4a2a');
+      addSolid(a.x, a.z, 13, 12.5, 0);
+    },
+    /* بوابة الأردن (الدوار السادس): برجان مستطيلان زجاجيان */
+    gate1(g, a) { gate(g, a, 118, true); },
+    gate2(g, a) { gate(g, a, 105, false); },
+    /* مسجد الملك عبدالله الأول: مثمّن أبيض بقبة زرقاء كبيرة منقوشة ومئذنتين */
+    kamosque(g, a) {
+      const wall = facade((c, night) => { if (!night) { c.fillStyle = '#f1ede2'; c.fillRect(0, 0, 256, 256); c.fillStyle = '#2a86b8'; c.fillRect(0, 0, 256, 14); } for (let x = 8; x < 256; x += 64) { c.fillStyle = night ? '#ffd58a' : '#2b5a78'; c.beginPath(); c.arc(x + 24, 100, 18, Math.PI, 0); c.rect(x + 6, 100, 36, 108); c.fill(); } }, { roughness: 0.75 });
+      shell(g, wall, 9, () => [17, 17], { p: 2.9, rows: 1 });
+      const blueM = std(0x2a93c4, { roughness: 0.35, metalness: 0.3 });
+      for (let i = 0; i < 4; i++) { const r = i * Math.PI / 2, s = new THREE.Shape([new THREE.Vector2(-7, 0), new THREE.Vector2(7, 0), new THREE.Vector2(0, 5.4)]); const m = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: 0.6, bevelEnabled: false }), blueM); m.position.set(Math.sin(r) * 16.4, 9, Math.cos(r) * 16.4); m.rotation.y = r; g.add(m); }
+      const drum = facade((c, night) => { if (!night) { c.fillStyle = '#f4f1e8'; c.fillRect(0, 0, 256, 256); } for (let x = 4; x < 256; x += 32) { c.fillStyle = night ? '#ffd58a' : '#1f4f70'; c.beginPath(); c.arc(x + 12, 70, 10, Math.PI, 0); c.rect(x + 2, 70, 20, 120); c.fill(); } }, { roughness: 0.75 });
+      shell(g, drum, 6, () => [13.4, 13.4], { y0: 9, rows: 1 });
+      shell(g, blueM, 0.8, () => [13.9, 13.9], { y0: 15, rows: 1 });
+      const dm = std(0xffffff, { roughness: 0.3, metalness: 0.25, map: canvasTex(1024, 512, (c) => { c.fillStyle = '#69bfe0'; c.fillRect(0, 0, 1024, 512); for (let i = -16; i < 48; i++) { c.strokeStyle = '#e9f6fb'; c.lineWidth = 3; c.beginPath(); c.moveTo(i * 32, 512); c.lineTo(i * 32 + 512, 0); c.stroke(); c.beginPath(); c.moveTo(i * 32, 0); c.lineTo(i * 32 + 512, 512); c.stroke(); } for (let y = 16; y < 512; y += 64) for (let x = 16; x < 1024; x += 64) { c.fillStyle = '#1d6f9c'; c.save(); c.translate(x, y); c.rotate(0.785); c.fillRect(-9, -9, 18, 18); c.restore(); } c.fillStyle = '#d8b85a'; c.fillRect(0, 488, 1024, 10); }) });
+      const prof = []; for (let i = 0; i <= 18; i++) { const t = i / 18 * Math.PI / 2; prof.push(new THREE.Vector2(13 * Math.cos(t) + 0.001, 11.6 * Math.sin(t) + 1.6 * (i / 18) ** 8)); }
+      const dome = new THREE.Mesh(new THREE.LatheGeometry(prof, N), dm); dome.position.y = 15.8; g.add(dome);
+      cyl(0.12, 0.35, 4, gold, 0, 31, 0, g, 8); ball(0.55, gold, 0, 32, 0, g); ball(0.35, gold, 0, 33.2, 0, g);
+      for (const sx of [-1, 1]) {
+        const x = sx * 19.5, z = 9;
+        cyl(1.35, 1.6, 32, white, x, 16, z, g, 8); for (const y of [23, 32]) { cyl(2.4, 1.5, 1.4, white, x, y, z, g, 8); cyl(2.45, 2.45, 0.9, blueM, x, y + 1.1, z, g, 8); }
+        cyl(1, 1.15, 6, white, x, 35.5, z, g, 8); for (let k = 0; k < 8; k++) { const t = k / 8 * 6.2832; cyl(0.14, 0.14, 2.6, white, x + Math.cos(t) * 1.25, 39.5, z + Math.sin(t) * 1.25, g, 5); }
+        cyl(1.6, 1.6, 0.5, white, x, 41, z, g, 8); cyl(0, 1.3, 3.6, blueM, x, 43, z, g, 8); ball(0.35, gold, x, 45.2, z, g); addSolid(a.x + x, a.z + z, 1.7, 1.7, 0);
+        for (const sz of [-1, 1]) { cyl(2.6, 2.8, 5, white, sx * 14.5, 2.5, sz * 14.5, g, 8); const d = new THREE.Mesh(new THREE.SphereGeometry(2.6, 20, 10, 0, 6.2832, 0, Math.PI / 2), blueM); d.position.set(sx * 14.5, 5, sz * 14.5); g.add(d); }
+      }
+      addSolid(a.x, a.z, 16, 16, 0);
+    },
+    /* مسجد الملك الحسين (حدائق الحسين): سور أبيض مسنّن وأربع مآذن مربّعة وقباب نحاسية */
+    khmosque(g, a) {
+      const wall = facade((c, night) => { if (!night) { c.fillStyle = '#efe9d8'; c.fillRect(0, 0, 256, 256); c.fillStyle = 'rgba(130,110,75,.18)'; for (let y = 0; y < 256; y += 32) c.fillRect(0, y, 256, 3); } for (let x = 40; x < 256; x += 128) { c.fillStyle = night ? '#ffd58a' : '#5b4a33'; c.beginPath(); c.arc(x + 24, 120, 22, Math.PI, 0); c.rect(x + 2, 120, 44, 80); c.fill(); } }, { roughness: 0.85 });
+      slab(g, 40, 8, 34, wall, 0, 0, 0);
+      const merlon = (cx, cz, w, d, y) => { for (let x = -w / 2; x <= w / 2; x += 2) for (const s of [-1, 1]) box(1, 1, 0.7, cream, cx + x, y, cz + s * d / 2, g); for (let z = -d / 2 + 2; z < d / 2; z += 2) for (const s of [-1, 1]) box(0.7, 1, 1, cream, cx + s * w / 2, y, cz + z, g); };
+      merlon(0, 0, 40, 34, 8.5);
+      slab(g, 26, 5, 20, wall, 0, 8, -5); merlon(0, -5, 26, 20, 13.5);
+      const dome = (r, x, y, z) => { cyl(r * 1.05, r * 1.1, r * 0.6, cream, x, y + r * 0.3, z, g, 16); const m = new THREE.Mesh(new THREE.SphereGeometry(r, 24, 12, 0, 6.2832, 0, Math.PI / 2), copper); m.position.set(x, y + r * 0.6, z); m.scale.y = 1.15; g.add(m); cyl(0.06, 0.12, r * 0.6, gold, x, y + r * 2, z, g, 6); };
+      dome(5, 0, 13, -5);
+      for (const sx of [-1, 1]) for (const sz of [-1, 1]) {
+        const x = sx * 20, z = sz * 17, h = sz > 0 ? 27 : 24;
+        slab(g, 5, h, 5, wall, x, 0, z); box(6.4, 0.8, 6.4, cream, x, h, z, g); box(6, 1.1, 6, wood, x, h + 1, z, g);
+        for (const i of [-1, 1]) for (const j of [-1, 1]) box(0.7, 4, 0.7, cream, x + i * 1.7, h + 3.4, z + j * 1.7, g);
+        box(6, 0.8, 6, wood, x, h + 5.6, z, g); box(3.4, 2.4, 3.4, cream, x, h + 7.2, z, g); dome(1.8, x, h + 8.4, z); addSolid(a.x + x, a.z + z, 2.7, 2.7, 0);
+      }
+      addSolid(a.x, a.z, 20, 17, 0);
+    },
+  };
+
+  function gate(g, a, h, podium) {
+    const gl = glass('#4f7fa6', '#40688c', '#c2d4e2', false);
+    shell(g, gl, h, () => [8.3, 6.5], { p: 8, rows: 1 });
+    shell(g, steel, 1.4, () => [8.55, 6.75], { p: 8, y0: h * 0.52, rows: 1, cap: false });
+    shell(g, dark, 4, () => [7.6, 5.8], { p: 8, y0: h, rows: 1 });
+    shell(g, steel, 0.8, () => [8.55, 6.75], { p: 8, y0: h + 4, rows: 1 });
+    for (const s of [-1, 1]) box(1.1, h + 4, 0.3, steel, s * 2.8, (h + 4) / 2, 6.65, g);
+    if (podium) { slab(g, 23, 11, 19, stoneWin('#d8d0bd', '#2f4a60', 44, 36), 0, 0, 3); addSolid(a.x, a.z + 2, 11.5, 11, 0); } else addSolid(a.x, a.z, 8.5, 6.7, 0);
+  }
+}

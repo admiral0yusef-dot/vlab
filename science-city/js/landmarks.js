@@ -6,13 +6,14 @@ import { loft, oval, mergeStatic } from './loft.js';
 import { MALLS } from './mallshapes.js';
 import { jordanFlags } from './streets.js';
 import { buildMore } from './landmarks2.js';
+import { towerBuilders } from './towers.js';
 
 /* المعرّف، الاسم، خط العرض، خط الطول، نصف قطر التسوية، ارتفاع اللافتة */
 const M = [
-  ['rotana', 'برج روتانا', 'Rotana Tower', 31.96502, 35.90301, 12, 30], ['wamman', 'برج العبدلي الغربي', 'Abdali West Tower', 31.96407, 35.90281, 9, 0], ['abdmed', 'مستشفى العبدلي', 'Abdali Hospital', 31.96388, 35.91018, 13, 26], ['abdgate', 'بوابة العبدلي', 'Abdali Gateway', 31.96253, 35.90691, 11, 0], ['campbell', '', '', 31.96213, 35.90814, 8, 0], ['abdmall', 'العبدلي مول', 'Abdali Mall', 31.96387, 35.90822, 20, 20],
+  ['rotana', 'برج روتانا', 'Rotana Tower', 31.96503, 35.90311, 12, 118], ['wamman', 'برج W عمّان', 'W Amman', 31.96403, 35.90297, 11, 96], ['abdmed', 'مستشفى العبدلي', 'Abdali Hospital', 31.96388, 35.91018, 13, 26], ['abdgate', 'بوابة العبدلي', 'Abdali Gateway', 31.96253, 35.90691, 11, 0], ['campbell', '', '', 31.96213, 35.90814, 8, 0], ['abdmall', 'العبدلي مول', 'Abdali Mall', 31.96387, 35.90822, 20, 20],
   ['kamosque', 'مسجد الملك عبدالله الأول', 'King Abdullah I Mosque', 31.96106, 35.91299, 20, 34], ['husseini', 'المسجد الحسيني الكبير', 'Grand Husseini Mosque', 31.94965, 35.93471, 12, 18], ['darwish', 'مسجد أبو درويش', 'Abu Darwish Mosque', 31.94149, 35.93757, 12, 20], ['khmosque', 'مسجد الملك الحسين', 'King Hussein Mosque', 31.98569, 35.8228, 26, 34],
   ['hercules', 'معبد هرقل', 'Temple of Hercules', 31.95374, 35.93489, 14, 22], ['umayyad', 'القصر الأموي', 'Umayyad Palace', 31.95589, 35.93368, 17, 20], ['theatre', 'المدرج الروماني', 'Roman Theatre', 31.95156, 35.93935, 24, 26], ['nymph', 'سبيل الحوريات', 'Nymphaeum', 31.95015, 35.93618, 8, 13],
-  ['raghadan', 'قصر رغدان', 'Raghadan Palace', 31.95542, 35.9465, 16, 16], ['flag', 'سارية رغدان', 'Raghadan Flagpole', 31.95655, 35.9456, 5, 0], ['rayaflag', 'علم الأردن — حديقة الراية', 'Jordan Flag, Al Raya Park', 31.97107, 35.93573, 6, 30], ['gate1', 'بوابة الأردن', 'Jordan Gate', 31.96189, 35.86898, 9, 34], ['gate2', '', '', 31.96301, 35.8688, 9, 0], ['leroyal', 'برج الدوار الثالث', '3rd Circle Tower', 31.95328, 35.90878, 13, 30],
+  ['raghadan', 'قصر رغدان', 'Raghadan Palace', 31.95542, 35.9465, 16, 16], ['flag', 'سارية رغدان', 'Raghadan Flagpole', 31.95655, 35.9456, 5, 0], ['rayaflag', 'علم الأردن — حديقة الراية', 'Jordan Flag, Al Raya Park', 31.97107, 35.93573, 6, 30], ['gate1', 'بوابة الأردن', 'Jordan Gate', 31.96189, 35.86898, 9, 34], ['gate2', '', '', 31.96301, 35.8688, 9, 0], ['leroyal', 'فندق لو رويال', 'Le Royal Hotel', 31.95333, 35.90917, 15, 70],
   ['stadium', 'ستاد عمّان الدولي', 'Amman Stadium', 31.98515, 35.90267, 50, 26], ['martyr', 'صرح الشهيد', "Martyrs' Memorial", 31.98653, 35.90633, 14, 18], ['iskan', 'مجمع بنك الإسكان', 'Housing Bank Complex', 31.97121, 35.90709, 13, 30], ['jmuseum', 'متحف الأردن', 'The Jordan Museum', 31.94559, 35.92743, 15, 14],
   ['taj', 'تاج مول', 'Taj Mall', 31.94106, 35.88812, 24, 20], ['mecca', 'مكة مول', 'Mecca Mall', 31.97765, 35.84369, 26, 20], ['city', 'سيتي مول', 'City Mall', 31.9805, 35.83773, 22, 20], ['galleria', 'جاليريا مول', 'Galleria Mall', 31.95931, 35.86212, 13, 18],
   ['uj', 'برج ساعة الجامعة', 'University Clock Tower', 32.0121, 35.8727, 11, 30], ['ujmosque', 'مسجد الجامعة', 'University Mosque', 32.01798, 35.86664, 11, 18], ['kcancer', 'مركز الحسين للسرطان', 'King Hussein Cancer Center', 32.00447, 35.87655, 18, 32], ['fourseasons', '', '', 31.96177, 35.88111, 10, 0], ['autom', 'متحف السيارات الملكي', 'Royal Automobile Museum', 31.98307, 35.82633, 15, 13], ['children', 'متحف الأطفال', "Children's Museum", 31.98438, 35.82572, 13, 14]
@@ -132,6 +133,7 @@ export function buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES, c
     autom(g, a) { const c = std(0xc9b48a, { roughness: 0.7 }); for (let i = 0; i < 4; i++) box(27 - i * 2, 1.9, 11, c, i * 0.8, 1 + i * 1.9, 0, g); box(16, 3, 0.3, glassD, -2, 2.6, 5.7, g); sign(g, L('متحف السيارات الملكي', 'ROYAL AUTOMOBILE MUSEUM'), 11, 6, 5.72, '#5b1a1a'); addSolid(a.x, a.z, 13.5, 5.6, 0); },
     children(g, a) { const cs = [0xef4444, 0xf59e0b, 0x22c55e, 0x3b82f6]; cs.forEach((c, i) => box(5.4, 6 + (i % 2) * 2.4, 10, std(c, { roughness: 0.55 }), -8.4 + i * 5.6, 3 + (i % 2) * 1.2, 0, g)); cyl(0, 4, 5, std(0xfacc15), 0, 11, 0, g, 5); sign(g, L('متحف الأطفال', "CHILDREN'S MUSEUM"), 9, 5, 5.1, '#1e3a8a'); addSolid(a.x, a.z, 11.2, 5, 0); }
   };
+  Object.assign(B, towerBuilders({ W, addSolid, quality })); // الأبراج والمساجد المشهورة بأشكالها الحقيقية
   B.rayaflag = B.flag;
   for (const a of AT) {
     const g = new THREE.Group(); g.position.set(a.x, terrainH(a.x, a.z), a.z); g.userData = { cx: a.x, cz: a.z }; B[a.id](g, a);
