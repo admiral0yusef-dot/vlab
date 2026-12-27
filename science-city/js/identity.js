@@ -1,7 +1,8 @@
 /* هوية شوارع عمّان: واجهات محال ولافتات وبلكونات ومكيفات وأسلاك وأسوار حجرية وأثاث شارع، بطابع مختلف لكل حي.
-   إضافة فوق المدينة الموجودة فقط: لا تغيّر الخريطة ولا الشوارع ولا المباني ولا المعالم. كل الأسماء التجارية خيالية وكل الرسوم مولّدة بالبرنامج. */
+   إضافة فوق المدينة الموجودة فقط: لا تغيّر الخريطة ولا الشوارع ولا المباني ولا المعالم. أسماء المحال والمولات من خريطة OpenStreetMap (ODbL) كتابةً فقط بدون شعارات، وكل الرسوم مولّدة بالبرنامج. */
 import { THREE, rng, canvasTex } from './core.js';
 import { area } from './data.js';
+import { SHOPLIST } from './shops.js';
 
 /* ---------- الأحياء ---------- */
 const ZONES = [['balad', 'balad', 430], ['balad', 'theatre', 300], ['balad', 'citadel', 220], ['rainbow', 'jabal', 260], ['jabal', 'c1', 320], ['jabal', 'c2', 330], ['jabal', 'c3', 330], ['weibdeh', 'weibdeh', 430], ['abdali', 'boulevard', 340], ['west', 'sweifieh', 560], ['west', 'khalda', 620], ['west', 'mecca', 420], ['west', 'gardens', 420], ['west', 'tlaa', 420], ['west', 'abdoun', 380]]
@@ -29,12 +30,9 @@ export function facadeTint(b, c) {
 }
 
 /* ---------- لوحات مرسومة ---------- */
-const SIGNS = [
-  [['عطارة البركة'], ['أقمشة القدس'], ['حلويات الساحة'], ['بهارات أبو سامر'], ['أحذية النجمة'], ['تحف وهدايا البلد'], ['صرافة الساحة'], ['مكتبة الأروقة']],
-  [['ميني ماركت الحارة'], ['مخبز الطابون'], ['صيدلية الندى', '+'], ['خضار وفواكه الموسم'], ['ملحمة الخير'], ['صالون الأناقة'], ['مكتبة الطالب'], ['مطعم فلافل أبو العز']],
-  [['قهوة الجيران', 'NEIGHBORS CAFÉ'], ['مقهى الشرفة', 'AL SHURFA'], ['زيت وزعتر', 'ZEIT & ZAATAR'], ['كنافة الدار', 'DAR KUNAFA'], ['بيت الكتب', 'BOOK HOUSE'], ['بوظة الجبل', 'JABAL GELATO'], ['ليمون ونعنع', 'JUICE BAR'], ['فخّار وحِرَف', 'CRAFTS']],
-  [['نُوى للأزياء', 'NOWA'], ['محمصة بُن', 'BUNN ROASTERS'], ['صيدلية المدينة', 'CITY PHARMACY +'], ['زون موبايل', 'MOBILE ZONE'], ['مطعم سقف', 'SAQF GRILL'], ['بيت الأثاث', 'DAR HOME'], ['عيادة الابتسامة', 'SMILE CLINIC'], ['فريش ماركت', 'FRESH MARKET']]
-];
+/* واجهات بلا اسم على الخريطة تأخذ كلمة تصف المحل فقط */
+const GEN = [['عطارة', 'أقمشة', 'حلويات', 'بهارات', 'أحذية', 'هدايا', 'صرافة', 'مكتبة'], ['ميني ماركت', 'مخبز', 'صيدلية', 'خضار وفواكه', 'ملحمة', 'صالون حلاقة', 'قرطاسية', 'فلافل وحمص'], ['قهوة', 'مقهى', 'زيت وزعتر', 'كنافة', 'كتب', 'بوظة', 'عصائر', 'فخار'], ['أزياء', 'محمصة', 'صيدلية', 'موبايلات', 'مشاوي', 'أثاث', 'عيادة', 'نظارات']];
+const SIGNS = GEN.map((row) => row.map((w) => [w]));
 const BOARD = ['#7a1f1f', '#14532d', '#1e3a5f', '#5b3416', '#8a2c0d', '#365314', '#0f4c4c', '#3f2a56'];
 function shopAtlas() {
   return canvasTex(2048, 1024, (g) => {
@@ -87,9 +85,15 @@ function solid(parts) {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.computeBoundingSphere(); return g;
 }
 const bx = (w, h, d) => new THREE.BoxGeometry(w, h, d), cy = (a, b, h, n) => new THREE.CylinderGeometry(a, b, h, n || 6);
+/* مارّة واقفون: يعطون الرصيف حياة دون حساب حركة */
+const person = (low_, top_, head) => solid([[bx(0.13, 0.82, 0.16), low_, -0.09, 0.41, 0], [bx(0.13, 0.82, 0.16), low_, 0.09, 0.41, 0], [cy(0.17, 0.2, 0.66, 8), top_, 0, 1.14, 0], [bx(0.09, 0.6, 0.11), top_, -0.25, 1.12, 0], [bx(0.09, 0.6, 0.11), top_, 0.25, 1.12, 0], [new THREE.SphereGeometry(0.13, 6, 4), '#c89a75', 0, 1.62, 0], [new THREE.SphereGeometry(0.14, 6, 3, 0, 6.2832, 0, 1.5), head, 0, 1.64, 0]]);
 function furniture() {
   const chair = (s) => [[bx(0.42, 0.06, 0.42), '#8a5a2b', s * 0.68, 0.46, 0], [bx(0.06, 0.5, 0.42), '#8a5a2b', s * 0.87, 0.73, 0], [bx(0.36, 0.46, 0.36), '#3b2a1a', s * 0.68, 0.23, 0]];
   return {
+    rack: solid([[bx(1.5, 0.05, 0.05), '#334155', 0, 1.55, 0], [bx(0.05, 1.55, 0.05), '#334155', -0.72, 0.77, 0], [bx(0.05, 1.55, 0.05), '#334155', 0.72, 0.77, 0], ...['#b91c1c', '#f8fafc', '#1d4ed8', '#111827', '#d97706', '#0f766e'].map((c, i) => [bx(0.17, 0.75, 0.42), c, -0.55 + i * 0.22, 1.12, 0])]),
+    crates: solid([...['#ea580c', '#16a34a', '#dc2626'].flatMap((c, i) => [[bx(0.55, 0.32, 0.45), '#a9804c', -0.6 + i * 0.6, 0.45, 0], [bx(0.5, 0.14, 0.4), c, -0.6 + i * 0.6, 0.66, 0]]), [bx(1.8, 0.28, 0.5), '#6b4f33', 0, 0.14, 0]]),
+    sacks: solid([...['#c2410c', '#eab308', '#7c2d12', '#65a30d'].flatMap((c, i) => [[cy(0.23, 0.2, 0.46, 8), '#d9c7a0', -0.72 + i * 0.48, 0.23, 0], [cy(0.02, 0.2, 0.2, 8), c, -0.72 + i * 0.48, 0.56, 0]])]),
+    man: person('#1f2937', '#3b82f6', '#2a1a10'), thobe: person('#e9e6dc', '#f4f2ea', '#c8102e'), woman: person('#111827', '#1f2430', '#6d4c6e'), youth: person('#374151', '#b91c1c', '#111111'),
     cafe: solid([[cy(0.42, 0.42, 0.05, 12), '#e7e2d6', 0, 0.74, 0], [cy(0.04, 0.04, 0.72), '#334155', 0, 0.36, 0], [cy(0.24, 0.26, 0.04), '#334155', 0, 0.02, 0], [cy(0.05, 0.04, 0.1), '#b45309', 0.14, 0.82, 0.05], ...chair(1), ...chair(-1)]),
     bin: solid([[bx(1.15, 0.85, 0.75), '#2f7d46', 0, 0.62, 0], [bx(1.22, 0.14, 0.82), '#1f5a31', 0, 1.1, 0], [cy(0.11, 0.11, 0.1), '#111111', -0.42, 0.11, 0.3], [cy(0.11, 0.11, 0.1), '#111111', 0.42, 0.11, 0.3], [cy(0.11, 0.11, 0.1), '#111111', -0.42, 0.11, -0.3], [cy(0.11, 0.11, 0.1), '#111111', 0.42, 0.11, -0.3]]),
     cabinet: solid([[bx(0.9, 1.15, 0.38), '#9aa3a8', 0, 0.62, 0], [bx(0.96, 0.08, 0.44), '#6b7378', 0, 1.23, 0], [bx(0.02, 1.0, 0.39), '#5b6368', 0, 0.62, 0]]),
@@ -101,6 +105,43 @@ function furniture() {
 }
 
 /* ---------- بناء هوية قطعة من المدينة ---------- */
+/* لوحات الأسماء الحقيقية: أطلس لكل قطعة من المدينة */
+const CAT = { food: '#9f1d1d', cafe: '#4a2c17', market: '#166534', pharm: '#0f766e', bank: '#12366b', wear: '#3b1d5e', hotel: '#1f2a44', bake: '#a14a0c', shop: '#1d4e89', mall: '#0b1530' };
+/* رموز عامة لنوع المحل (من رسمنا، وليست شعارات تجارية) */
+function icon(g, cat, col) {
+  g.save(); g.translate(46, 48); g.fillStyle = '#fff'; g.beginPath(); g.arc(0, 0, 30, 0, 7); g.fill(); g.fillStyle = g.strokeStyle = col; g.lineWidth = 4; g.lineCap = 'round';
+  const f = (x, y, w, h) => g.fillRect(x, y, w, h), path = (pts) => { g.beginPath(); pts.forEach(([x, y], i) => (i ? g.lineTo(x, y) : g.moveTo(x, y))); }, ring = (x, y, r, a, b) => { g.beginPath(); g.arc(x, y, r, a || 0, b === undefined ? 7 : b); g.stroke(); };
+  if (cat === 'pharm') { g.fillStyle = '#16a34a'; f(-7, -19, 14, 38); f(-19, -7, 38, 14); }
+  else if (cat === 'cafe') { f(-15, -4, 24, 19); ring(12, 4, 7, -1.6, 1.6); for (const x of [-9, 1]) { path([[x, -10], [x + 4, -15], [x, -20]]); g.stroke(); } }
+  else if (cat === 'food') { for (const x of [-13, -8, -3]) f(x, -18, 2.6, 13); f(-13, -7, 12.6, 4); f(-9, -5, 5, 23); g.beginPath(); g.ellipse(10, -9, 6, 10, 0, 0, 7); g.fill(); f(8, -2, 4.5, 20); }
+  else if (cat === 'bake') { g.beginPath(); g.ellipse(0, 3, 20, 13, 0, 0, 7); g.fill(); g.strokeStyle = '#fff'; for (const x of [-9, 0, 9]) { path([[x - 3, -6], [x + 3, 4]]); g.stroke(); } }
+  else if (cat === 'market') { path([[-18, -8], [18, -8], [13, 15], [-13, 15]]); g.fill(); ring(0, -8, 10, 3.14, 6.28); }
+  else if (cat === 'wear') { path([[0, -8], [18, 8], [-18, 8], [0, -8]]); g.stroke(); ring(0, -13, 5, 3.6, 7.6); }
+  else if (cat === 'bank') { path([[-19, -7], [0, -19], [19, -7]]); g.fill(); for (const x of [-14, -3, 8]) f(x, -4, 6, 16); f(-19, 14, 38, 5); }
+  else if (cat === 'hotel') { f(-19, -10, 5, 27); f(-19, 4, 38, 7); f(14, 4, 5, 13); g.beginPath(); g.arc(-7, -2, 5, 0, 7); g.fill(); f(0, -5, 17, 8); }
+  else { f(-17, -4, 34, 21); path([[-20, -4], [-15, -17], [15, -17], [20, -4]]); g.fill(); g.fillStyle = '#fff'; f(-6, 3, 12, 14); }
+  g.restore();
+}
+const WANT = { food: 3, cafe: 3, hotel: 3, bank: 0, market: 1, bake: 1, wear: 2, pharm: 0, shop: 0 };
+function nameAtlas(list, low) {
+  const cw = low ? 256 : 384, ch = low ? 64 : 96, cols = 4, rows = Math.max(1, Math.ceil(list.length / cols));
+  return canvasTex(cols * cw, rows * ch, (g) => {
+    g.textAlign = 'center'; g.textBaseline = 'middle';
+    list.forEach(([ar, en, cat], i) => {
+      g.save(); g.translate((i % cols) * cw, (i / cols | 0) * ch); g.scale(cw / 384, ch / 96);
+      const light = cat !== 'mall' && (i * 7) % 5 === 0;
+      g.fillStyle = light ? '#f8f4e9' : CAT[cat] || CAT.shop; g.fillRect(0, 0, 384, 96);
+      g.strokeStyle = light ? CAT[cat] || CAT.shop : '#f1d58a'; g.lineWidth = 6; g.strokeRect(5, 5, 374, 86);
+      g.fillStyle = light ? CAT[cat] || CAT.shop : '#fff';
+      const two = ar && en; /* Arial للاتيني */
+      icon(g, cat, CAT[cat] || CAT.shop); g.fillStyle = light ? CAT[cat] || CAT.shop : '#fff';
+      g.direction = ar ? 'rtl' : 'ltr'; g.font = `900 ${two ? 44 : 50}px ${ar ? 'Cairo, Tahoma' : 'Arial, sans-serif'}`; g.fillText(ar || en, 230, two ? 37 : 51, 278);
+      if (two) { g.direction = 'ltr'; g.font = '700 22px Arial'; g.fillStyle = light ? '#57534e' : '#fde9b0'; g.fillText(en.toUpperCase(), 230, 74, 272); }
+      g.restore();
+    });
+  });
+}
+const SHOPLIST_KEYS = new Set(SHOPLIST.map((s) => s[2] + s[3]));
 export function makeIdentity(env) {
   const { Builder, terrainH, nearestRoad, roadDist, free, addSolid, addObst, low } = env;
   const std = (o) => new THREE.MeshStandardMaterial(Object.assign({ vertexColors: true, roughness: 0.75 }, o));
@@ -134,11 +175,24 @@ export function makeIdentity(env) {
     build(t, tree) {
       const g = new THREE.Group(), R = rng(t.j * 389 + t.i * 53 + 11), shops = new Set();
       const B = {}; for (const k of ['shop', 'hang', 'board', 'cloth', 'stone', 'rail', 'wall', 'mural', 'flag']) B[k] = Builder();
-      const P = { cafe: [], bin: [], cabinet: [], ac: [], dish: [], wpole: [], bus: [] }, wires = [];
+      const P = { man: [], thobe: [], woman: [], youth: [], rack: [], crates: [], sacks: [], cafe: [], bin: [], cabinet: [], ac: [], dish: [], wpole: [], bus: [] }, wires = [];
       let nBal = 0, nAc = 0;
+      /* كل محل على الخريطة داخل هذه القطعة يأخذ أقرب واجهة فيها مكان */
+      const faces = new Map(), named = new Map(), entries = [], keys = new Map(), signs = Builder(), quads = [];
+      for (const b of t.b) { if (Math.min(b.w, b.d) < 3.5) continue; const fc = face(b); if (fc) faces.set(b, fc); }
+      const cap = (b, fc) => Math.max(1, Math.round(fc.w / 3.6)) * (b.h > 6 ? 2 : 1);
+      const local = SHOPLIST.filter((s) => Math.abs(s[0] - t.cx) <= 100 && Math.abs(s[1] - t.cz) <= 100).sort((a, b) => (b[4] === 'mall') - (a[4] === 'mall'));
+      for (const s of local) {
+        let best = null, bd = 60;
+        for (const [b, fc] of faces) { if (fc.gap < -0.5 || fc.gap > 26 || (named.get(b) || []).length >= cap(b, fc)) continue; const d = Math.hypot(b.x + fc.nx * fc.half - s[0], b.z + fc.nz * fc.half - s[1]) - (s[4] === 'mall' ? fc.w : 0); if (d < bd) { bd = d; best = b; } }
+        if (best) { if (!named.has(best)) named.set(best, []); named.get(best).push(s); }
+      }
+      const entry = (ar, en, cat) => { const k = ar + '|' + en + '|' + cat; if (!keys.has(k)) { keys.set(k, entries.length); entries.push([ar, en, cat]); } return keys.get(k); };
+      const signAt = (b, fc, u0, u1, y0, y1, f, idx) => quads.push([b, fc, u0, u1, y0, y1, f, idx]);
+      const CATS = ['shop', 'market', 'cafe', 'wear'];
       for (const b of t.b) {
-        const key = profileAt(b.x, b.z), p = PROF[key], fc = face(b), h = R(); if (!fc || Math.min(b.w, b.d) < 3.5) continue;
-        const glass = key === 'abdali' && modernGlass(b); const near = fc.gap > -0.5 && fc.gap < p.reach, shop = (b.shop || (near && h < p.shop)) && near;
+        const key = profileAt(b.x, b.z), p = PROF[key], fc = faces.get(b), h = R(); if (!fc || Math.min(b.w, b.d) < 3.5) continue;
+        const glass = key === 'abdali' && modernGlass(b); const mine = named.get(b), near = fc.gap > -0.5 && fc.gap < p.reach, shop = !!mine || ((b.shop || (near && h < p.shop)) && near);
         const n = Math.max(1, Math.round(fc.w / 2.5)), col = fc.w / n, fh = b.h / Math.max(1, b.lv);
         if (shop) {
           shops.add(b); const m = Math.max(1, Math.round(fc.w / 3.6)), sw = fc.w / m, first = R() * 8 | 0, st0 = R() * p.cells.length | 0;
@@ -146,17 +200,27 @@ export function makeIdentity(env) {
             const u0 = -fc.w / 2 + i * sw, st = p.cells[(st0 + (i >> 1)) % p.cells.length], c = (first + i * 3) % 8, v1 = 1 - st / 4;
             /* المحل على مستوى الرصيف حتى لو كانت الأرض مائلة */
             const gp = pt(b, fc, u0 + sw / 2, 0.8, 0), yb = Math.max(b.y, Math.min(terrainH(gp[0], gp[2]) + 0.15, b.y + b.h - 3.2));
-            panel(B.shop, b, fc, u0 + 0.05, u0 + sw - 0.05, yb - 0.1, yb + 3.2, 0.14, [c / 8, v1 - 0.25, (c + 1) / 8, v1], WHITE, 0.82);
+            const real = mine && mine[i] && mine[i][4] !== 'mall' ? mine[i] : null;
+            /* بضاعة الواجهة تناسب نوع المحل الحقيقي */
+            const wc = real ? ((WANT[real[4]] - st + 4) % 4) + (c & 4) : c;
+            panel(B.shop, b, fc, u0 + 0.05, u0 + sw - 0.05, yb - 0.1, yb + 3.2, 0.14, [wc / 8, v1 - 0.25, (wc + 1) / 8, v1], WHITE, 0.82);
+            signAt(b, fc, u0 + 0.06, u0 + sw - 0.06, yb + 2.1, yb + 3.18, 0.2, real ? entry(real[2], real[3], real[4]) : entry(GEN[st][c], '', CATS[st]));
+            const up = mine && b.h > 6 && mine[m + i];
+            if (up) signAt(b, fc, u0 + 0.06, u0 + sw - 0.06, yb + 3.4, yb + 4.45, 0.24, entry(up[2], up[3], up[4]));
+            /* بضاعة على الرصيف أمام محلات البلد */
+            if (!low && (key === 'balad' || key === 'rainbow' || key === 'jabal') && fc.gap > 0.6 && R() < (key === 'balad' ? 0.6 : 0.25)) { const q = pt(b, fc, u0 + sw / 2, Math.min(0.75, fc.gap * 0.5), 0); if (roadDist(q[0], q[2]) > 0.35) P[['rack', 'crates', 'sacks'][R() * 3 | 0]].push([q[0], terrainH(q[0], q[2]) + 0.17, q[2], Math.atan2(fc.nx, fc.nz), 1]); }
             if (R() < p.awning) { const col2 = AWN[R() * AWN.length | 0], stripes = 6, aw = (sw - 0.4) / stripes; for (let k = 0; k < stripes; k++) { const a0 = u0 + 0.2 + k * aw, c2 = k % 2 ? CREAM : col2; B.cloth.quad(pt(b, fc, a0, 0.85, yb + 1.9), pt(b, fc, a0 + aw, 0.85, yb + 1.9), pt(b, fc, a0 + aw, 0.14, yb + 2.1), pt(b, fc, a0, 0.14, yb + 2.1), fc.nx * 0.4, 0.9, fc.nz * 0.4, 0, 0, 1, 1, c2[0], c2[1], c2[2]); panel(B.cloth, b, fc, a0, a0 + aw, yb + 1.76, yb + 1.9, 0.85, [0, 0, 1, 1], c2); } }
-            if (R() < p.hang) { const hi = st === 1 && c === 2 ? 0 : st === 2 ? (R() < 0.5 ? 1 : 2) : [1, 2, 3, 4, 5, 7][R() * 6 | 0], u = u0 + 0.25, y = yb + 3.35; for (const [f0, f1, d] of [[0.15, 0.95, -1], [0.95, 0.15, 1]]) B.hang.quad(pt(b, fc, u + d * 0.02, f0, y), pt(b, fc, u + d * 0.02, f1, y), pt(b, fc, u + d * 0.02, f1, y + 1.6), pt(b, fc, u + d * 0.02, f0, y + 1.6), d * fc.ux, 0, d * fc.uz, hi / 8, 0, (hi + 1) / 8, 1, 1, 1, 1); }
+            if (!up && R() < p.hang) { const hi = st === 1 && c === 2 ? 0 : st === 2 ? (R() < 0.5 ? 1 : 2) : [1, 2, 3, 4, 5, 7][R() * 6 | 0], u = u0 + 0.25, y = yb + 3.35; for (const [f0, f1, d] of [[0.15, 0.95, -1], [0.95, 0.15, 1]]) B.hang.quad(pt(b, fc, u + d * 0.02, f0, y), pt(b, fc, u + d * 0.02, f1, y), pt(b, fc, u + d * 0.02, f1, y + 1.6), pt(b, fc, u + d * 0.02, f0, y + 1.6), d * fc.ux, 0, d * fc.uz, hi / 8, 0, (hi + 1) / 8, 1, 1, 1, 1); }
           }
+          const mall = mine && mine.find((s) => s[4] === 'mall');
+          if (mall) { const w = Math.min(fc.w * 0.94, 16) / 2, y = Math.max(b.y + 5, b.y + b.h - 3.2); signAt(b, fc, -w, w, y, y + w * 0.5, 0.95, entry(mall[2], mall[3], 'mall')); }
           /* طاولات على الرصيف */
           if (!low && R() < p.cafe && fc.gap > 0.8) for (const u of [-fc.w * 0.22, fc.w * 0.22]) { const q = pt(b, fc, u, Math.min(1.1, fc.gap * 0.7), 0); if (roadDist(q[0], q[2]) > 0.5) P.cafe.push([q[0], terrainH(q[0], q[2]) + 0.2, q[2], Math.atan2(fc.nx, fc.nz), 1]); }
         }
         /* بلكونات ومكيفات فوق الطابق الأرضي */
         if (!glass && b.lv > 1 && b.lv < 9 && fc.gap < 20) {
           const bal = R() < p.balcony;
-          for (let f = 1; f < Math.min(b.lv, 5); f++) for (let i = 0; i < n; i++) {
+          for (let f = mine && mine.length > Math.round(fc.w / 3.6) ? 2 : 1; f < Math.min(b.lv, 5); f++) for (let i = 0; i < n; i++) {
             const uc = -fc.w / 2 + (i + 0.5) * col, sill = b.y + f * fh + fh * 0.19;
             if (bal && i % 2 === (b.s * 10 | 0) % 2 && nBal < (low ? 90 : 360)) {
               nBal++; const w = Math.min(col * 0.9, 2.3) / 2, c = [0.86, 0.8, 0.66];
@@ -171,9 +235,12 @@ export function makeIdentity(env) {
         /* جدارية على جانب المبنى */
         if (p.murals && !shop && fc.gap < 7 && R() < p.murals) { const c = R() * 4 | 0, w = Math.min(fc.w * 0.8, 5) / 2; panel(B.mural, b, fc, -w, w, b.y + 0.1, b.y + Math.min(3, b.h - 0.3), 0.2, [c / 4, 0, (c + 1) / 4, 1], WHITE); shops.add(b); }
       }
-      let nb = 0, nbus = 0;
+      let nb = 0, nbus = 0, nPpl = 0;
+      const PEOPLE = { balad: 0.9, rainbow: 0.6, jabal: 0.25, weibdeh: 0.2, abdali: 0.35, west: 0.15, res: 0.05 };
       for (const e of t.e) {
         if (e.el || e.tunnel || e.c === 4 || e.len < 8) continue;
+        { const key_ = profileAt(e.a.x, e.a.z), dx_ = (e.b.x - e.a.x) / e.len, dz_ = (e.b.z - e.a.z) / e.len, sw_ = e.c <= 3 ? 1.9 : 1.1;
+          for (let s = 3; s < e.len - 2 && nPpl < (low ? 0 : 90); s += 3.5) { if (R() > PEOPLE[key_] * 0.55) continue; const q = R() < 0.5 ? 1 : -1, off = q * (e.w / 2 + sw_ * (0.35 + R() * 0.5)), x = e.a.x + dx_ * s - dz_ * off, z = e.a.z + dz_ * s + dx_ * off; if (roadDist(x, z) < 0.35 || !free(x, z, 0.35)) continue; nPpl++; const k = ['man', 'man', 'thobe', 'woman', 'youth'][R() * 5 | 0]; P[k].push([x, terrainH(x, z) + 0.17, z, Math.atan2(dx_, dz_) + (R() < 0.5 ? 0 : Math.PI) + R() - 0.5, 0.95 + R() * 0.12]); } }
         const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len, ry = Math.atan2(dx, dz), main = e.c <= 3, sw = main ? 1.9 : 1.1;
         const at = (s, off) => [e.a.x + dx * s - dz * off, e.a.z + dz * s + dx * off];
         const key = profileAt(e.a.x, e.a.z), p = PROF[key];
@@ -204,6 +271,12 @@ export function makeIdentity(env) {
         if (main && p.flags && e.len > 18 && R() < 0.5) { const q = R() < 0.5 ? 1 : -1, v = spot(e.len / 2, q, sw * 0.9); if (v) { const [x, y, z] = v; B.stone.quad([x - 0.04, y, z], [x + 0.04, y, z], [x + 0.04, y + 5.2, z], [x - 0.04, y + 5.2, z], 0, 0, 1, 0, 0, 1, 1, 0.45, 0.48, 0.52); B.flag.quad([x, y + 4.2, z], [x + dx * 1.5, y + 4.2, z + dz * 1.5], [x + dx * 1.5, y + 5.2, z + dz * 1.5], [x, y + 5.2, z], -dz, 0, dx, 0, 0, 1, 1, 1, 1, 1); } }
         if (main && nbus < 1 && e.len > 30 && (e.a.i + e.b.i) % 7 === 0) { const q = 1, v = spot(e.len / 2, q, sw + 0.3); if (v && free(v[0], v[2], 1.9)) { nbus++; P.bus.push([v[0], v[1] + 0.15, v[2], Math.atan2(dz * q, -dx * q), 1]); addObst(t, { kind: 'pole', x: v[0], y: v[1], z: v[2], r: 1 }); } }
         if (main && p.boards && nb < 2 && e.len > 34 && (e.a.i + e.b.i) % 5 === 0) { const q = 1, v = spot(e.len * 0.6, q, sw + 1.2); if (v) { nb++; const [x, y, z] = v, c = R() * 4 | 0, u0 = (c % 2) / 2, v0 = 0.5 - (c >> 1) / 2; for (const d of [1, -1]) B.board.quad([x + dz * 2.2 * d, y + 3.4, z - dx * 2.2 * d], [x - dz * 2.2 * d, y + 3.4, z + dx * 2.2 * d], [x - dz * 2.2 * d, y + 5.6, z + dx * 2.2 * d], [x + dz * 2.2 * d, y + 5.6, z - dx * 2.2 * d], -dx * d, 0, -dz * d, u0, v0, u0 + 0.5, v0 + 0.5, 1, 1, 1); B.stone.quad([x - 0.12, y, z], [x + 0.12, y, z], [x + 0.12, y + 3.4, z], [x - 0.12, y + 3.4, z], 0, 0, 1, 0, 0, 1, 1, 0.4, 0.42, 0.46); addObst(t, { kind: 'pole', x, y, z, r: 0.2 }); } }
+      }
+      if (quads.length) {
+        const tex = nameAtlas(entries, low), cols = 4, rows = Math.max(1, Math.ceil(entries.length / cols));
+        for (const [b, fc, u0, u1, y0, y1, f, i] of quads) { const cx = i % cols, cy_ = i / cols | 0; panel(signs, b, fc, u0, u1, y0, y1, f, [cx / cols, 1 - (cy_ + 1) / rows, (cx + 1) / cols, 1 - cy_ / rows], WHITE, 1); }
+        g.userData.signs = quads.filter((q) => SHOPLIST_KEYS.has(entries[q[7]][0] + entries[q[7]][1])).map(([b, fc, u0, u1, y0, y1, f, i]) => [...pt(b, fc, (u0 + u1) / 2, f, (y0 + y1) / 2), fc.nx, fc.nz, entries[i][0] || entries[i][1]]);
+        const m = signs.mesh(lit(tex, { roughness: 0.45, emissiveIntensity: 0.22 })); m.userData.tx = true; g.add(m);
       }
       for (const k in B) if (B[k].n) { const m = B[k].mesh(M[k]); m.receiveShadow = !low; g.add(m); }
       for (const k in P) { const list = P[k]; if (!list.length) continue; const m = new THREE.InstancedMesh(F[k], M.prop, list.length); list.forEach((v, i) => { o.position.set(v[0], v[1], v[2]); o.rotation.set(0, v[3], 0); o.scale.setScalar(v[4]); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.computeBoundingSphere(); m.castShadow = !low && (k === 'cafe' || k === 'bin' || k === 'bus'); g.add(m); }

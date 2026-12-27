@@ -33,6 +33,12 @@ export function directionBoard(g, fx, signM, rows, x, y, z, yaw) {
   const back = new THREE.Mesh(new THREE.BoxGeometry(3.64, 1.84, 0.1), signM); back.position.set(x, y + 3.9, z); back.rotation.y = yaw; fx.add(back);
 }
 /* جزيرة الدوار: حافة مرتفعة مخططة، عشب وأزهار، ونافورة أو نخيل في الوسط */
+/* أعلام أردنية على سوارٍ بيضاء: للدواوير الكبيرة */
+let flagM = null, poleW = null, capG = null;
+export function jordanFlags(group, pts) {
+  if (!flagM) { flagM = new THREE.MeshStandardMaterial({ side: THREE.DoubleSide, roughness: 0.8, emissive: 0xffffff, emissiveIntensity: 0.12, map: canvasTex(384, 192, (c) => { c.fillStyle = '#000'; c.fillRect(0, 0, 384, 64); c.fillStyle = '#fff'; c.fillRect(0, 64, 384, 64); c.fillStyle = '#007a3d'; c.fillRect(0, 128, 384, 64); c.fillStyle = '#ce1126'; c.beginPath(); c.moveTo(0, 0); c.lineTo(192, 96); c.lineTo(0, 192); c.fill(); c.fillStyle = '#fff'; c.beginPath(); for (let i = 0; i < 14; i++) { const a = i / 14 * 6.2832 - 1.5708, q = i % 2 ? 10 : 21; c.lineTo(62 + Math.cos(a) * q, 96 + Math.sin(a) * q); } c.fill(); }) }); flagM.emissiveMap = flagM.map; poleW = std(0xf4f6f8, { roughness: 0.4, metalness: 0.4 }); capG = std(0xd9a93a, { metalness: 0.9, roughness: 0.25 }); }
+  for (const [x, y, z, h] of pts) { cyl(0.07, 0.11, h, poleW, x, y + h / 2, z, group, 8); ball(0.16, capG, x, y + h + 0.1, z, group); const geo_ = new THREE.PlaneGeometry(2.8, 1.45, 10, 1), p = geo_.attributes.position; for (let i = 0; i < p.count; i++) p.setZ(i, Math.sin((p.getX(i) + 1.4) * 2.6) * (p.getX(i) + 1.4) * 0.09); geo_.computeVertexNormals(); const f = new THREE.Mesh(geo_, flagM); f.position.set(x + 1.46, y + h - 0.78, z); group.add(f); }
+}
 export function island(o, { Builder, terrainH, curbM, grassM, mats }) {
   const { x, z, r } = o, g = new THREE.Group(), N = Math.max(18, Math.min(64, Math.round(r * 5)));
   const curb = Builder(), green = Builder(), at = (rad, a, up) => [x + Math.cos(a) * rad, terrainH(x + Math.cos(a) * rad, z + Math.sin(a) * rad) + up, z + Math.sin(a) * rad];
@@ -47,5 +53,6 @@ export function island(o, { Builder, terrainH, curbM, grassM, mats }) {
   if (r > 6) { cyl(r * 0.3, r * 0.32, 0.9, mats.stone, x, y + 0.35, z, deco, 28); const w = new THREE.Mesh(new THREE.CircleGeometry(r * 0.27, 28), mats.water); w.rotation.x = -Math.PI / 2; w.position.set(x, y + 0.82, z); g.add(w);
     cyl(0.35, 0.55, 2.6, mats.stone, x, y + 1.9, z, deco, 12); cyl(1.1, 0.5, 0.35, mats.stone, x, y + 3.3, z, deco, 16); ball(0.35, mats.stone, x, y + 3.7, z, deco); }
   else if (r > 2.2) { cyl(0.5, 0.7, 1.2, mats.stone, x, y + 0.6, z, deco, 12); ball(0.45, mats.stone, x, y + 1.6, z, deco); }
+  if (r > 6) jordanFlags(deco, [0, 1, 2, 3, 4, 5].map((i) => { const a = i * 1.047 - 0.12, px = x + Math.cos(a) * r * 0.46, pz = z + Math.sin(a) * r * 0.46; return [px, terrainH(px, pz) + 0.66, pz, 7]; }));
   return { g, deco };
 }

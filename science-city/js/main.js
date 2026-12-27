@@ -68,14 +68,14 @@ const GOLD = 0.72, GOLD_DIR = new THREE.Vector3(-0.73, 0.305, -0.61).normalize()
 let fogDens = 0.0016;
 let dayT = GOLD, weather = 'clear', weatherT = 90, wet = 0, forced = null; /* dayT: 0 منتصف الليل، 0.5 الظهر */
 const C = (h) => new THREE.Color(h);
-const KEYS = [[0, C(0x050a1c), C(0x16213f), 0], [0.22, C(0x0c1736), C(0x2b3358), 0], [0.27, C(0x5578b8), C(0xf4b183), 0.5], [0.36, C(0x4f8fe0), C(0xcfe0f2), 1], [0.64, C(0x4f8fe0), C(0xd6e2ee), 1], [0.74, C(0x6a6fb5), C(0xf59e6b), 0.55], [0.8, C(0x1a2450), C(0x5a3d63), 0.05], [1, C(0x050a1c), C(0x16213f), 0]];
+const KEYS = [[0, C(0x050a1c), C(0x16213f), 0], [0.22, C(0x0c1736), C(0x2b3358), 0], [0.27, C(0x5578b8), C(0xf4b183), 0.5], [0.36, C(0x2f6fd0), C(0xa9cdf5), 1], [0.64, C(0x2f6fd0), C(0xb6d4f4), 1], [0.74, C(0x6a6fb5), C(0xf59e6b), 0.55], [0.8, C(0x1a2450), C(0x5a3d63), 0.05], [1, C(0x050a1c), C(0x16213f), 0]];
 const skyTop = C(0), skyHor = C(0);
 let night = 0;
 function updateSky(dt) {
-    weatherT -= dt; if (weatherT < 0) { weatherT = 100 + Math.random() * 90; const r = Math.random(); weather = r < 0.55 ? 'clear' : r < 0.75 ? 'cloudy' : r < 0.9 ? 'rain' : 'fog'; }
+    weatherT -= dt; if (weatherT < 0) { weatherT = 100 + Math.random() * 90; const r = Math.random(); weather = r < 0.84 ? 'clear' : r < 0.93 ? 'cloudy' : r < 0.97 ? 'rain' : 'fog'; }
   const w = forced || weather; wet = lerp(wet, w === 'rain' ? 1 : 0, dt * 0.5);
   let i = 0; while (dayT > KEYS[i + 1][0]) i++; const a = KEYS[i], b = KEYS[i + 1], k = (dayT - a[0]) / (b[0] - a[0]);
-  skyTop.copy(a[1]).lerp(b[1], k); skyHor.copy(a[2]).lerp(b[2], k); let day = lerp(a[3], b[3], k); const golden = Math.abs(dayT - GOLD) < 0.004; if (golden) { skyTop.set(0x6f8fc8); skyHor.set(0xf0b684); day = 0.84; } night = 1 - day;
+  skyTop.copy(a[1]).lerp(b[1], k); skyHor.copy(a[2]).lerp(b[2], k); let day = lerp(a[3], b[3], k); const golden = Math.abs(dayT - GOLD) < 0.004; if (golden) { skyTop.set(0x3f78c8); skyHor.set(0xf2c794); day = 0.84; } night = 1 - day;
   const gray = w === 'rain' ? 0.65 : w === 'cloudy' ? 0.45 : w === 'fog' ? 0.55 : 0; const g = C(0x8b95a5).multiplyScalar(0.25 + day * 0.75); skyTop.lerp(g, gray); skyHor.lerp(g, gray * 0.8);
   sky.material.uniforms.top.value.copy(skyTop); sky.material.uniforms.hor.value.copy(skyHor); scene.fog.color.copy(skyHor);
   const vw = W.VIEW, far = w === 'fog' ? 260 : w === 'rain' ? vw * 0.6 : vw;
@@ -88,7 +88,7 @@ function updateSky(dt) {
   hemi.intensity = golden ? 0.85 : 0.55 + day * 0.5; hemi.color.set(golden ? 0xaabfee : 0xcfe4ff); hemi.groundColor.set(golden ? 0xa47350 : 0x8a7a5c);
   fogDens = lerp(fogDens, w === 'fog' ? 0.009 : w === 'rain' ? 0.0045 : golden ? 0.0011 : 0.0007, Math.min(1, dt * 0.8 + 0.02));
   fogCol.copy(skyHor).multiplyScalar(golden ? 0.85 : 0.95); sunFog.copy(sun.color).multiplyScalar(0.25 + day * (golden ? 0.95 : 0.8)).lerp(fogCol, gray);
-  const clearDay = day > 0.45 && gray < 0.2; phys.visible = clearDay; sky.visible = !clearDay;
+  const clearDay = false; /* سماء عمّان زرقاء صافية: التدرّج أوضح من السماء الفيزيائية الباهتة */ phys.visible = clearDay; sky.visible = !clearDay;
   if (clearDay) { const u = phys.material.uniforms; u.sunPosition.value.copy(sunDir); u.cloud.value = 0.3 + gray; u.t.value = gameT; }
   scene.environmentIntensity = golden ? 0.72 : 0.15 + day * 0.65;
   for (const m of W.wallMats.concat(W.signMats || [])) m.emissiveIntensity = golden ? 0.35 : night > 0.5 ? (night - 0.5) * 2.6 : 0;
