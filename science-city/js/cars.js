@@ -513,6 +513,8 @@ const rmShader = (sh, mask) => {
 };
 const M = {};
 export const bodyMat = () => M.body || (M.body = surf(patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 1.1 }), 'car-rm', (sh) => rmShader(sh, false)), 'paint', { SURF_LOCAL: '' }));
+/* العجلات بلا طبقة الغبار (الغبار يُحسب من ارتفاع القطعة فيصبغ الإطار كله بنياً) */
+export const wheelMat = () => M.wheel || (M.wheel = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1, envMapIntensity: 0.7 }), 'car-wheel', (sh) => rmShader(sh, false)));
 const glassMat = () => M.glass || (M.glass = surf(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.06, metalness: 0.55, transparent: true, opacity: 0.62, envMapIntensity: 1.8, side: THREE.DoubleSide, depthWrite: false }), 'none'));
 const decoMat = () => M.deco || (M.deco = new THREE.MeshStandardMaterial({ map: atlas(), roughness: 0.45, metalness: 0.1, alphaTest: 0.35, transparent: true, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }));
 function lightMat(i) { return patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.15, metalness: 0.2, emissive: 0xffffff, emissiveIntensity: i }), 'car-light', (sh) => { sh.fragmentShader = sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= vColor.rgb;'); }); }
@@ -543,7 +545,7 @@ export function makeCar(type, color, own, driver) {
   const blurMat = new THREE.MeshBasicMaterial({ map: blurTex(), transparent: true, opacity: 0, depthWrite: false }); root.userData.blur = blurMat;
   for (const z of [s.fa, s.ra]) for (const k of [1, -1]) {
     const steer = new THREE.Group(); steer.position.set(k * (s.W / 2 - 0.13), s.r, z); root.add(steer);
-    const spin = new THREE.Group(); steer.add(spin); const w = add(wg, bodyMat(), spin); if (k < 0) w.rotation.y = Math.PI;
+    const spin = new THREE.Group(); steer.add(spin); const w = add(wg, wheelMat(), spin); if (k < 0) w.rotation.y = Math.PI;
     const disc = add(blurGeo || (blurGeo = new THREE.CircleGeometry(1, 28)), blurMat, steer, false); disc.scale.setScalar(s.r * 0.7); disc.rotation.y = k * Math.PI / 2; disc.position.x = k * 0.17; disc.visible = false;
     wheels.push({ steer, spin, disc, front: z === s.fa, side: k });
   }
@@ -578,12 +580,23 @@ function modelGeos(type, level) {
   const out = {
     m, k, pass, body: far ? set((p) => p === 'far', () => [0, 0, cz]) : set((p) => !alone.has(p), off),
     door: set((p) => !far && p === 'Door_FL'), door2: set((p) => !far && p === pass),
-    wheel: merge(m, (p) => p === (far ? 'farwheel' : 'Wheel_FL'), k), steer: merge(m, (p) => !far && p === 'Steering_Wheel', k),
+    /* عجل مدوّر نظيف بقياس العجل الأصلي: عجلات المجسمات مبسّطة وتظهر من قريب مكسّرة ومثقوبة */
+    wheel: wheelGeo(+(m.r * k).toFixed(3), far, spec(type).spokes || 7), steer: merge(m, (p) => !far && p === 'Steering_Wheel', k),
     pivot: at('Door_FL'), pivot2: at(pass), steerAt: at('Steering_Wheel'), r: m.r * k,
     wheels: ['Wheel_FL', 'Wheel_FR', 'Wheel_RL', 'Wheel_RR'].map((w) => at(w))
   };
+  stripWheels(out.body.body, out.wheels, out.r);
   if (!far) for (const [d, piv] of [[out.door, out.pivot], [out.door2, out.pivot2]]) openDoorway(out.body, d, piv);
   mcache.set(key, out); return out;
+}
+/* المجسمات الأصلية فيها عجلات ثابتة مدمجة بالهيكل (مبسّطة ومكسّرة ولا تدور): تُقص حتى تبقى العجلة المتحركة وحدها */
+function stripWheels(g, wheels, r) {
+  const P = g.attributes.position.array, I = g.index.array, keep = [], R = r * 1.04;
+  for (let t = 0; t < I.length; t += 3) {
+    const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, x = (P[a] + P[b] + P[c]) / 3, y = (P[a + 1] + P[b + 1] + P[c + 1]) / 3, z = (P[a + 2] + P[b + 2] + P[c + 2]) / 3;
+    if (!wheels.some((w) => Math.abs(x - w.x) < 0.17 && Math.hypot(y - w.y, z - w.z) < R)) keep.push(I[t], I[t + 1], I[t + 2]);
+  }
+  g.setIndex(keep);
 }
 /* فتحة الباب: ما يبقى من صاج الهيكل خلف الباب يُقص، حتى تظهر المقصورة حين ينفتح */
 function openDoorway(body, door, piv) {
@@ -663,7 +676,7 @@ function makeModelCar(type, color, own, driver) {
   const blurMat = new THREE.MeshBasicMaterial({ map: blurTex(), transparent: true, opacity: 0, depthWrite: false }); root.userData.blur = blurMat;
   const wheels = G.wheels.map((p, i) => {
     const side = i % 2 ? -1 : 1, st = new THREE.Group(); st.position.copy(p); root.add(st);
-    const spin = new THREE.Group(); st.add(spin); const w = add(G.wheel, bodyMat(), spin); if (side < 0) w.rotation.y = Math.PI;
+    const spin = new THREE.Group(); st.add(spin); const w = add(G.wheel, wheelMat(), spin); if (side < 0) w.rotation.y = Math.PI;
     const disc = add(blurGeo || (blurGeo = new THREE.CircleGeometry(1, 28)), blurMat, st, false); disc.scale.setScalar(G.r * 0.68); disc.rotation.y = side * Math.PI / 2; disc.position.x = side * 0.17; disc.visible = false;
     return { steer: st, spin, disc, mesh: w, front: i < 2, side };
   });
