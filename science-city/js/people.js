@@ -130,3 +130,37 @@ export function drive(h, state, dt, speed) {
   const k = a.joints[0].y / clip.hip;
   bones[0].position.set(sample.p.x * k, sample.p.y * k, sample.p.z * k);
 }
+
+/* ---------- جالسون داخل المركبات: نفس الشخصيات المعتمدة بوضعية القعود، مخبوزة في شكل ثابت ---------- */
+const seats = {};
+const EMPTY = new THREE.BufferGeometry();
+EMPTY.setAttribute('position', new THREE.Float32BufferAttribute([], 3));
+function bake(a, set) {
+  const bones = a.joints.map(() => new THREE.Bone());
+  bones.forEach((b, i) => { const par = PARENT[i]; b.position.copy(a.joints[i]); if (par >= 0) { b.position.sub(a.joints[par]); bones[par].add(b); } });
+  const mesh = new THREE.SkinnedMesh(a.geo, a.mat);
+  mesh.add(bones[0]); mesh.updateMatrixWorld(true);
+  mesh.bind(new THREE.Skeleton(bones));
+  const h = new THREE.Group(); h.userData = { rig: { a, set, bones, mesh }, clip: '', time: 0, fade: 0 };
+  drive(h, 'drive', 0, 0);
+  mesh.updateMatrixWorld(true); mesh.skeleton.update();
+  const src = a.geo.attributes.position, pos = new Float32Array(src.count * 3), v = new THREE.Vector3(), head = new THREE.Vector3().setFromMatrixPosition(bones[BONE.head].matrixWorld);
+  const K = 0.95;
+  for (let i = 0; i < src.count; i++) { mesh.applyBoneTransform(i, v.fromBufferAttribute(src, i)); v.sub(head).multiplyScalar(K); pos[i * 3] = v.x; pos[i * 3 + 1] = v.y + 0.22; pos[i * 3 + 2] = v.z + 0.01; }
+  /* ما تحت مستوى المقعد لا يُرى فلا يُرسم (حتى لا تبرز الأرجل من أسفل السيارة) */
+  const idx = a.geo.index.array, keep = [];
+  for (let i = 0; i < idx.length; i += 3) if (Math.max(pos[idx[i] * 3 + 1], pos[idx[i + 1] * 3 + 1], pos[idx[i + 2] * 3 + 1]) > -0.3) keep.push(idx[i], idx[i + 1], idx[i + 2]);
+  const geo = new THREE.BufferGeometry();
+  geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('uv', a.geo.attributes.uv); geo.setIndex(keep);
+  geo.computeVertexNormals(); geo.computeBoundingSphere();
+  return { geo, mat: a.mat };
+}
+/* يضع الشخصية `key` في الشبكة `mesh`؛ تبقى فارغة حتى يكتمل التحميل */
+export function sitIn(mesh, key) {
+  mesh.userData.want = key;
+  const s = seats[key] || (seats[key] = { ready: null, job: null });
+  if (s.ready) { mesh.geometry = s.ready.geo; mesh.material = s.ready.mat; return; }
+  mesh.geometry = EMPTY;
+  if (!s.job) s.job = loadAvatar(key).then((a) => loadAnims(a.g).then((set) => (s.ready = bake(a, set))));
+  s.job.then((r) => { if (mesh.userData.want === key) { mesh.geometry = r.geo; mesh.material = r.mat; } });
+}

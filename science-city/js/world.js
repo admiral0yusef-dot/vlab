@@ -1,11 +1,15 @@
 /* مدينة عمّان الحقيقية: الشوارع والمباني والتضاريس من بيانات مفتوحة، تُبنى حول اللاعب قطعةً قطعة */
 import { surf } from './surface.js';
+import { makeIdentity, facadeTint, modernGlass } from './identity.js';
 import { THREE, clamp, lerp, rng, canvasTex, labelSprite, std, box, cyl, ball, L } from './core.js';
 import { PLACES } from './data.js';
 import { META, DATA } from './amman.js';
 import { asphaltTex, pavingTex, groundTex, facadeTex, normalFrom } from './gfx.js';
 import { mergeStatic } from './loft.js';
 import { buildLandmarks, FLATS } from './landmarks.js';
+import { inMall } from './mallshapes.js';
+import { inPlaza } from './plazas.js';
+import { geo } from './data.js';
 import { pickBuilding, hisasSign, HISAS_AT } from './hisas.js';
 import { parkedGeometry, parkedMat, parkedPlates, plateMat } from './cars.js';
 import { broadTree, pineTree, cypressTree, treeMats } from './trees.js';
@@ -48,7 +52,8 @@ export const poiName = (p) => L(p.ar, p.en || p.ar);
 }
 export const streetName = (e) => { const n = NAMES[e.name]; return n ? L(n[0] || n[1], n[1] || n[0]) : ''; };
 const IC = 40, idx = new Map(), ik = (i, j) => (j + 500) * 4096 + i + 1000;
-for (const e of EDGES) { const r = e.w / 2 + 2; for (let i = Math.floor((Math.min(e.a.x, e.b.x) - r) / IC); i <= Math.floor((Math.max(e.a.x, e.b.x) + r) / IC); i++) for (let j = Math.floor((Math.min(e.a.z, e.b.z) - r) / IC); j <= Math.floor((Math.max(e.a.z, e.b.z) + r) / IC); j++) { const k = ik(i, j); let l = idx.get(k); if (!l) idx.set(k, (l = [])); l.push(e); } }
+function addIdx(e) { const r = e.w / 2 + 2; for (let i = Math.floor((Math.min(e.a.x, e.b.x) - r) / IC); i <= Math.floor((Math.max(e.a.x, e.b.x) + r) / IC); i++) for (let j = Math.floor((Math.min(e.a.z, e.b.z) - r) / IC); j <= Math.floor((Math.max(e.a.z, e.b.z) + r) / IC); j++) { const k = ik(i, j); let l = idx.get(k); if (!l) idx.set(k, (l = [])); l.push(e); } }
+for (const e of EDGES) addIdx(e);
 export function edgesNear(x, z, r) {
   const out = new Set(); for (let i = Math.floor((x - r) / IC); i <= Math.floor((x + r) / IC); i++) for (let j = Math.floor((z - r) / IC); j <= Math.floor((z + r) / IC); j++) { const l = idx.get(ik(i, j)); if (l) for (const e of l) out.add(e); } return out;
 }
@@ -74,6 +79,74 @@ export function roadDist(x, z) { let m = 40; const i = Math.floor(x / IC), j = M
     while (q.length) { const n = q.pop(), d = want.get(n); for (const e of n.e) ask(e.a === n ? e.b : e.a, d - SLOPE * e.len); }
     for (const [n, d] of want) { n.y = Math.max(n.y, terrainH(n.x, n.z)) + d; n.off = n.y - terrainH(n.x, n.z); raised[n.i] += d; }
     for (const e of EDGES) e.el = e.a.off > 0.3 || e.b.off > 0.3;
+  }
+}
+/* جسور بلا فوضى: كل مجموعة مرفوعة متصلة يتقاطع سطحها أو يتداخل مع طريق آخر بارتفاع غير كافٍ
+   تُنزَل كلها إلى مستوى الشارع (تقاطع عادي معبّد). تبقى مرفوعة الجسور النظيفة فقط */
+{ const C = 40, cells = new Map();
+  for (const e of EDGES) { const x0 = Math.min(e.a.x, e.b.x) - 14, x1 = Math.max(e.a.x, e.b.x) + 14, z0 = Math.min(e.a.z, e.b.z) - 14, z1 = Math.max(e.a.z, e.b.z) + 14; for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C); i++) for (let j = Math.floor(z0 / C); j <= Math.floor(z1 / C); j++) { const k = i + ',' + j; let l = cells.get(k); if (!l) cells.set(k, (l = [])); l.push(e); } }
+  const up = (e) => (e.a.off > 0.3 || e.b.off > 0.3) && !e.tunnel;
+  const yAt = (e, t) => { const h = terrainH(lerp(e.a.x, e.b.x, t), lerp(e.a.z, e.b.z, t)); return up(e) ? Math.max(h, lerp(e.a.y, e.b.y, t)) : h; };
+  for (let pass = 0; pass < 6; pass++) {
+    const comp = new Map(); let nc = 0;
+    for (const e of EDGES) { if (!up(e) || comp.has(e)) continue; const id = nc++, st = [e]; comp.set(e, id); while (st.length) { const f = st.pop(); for (const n of [f.a, f.b]) if (n.off > 0.3) for (const g of n.e) if (up(g) && !comp.has(g)) { comp.set(g, id); st.push(g); } } }
+    const bad = new Set(), keep = new Set();
+    /* جسر عبدون المعلّق معلَم: يبقى مرفوعاً */
+    { const [ax, az] = geo(31.95322, 35.89605), [bx, bz] = geo(31.94993, 35.89299), dx = bx - ax, dz = bz - az;
+      for (const [e, id] of comp) { const x = (e.a.x + e.b.x) / 2, z = (e.a.z + e.b.z) / 2, u = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz); if (u > 0.05 && u < 0.95 && Math.hypot(x - ax - dx * u, z - az - dz * u) < 40) keep.add(id); } }
+    for (const [e, id] of comp) {
+      if (bad.has(id) || keep.has(id)) continue;
+      const near = new Set(); for (const n of [e.a, e.b]) { near.add(n); for (const g of n.e) { const m = g.a === n ? g.b : g.a; near.add(m); for (const q of m.e) { near.add(q.a); near.add(q.b); } } }
+      const linked = (f) => near.has(f.a) || near.has(f.b);
+      for (let t = 0; t <= 1; t += Math.min(0.5, 3 / e.len)) {
+        const x = lerp(e.a.x, e.b.x, t), z = lerp(e.a.z, e.b.z, t), y = yAt(e, t), h = terrainH(x, z);
+        if (y - h < 1) continue;
+        for (const f of cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)) || []) {
+          if (f === e || linked(f) || f.tunnel) continue;
+          const dx = f.b.x - f.a.x, dz = f.b.z - f.a.z, u = Math.max(0, Math.min(1, ((x - f.a.x) * dx + (z - f.a.z) * dz) / (dx * dx + dz * dz || 1)));
+          if (Math.hypot(x - f.a.x - dx * u, z - f.a.z - dz * u) > (e.w + f.w) / 2 - 0.5) continue;
+          const dy = Math.abs(y - yAt(f, u)); if (dy > 1 && dy < 3.6) { bad.add(id); break; }
+        }
+        if (bad.has(id)) break;
+      }
+      /* منحدر أشد من 18% لا تصعده السيارة بشكل طبيعي */
+      if (e.len > 4 && Math.abs(yAt(e, 0) - yAt(e, 1)) / e.len > 0.25) bad.add(id);
+    }
+    if (!bad.size) break;
+    for (const [e, id] of comp) if (bad.has(id)) { e.bridge = false; for (const n of [e.a, e.b]) if (n.off > 0.3) { n.off = 0; n.y = terrainH(n.x, n.z); } }
+  }
+  for (const e of EDGES) { e.el = e.a.off > 0.3 || e.b.off > 0.3; if (!e.el) e.bridge = false; }
+  if (typeof window === 'undefined') console.log('abdoun', EDGES.filter((e) => { const [x, z] = geo(31.9516, 35.8945); return e.bridge && Math.hypot((e.a.x + e.b.x) / 2 - x, (e.a.z + e.b.z) / 2 - z) < 250; }).length, 'bridges kept', EDGES.filter((e) => e.bridge).length, 'elevated', EDGES.filter((e) => e.el).length, [...new Set(EDGES.filter((e) => e.bridge).map((e) => Math.round(e.a.x / 200) * 200 + ',' + Math.round(e.a.z / 200) * 200))].length);
+}
+/* دواوير حقيقية: أي شارع يمرّ من نص جزيرة دوار يُقصّ عند محيطها، ويُبنى حولها مسار دائري بعكس عقارب الساعة */
+{ const gone = new Set(), added = [];
+  const node = (x, z) => { const n = { i: NODES.length, x, z, off: 0, y: terrainH(x, z), e: [], ring: true }; NODES.push(n); return n; };
+  const drop = (e) => { gone.add(e); for (const n of [e.a, e.b]) { const i = n.e.indexOf(e); if (i >= 0) n.e.splice(i, 1); } };
+  const link = (a, b, proto) => { const len = Math.hypot(b.x - a.x, b.z - a.z); if (len < 0.2) return; const E = { ...proto, a, b, len, el: false, bridge: false, tunnel: false }; a.e.push(E); b.e.push(E); added.push(E); };
+  for (const [cx, cz, r] of META.rounds) {
+    const seg = (e) => { const dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, t = clamp(((cx - e.a.x) * dx + (cz - e.a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(cx - e.a.x - dx * t, cz - e.a.z - dz * t); };
+    const all = EDGES.concat(added).filter((e) => !gone.has(e) && !e.el && Math.abs((e.a.x + e.b.x) / 2 - cx) < r + e.len / 2 + 14 && Math.abs((e.a.z + e.b.z) / 2 - cz) < r + e.len / 2 + 14);
+    if (!all.some((e) => seg(e) < r + e.w / 2 - 0.8)) continue;
+    const R0 = r + 4.6, inside = (n) => Math.hypot(n.x - cx, n.z - cz) < R0 - 0.05, ports = [];
+    let cls = 3, name = 0;
+    for (const e of all) {
+      if (seg(e) >= R0 - 0.05) continue;
+      const ia = inside(e.a), ib = inside(e.b); if (e.c < cls) cls = e.c; if (e.name && !name) name = e.name;
+      const dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, fx = e.a.x - cx, fz = e.a.z - cz, A = dx * dx + dz * dz, B = 2 * (fx * dx + fz * dz), C = fx * fx + fz * fz - R0 * R0, D = B * B - 4 * A * C;
+      drop(e); if (D <= 0) continue;
+      const t0 = (-B - Math.sqrt(D)) / (2 * A), t1 = (-B + Math.sqrt(D)) / (2 * A);
+      if (!ia && t0 > 0 && t0 < 1) { const n = node(e.a.x + dx * t0, e.a.z + dz * t0); link(e.a, n, e); ports.push(n); }
+      if (!ib && t1 > 0 && t1 < 1) { const n = node(e.a.x + dx * t1, e.a.z + dz * t1); link(n, e.b, e); ports.push(n); }
+    }
+    if (ports.length < 2) continue;
+    const ang = (n) => Math.atan2(-(n.z - cz), n.x - cx), step = Math.PI / 9, pts = ports.map((n) => [ang(n), n]);
+    for (let a = -Math.PI; a < Math.PI - 0.01; a += step) if (!pts.some(([b]) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b))) < step * 0.6)) pts.push([a, node(cx + Math.cos(a) * R0, cz - Math.sin(a) * R0)]);
+    pts.sort((p, q) => p[0] - q[0]);
+    pts.forEach(([, n], i) => { n.ring = true; link(n, pts[(i + 1) % pts.length][1], { c: cls, one: true, w: 9.5, name }); });
+  }
+  if (gone.size) {
+    const keep = EDGES.concat(added).filter((e) => !gone.has(e)); EDGES.length = 0; for (const e of keep) EDGES.push(e);
+    idx.clear(); for (const e of EDGES) addIdx(e);
   }
 }
 export function edgeY(e, t) { const h = terrainH(lerp(e.a.x, e.b.x, t), lerp(e.a.z, e.b.z, t)); return e.el ? Math.max(h, lerp(e.a.y, e.b.y, t)) : h; }
@@ -116,16 +189,26 @@ export function addSolid(x, z, hw, hd, ang) {
 }
 function gridAdd(s, r) { for (let i = Math.floor((s.x - r) / CELL); i <= Math.floor((s.x + r) / CELL); i++) for (let j = Math.floor((s.z - r) / CELL); j <= Math.floor((s.z + r) / CELL); j++) { const k = ik(i, j); let l = grid.get(k); if (!l) grid.set(k, (l = [])); l.push(s); } }
 export function collide(pos, rad) {
-  let hit = false; const a = grid.get(ik(Math.floor(pos.x / CELL), Math.floor(pos.z / CELL))); if (!a) return false;
+  let hit = false, road; const a = grid.get(ik(Math.floor(pos.x / CELL), Math.floor(pos.z / CELL))); if (!a) return false;
   for (const o of a) {
     if (o.top !== undefined && pos.y !== undefined && pos.y > o.top) continue;
+    if (road === undefined) road = roadDist(pos.x, pos.z); if (road < -0.5) continue; /* داخل الإسفلت لا يوجد حائط مخفي */
     if (o.r) { const dx = pos.x - o.x, dz = pos.z - o.z, d = Math.hypot(dx, dz), m = o.r + rad; if (d < m && d > 1e-3) { pos.x = o.x + dx / d * m; pos.z = o.z + dz / d * m; hit = true; } continue; }
     const dx = pos.x - o.x, dz = pos.z - o.z, lx = dx * o.c - dz * o.s, lz = dx * o.s + dz * o.c, px = o.hw + rad - Math.abs(lx), pz = o.hd + rad - Math.abs(lz);
     if (px > 0 && pz > 0) { let nx = lx, nz = lz; if (px < pz) nx = Math.sign(lx || 1) * (o.hw + rad); else nz = Math.sign(lz || 1) * (o.hd + rad); pos.x = o.x + nx * o.c + nz * o.s; pos.z = o.z - nx * o.s + nz * o.c; hit = true; }
   }
   return hit;
 }
+export function solidsAt(x, z, rad) { const a = grid.get(ik(Math.floor(x / CELL), Math.floor(z / CELL))) || []; return a.filter((o) => { if (o.r) return Math.hypot(x - o.x, z - o.z) < o.r + rad; const dx = x - o.x, dz = z - o.z; return Math.abs(dx * o.c - dz * o.s) < o.hw + rad && Math.abs(dx * o.s + dz * o.c) < o.hd + rad; }); }
 const free = (x, z, r) => !collide({ x, z }, r);
+/* موضع عمود الإشارة: على الرصيف حتماً. يمين القادم أولاً ثم يساره، ولا يقبل أي نقطة فوق إسفلت (ولا الشارع المجاور أو المتقاطع) */
+function curbSpot(n, dx, dz, w) {
+  for (const side of [1, -1]) for (const extra of [0.8, 1.6, 2.6, 3.8]) for (const along of [8, 10, 12.5]) {
+    const off = w / 2 + extra, x = n.x + dx * along - dz * off * side, z = n.z + dz * along + dx * off * side;
+    if (roadDist(x, z) > 0.45 && free(x, z, 0.3)) return [x, z, off * side];
+  }
+  return null;
+}
 
 /* ---------- الدواوير ---------- */
 export const ROUNDS = META.rounds.map(([x, z, r]) => ({ x, z, r }));
@@ -176,7 +259,7 @@ const tileAt = (x, z) => { const i = clamp(Math.floor((x - X0) / T), 0, TX - 1),
 for (let j = 0; j < TZ; j++) for (let i = 0; i < TX; i++) tileAt(X0 + (i + 0.5) * T, Z0 + (j + 0.5) * T);
 {
   const p = u16(6), v = u8(7), r = rng(5);
-  for (let i = 0; i < p.length / 2; i++) { const x = X0 + p[i * 2] * QS, z = Z0 + p[i * 2 + 1] * QS, lv = v[i * 4 + 3] & 63, w = v[i * 4] / 4, d = v[i * 4 + 1] / 4, a = v[i * 4 + 2] / 256 * Math.PI; const b = { x, z, w, d, a, h: lv * 3.1 + 0.5, lv, shop: false, s: r() }; b.shop = v[i * 4 + 3] > 63 && lv > 1 && (b.s * 997) % 1 < 0.3; if (lv > 1) { const g = { ...b, w: w * 1.18, d: d * 1.18 }; if ([[-1, -1], [-1, 1], [1, -1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]].every(([p, q]) => { const C = Math.cos(a), S = Math.sin(a), u = p * g.w / 2, v = q * g.d / 2; return roadDist(x + u * C + v * S, z - u * S + v * C) > 0.7; })) { b.w = g.w; b.d = g.d; } } tileAt(x, z).b.push(b); addSolid(x, z, b.w / 2, b.d / 2, a); }
+  for (let i = 0; i < p.length / 2; i++) { const x = X0 + p[i * 2] * QS, z = Z0 + p[i * 2 + 1] * QS, lv = v[i * 4 + 3] & 63, w = v[i * 4] / 4, d = v[i * 4 + 1] / 4, a = v[i * 4 + 2] / 256 * Math.PI; if ([[-1326, 1055, 14], [-1361, 1116, 20]].some(([px, pz, pr]) => Math.hypot(x - px, z - pz) < pr + Math.max(w, d) / 2) || inMall(x, z, Math.min(w, d) * 0.55 + 2) || inPlaza(x, z, Math.min(w, d) * 0.5) || (Math.abs(x + 203) < 74 + w / 2 && Math.abs(z - 860) < 17 + d / 2)) continue; const b = { x, z, w, d, a, h: lv * 3.1 + 0.5, lv, shop: false, s: r() }; b.shop = v[i * 4 + 3] > 63 && lv > 1 && (b.s * 997) % 1 < 0.3; if (lv > 1) { const g = { ...b, w: w * 1.18, d: d * 1.18 }; if ([[-1, -1], [-1, 1], [1, -1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]].every(([p, q]) => { const C = Math.cos(a), S = Math.sin(a), u = p * g.w / 2, v = q * g.d / 2; return roadDist(x + u * C + v * S, z - u * S + v * C) > 0.7; })) { b.w = g.w; b.d = g.d; } } tileAt(x, z).b.push(b); addSolid(x, z, b.w / 2, b.d / 2, a); }
   const m = u16(8); for (let i = 0; i < m.length; i += 5) { const q = { x: X0 + m[i] * QS, z: Z0 + m[i + 1] * QS, w: m[i + 2] / 100, d: m[i + 3] / 100, a: m[i + 4] / 1000 }; tileAt(q.x, q.z).m.push(q); addSolid(q.x, q.z, q.w / 2, q.d / 2, q.a); }
   for (const e of EDGES) tileAt((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2).e.push(e);
   for (const e of PATHS) tileAt((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2).p.push(e);
@@ -203,7 +286,7 @@ function walls(B, b, s, y0, y1, uvOf, c, k) { const hw = b.w / 2 + s, hd = b.d /
 function top(B, b, s, y, c) { const hw = b.w / 2 + s, hd = b.d / 2 + s; B.quad(corner(b, -hw, hd, y), corner(b, hw, hd, y), corner(b, hw, -hd, y), corner(b, -hw, -hd, y), 0, 1, 0, 0, 0, 1, 1, c[0], c[1], c[2]); }
 
 /* ---------- مواد إضافية ---------- */
-const SHOPS = ['مخبز البلد', 'صيدلية الشفاء', 'مكتبة المعرفة', 'قهوة الديار', 'سوبرماركت الحي', 'حلويات الدوار', 'مطعم البيت', 'قرطاسية النجاح'];
+const SHOPS = ['مخبز', 'صيدلية', 'مكتبة', 'قهوة', 'سوبرماركت', 'حلويات', 'مطعم', 'قرطاسية'];
 function shopTex(night) {
   const cols = ['#9a3412', '#166534', '#1e3a8a', '#4a2c17', '#b91c1c', '#a16207', '#0f766e', '#6d28d9'];
   return canvasTex(2048, 256, (g) => { SHOPS.forEach((n, i) => { const x = i * 256; g.fillStyle = night ? '#000' : '#cfc3a8'; g.fillRect(x, 0, 256, 256);
@@ -242,18 +325,22 @@ function addDoor(B, S, b) {
   q(S, 1.15, b.y + 2.78, b.y + 3.02, 0.55, 0, 1, 0, 1, 0.62);
 }
 
-/* إشارة ضوئية: صندوق أسود بإطار أصفر وثلاثة أضواء بمظلّات */
+/* إشارة ضوئية على الطراز المتّبع في شوارعنا: عمود معدني بقاعدة مخططة أصفر وأسود، ذراع ممتدة فوق الشارع
+   عليها رأس أسود بثلاثة أضواء، ورأس ثانٍ على العمود بارتفاع نظر السائق */
 let glowT = null, lightM = null;
-function trafficLight(g, fx, poleM, x, y, z, yaw) {
-  if (!glowT) { glowT = canvasTex(64, 64, (c) => { const r = c.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(0.35, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); }); lightM = { box: std(0x0b0d10, { roughness: 0.6 }), rim: std(0xf5c518, { roughness: 0.45, emissive: 0x6b5200, emissiveIntensity: 0.5 }), lamp: new THREE.CircleGeometry(0.2, 20) }; }
-  const dx = Math.sin(yaw), dz = Math.cos(yaw), part = (w, h, d, m, f, up) => { const o = box(w, h, d, m, x + dx * f, y + up, z + dz * f, fx); o.rotation.y = yaw; return o; };
-  cyl(0.11, 0.13, 3.9, poleM, x, y + 1.95, z, fx, 8);
-  part(0.86, 1.92, 0.08, lightM.rim, 0.02, 4.75); part(0.66, 1.72, 0.34, lightM.box, 0.16, 4.75);
-  const out = {};
-  [['red', 'glowR', 0xff3322, 5.27], ['yel', 'glowY', 0xffc21a, 4.75], ['grn', 'glowG', 0x22ff77, 4.23]].forEach(([k, gk, col, up]) => {
-    const m = new THREE.MeshBasicMaterial({ color: 0x111111 }), l = new THREE.Mesh(lightM.lamp, m); l.position.set(x + dx * 0.345, y + up, z + dz * 0.345); l.rotation.y = yaw; g.add(l); out[k] = m;
-    part(0.48, 0.06, 0.24, lightM.box, 0.44, up + 0.24);
-    const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.set(x + dx * 0.55, y + up, z + dz * 0.55); s.scale.setScalar(1.25); s.visible = false; g.add(s); out[gk] = s; });
+function trafficLight(g, fx, poleM, x, y, z, yaw, arm, mirror) {
+  if (!glowT) { glowT = canvasTex(64, 64, (c) => { const r = c.createRadialGradient(32, 32, 2, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,.9)'); r.addColorStop(0.35, 'rgba(255,255,255,.35)'); r.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = r; c.fillRect(0, 0, 64, 64); }); lightM = { box: std(0x0b0d10, { roughness: 0.6 }), pole: std(0x9aa1a8, { roughness: 0.4, metalness: 0.75 }), yellow: std(0xf5c518, { roughness: 0.6 }), lamp: new THREE.CircleGeometry(0.2, 20), small: new THREE.CircleGeometry(0.13, 14) }; }
+  const dx = Math.sin(yaw), dz = Math.cos(yaw), ix = Math.cos(yaw) * (mirror ? -1 : 1), iz = -Math.sin(yaw) * (mirror ? -1 : 1); /* (dx,dz) نحو السائق، (ix,iz) نحو وسط الشارع */
+  const part = (w, h, d, m, side, f, up) => { const o = box(w, h, d, m, x + ix * side + dx * f, y + up, z + iz * side + dz * f, fx); o.rotation.y = yaw; return o; };
+  cyl(0.13, 0.17, 6.4, lightM.pole, x, y + 3.2, z, fx, 10);
+  for (let i = 0; i < 6; i++) cyl(0.19, 0.19, 0.2, i % 2 ? lightM.box : lightM.yellow, x, y + 0.1 + i * 0.2, z, fx, 10);
+  part(arm, 0.14, 0.14, lightM.pole, arm / 2, 0, 6.3); part(arm * 0.45, 0.08, 0.08, lightM.pole, arm * 0.22, 0, 5.85);
+  const out = {}, heads = [[arm, 5.45, 1, lightM.lamp, 0.62], [0.02, 3.35, 0.68, lightM.small, 0.44]];
+  for (const [side, cy_, k_] of heads) part(0.66 * k_, 1.72 * k_, 0.34, lightM.box, side, 0.16, cy_);
+  [['red', 'glowR', 0xff3322, 1], ['yel', 'glowY', 0xffc21a, 0], ['grn', 'glowG', 0x22ff77, -1]].forEach(([k, gk, col, row]) => {
+    const m = new THREE.MeshBasicMaterial({ color: 0x111111 }); out[k] = m;
+    heads.forEach(([side, cy_, k_, geo_, w], n) => { const up = cy_ + row * 0.52 * k_, l = new THREE.Mesh(geo_, m); l.position.set(x + ix * side + dx * 0.345, y + up, z + iz * side + dz * 0.345); l.rotation.y = yaw; g.add(l); part(w * 0.78, 0.05, 0.22, lightM.box, side, 0.42, up + 0.23 * k_); if (n) return;
+      const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: glowT, color: col, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending })); s.position.set(x + ix * side + dx * 0.55, y + up, z + iz * side + dz * 0.55); s.scale.setScalar(1.3); s.visible = false; g.add(s); out[gk] = s; }); });
   return out;
 }
 
@@ -272,14 +359,14 @@ export function buildWorld(scene, quality) {
   const { leafM, needleM } = treeMats(), pineG = pineTree(low), leafG = broadTree(low), cypG = cypressTree(low), [ptG, pfG] = palmGeo(), ptM = std(0x8a6a45, { roughness: 1, flatShading: true }), pfM = std(0x4c8a3c, { roughness: 0.8, side: THREE.DoubleSide });
   const poleG = new THREE.CylinderGeometry(0.08, 0.13, 6.4, 6), poleM = std(0x475569, { metalness: 0.6 }), headG = new THREE.BoxGeometry(0.4, 0.14, 0.9); W.lampMat = std(0xfff3c4, { emissive: 0xffc866, emissiveIntensity: 0 });
   for (const m of [W.wallMats[0], W.wallMats[1], W.wallMats[3]]) surf(m, 'wall');
-  surf(W.wallMats[2], 'none'); surf(landMat, 'ground'); surf(W.roadMat, 'road'); surf(tankM, 'metal'); surf(solM, 'none'); surf(poleM, 'metal'); surf(W.lampMat, 'none'); surf(pfM, 'leaf');
+  surf(W.wallMats[2], 'none'); surf(landMat, 'ground'); surf(W.roadMat, 'road'); surf(W.wallMats[3], null, { SURF_SHOPWIN: '' }); surf(tankM, 'metal'); surf(solM, 'none'); surf(poleM, 'metal'); surf(W.lampMat, 'none'); surf(pfM, 'leaf');
   const doorM = std(0xffffff, { map: doorTex(), roughness: 0.55, vertexColors: true, side: THREE.DoubleSide });
   const curbM = std(0xffffff, { vertexColors: true, roughness: 0.7, side: THREE.DoubleSide }), grassM = std(0xffffff, { vertexColors: true, roughness: 1, side: THREE.DoubleSide });
   surf(curbM, 'paint'); surf(grassM, 'ground');
   const roundMats = { stone: std(0xe6d9bd, { roughness: 0.8 }), water: std(0x3f8fb0, { roughness: 0.04, metalness: 0.6 }), flower: [std(0xd94a3d), std(0xf2c230), std(0xf5f5f5)] };
   const pdM = std(0x11161d, { roughness: 0.25, metalness: 0.5 }), PARK = low ? 130 : quality === 'med' ? 200 : 300;
   /* أنواع وألوان السيارات المركونة بنسب تشبه شوارع عمّان */
-  const PT = [['sedan', 34], ['hybrid', 24], ['suv', 14], ['pickup', 12], ['x4', 6], ['taxi', 6], ['ev', 4]], PC = [[0xf4f4f2, 40], [0xc3c7cc, 18], [0x14161a, 14], [0x6e747c, 12], [0x8e1b1b, 6], [0x1d3f72, 6], [0xc9b892, 4]];
+  const PT = [['sedan', 34], ['hybrid', 24], ['suv', 14], ['pickup', 12], ['x4', 6], ['taxi', 6], ['ev', 4], ['hatch', 14], ['evx', 7], ['lux', 4], ['box4', 4], ['bigsuv', 4], ['muscle', 2], ['evpick', 2], ['prius', 14], ['lc70', 6], ['cyber', 1], ['p911', 1]], PC = [[0xf4f4f2, 40], [0xc3c7cc, 18], [0x14161a, 14], [0x6e747c, 12], [0x8e1b1b, 6], [0x1d3f72, 6], [0xc9b892, 4]];
   const weigh = (list, r) => { let t = r * list.reduce((a, b) => a + b[1], 0); for (const [v, w] of list) if ((t -= w) <= 0) return v; return list[0][0]; };
   const stoneM = std(0xe6d9bd, { roughness: 0.85 }), domeM = std(0x5a9a8f, { roughness: 0.35, metalness: 0.3 }), signM = std(0x64748b, { metalness: 0.7, roughness: 0.4 });
   const o = new THREE.Object3D(), own = new Set([tankG, solG, pineG, leafG, cypG, ptG, pfG, poleG, headG]);
@@ -305,13 +392,17 @@ export function buildWorld(scene, quality) {
     const B = [Builder(), Builder(), Builder()], RF = Builder();
     for (const b of t.b) {
       b.y = terrainH(b.x, b.z); let lo = b.y; for (const [u, v] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const c = corner(b, u * b.w / 2, v * b.d / 2, 0); lo = Math.min(lo, terrainH(c[0], c[2])); }
-      const c = TINT[b.s * 7 | 0], fl = b.lv, gl = fl >= 9; if (lo < b.y - 0.15) walls(RF, b, 0.04, lo - 0.6, b.y + 0.05, () => [0, 0, 1, 1], [0.66, 0.6, 0.5]);
+      const c = facadeTint(b, TINT[b.s * 7 | 0]), fl = b.lv, gl = fl >= 9 || modernGlass(b); if (lo < b.y - 0.15) walls(RF, b, 0.04, lo - 0.6, b.y + 0.05, () => [0, 0, 1, 1], [0.66, 0.6, 0.5]);
       walls(B[gl ? 2 : b.s < 0.5 ? 0 : 1], b, 0, b.y, b.y + b.h, gl ? (l) => [0, 0, Math.max(1, Math.round(l / 1.6)) / 8, fl / 8] : (l) => { const u = Math.floor(b.s * 4) / 4; return [u, 0, u + Math.max(1, Math.round(l / 2.5)) / 4, fl / 4]; }, gl ? [1, 1, 1] : c, 0.8);
       const q = 0.62 + (b.s * 13 % 1) * 0.2; top(RF, b, 0, b.y + b.h, [q, q * 0.96, q * 0.88]);
     }
     B.forEach((q, i) => { if (q.n) { const m = q.mesh(W.wallMats[i]); m.castShadow = m.receiveShadow = !low; g.add(m); } }); if (RF.n) { const m = RF.mesh(roofMat); m.receiveShadow = !low; g.add(m); }
     void R; g.traverse((m) => { m.matrixAutoUpdate = false; }); scene.add(g); t.base = g;
   }
+
+  const identity = makeIdentity({ Builder, terrainH, nearestRoad, roadDist, free, addSolid, addObst, low });
+  for (const m of identity.shared) own.add(m);
+  W.signMats = identity.mats;
 
   /* تفاصيل قريبة: شوارع وأرصفة ومحال وأشجار وسيارات مركونة */
   function detail(t) {
@@ -341,27 +432,29 @@ export function buildWorld(scene, quality) {
     mergeStatic(dk, new Set());
     for (const e of t.p) strip(walk, e, 0, e.w, e.c === 7 ? 0.35 : 0.22, e.c === 7 ? [0.8, 0.74, 0.62] : [0.92, 0.88, 0.8], 4);
     for (const n of t.n) { let w = 0, c = 5; for (const e of n.e) { if (e.w > w) w = e.w; if (e.c < c) c = e.c; } road.fan(n.x, (n.off > 0.3 ? n.y : terrainH(n.x, n.z)) + 0.245 + (5 - c) * 0.022, n.z, w / 2, w > 8 ? 12 : 9, 9, [0.4, 0.42, 0.45]); }
+    /* هوية الحي: محال وبلكونات وأثاث شارع */
+    const idn = identity.build(t, (v, sc, rot) => leaf.push([v[0], v[1] + 3 * sc, v[2], rot, sc])); g.add(idn.group);
     for (const b of t.b) {
       const y = b.y + b.h, c = TINT[b.s * 7 | 0], cap = [c[0] * 0.92, c[1] * 0.9, c[2] * 0.86];
       if (Math.min(b.w, b.d) > 4) { walls(roof, b, 0.14, y - 0.22, y + 0.55, () => [0, 0, 1, 1], cap); const iw = { ...b, w: -b.w + 0.3, d: b.d - 0.3 }; walls(roof, iw, 0, y, y + 0.55, () => [0, 0, 1, 1], [cap[0] * 0.7, cap[1] * 0.7, cap[2] * 0.7]);
         if (b.lv > 2 && b.s < 0.75) { const p = corner(b, b.w * 0.22, -b.d * 0.2, 0), k = { x: p[0], z: p[2], w: 2.8, d: 2.6, a: b.a }; walls(roof, k, 0, y, y + 2.3, () => [0, 0, 1, 1], cap); top(roof, k, 0.1, y + 2.3, [0.66, 0.63, 0.57]); }
         if (b.lv < 9) for (let i = 0; i < 1 + (b.s * 3 | 0); i++) { const p = corner(b, -b.w * 0.25 + i * 1.3, b.d * 0.22, y + 0.75); tank.push(p); } if (b.s > 0.55) { const p = corner(b, -b.w * 0.15, -b.d * 0.2, y + 0.6); sol.push([p[0], p[1], p[2], 0]); } }
-      if (b.shop) walls(shop, b, 0.07, b.y - 0.1, b.y + 3.3, (l) => { const u = (b.s * 8 | 0) / 8; return [u, 0, u + Math.max(1, Math.round(l / 3.6)) / 8, 1]; }, [1, 1, 1], 0.8);
-      else if (Math.min(b.w, b.d) > 3) addDoor(door, step, b);
+      if (b.shop && !idn.shops.has(b)) walls(shop, b, 0.07, b.y - 0.1, b.y + 3.3, (l) => { const u = (b.s * 8 | 0) / 8; return [u, 0, u + Math.max(1, Math.round(l / 3.6)) / 8, 1]; }, [1, 1, 1], 0.8);
+      else if (!idn.shops.has(b) && Math.min(b.w, b.d) > 3) addDoor(door, step, b);
     }
     /* مساجد الأحياء في مواقعها */
     for (const m of t.m) { const y = terrainH(m.x, m.z), q = new THREE.Group(); q.position.set(m.x, y, m.z); q.rotation.y = m.a; const s = Math.min(m.w, m.d); box(m.w, 8, m.d, stoneM, 0, 2.6, 0, q); box(m.w + 0.5, 0.5, m.d + 0.5, stoneM, 0, 6.7, 0, q); for (let i = -1; i <= 1; i++) for (const f of [-1, 1]) box(s * 0.13, 2.6, 0.1, pdM, i * m.w * 0.28, 3.2, f * (m.d / 2 + 0.02), q); cyl(s * 0.3, s * 0.32, 1.2, stoneM, 0, 7.4, 0, q, 20); const d = new THREE.Mesh(new THREE.SphereGeometry(s * 0.3, 20, 10, 0, 6.2832, 0, Math.PI / 2), domeM); d.position.y = 8; d.scale.y = 1.15; q.add(d);
       const mx = m.w / 2 - 1, mz = m.d / 2 - 1; cyl(0.75, 0.95, 17, stoneM, mx, 8.5, mz, q, 10); cyl(1.25, 0.9, 0.7, stoneM, mx, 14, mz, q, 10); cyl(0.55, 0.6, 3.4, stoneM, mx, 18, mz, q, 10); cyl(0, 0.75, 1.9, domeM, mx, 20.6, mz, q, 10); mergeStatic(q, new Set()); g.add(q); }
     /* أشجار: حدائق كثيفة وأشجار متفرقة بين المباني */
-    for (let i = 0; i < (low ? 110 : 190); i++) { const x = X0 + (t.i + R()) * T, z = Z0 + (t.j + R()) * T, k = greenAt(x, z), y = terrainH(x, z); if ((k === 1 && R() > 0.32) || (k === 0 && R() > 0.22) || roadDist(x, z) < 2.4 || !free(x, z, 1.2)) continue; const s = 0.6 + R() * 0.6; (k === 2 ? R() < 0.7 : R() < 0.35) ? (R() < 0.28 ? cyp : pine).push([x, y + 3 * s, z, R() * 6, s * 1.05]) : leaf.push([x, y + 3 * s, z, R() * 6, s]); }
+    for (let i = 0; i < (low ? 110 : 190); i++) { const x = X0 + (t.i + R()) * T, z = Z0 + (t.j + R()) * T, k = greenAt(x, z), y = terrainH(x, z); if ((k === 1 && R() > 0.32) || (k === 0 && R() > 0.22) || roadDist(x, z) < 2.4 || !free(x, z, 1.2) || inPlaza(x, z, 1)) continue; const s = 0.6 + R() * 0.6; (k === 2 ? R() < 0.7 : R() < 0.35) ? (R() < 0.28 ? cyp : pine).push([x, y + 3 * s, z, R() * 6, s * 1.05]) : leaf.push([x, y + 3 * s, z, R() * 6, s]); }
     const fx = new THREE.Group(); g.add(fx);
     /* لافتات أسماء الشوارع الحقيقية */
     const seen = new Set(); for (const e of t.e) { if (seen.size > (low ? 2 : 4)) break; if (!e.name || seen.has(e.name) || e.len < 14 || e.el || e.c === 4 || (e.c === 5 && R() < 0.6)) continue; const s = Math.min(9, e.len / 2), dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len, off = e.w / 2 + 0.9, x = e.a.x + dx * s - dz * off, z = e.a.z + dz * s + dx * off; if (roadDist(x, z) < 0.2 || !free(x, z, 0.8)) continue; seen.add(e.name); const y = terrainH(x, z), n = NAMES[e.name], tx = canvasTex(256, 96, (c) => { c.fillStyle = '#12468f'; c.fillRect(0, 0, 256, 96); c.strokeStyle = '#fff'; c.lineWidth = 4; c.strokeRect(5, 5, 246, 86); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 34px Cairo, Tahoma'; c.fillText(n[0] || n[1], 128, n[1] && n[0] ? 36 : 50, 232); if (n[1] && n[0]) { c.font = '600 19px Arial'; c.fillText(n[1], 128, 70, 232); } });
       cyl(0.05, 0.05, 3, signM, x, y + 1.5, z, fx, 6); addObst(t, { kind: 'pole', x, y, z, r: 0.12 }); const p = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 0.97), new THREE.MeshBasicMaterial({ map: tx })); p.userData.tx = 1; p.position.set(x, y + 3.1, z); p.rotation.y = Math.atan2(-dx, -dz); const p2 = p.clone(); p2.userData = {}; p2.rotation.y += Math.PI; g.add(p, p2); }
     /* إشارات ضوئية عند التقاطعات الرئيسية */
-    for (const n of t.n) { if (n.e.length < 3 || n.off > 0.3) continue; const arms = n.e.filter((e) => e.c <= 3 && !e.tunnel && e.len > 9); if (arms.length < 3 || arms.some((e) => e.one && e.w < 9 && e.c > 2) || W.signals.some((s) => Math.hypot(s.n.x - n.x, s.n.z - n.z) < 70)) continue;
+    for (const n of t.n) { if (n.e.length < 3 || n.off > 0.3 || n.ring) continue; const arms = n.e.filter((e) => e.c <= 3 && !e.tunnel && e.len > 9); if (arms.length < 3 || arms.some((e) => e.one && e.w < 9 && e.c > 2) || W.signals.some((s) => Math.hypot(s.n.x - n.x, s.n.z - n.z) < 70)) continue;
       const sig = { n, phase: (n.i * 7) % 16, lamps: [], t };
-      arms.slice(0, 4).forEach((e) => { const m = e.a === n ? e.b : e.a, dx = (m.x - n.x) / e.len, dz = (m.z - n.z) / e.len, x = n.x + dx * 8 - dz * (e.w / 2 + 0.8), z = n.z + dz * 8 + dx * (e.w / 2 + 0.8), y = terrainH(x, z); sig.lamps.push({ ...trafficLight(g, fx, signM, x, y, z, Math.atan2(dx, dz)), axis: Math.abs(dx) > Math.abs(dz) ? 0 : 1 }); addObst(t, { kind: 'pole', x, y, z, r: 0.15 });
+      arms.slice(0, 4).forEach((e) => { const m = e.a === n ? e.b : e.a, dx = (m.x - n.x) / e.len, dz = (m.z - n.z) / e.len, spot = curbSpot(n, dx, dz, e.w); if (spot) { const [x, z, off] = spot, y = terrainH(x, z); sig.lamps.push({ ...trafficLight(g, fx, signM, x, y, z, Math.atan2(dx, dz), Math.max(1.6, Math.min(6, Math.abs(off) - e.w / 4)), off < 0), axis: Math.abs(dx) > Math.abs(dz) ? 0 : 1 }); addObst(t, { kind: 'pole', x, y, z, r: 0.15 }); }
         for (let q = -e.w / 2 + 0.5; q < e.w / 2 - 0.3; q += 0.9) { const at_ = (s2, o2) => { const px = n.x + dx * s2 - dz * o2, pz = n.z + dz * s2 + dx * o2; return [px, terrainH(px, pz) + 0.36, pz]; }; mark.quadT(at_(5.4, q), at_(7.4, q), at_(7.4, q + 0.45), at_(5.4, q + 0.45), 4, [0.93, 0.93, 0.9]); }
         { const wx = n.x + dx * 6.4 + dz * (e.w / 2 + 0.8), wz = n.z + dz * 6.4 - dx * (e.w / 2 + 0.8); if (roadDist(wx, wz) > 0.2 && free(wx, wz, 0.5)) { const wy = terrainH(wx, wz); postSign(g, fx, signM, 'walk', wx, wy, wz, Math.atan2(dx, dz)); addObst(t, { kind: 'pole', x: wx, y: wy, z: wz, r: 0.1 }); } } });
       W.signals.push(sig); }
@@ -401,6 +494,7 @@ export function buildWorld(scene, quality) {
     inst(g, tankG, tankM, tank); inst(g, solG, solM, sol);
     const trees = (list, meshes, dy, r) => list.forEach((p, i) => addObst(t, { kind: 'tree', x: p[0], z: p[2], y: p[1] - dy * p[4], r, meshes, i }));
     { const a = inst(g, pineG, needleM, pine); if (a) trees(pine, [a], 3, 0.28); const q = inst(g, cypG, needleM, cyp); if (q) trees(cyp, [q], 3, 0.3); const b = inst(g, leafG, leafM, leaf); if (b) trees(leaf, [b], 3, 0.26); const c = inst(g, ptG, ptM, palm), d = inst(g, pfG, pfM, palm); if (c) trees(palm, [c, d], 0.1, 0.3); }
+    if (head.length) { g.userData.lamps = head.map((p) => [p[0], p[1], p[2]]); g.userData.dead = 0; (W.lampGroups || (W.lampGroups = new Set())).add(g); }
     { const a = inst(g, poleG, poleM, pole), b = inst(g, headG, W.lampMat, head); if (a) pole.forEach((p, i) => addObst(t, { kind: 'pole', x: p[0], z: p[2], y: p[1] - 3.2, r: 0.17, meshes: [a, b], i })); }
     t.parked = [];
     for (const ty of new Set(car.map((c) => c.type))) {
@@ -456,7 +550,7 @@ export function buildWorld(scene, quality) {
   /* تحضير فوري عند البداية والانتقال */
   W.warm = (x, z) => { for (let i = 0; i < 40; i++) if (!W.update(x, z, 60) || !all.some((t) => (!t.det && t.d < 160) || (!t.base && t.d < 500))) break; };
 
-  buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES });
+  buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES, collide });
   const green = std(0x3f7d3a, { roughness: 1 }), stone = std(0xd8c7a3, { roughness: 0.9 }); void green; void stone;
   /* مباني الأماكن العلمية */
   for (const k in PLACES) {

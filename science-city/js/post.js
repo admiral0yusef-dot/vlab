@@ -34,22 +34,34 @@ void main(){
   vec4 s=texture2D(tColor,vUv); vec3 c=s.rgb; float d=depthAt(vUv);
   vec3 p=viewAt(vUv,d), w=(viewInv*vec4(p,1.0)).xyz, ray=w-camPos; float dist=length(ray); vec3 dir=ray/max(dist,1e-4);
   if(d<1.0){
-    float pud=(1.0-s.a)*ssrOn;
-    if(pud>0.02 && dist<90.0){
-      vec3 n=vec3(sin(dot(w.xz,vec2(7.3,3.1))+time*2.6)+sin(dot(w.xz,vec2(-4.2,9.7))-time*3.4),120.0,sin(dot(w.xz,vec2(2.9,-8.1))+time*2.9)+sin(dot(w.xz,vec2(11.0,5.0))-time*4.1));
-      vec3 rv=normalize(mat3(view)*reflect(dir,normalize(n))), q=p; float step_=0.25; vec3 hit=c; float found=0.0;
+    float refl=(1.0-s.a)*ssrOn;
+    if(refl>0.02 && dist<130.0){
+      /* العمود على السطح من العمق: الأرض تتموّج قليلاً، والواجهات تبقى مستوية */
+      vec3 gn=normalize(cross(dFdx(w),dFdy(w))); if(dot(gn,dir)>0.0) gn=-gn;
+      float ground=step(0.7,gn.y), pudK=smoothstep(0.7,0.95,refl)*ground;
+      vec3 rip=vec3(sin(dot(w.xz,vec2(7.3,3.1))+time*2.6)+sin(dot(w.xz,vec2(-4.2,9.7))-time*3.4),0.0,sin(dot(w.xz,vec2(2.9,-8.1))+time*2.9)+sin(dot(w.xz,vec2(11.0,5.0))-time*4.1));
+      vec3 n=ground>0.5?normalize(vec3(0.0,1.0,0.0)+rip*mix(0.004,0.008,pudK)):gn;
+      vec3 wr=reflect(dir,n), rv=normalize(mat3(view)*wr), q=p; float step_=0.22, found=0.0, travel=0.0; vec2 huv=vec2(0.0);
+      q+=rv*step_*fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(0.06711056,0.00583715))));
       for(int i=0;i<SSR_STEPS;i++){
-        q+=rv*step_; step_*=1.17;
+        q+=rv*step_; travel+=step_; step_*=1.16;
         vec4 h=proj*vec4(q,1.0); if(h.w<=0.0) break; vec2 uv=h.xy/h.w*0.5+0.5;
         if(uv.x<0.0||uv.x>1.0||uv.y<0.0||uv.y>1.0) break;
         float sd=depthAt(uv); if(sd>=1.0) continue;
         float gap=viewAt(uv,sd).z-q.z;
-        if(gap>0.02 && gap<0.6+step_*1.2){ vec4 hc=texture2D(tColor,uv); if(hc.a>0.9){hit=hc.rgb;found=1.0-smoothstep(0.38,0.5,max(abs(uv.x-0.5),abs(uv.y-0.5)));} break; }
+        if(gap>0.02 && gap<0.6+step_*1.2){ if(texture2D(tColor,uv).a>0.6){huv=uv;found=1.0-smoothstep(0.4,0.5,max(abs(uv.x-0.5),abs(uv.y-0.5)));} break; }
       }
-      float fres=0.5+0.45*pow(1.0-max(-dir.y,0.0),4.0);
-      vec3 wr=reflect(dir,normalize(n));
       vec3 skyR=mix(fogCol*0.95,vec3(0.16,0.24,0.46),smoothstep(0.02,0.55,wr.y))+sunCol*(pow(max(dot(wr,sunDir),0.0),600.0)*5.0+pow(max(dot(wr,sunDir),0.0),12.0)*0.35);
-      c=mix(c,mix(skyR,hit*0.92,found),pud*fres);
+      vec3 rc=skyR;
+      if(found>0.0){
+        /* تضبيب يزيد مع المسافة، ويمتد رأسياً كما على الإسفلت المبلول */
+        float rad=(1.0-pudK)*clamp(0.0015+travel*0.00065+dist*0.00003,0.0,0.028);
+        vec3 acc=vec3(0.0); float j=fract(sin(dot(gl_FragCoord.xy,vec2(12.9898,78.233)))*43758.5453)*6.2831853;
+        for(int i=0;i<BLUR_TAPS;i++){ float k=(float(i)+0.5)/float(BLUR_TAPS), a=float(i)*2.39996323+j; acc+=texture2D(tColor,huv+vec2(cos(a)*0.45,sin(a)*1.6)*rad*sqrt(k)).rgb; }
+        rc=mix(skyR,acc/float(BLUR_TAPS),found);
+      }
+      float fres=0.42+0.55*pow(1.0-max(-dot(dir,n),0.0),4.0);
+      c=mix(c,rc*0.94,clamp(refl*fres*(1.0-smoothstep(90.0,130.0,dist)),0.0,0.92));
     }
     float ao=0.0, wsum=0.0;
     for(int y=0;y<4;y++) for(int x=0;x<4;x++){
@@ -122,7 +134,7 @@ export function makePost(renderer, camera, quality) {
   const mat = (frag, uniforms, defines) => new THREE.ShaderMaterial({ vertexShader: V, fragmentShader: frag, uniforms, defines, depthTest: false, depthWrite: false, toneMapped: false });
   const depth = F(rtScene.depthTexture), projInv = M(), viewInv = M(), proj = M();
   const ao = mat(AO, { tDepth: depth, projInv, proj, texel: F(new THREE.Vector2()) }, { TAPS: high ? 14 : 9 });
-  const comp = mat(COMP, { tDepth: depth, projInv, proj, view: M(), viewInv, tColor: F(rtScene.texture), tAO: F(rtAO.texture), aoTexel: F(new THREE.Vector2()), camPos: V3(), sunDir: V3(), fogCol: Vc(), sunCol: Vc(), fogDens: F(0), baseY: F(0), time: F(0), ssrOn: F(1) }, { SSR_STEPS: high ? 30 : 18 });
+  const comp = mat(COMP, { tDepth: depth, projInv, proj, view: M(), viewInv, tColor: F(rtScene.texture), tAO: F(rtAO.texture), aoTexel: F(new THREE.Vector2()), camPos: V3(), sunDir: V3(), fogCol: Vc(), sunCol: Vc(), fogDens: F(0), baseY: F(0), time: F(0), ssrOn: F(1) }, { SSR_STEPS: high ? 34 : 22, BLUR_TAPS: high ? 12 : 8 });
   const fin = mat(FINAL, { tDepth: depth, projInv, viewInv, tColor: F(rtB.texture), prevVP: M(), subject: V3(), subjectR: F(0), shutter: F(0), exposure: F(1) }, { MB_TAPS: high ? 10 : 6 });
   const quad = new FullScreenQuad(comp), vp = new THREE.Matrix4(), lastPos = new THREE.Vector3(1e9, 0, 0);
   let lastScene = null;
