@@ -28,6 +28,7 @@ import { pushSnap, samplePeer, sendEvery } from './sync.js';
 import * as G from './game.js';
 import { createMenu, stats } from './menu.js';
 import { watchVersion } from './update.js';
+import { createVoice } from './voice.js';
 import { initBrt, updateBrt, nearStation, stations, paths as brtPaths, stationName } from './brt.js';
 import { buildStores, nearStore, cullStores, createMarket, worn } from './market.js';
 import { initHelpers, updateHelpers, nearHelper, helpTalk, helpers, helpedCount, nameOf } from './helpers.js';
@@ -614,7 +615,7 @@ function openCreator() {
       el.querySelector('[data-ok]').onclick = close;
     };
     show(); draw(); player.model.visible = false;
-  }, { cls: 'creator', onClose: () => { scene.remove(preview.g); preview = null; setModel(); player.model.visible = !player.inCar; if (!S.started) { S.started = true; save(true); openIntro(); } } });
+  }, { cls: 'creator', onClose: () => { scene.remove(preview.g); preview = null; setModel(); player.model.visible = !player.inCar; if (!S.started) { S.started = true; save(true); openIntro(); if (NET.pending) openMulti(); } } });
 }
 function openIntro() {
   if (S.lang === 'ar') { voice('ar-1', 1, 0, true); setTimeout(() => { if (UI.open) voice('ar-2', 1, 0, true); }, 4300); }
@@ -626,12 +627,18 @@ const RACE = ['c3', 'boulevard', 'sports', 'uj', 'khalda', 'sweifieh', 'c5', 'ab
 const net = { race: null, ch: null, remotes: {}, board: {} };
 const myName = () => nick(S.char, parseInt(NET.me.slice(-3), 36) || 7);
 const ride = createRide({ NET, player, look, L, UI, prepare: () => { if (cur) exitLab(); stopFlight(); auto = null; leaveAll(); }, place: (x, z) => { W.warm(x, z); const r = nearestRoad(x, z), on = roadDist(x, z) > 12; player.pos.set(on ? r.x : x, 0, on ? r.z : z); player.pos.y = groundY(player.pos.x, player.pos.z) + 0.3; collide(player.pos, 1); player.model.position.copy(player.pos); } });
-NET.info = () => ({ name: myName(), char: S.char, coat: S.coat, car: S.car, paint: S.paint, team: net.team || 'r' });
+const Voice = createVoice({ NET, L, toast: (t) => UI.toast(t), changed: () => { micHud(); if (multiDraw) multiDraw(); } });
+NET.info = () => ({ name: myName(), char: S.char, coat: S.coat, car: S.car, paint: S.paint, team: net.team || 'r', vc: NET.host ? Voice.room : undefined });
+function micHud() { const b = $('#mic'); b.hidden = !(NET.room && Voice.room); b.classList.toggle('on', Voice.on); b.textContent = Voice.on ? L('المايك شغال', 'Mic on') : L('شغّل المايك', 'Mic off'); }
+$('#mic').onclick = () => Voice.toggle();
 const MSG = { hi: ['👋 مرحباً', '👋 Hello'], come: ['📍 تعالوا إليّ', '📍 Come to me'], lab: ['🧪 إلى المختبر', '🧪 To the lab'], nice: ['👏 أحسنت', '👏 Well done'], wait: ['✋ انتظروني', '✋ Wait for me'], go: ['🏁 هيا ننطلق', "🏁 Let's go"] };
 NET.on = (m, p) => {
-  if (m.t === 'left') { drop(m.from); return refreshMulti(); }
+  if (m.t === 'left') { drop(m.from); Voice.drop(m.from); return refreshMulti(); }
   if (m.t === 'status' || m.t === 'hostnow') return refreshMulti();
   if (!p) return;
+  if (m.t === 'rtc') return Voice.signal(m);
+  if (m.t === 'micoff' && m.from === NET.hostId) { if (Voice.on) { Voice.off(); UI.toast(L('المضيف أطفأ المايكات', 'The host turned microphones off')); } return; }
+  if (m.t === 'hello' && m.host && typeof m.vc === 'boolean') Voice.setRoom(m.vc);
   if (m.t === 'hello') { if (!p.shown) { p.shown = 1; UI.toast('👥 ' + p.name); refreshMulti(); } }
   if (m.t === 'pos') { const now = performance.now(), sn = { ts: +m.ts || now, x: +m.x || 0, y: +m.y || 0, z: +m.z || 0, h: +m.h || 0 }; pushSnap(p, sn, now); p.mv = !!m.mv; p.inCar = !!m.c; p.lab = m.l || null; p.fly = !!m.f; p.v = String(m.v || '').slice(0, 16); p.k = Number(m.k) || 0; const rr = String(m.r || '').slice(0, 12), rt = Number(m.rt) || 0; if (rr === NET.me && p.r !== rr) UI.toast(L('🪑 ' + p.name + ' ركب معك', '🪑 ' + p.name + ' got in')); p.r = rr; p.rt = rt; if (p.x === undefined) { p.x = sn.x; p.y = sn.y; p.z = sn.z; p.h = sn.h; } }
   if (m.t === 'say' && MSG[m.k]) UI.toast(p.name + ': ' + T(MSG[m.k]));
@@ -732,6 +739,7 @@ function challengeResult(ok, by) { if (!ok) { sfx('bad'); return UI.toast(L('ح�
 let multiDraw = null;
 const refreshMulti = () => { if (multiDraw) multiDraw(); teamHud(); };
 function openMulti() {
+  NET.pending = false;
   UI.panel('👥 ' + L('مركز اللعب الجماعي', 'Multiplayer centre'), (el) => {
     const ST = { online: '🟢 ' + L('متصل', 'Online'), reconnecting: '🟡 ' + L('إعادة الاتصال…', 'Reconnecting…'), error: '🔴 ' + L('تعذّر الاتصال بالخادم (يعمل بين نوافذ هذا الجهاز فقط)', 'Server unreachable (same-device windows only)'), local: '🟡 ' + L('وضع محلي', 'Local mode'), off: '… ' + L('جارٍ الاتصال', 'Connecting') };
     let last = '';
@@ -739,31 +747,35 @@ function openMulti() {
       if (!el.isConnected) { multiDraw = null; return; }
       const now = Date.now(), rooms = Object.entries(NET.rooms).filter(([, r]) => now - r.seen < 8000);
       let h;
-      if (!NET.room) h = '<p>' + L('اسمك في الغرف: ', 'Your room name: ') + '<b>' + myName() + '</b> ' + L('(أسماء مولّدة لحمايتك)', '(generated, for your safety)') + '</p><button class="btn pri wide" data-new>➕ ' + L('أنشئ غرفة', 'Create a room') + '</button><div class="row"><input data-code maxlength="6" dir="ltr" placeholder="CODE" aria-label="' + L('رمز الغرفة', 'Room code') + '" value="' + esc((location.search.match(/[?&]room=([A-Z0-9]{6})/i) || [])[1] || '') + '"><button class="btn" data-join>🚪 ' + L('دخول', 'Join') + '</button></div><h3>' + L('غرف مفتوحة الآن', 'Open rooms now') + '</h3>' + (rooms.length ? rooms.map(([c, r]) => '<button class="btn wide" data-r="' + esc(c) + '">' + esc(r.name) + ' · <bdi>' + (r.n | 0) + '/9</bdi></button>').join('') : '<p class="hint">' + L('لا غرف مفتوحة حالياً.', 'No open rooms right now.') + '</p>');
+      if (!NET.room) h = '<p>' + L('اسمك في الغرف: ', 'Your room name: ') + '<b>' + myName() + '</b> ' + L('(أسماء مولّدة لحمايتك)', '(generated, for your safety)') + '</p><button class="btn pri wide" data-new>➕ ' + L('غرفة أصحاب: بالرمز ومع مايك', 'Friends room: code and voice') + '</button><button class="btn wide" data-pub>' + L('غرفة عامة: بدون مايك', 'Public room: no voice') + '</button><p class="hint">' + L('أعط رمز غرفة الأصحاب لمن تعرفهم فقط.', 'Share the friends-room code only with people you know.') + '</p><div class="row"><input data-code maxlength="6" dir="ltr" placeholder="CODE" aria-label="' + L('رمز الغرفة', 'Room code') + '" value="' + esc((location.search.match(/[?&]room=([A-Z0-9]{6})/i) || [])[1] || '') + '"><button class="btn" data-join>🚪 ' + L('دخول', 'Join') + '</button></div><h3>' + L('غرف مفتوحة الآن', 'Open rooms now') + '</h3>' + (rooms.length ? rooms.map(([c, r]) => '<button class="btn wide" data-r="' + esc(c) + '">' + esc(r.name) + ' · <bdi>' + (r.n | 0) + '/9</bdi></button>').join('') : '<p class="hint">' + L('لا غرف مفتوحة حالياً.', 'No open rooms right now.') + '</p>');
       else {
         const ps = Object.values(NET.peers);
-        h = '<div class="code" dir="ltr">' + NET.room + '</div><p>' + (ST[NET.status] || '') + (NET.host ? ' · ' + L('أنت المضيف', 'You host') : '') + '</p><button class="btn" data-copy>📋 ' + L('نسخ رابط الدعوة', 'Copy invite link') + '</button><h3>' + L('اللاعبون ', 'Players ') + (ps.length + 1) + '/9</h3><p class="hint">' + L('🪑 لما زميلك يسوق اضغط «اركب معه»: السيارة 4 والطيارة 9', '🪑 When a teammate drives, press “Ride”: cars seat 4, the plane 9') + '</p><div class="li">' + myName() + ' (' + L('أنت', 'you') + ')</div>' + ps.map((p) => '<div class="li">' + esc(p.name || '…') + (ride.driving(p) && ride.driver !== p.id && ride.free(p) > 0 ? '<button class="btn sm pri" data-ride="' + esc(p.id) + '">' + (p.fly ? '✈️ ' : '🚗 ') + L('اركب معه', 'Ride') + '</button>' : '') + '<button class="btn sm" data-goto="' + esc(p.id) + '">📍</button><button class="btn sm" data-block="' + esc(p.id) + '">🚫 ' + L('حظر', 'Block') + '</button></div>').join('') + '<div class="row">' + Object.keys(MSG).map((k) => '<button class="btn sm" data-say="' + k + '">' + T(MSG[k]) + '</button>').join('') + '</div><div class="row">' + [['r', '🔴'], ['b', '🔵']].map(([k, i]) => '<button class="btn ' + ((net.team || 'r') === k ? 'on' : '') + '" data-team="' + k + '">' + i + ' ' + L('فريقي', 'My team') + '</button>').join('') + '</div>' + (NET.host ? '<button class="btn pri wide" data-co ' + (ps.length ? '' : 'disabled') + '>🤝 ' + L('تحدي تعاوني (2–4)', 'Co-op challenge (2–4)') + '</button><button class="btn pri wide" data-race="0" ' + (ps.length ? '' : 'disabled') + '>🏁 ' + L('سباق فردي', 'Solo race') + '</button><button class="btn pri wide" data-race="1" ' + (ps.length ? '' : 'disabled') + '>⚔️ ' + L('معركة الفريقين', 'Team battle') + '</button>' : '<p class="hint">' + L('المضيف يبدأ التحديات.', 'The host starts challenges.') + '</p>') + '<button class="btn wide" data-leave>' + L('مغادرة الغرفة', 'Leave room') + '</button>';
+        h = '<div class="code" dir="ltr">' + NET.room + '</div><p>' + (ST[NET.status] || '') + (NET.host ? ' · ' + L('أنت المضيف', 'You host') : '') + '</p><button class="btn" data-copy>📋 ' + L('نسخ رابط الدعوة', 'Copy invite link') + '</button>' + (Voice.room ? '<button class="btn pri wide" data-mic>' + (Voice.on ? L('المايك شغال: اضغط لإطفائه', 'Mic on: tap to turn off') : L('شغّل المايك', 'Turn mic on')) + '</button>' + (NET.host && ps.length ? '<button class="btn wide" data-micoff>' + L('إطفاء مايكات الجميع', 'Turn all mics off') + '</button>' : '') : '<p class="hint">' + L('المايك متاح في غرفة الأصحاب فقط.', 'Voice is only in friends rooms.') + '</p>') + '<h3>' + L('اللاعبون ', 'Players ') + (ps.length + 1) + '/9</h3><p class="hint">' + L('🪑 لما زميلك يسوق اضغط «اركب معه»: السيارة 4 والطيارة 9', '🪑 When a teammate drives, press “Ride”: cars seat 4, the plane 9') + '</p><div class="li">' + myName() + ' (' + L('أنت', 'you') + ')</div>' + ps.map((p) => '<div class="li">' + esc(p.name || '…') + (ride.driving(p) && ride.driver !== p.id && ride.free(p) > 0 ? '<button class="btn sm pri" data-ride="' + esc(p.id) + '">' + (p.fly ? '✈️ ' : '🚗 ') + L('اركب معه', 'Ride') + '</button>' : '') + '<button class="btn sm" data-goto="' + esc(p.id) + '">📍</button>' + (Voice.room ? '<button class="btn sm" data-mute="' + esc(p.id) + '">' + (Voice.muted[p.id] ? L('إلغاء الكتم', 'Unmute') : L('كتم', 'Mute')) + '</button>' : '') + '<button class="btn sm" data-block="' + esc(p.id) + '">🚫 ' + L('حظر', 'Block') + '</button></div>').join('') + '<div class="row">' + Object.keys(MSG).map((k) => '<button class="btn sm" data-say="' + k + '">' + T(MSG[k]) + '</button>').join('') + '</div><div class="row">' + [['r', L('الفريق الأحمر', 'Red team')], ['b', L('الفريق الأزرق', 'Blue team')]].map(([k, i]) => '<button class="btn ' + ((net.team || 'r') === k ? 'on' : '') + '" data-team="' + k + '">' + i + '</button>').join('') + '</div>' + (NET.host ? '<button class="btn pri wide" data-co ' + (ps.length ? '' : 'disabled') + '>🤝 ' + L('تحدي تعاوني (2–4)', 'Co-op challenge (2–4)') + '</button><button class="btn pri wide" data-race="0" ' + (ps.length ? '' : 'disabled') + '>🏁 ' + L('سباق فردي', 'Solo race') + '</button><button class="btn pri wide" data-race="1" ' + (ps.length ? '' : 'disabled') + '>⚔️ ' + L('معركة الفريقين', 'Team battle') + '</button>' : '<p class="hint">' + L('المضيف يبدأ التحديات.', 'The host starts challenges.') + '</p>') + '<button class="btn wide" data-leave>' + L('مغادرة الغرفة', 'Leave room') + '</button>';
       }
       if (h === last) return; last = h; const code = el.querySelector('[data-code]'), keep = code && code.value; el.innerHTML = h; if (keep && el.querySelector('[data-code]')) el.querySelector('[data-code]').value = keep;
       const on = (s, f) => el.querySelectorAll(s).forEach((b) => (b.onclick = () => f(b)));
-      on('[data-new]', () => { NET.create(); NET.advertise(); multiDraw(); teamHud(); });
-      on('[data-join]', () => { if (!NET.join(el.querySelector('[data-code]').value)) UI.toast(L('الرمز 6 خانات', 'The code has 6 characters')); multiDraw(); teamHud(); });
-      on('[data-r]', (b) => { NET.join(b.dataset.r); multiDraw(); teamHud(); });
+      on('[data-new]', () => { Voice.reset(); NET.open = false; NET.create(); Voice.setRoom(true); multiDraw(); teamHud(); });
+      on('[data-pub]', () => { Voice.reset(); NET.open = true; NET.create(); NET.advertise(); multiDraw(); teamHud(); });
+      on('[data-join]', () => { Voice.reset(); if (!NET.join(el.querySelector('[data-code]').value)) UI.toast(L('الرمز 6 خانات', 'The code has 6 characters')); multiDraw(); teamHud(); });
+      on('[data-r]', (b) => { Voice.reset(); NET.join(b.dataset.r); multiDraw(); teamHud(); });
       on('[data-copy]', () => { const u = location.origin + location.pathname + '?room=' + NET.room; navigator.clipboard && navigator.clipboard.writeText(u).then(() => UI.toast(L('نُسخ الرابط', 'Link copied')), () => UI.toast(u)); });
       on('[data-say]', (b) => { NET.send('say', { k: b.dataset.say }); UI.toast(T(MSG[b.dataset.say])); });
       on('[data-team]', (b) => { net.team = b.dataset.team; multiDraw(); });
       on('[data-ride]', (b) => { UI.closeAll(); ride.join(b.dataset.ride); });
       on('[data-goto]', (b) => { const p = NET.peers[b.dataset.goto]; if (p && p.x !== undefined) { UI.closeAll(); if (cur) exitLab(); teleport(p.x + 4, p.z + 4); } });
-      on('[data-block]', (b) => { NET.block(b.dataset.block); UI.toast(L('تم الحظر. أخبر معلمك إن أزعجك أحد.', 'Blocked. Tell your teacher if someone bothers you.')); });
+      on('[data-mic]', () => Voice.toggle());
+      on('[data-micoff]', () => { NET.send('micoff'); UI.toast(L('أُطفئت المايكات', 'Microphones turned off')); });
+      on('[data-mute]', (b) => Voice.mute(b.dataset.mute));
+      on('[data-block]', (b) => { Voice.drop(b.dataset.block); NET.block(b.dataset.block); UI.toast(L('تم الحظر. أخبر معلمك إن أزعجك أحد.', 'Blocked. Tell your teacher if someone bothers you.')); });
       on('[data-co]', () => newChallenge()); on('[data-race]', (b) => { const t = +b.dataset.race; NET.send('race', { teams: t }); startRace(t); });
-      on('[data-leave]', () => { ride.leave(); NET.leave(); Object.keys(net.remotes).forEach(drop); net.race = null; NET.listen(() => multiDraw && multiDraw()); multiDraw(); teamHud(); });
+      on('[data-leave]', () => { ride.leave(); NET.leave(); Voice.reset(); Object.keys(net.remotes).forEach(drop); net.race = null; NET.listen(() => multiDraw && multiDraw()); multiDraw(); teamHud(); });
     };
     if (!NET.room) NET.listen(() => multiDraw && multiDraw());
     multiDraw();
     const t = setInterval(() => { if (!el.isConnected) { clearInterval(t); NET.stopListen(); } else multiDraw && multiDraw(); }, 1500);
   });
 }
-function teamHud() { const e = $('#team'); if (!NET.room) { e.hidden = true; return; } e.hidden = false; e.textContent = '👥 ' + (Object.keys(NET.peers).length + 1) + ' · ' + NET.room; }
+function teamHud() { micHud(); const e = $('#team'); if (!NET.room) { e.hidden = true; return; } e.hidden = false; e.textContent = '👥 ' + (Object.keys(NET.peers).length + 1) + ' · ' + NET.room; }
 $('#team').onclick = () => openMulti();
 
 /* ---------- الواجهة أثناء اللعب ---------- */
@@ -910,7 +922,7 @@ function boot() {
   $('#bJump').addEventListener('pointerdown', () => { if (flying()) keys.Space = true; }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('#bJump').addEventListener(ev, () => { if (flying()) keys.Space = false; });
   $('#toasts').innerHTML = ''; player.h = 0; look.yaw = Math.PI;
   window.ldSet(100, 100); $('#loading').hidden = true; watchVersion();
-  menu = createMenu({ play, toMenu, openSettings: () => openSettings(true), openHelp, playing: () => started, freeze: () => { started = false; }, playMission: (id) => { play(); startMission(id); } });
+  menu = createMenu({ play, toMenu, openSettings: () => openSettings(true), openHelp, playing: () => started, openMulti: () => { if (!S.started) NET.pending = true; play(); if (S.started && !NET.pending) openMulti(); }, freeze: () => { started = false; }, playMission: (id) => { play(); startMission(id); } });
   menu.show();
   NET.pending = /[?&]room=/.test(location.search);
   setInterval(() => { if (started && !cur) { S.pos = [Math.round(player.pos.x), Math.round(player.pos.z)]; save(); } }, 4000);
