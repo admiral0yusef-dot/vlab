@@ -9,7 +9,8 @@ export const MODEL_OF = {
   suv: 'luxury-suv', x4: 'luxury-suv', bigsuv: 'luxury-suv', rover: 'luxury-suv',
   pickup: 'luxury-crew-cab-pickup', evpick: 'desert-performance-pickup',
   sport: 'v12-grand-tourer', muscle: 'v12-grand-tourer', race: 'v12-grand-tourer', super: 'mid-engine-supercar',
-  van: 'vip-luxury-van', ambulance: 'vip-luxury-van', rescue: 'vip-luxury-van'
+  van: 'vip-luxury-van', ambulance: 'vip-luxury-van', rescue: 'vip-luxury-van',
+  hatch: 'electric-luxury-fastback', prius: 'electric-luxury-fastback', evx: 'luxury-suv', box4: 'luxury-suv', lc70: 'luxury-crew-cab-pickup', cyber: 'desert-performance-pickup', p911: 'mid-engine-supercar'
 };
 const data = new Map(), wait = new Map();
 

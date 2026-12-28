@@ -1,7 +1,7 @@
 /* المركبات: حركة السير، فيزياء الصدمات، أخذ أي سيارة والنزول منها، ردّة فعل السائقين،
    شرطة السير، المشاة، أغراض الرصيف التي تتكسر، والجزيئات. لا دهس ولا أسلحة: المشاة يبتعدون دائماً. */
 import { THREE, S, save, L, clamp, lerp, angLerp, rng, labelSprite } from './core.js';
-import { terrainH, groundY, edgeY, edgesNear, nearestRoad, roadDist, collide, signalGreen, obstacles, takeParked, shake, animateShakes, BOUNDS, roundAt, deckUnder, deckNear } from './world.js';
+import { terrainH, groundY, roadY, edgeY, edgesNear, nearestRoad, roadDist, collide, signalGreen, obstacles, takeParked, shake, animateShakes, BOUNDS, roundAt, deckUnder, deckNear } from './world.js';
 import { makeCar, setDriver, openDoor, dentCar, repairCar, ownLights, spec, GB, bodyMat, setCarNight, setCarQuality, setDetail, useHi } from './cars.js';
 import { makePerson, drive, preload } from './people.js';
 import { area } from './data.js';
@@ -53,22 +53,24 @@ const blocked = (p) => collide({ x: p.x, z: p.z }, 0.35);
 /* وضع السيارة على الإسفلت: ارتفاع كل عجلة يُقاس تحتها، ومنه ميل الهيكل طولاً وعرضاً، ثم نزول كل عجلة لتلامس الطريق */
 function pose(v, dt, roll) {
   const m = v.m, [fx, fz] = fwd(v.yaw), [lx, lz] = lft(v.yaw), ws = m.userData.wheels, me = E.player.pos;
-  const off = clamp(v.y - groundY(v.x, v.z, v.y), 0, 0.45), near = Math.abs(v.x - me.x) < 110 && Math.abs(v.z - me.z) < 110;
+  const air = Math.max(0, v.y - groundY(v.x, v.z, v.y) - 0.7), near = Math.abs(v.x - me.x) < 110 && Math.abs(v.z - me.z) < 110;
   m.rotation.order = 'YXZ';
   if (near && ws.length === 4) {
     let hF = 0, hR = 0, hL = 0, hr = 0, zF = 0, zR = 0, xa = 0; const h = [];
     for (let i = 0; i < 4; i++) {
-      const p = ws[i].steer.position, x = v.x + lx * p.x + fx * p.z, z = v.z + lz * p.x + fz * p.z, y = groundY(x, z, v.y) + off; h.push(y); xa += Math.abs(p.x) / 4;
+      const w = ws[i].steer, p = w.position; if (w.userData.y === undefined) w.userData.y = p.y;
+      /* ارتفاع أصل السيارة الذي يجعل أسفل هذه العجلة على الإسفلت تماماً */
+      const x = v.x + lx * p.x + fx * p.z, z = v.z + lz * p.x + fz * p.z, y = roadY(x, z, v.y) - (w.userData.y - m.userData.r) + 0.07 + air; h.push(y); xa += Math.abs(p.x) / 4;
       if (ws[i].front) { hF += y / 2; zF += p.z / 2; } else { hR += y / 2; zR += p.z / 2; }
       if (p.x > 0) hL += y / 2; else hr += y / 2;
     }
     const wb = zF - zR, pitch = clamp(Math.atan2(hR - hF, wb), -0.35, 0.35), bank = clamp(Math.atan2(hL - hr, 2 * xa), -0.05, 0.05), y0 = hR + (hF - hR) * (-zR / wb), k = Math.min(1, dt * 14);
-    const sy = Math.abs(m.position.y - y0) < 0.8 ? lerp(m.position.y, y0, Math.min(1, dt * 18)) : y0; /* بلا اهتزاز */
+    const sy = Math.abs(m.position.y - y0) < 0.8 ? lerp(m.position.y, y0, Math.min(1, dt * 30)) : y0; /* بلا اهتزاز */
     m.position.set(v.x, sy, v.z); m.rotation.y = v.yaw; m.rotation.x = lerp(m.rotation.x, pitch, k); m.rotation.z = lerp(m.rotation.z, bank, k);
-    for (let i = 0; i < 4; i++) { const w = ws[i].steer, p = w.position; if (w.userData.y === undefined) w.userData.y = p.y; p.y = w.userData.y + clamp(h[i] - (y0 - Math.sin(pitch) * p.z + Math.sin(bank) * p.x), -0.14, 0.14); }
+    for (let i = 0; i < 4; i++) { const w = ws[i].steer, p = w.position; p.y = w.userData.y + clamp(h[i] - (y0 - Math.sin(pitch) * p.z + Math.sin(bank) * p.x), -0.14, 0.14); }
   } else {
-    const d = Math.min(2, v.L * 0.8), pitch = Math.atan2(groundY(v.x - fx * d, v.z - fz * d, v.y) - groundY(v.x + fx * d, v.z + fz * d, v.y), 2 * d);
-    m.position.set(v.x, v.y, v.z); m.rotation.y = v.yaw; m.rotation.x = lerp(m.rotation.x, pitch, Math.min(1, dt * 8)); m.rotation.z = 0;
+    const d = Math.min(2, v.L * 0.8), yR = roadY(v.x - fx * d, v.z - fz * d, v.y), yF = roadY(v.x + fx * d, v.z + fz * d, v.y), pitch = Math.atan2(yR - yF, 2 * d);
+    m.position.set(v.x, (yR + yF) / 2 + air, v.z); m.rotation.y = v.yaw; m.rotation.x = lerp(m.rotation.x, pitch, Math.min(1, dt * 8)); m.rotation.z = 0;
   }
   v.roll = lerp(v.roll || 0, roll || 0, Math.min(1, dt * 6)); const t = E.gameT - (v.jt || -9), q = t < 1.3 ? Math.exp(-3.6 * t) * Math.sin(13 * t) * 1.6 : 0;
   m.userData.tilt.rotation.z = v.roll + q * (v.jr || 0); m.userData.tilt.rotation.x = q * (v.jp || 0);
@@ -340,8 +342,8 @@ function aroundIsland(v, vf, dt) {
   const o = roundAt(v.x, v.z, 14); if (!o) return;
   const rx = v.x - o.x, rz = v.z - o.z, d = Math.hypot(rx, rz) || 1, [fx, fz] = fwd(v.yaw);
   const ahead = -(rx * fx + rz * fz), miss = Math.abs(rx * fz - rz * fx), blocked_ = ahead > 0 && miss < o.r + v.W / 2 + 0.8;
-  const tx = rz / d, tz = -rx / d, onRing = d < o.r + 8 && tx * fx + tz * fz > 0.55;
-  if (!blocked_ && !onRing) return;
+  const tx = rz / d, tz = -rx / d;
+  if (!blocked_ || d > o.r + 12) return;
   const want = d < o.r + 2.4 ? 0.35 : d > o.r + 6 ? -0.2 : 0, wx = tx + rx / d * want, wz = tz + rz / d * want;
   const turn = clamp(angDiff(Math.atan2(wx, wz), v.yaw), -1, 1) * Math.min(1, dt * (blocked_ && d < o.r + 7 ? 6 : 3.2));
   v.yaw += turn; const [nx, nz] = fwd(v.yaw); v.vx += (nx - fx) * vf; v.vz += (nz - fz) * vf;
@@ -404,9 +406,9 @@ export function playerDrive(dt, inp, keys) {
   vf = clamp(vf, -8, top);
   vl *= Math.exp(-(E.gameT - v.hitT < 0.6 ? 2.6 : brake && Math.abs(vf) > 8 ? 1.8 : E.wet > 0.5 ? v.grip * 0.6 : v.grip) * dt);
   /* مقود أنعم: لا يقفز من صفر إلى آخره */
-  v.st = lerp(v.st || 0, inp.x, Math.min(1, dt * (Math.abs(inp.x) > Math.abs(v.st || 0) ? 3.4 : 9)));
-  const steer = -v.st * v.turn * (1.55 - Math.min(1.02, Math.abs(vf) / 30)) * (E.wet > 0.5 ? 0.88 : 1) * (brake ? 1.35 : 1) * (1 - 0.15 * dmg);
-  v.w *= Math.exp(-2.6 * dt);
+  v.st = lerp(v.st || 0, inp.x, Math.min(1, dt * (Math.abs(inp.x) > Math.abs(v.st || 0) ? 2.4 : 10)));
+  const steer = -v.st * v.turn * (1.45 - Math.min(1.05, Math.abs(vf) / 26)) * (E.wet > 0.5 ? 0.88 : 1) * (brake ? 1.35 : 1) * (1 - 0.15 * dmg);
+  v.w *= Math.exp(-(E.gameT - v.hitT < 0.5 ? 2.6 : 6) * dt);
   v.yaw += (steer * clamp(vf / 7, -1, 1) * (drift ? 1.25 : 1) + v.w) * dt;
   const want = drift && Math.abs(inp.x) > 0.15 ? clamp(steer * 0.55, -0.75, 0.75) : 0;
   v.slip += (want - v.slip) * Math.min(1, dt * (want ? 4 : 5.5));
@@ -430,10 +432,9 @@ export function playerDrive(dt, inp, keys) {
   /* فكّ التعليق: ضغط على البنزين دون حركة يعيد السيارة إلى أقرب شارع */
   stuck = Math.abs(inp.y) > 0.3 && Math.hypot(v.x - ox, v.z - oz) < 2 * dt ? stuck + dt : 0;
   if (stuck > 2) { stuck = 0; const r = nearestRoad(v.x, v.z); if (r) { v.x = r.x; v.z = r.z; v.yaw = Math.abs(angDiff(r.h, v.yaw)) < Math.PI / 2 ? r.h : r.h + Math.PI; v.vx = v.vz = v.w = 0; UI.toast(L('🔧 أعدناك إلى الشارع', '🔧 Back on the road')); } }
-  /* مساعدة التوجيه: تحافظ على استقامة السيارة مع الشارع */
-  if (!drift && Math.abs(inp.x) < 0.08 && vf > 3 && Math.abs(v.w) < 0.15 && E.gameT - v.hitT > 0.8) { const r = nearestRoad(v.x, v.z); if (r && r.d < 7) { let a = angDiff(r.h, v.yaw); if (Math.abs(a) > Math.PI / 2) a = angDiff(r.h + Math.PI, v.yaw); if (Math.abs(a) < 0.6) { const d = a * Math.min(1, dt * 2.6); v.yaw += d; const [nx, nz] = fwd(v.yaw); v.vx += (nx - hx) * vf; v.vz += (nz - hz) * vf; } } }
+  /* لا تصحيح تلقائي للاتجاه: السيارة تمشي مستقيمة ما دام اللاعب لا يلف */
   if (!v.fall) v.y = lerp(v.y, groundY(v.x, v.z, v.y) + 0.3, Math.min(1, dt * 14));
-  if (Math.abs(inp.x) < 0.12 && vf > 2) aroundIsland(v, vf, dt);
+  if (Math.abs(inp.x) < 0.12 && vf > 2) aroundIsland(v, vf, dt); /* فقط عندما تكون جزيرة الدوار أمامك */
   pose(v, dt, steer * vf * 0.0022 + vl * 0.004);
   spin(v, vf, dt, -inp.x * 0.45);
   u.tail.emissiveIntensity = brake || (inp.y < -0.1 && vf > 0.5) ? 2.8 : E.night > 0.5 ? 1.2 : 0.35; u.head.emissiveIntensity = E.night > 0.4 ? 2.4 : 0.3;

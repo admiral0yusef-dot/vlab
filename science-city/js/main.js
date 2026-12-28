@@ -307,7 +307,7 @@ let kmAcc = 0, kmSafe = 0;
 function moveInput() {
   let x = 0, y = 0;
   if (keys.KeyW || keys.ArrowUp) y += 1; if (keys.KeyS || keys.ArrowDown) y -= 1; if (keys.KeyD || keys.ArrowRight) x += 1; if (keys.KeyA || keys.ArrowLeft) x -= 1;
-  x += joy.x; y -= joy.y; if (keys.TouchLeft) x = -0.7; if (keys.TouchRight) x = 0.7; if (keys.TouchGas || (keys.TouchDrift && player.inCar)) y = 1; if (keys.TouchBrake) y = -1;
+  x += joy.x; y -= joy.y; if (keys.TouchLeft) x = -0.62; if (keys.TouchRight) x = 0.62; if (keys.TouchGas || (keys.TouchDrift && player.inCar)) y = 1; if (keys.TouchBrake) y = -1;
   return { x: clamp(x, -1, 1), y: clamp(y, -1, 1) };
 }
 function updateCar(dt, inp) {

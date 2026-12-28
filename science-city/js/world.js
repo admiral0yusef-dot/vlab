@@ -11,7 +11,8 @@ import { inMall } from './mallshapes.js';
 import { inPlaza } from './plazas.js';
 import { geo } from './data.js';
 import { pickBuilding, hisasSign, HISAS_AT } from './hisas.js';
-import { parkedGeometry, parkedMat, parkedPlates, plateMat } from './cars.js';
+import { parkedGeometry, parkedMat, parkedPlates, plateMat, makeCar } from './cars.js';
+import { model } from './models.js';
 import { broadTree, pineTree, cypressTree, treeMats } from './trees.js';
 import { postSign, directionBoard, island } from './streets.js';
 
@@ -155,6 +156,23 @@ export function groundY(x, z, yRef) {
   let y = terrainH(x, z); const h = y, l = idx.get(ik(Math.floor(x / IC), Math.floor(z / IC)));
   if (l) for (const e of l) if (e.el && segD(x, z, e) < e.w / 2 + 0.8) { const q = lerp(e.a.y, e.b.y, sT); if (q > y && (yRef === undefined ? q - h < 2 : q < yRef + 1.6)) y = q; }
   return y;
+}
+/* سطح الإسفلت كما هو مرسوم (الشريط كل 7 م تقريباً ودوائر التقاطعات): عليه تقف العجلات */
+export function roadY(x, z, yRef) {
+  const gy = groundY(x, z, yRef), th = terrainH(x, z); if (gy > th + 0.3) return gy + 0.27;
+  let best = th + 0.2; const l = idx.get(ik(Math.floor(x / IC), Math.floor(z / IC)));
+  if (l) for (const e of l) {
+    if (e.el) continue;
+    const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len, rx = x - e.a.x, rz = z - e.a.z, s = rx * dx + rz * dz, q = rz * dx - rx * dz, hw = e.w / 2, c = 5 - e.c;
+    if (s >= 0 && s <= e.len && Math.abs(q) <= hw) {
+      const n = Math.max(1, Math.ceil(e.len / 7)), m = e.w > 7 ? 2 : 1, ds = e.len / n, dq = e.w / m, i = Math.min(n - 1, Math.floor(s / ds)), k = Math.min(m - 1, Math.floor((q + hw) / dq)), u = s / ds - i, v = (q + hw) / dq - k;
+      const at = (si, qk) => { const S = si * ds, Q = -hw + qk * dq; return terrainH(e.a.x + dx * S - dz * Q, e.a.z + dz * S + dx * Q); };
+      const y = lerp(lerp(at(i, k), at(i + 1, k), u), lerp(at(i, k + 1), at(i + 1, k + 1), u), v) + 0.24 + c * 0.022 + (e.name % 4) * 0.004;
+      if (y > best) best = y;
+    }
+    if (Math.hypot(rx, rz) < hw || Math.hypot(x - e.b.x, z - e.b.z) < hw) { const y = th + 0.245 + c * 0.022; if (y > best) best = y; }
+  }
+  return best;
 }
 export function nearestRoad(x, z) {
   let best = null, bd = 1e9; const i = Math.floor(x / IC), j = Math.floor(z / IC);
@@ -426,7 +444,7 @@ export function buildWorld(scene, quality) {
         if (e.c <= 3 || e.c === 5) for (let s = (e.a.i * 7) % 24 + 4; s < s1; s += main ? 27 : 44) { if (s < s0) continue; const q = e.one ? 1 : s % 2 < 1 ? 1 : -1, off = q * (e.w / 2 + 0.7), x = e.a.x + dx * s - dz * off, z = e.a.z + dz * s + dx * off; if (roadDist(x, z) < 0.3) continue; const y = terrainH(x, z); pole.push([x, y + 3.2, z]); head.push([x + dz * q * 0.7, y + 6.35, z - dx * q * 0.7, ry + Math.PI / 2]); }
         if (e.one && e.c <= 1) for (let s = 8; s < s1; s += 17) { const off = -(e.w / 2 + 1.1), x = e.a.x + dx * s - dz * off, z = e.a.z + dz * s + dx * off; if (roadDist(x, z) > 0.5 && free(x, z, 0.8)) (e.name % 2 ? palm : leaf).push([x, terrainH(x, z) + (e.name % 2 ? 0.1 : 2.1), z, R() * 6, e.name % 2 ? 0.8 + R() * 0.3 : 0.7 + R() * 0.2]); }
         /* سيارات مركونة على جانب الشوارع السكنية والتجارية */
-        if (e.c === 5 || e.c === 3) for (let s = s0 + 4; s < s1 - 4; s += 5.8) { if (R() > (low ? 0.18 : 0.3)) continue; const q = R() < 0.5 ? 1 : -1, off = q * (e.w / 2 + 0.35), x = e.a.x + dx * s - dz * off, z = e.a.z + dz * s + dx * off; if (roadDist(x, z) < -1 || !free(x, z, 1.1)) continue; const ty = tileTypes[R() * tileTypes.length | 0], col = ty === 'taxi' ? 0xf5bf00 : weigh(PC, R()); car.push({ x, y: terrainH(x, z) + 0.2, z, yaw: ry + (q > 0 ? 0 : Math.PI), type: ty, color: col }); }
+        if (e.c === 5 || e.c === 3) for (let s = s0 + 4; s < s1 - 4; s += 5.8) { if (R() > (low ? 0.18 : 0.3)) continue; const q = R() < 0.5 ? 1 : -1, off = q * (e.w / 2 + 0.35), x = e.a.x + dx * s - dz * off, z = e.a.z + dz * s + dx * off; if (roadDist(x, z) < -1 || !free(x, z, 1.1)) continue; const ty = tileTypes[R() * tileTypes.length | 0], col = ty === 'taxi' ? 0xf5bf00 : weigh(PC, R()); car.push({ x, y: roadY(x, z), z, yaw: ry + (q > 0 ? 0 : Math.PI), type: ty, color: col }); }
       }
     }
     mergeStatic(dk, new Set());
@@ -500,7 +518,9 @@ export function buildWorld(scene, quality) {
     for (const ty of new Set(car.map((c) => c.type))) {
       const list = car.filter((c) => c.type === ty), geo_ = parkedGeometry(ty); own.add(geo_);
       const m = new THREE.InstancedMesh(geo_, parkedMat(), list.length), col = new THREE.Color();
-      list.forEach((c, i) => { o.position.set(c.x, c.y, c.z); o.rotation.set(0, c.yaw, 0); o.scale.setScalar(1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, col.set(c.color)); addObst(t, { kind: 'car', x: c.x, y: c.y, z: c.z, yaw: c.yaw, type: ty, color: c.color, mesh: m, i }); });
+      list.forEach((c, i) => { /* ميل السيارة المركونة مع الشارع: ارتفاع المحور الأمامي والخلفي */
+        const fx = Math.sin(c.yaw) * 1.3, fz = Math.cos(c.yaw) * 1.3, yF = roadY(c.x + fx, c.z + fz), yR = roadY(c.x - fx, c.z - fz); c.y = (yF + yR) / 2; c.pitch = Math.atan2(yR - yF, 2.6);
+        o.position.set(c.x, c.y, c.z); o.rotation.set(c.pitch, c.yaw, 0, 'YXZ'); o.scale.setScalar(1); o.updateMatrix(); m.setMatrixAt(i, o.matrix); m.setColorAt(i, col.set(c.color)); addObst(t, { kind: 'car', x: c.x, y: c.y, z: c.z, yaw: c.yaw, pitch: c.pitch, type: ty, color: c.color, mesh: m, i }); });
       m.computeBoundingSphere(); m.castShadow = !low; g.add(m); t.parked.push(m);
       const pg = parkedPlates(ty); own.add(pg); const pm = new THREE.InstancedMesh(pg, plateMat(), list.length);
       list.forEach((c, i) => { m.getMatrixAt(i, o.matrix); pm.setMatrixAt(i, o.matrix); }); pm.computeBoundingSphere(); g.add(pm); t.parked.push(pm);
@@ -535,6 +555,19 @@ export function buildWorld(scene, quality) {
 
   /* بناء تدريجي حول اللاعب: قطعة في كل مرة حتى لا تتقطع الحركة */
   const all = [...tiles.values()];
+  /* أقرب أربع سيارات مركونة تُعرض بالمجسم المفصّل بدل الهيكل المرسوم */
+  const proxies = new Map();
+  const hide = (o, off) => { for (const im of [o.mesh, o.plate]) { if (!im) continue; const keep = im === o.mesh ? 'mm' : 'pm'; if (off) { if (!o[keep]) { o[keep] = new THREE.Matrix4(); im.getMatrixAt(o.i, o[keep]); } im.setMatrixAt(o.i, new THREE.Matrix4().makeScale(0, 0, 0)); } else im.setMatrixAt(o.i, o[keep]); im.instanceMatrix.needsUpdate = true; } };
+  const nearParked = (x, z) => {
+    const want = obstacles(x, z).filter((o) => o.kind === 'car' && model(o.type) && Math.hypot(o.x - x, o.z - z) < 30).sort((a, b) => Math.hypot(a.x - x, a.z - z) - Math.hypot(b.x - x, b.z - z)).slice(0, quality === 'low' ? 3 : 5);
+    for (const [o, car] of proxies) if (!o.alive || !want.includes(o)) { scene.remove(car); proxies.delete(o); if (o.alive) hide(o, false); }
+    for (const o of want) {
+      if (proxies.has(o)) continue;
+      const car = makeCar(o.type, o.color, false, -1);
+      car.position.set(o.x, o.y, o.z); car.rotation.set(o.pitch || 0, o.yaw, 0, 'YXZ');
+      car.position.y += 0.05; scene.add(car); hide(o, true); proxies.set(o, car); break; /* واحدة في كل إطار */
+    }
+  };
   W.update = (x, z, budget) => {
     let left = budget || 1; const todo = [];
     for (const t of all) {
@@ -543,6 +576,7 @@ export function buildWorld(scene, quality) {
       if ((!t.base && d < VIEW) || (!t.det && d < DET)) todo.push(t);
     }
     todo.sort((a, b) => a.d - b.d); for (const t of todo) { if (left <= 0) break; if (!t.base) { base(t); left -= 0.5; } if (!t.det && t.d < DET) { detail(t); left -= 1; } }
+    nearParked(x, z);
     poiLabels(x, z);
     for (const s of W.labels) s.visible = Math.hypot(s.position.x - x, s.position.z - z) < s.userData.r;
     return todo.length;
