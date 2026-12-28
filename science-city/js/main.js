@@ -29,6 +29,8 @@ import * as G from './game.js';
 import { createMenu, stats } from './menu.js';
 import { watchVersion } from './update.js';
 import { createVoice } from './voice.js';
+import { createScienceQ } from './scienceq.js';
+import { SCI } from './scilabs.js';
 import { initBrt, updateBrt, nearStation, stations, paths as brtPaths, stationName } from './brt.js';
 import { buildStores, nearStore, cullStores, createMarket, worn } from './market.js';
 import { initHelpers, updateHelpers, nearHelper, helpTalk, helpers, helpedCount, nameOf } from './helpers.js';
@@ -271,6 +273,30 @@ function openVlab(sig) {
   UI.panel('📚 VLab', (el) => { el.innerHTML = '<iframe class="vlab" title="VLab" sandbox="allow-scripts allow-same-origin allow-popups allow-forms" src="/?exp=' + encodeURIComponent(sig) + '&embed=1"></iframe><p class="hint">' + L('أغلق النافذة للعودة إلى المدينة. تقدّمك محفوظ.', 'Close to return to the city. Progress is saved.') + '</p>'; }, { cls: 'full', stack: true });
 }
 
+/* قائمة تجارب المادة حسب الصف، وتُفتح التجربة داخل اللعبة */
+const SUBJECT = { chem: ['الكيمياء', 'Chemistry'], phys: ['الفيزياء', 'Physics'], bio: ['الأحياء', 'Biology'], earth: ['علوم الأرض', 'Earth science'] };
+function openExps(sub) {
+  if (!window.JG_EXPS) { const sc = document.createElement('script'); sc.src = './data/exps.js'; sc.onload = () => openExps(sub); sc.onerror = () => UI.toast(L('تعذّر تحميل التجارب، حاول مرة ثانية', 'Could not load the experiments, try again')); document.head.appendChild(sc); return; }
+  const all = window.JG_EXPS.filter((e) => e[1] === sub), grades = [...new Set(all.map((e) => e[0]))].sort((a, b) => a - b);
+  let g = grades.includes(S.expGrade) ? S.expGrade : grades[0];
+  UI.panel(L('تجارب ', 'Experiments: ') + L(...SUBJECT[sub]), (el) => {
+    const paint = () => {
+      const items = all.filter((e) => e[0] === g);
+      el.innerHTML = '<p class="hint">' + L('اختر صفك ثم التجربة', 'Pick your grade, then an experiment') + '</p><div style="display:flex;flex-wrap:wrap;gap:6px">' + grades.map((n) => '<button class="btn sm' + (n === g ? ' pri' : '') + '" data-g="' + n + '">' + L('الصف ', 'Grade ') + n + '</button>').join('') + '</div>' + items.map((e, i) => '<button class="btn wide" data-e="' + i + '" dir="rtl">' + e[2].split('|')[1].replace(/</g, '&lt;') + '</button>').join('');
+      el.querySelectorAll('[data-g]').forEach((b) => (b.onclick = () => { g = S.expGrade = +b.dataset.g; save(); paint(); }));
+      el.querySelectorAll('[data-e]').forEach((b) => (b.onclick = () => openVlab(items[+b.dataset.e][2])));
+    };
+    paint();
+  });
+}
+function openScience() {
+  UI.panel(L('مباني العلوم', 'Science buildings'), (el) => {
+    el.innerHTML = Object.keys(SUBJECT).map((k) => '<div class="li">' + L(PLACES[k].ar, PLACES[k].en) + ' (' + (1 + SCI.filter((q) => q.sub === k).length) + ')<span><button class="btn sm" data-go="' + k + '">' + L('روح عليه', 'Go there') + '</button> <button class="btn sm pri" data-x="' + k + '">' + L('التجارب', 'Experiments') + '</button></span></div>').join('');
+    el.querySelectorAll('[data-x]').forEach((b) => (b.onclick = () => openExps(b.dataset.x)));
+    el.querySelectorAll('[data-go]').forEach((b) => (b.onclick = () => { UI.closeAll(); if (cur) exitLab(); const k = b.dataset.go, p = player.pos; /* أقرب فرع للمادة */ const at = [{ x: PLACES[k].x, z: PLACES[k].z + doorZ(k) + 3 }].concat(SCI.filter((q) => q.sub === k).map((q) => q.door)).sort((a, c) => Math.hypot(a.x - p.x, a.z - p.z) - Math.hypot(c.x - p.x, c.z - p.z))[0]; teleport(at.x, at.z); }));
+  });
+}
+
 /* ---------- التفاعل ---------- */
 let near = null;
 function findNear() {
@@ -280,6 +306,7 @@ function findNear() {
   if (cur) { let best = null, bd = 1e9; for (const s of cur.stations) { if (s.done) continue; const d = Math.hypot(p.x - s.x, p.z - s.z); if (d < s.r && d < bd) { bd = d; best = s; } } return best ? { label: T(best.label), st: best } : null; }
   if (player.inCar) { if (Math.abs(player.carV) >= 3) return null; const st = nearStore(p, 11); return { label: st ? L('انزل واشتري من ', 'Get out to shop at ') + L(st.ar, st.en) : L('انزل من السيارة', 'Get out'), car: 1 }; }
   for (const k in PLACES) { const pl = PLACES[k]; if (Math.hypot(p.x - pl.x, p.z - (pl.z + doorZ(k))) < 6) return { label: L('ادخل: ' + pl.ar, 'Enter: ' + pl.en), place: k }; }
+  for (const q of SCI) if (Math.hypot(p.x - q.door.x, p.z - q.door.z) < 6) return { label: L('ادخل: ' + q.ar, 'Enter: ' + q.en), place: q.sub };
   for (const o of npcs) if (Math.hypot(p.x - o.x, p.z - o.z) < 3.6) return { label: L('تحدّث مع ', 'Talk to ') + T([o.n.ar, o.n.en]).split('—')[0], npc: o.n };
   const hp = nearHelper(p); if (hp) return { label: (S.helped[hp.d.id] ? L('تحدّث مع ', 'Talk to ') : L('ساعد ', 'Help ')) + nameOf(hp), help: hp };
   const shop = nearStore(p, 3.5); if (shop) return { label: L('اشتري من ', 'Shop at ') + L(shop.ar, shop.en), shop };
@@ -288,7 +315,7 @@ function findNear() {
   const t = nearTarget(p); if (t) return { label: t.label, car: 1 };
   return null;
 }
-function toggleCar() { if (cur || UI.open || flying()) return; if (ride.on) return ride.leave(); carAction(); }
+function toggleCar() { if (cur || UI.open || flying()) return; if (ride.on) return ride.leave(); const was = player.inCar; carAction(); if (!was) { let n = 0; const iv = setInterval(() => { if (player.inCar && !cur) { clearInterval(iv); setTimeout(() => { if (player.inCar) scienceQ(); }, 700); } else if (++n > 30) clearInterval(iv); }, 400); } }
 function interact() {
   if (UI.open) return; const n = near; if (!n) return;
   if (n.ride) return n.ride === 'off' ? ride.leave() : ride.join(n.ride); if (n.fly) return secretUse(n.fly); if (n.car) return toggleCar(); if (n.place) return enter(n.place); if (n.npc) return talk(n.npc);
@@ -296,7 +323,7 @@ function interact() {
   if (n.brt) return openBrt(n.brt);
   if (n.help) { player.emote = 'interact'; player.emoteT = 1.5; return helpTalk(n.help); }
   const s = n.st; player.emote = 'interact'; player.emoteT = 0.8;
-  if (s.kind === 'exit') return exitLab(); if (s.kind === 'exp') return experiment(); if (s.kind === 'mentor') return mentor(cur.id); if (s.kind === 'board') return openMissions(); if (s.kind === 'garage') return openGarage(); if (s.kind === 'multi') return openMulti(); if (s.kind === 'profile') return openProfile();
+  if (s.kind === 'exit') return exitLab(); if (s.kind === 'vlab') return openExps(cur.id); if (s.kind === 'exp') return experiment(); if (s.kind === 'mentor') return mentor(cur.id); if (s.kind === 'board') return openMissions(); if (s.kind === 'garage') return openGarage(); if (s.kind === 'multi') return openMulti(); if (s.kind === 'profile') return openProfile();
   if (s.kind === 'rana') return talk(NPCS[0], '<button class="btn pri" data-mb>📋 ' + L('لوحة المهام', 'Mission board') + '</button>');
   if (s.kind === 'rock') { s.done = true; const r = cur.props.rocks[s.i]; r.halo.visible = false; r.mesh.position.set(-3 + s.i * 1.2, 1.32, -2); r.mesh.scale.setScalar(0.7); sfx('coin'); UI.toast(L('عينة ', 'Sample ') + cur.props.rocks.filter((x) => x.st.done).length + '/6'); }
 }
@@ -391,6 +418,7 @@ function mapNames(g, w, h, X, Y, z, roads) {
   { const x = X(1215.6), y = Y(495.2); if (inside(x, y)) { const fw = w < 500 ? 18 : 26, fh = fw * 0.55, fx = x - fw / 2, fy = y - fh - 4; g.fillStyle = '#e2e8f0'; g.fillRect(fx - 1.5, fy, 1.5, fh + 6); ['#111', '#fff', '#0b7a3b'].forEach((c, i) => { g.fillStyle = c; g.fillRect(fx, fy + i * fh / 3, fw, fh / 3 + 0.5); }); g.fillStyle = '#c8102e'; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + fw * 0.45, fy + fh / 2); g.lineTo(fx, fy + fh); g.fill(); spot(fx + fw * 0.13, fy + fh / 2, fw * 0.045, '#fff'); free(fx - 2, fy, fx + fw, fy + fh); if (z >= 2) text(L('علم الأردن', 'Jordan Flag'), x, y + 8, '#fca5a5', 11); } }
   { const x = X(player.pos.x), y = Y(player.pos.z); free(x - 9, y - 9, x + 9, y + 9); } /* لا يغطي سهم اللاعب أي اسم */
   for (const k in PLACES) { const p = PLACES[k], x = X(p.x), y = Y(p.z); if (!inside(x, y)) continue; g.font = '17px sans-serif'; g.fillStyle = '#fff'; g.fillText(p.icon, x, y); free(x - 10, y - 10, x + 10, y + 10); if (z >= 3) tags.push([L(p.ar, p.en), x, y, '#7dd3fc']); }
+  for (const q of SCI) { const x = X(q.x), y = Y(q.z); if (!inside(x, y)) continue; g.fillStyle = '#' + PLACES[q.sub].color.toString(16).padStart(6, '0'); g.beginPath(); g.arc(x, y, 11, 0, 6.2832); g.fill(); g.font = '14px sans-serif'; g.fillStyle = '#fff'; g.fillText(PLACES[q.sub].icon, x, y); free(x - 8, y - 8, x + 8, y + 8); tags.unshift([L(PLACES[q.sub].ar, PLACES[q.sub].en), x, y, '#fde68a']); }
   for (const o of helpers) {
     const x = X(o.x), y = Y(o.z), done = S.helped[o.d.id]; if (!inside(x, y) || (done && z < 3)) continue;
     if (z < 2) { spot(x, y, 3, '#fb923c'); continue; }
@@ -430,6 +458,7 @@ function drawMap(g, w, h, cx, cz, scale, big) {
   else {
     for (const o of helpers) if (!S.helped[o.d.id]) { g.fillStyle = '#fb923c'; g.beginPath(); g.arc(X(o.x), Y(o.z), 3.5, 0, 7); g.fill(); }
     for (const k in PLACES) { const p = PLACES[k]; g.font = '13px sans-serif'; g.fillStyle = '#fff'; g.fillText(p.icon, clamp(X(p.x), 9, w - 9), clamp(Y(p.z), 9, h - 9)); }
+    for (const q of SCI) { if (Math.hypot(X(q.x) - w / 2, Y(q.z) - h / 2) < w / 2) { g.font = '13px sans-serif'; g.fillStyle = '#fff'; g.fillText(PLACES[q.sub].icon, X(q.x), Y(q.z)); } }
   }
   const o = objective(); g.fillStyle = '#fde047'; g.beginPath(); if (!o.free) g.arc(clamp(X(o.x), 6, w - 6), clamp(Y(o.z), 6, h - 6), 5, 0, 7); g.fill();
   drawPeers(g, w, h, X, Y, big);
@@ -476,7 +505,7 @@ function openMap() {
     const zoom = (f, x = w / 2, y = h / 2) => { zoomAt(v, f, x, y); redraw(); };
     const pick = (sx, sy) => {
       const p = toWorld(v, sx, sy), z = v.s / MAPREF;
-      const all = AREAS.map((a) => ({ x: a.x, z: a.z, name: L(a.ar, a.en), id: a.id })).concat(Object.keys(PLACES).map((id) => ({ x: PLACES[id].x, z: PLACES[id].z + doorZ(id), name: L(PLACES[id].ar, PLACES[id].en), id, place: 1 })));
+      const all = AREAS.map((a) => ({ x: a.x, z: a.z, name: L(a.ar, a.en), id: a.id })).concat(Object.keys(PLACES).map((id) => ({ x: PLACES[id].x, z: PLACES[id].z + doorZ(id), name: L(PLACES[id].ar, PLACES[id].en), id, place: 1 })), SCI.map((q) => ({ x: q.door.x, z: q.door.z, name: L(q.ar, q.en), id: q.sub, place: 1 })));
       if (z >= 2) { for (const o of helpers) if (!S.helped[o.d.id]) all.push({ x: o.x, z: o.z, name: o.d.icon + ' ' + nameOf(o) }); for (const l of W.labels) if (l.userData.name) all.push({ x: l.position.x, z: l.position.z, name: l.userData.name }); }
       if (z >= 2) for (const p of POIS) if (p.k !== 'hood') all.push({ x: p.x, z: p.z, name: POI_ICON[p.k] + ' ' + poiName(p) });
       let t = all.reduce((m, a) => (Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(m.x - p.x, m.z - p.z) ? a : m));
@@ -565,7 +594,9 @@ function openBrt(from) {
     }));
   });
 }
-function startJob(k) { if (cur || flying()) { UI.closeAll(); return UI.toast(L('اطلع للشارع أولاً', 'Go outside first')); } jobs.start(k); }
+const scienceQ = createScienceQ({ UI, S, L, save, sfx });
+const askLater = (ms) => setTimeout(() => { if (!cur && !flying()) scienceQ(); }, ms || 1200);
+function startJob(k) { if (cur || flying()) { UI.closeAll(); return UI.toast(L('اطلع للشارع أولاً', 'Go outside first')); } jobs.start(k); askLater(); }
 let paused = false, menu = null;
 function toMenu() {
   if (!started) return;
@@ -583,7 +614,7 @@ function play() {
 function menuInGame() {
   if (!started) return;
   UI.panel(L('اللعبة متوقفة', 'Paused'), (el, shut) => {
-    const items = [['📋', L('المهمات', 'Missions'), openMissions], ['📦', delivery.active ? L('إلغاء التوصيل', 'Cancel delivery') : L('توصيل طلبات', 'Delivery'), () => { if (delivery.active) { delivery.cancel(); UI.closeAll(); } else { jobs.cancel(true); delivery.start(); } }], ...(jobs.kind ? [['', L('خلص الشغل', 'End shift'), () => { jobs.cancel(); UI.closeAll(); }]] : [['', L('شغل تاكسي', 'Taxi job'), () => startJob('taxi')], ['', L('باص الكوستر', 'Coaster line'), () => startJob('coaster')]]), ['', L('الباص السريع', 'BRT'), () => openBrt(null)], ['', L('المطاعم والمحلات', 'Shops'), () => market.openList()], ['', L('حقيبتي', 'My bag'), () => market.openBag()], ['🗺️', L('الخريطة', 'Map'), openMap], ['🚗', L('المرآب', 'Garage'), openGarage], ['🧑‍🔬', L('الشخصية', 'Character'), openCreator], ['🏅', L('ملفي', 'Profile'), openProfile], ['👥', L('اللعب الجماعي', 'Multiplayer'), openMulti], ['📢', L('استدعاء السيارة', 'Call my car'), () => { UI.closeAll(); summon(); }], ['🏛️', L('انتقل إلى المقر', 'Go to HQ'), () => { UI.closeAll(); if (cur) exitLab(); teleport(PLACES.hq.x, PLACES.hq.z + 18); }], ['❓', L('طريقة اللعب', 'How to play'), openHelp], ['⚙️', L('الإعدادات', 'Settings'), openSettings]];
+    const items = [['📋', L('المهمات', 'Missions'), openMissions], ['📦', delivery.active ? L('إلغاء التوصيل', 'Cancel delivery') : L('توصيل طلبات', 'Delivery'), () => { if (delivery.active) { delivery.cancel(); UI.closeAll(); } else { jobs.cancel(true); delivery.start(); askLater(); } }], ...(jobs.kind ? [['', L('خلص الشغل', 'End shift'), () => { jobs.cancel(); UI.closeAll(); }]] : [['', L('شغل تاكسي', 'Taxi job'), () => startJob('taxi')], ['', L('باص الكوستر', 'Coaster line'), () => startJob('coaster')]]), ['', L('الباص السريع', 'BRT'), () => openBrt(null)], ['', L('المطاعم والمحلات', 'Shops'), () => market.openList()], ['', L('حقيبتي', 'My bag'), () => market.openBag()], ['', L('مباني العلوم والتجارب', 'Science labs'), openScience], ['🗺️', L('الخريطة', 'Map'), openMap], ['🚗', L('المرآب', 'Garage'), openGarage], ['🧑‍🔬', L('الشخصية', 'Character'), openCreator], ['🏅', L('ملفي', 'Profile'), openProfile], ['👥', L('اللعب الجماعي', 'Multiplayer'), openMulti], ['📢', L('استدعاء السيارة', 'Call my car'), () => { UI.closeAll(); summon(); }], ['🏛️', L('انتقل إلى المقر', 'Go to HQ'), () => { UI.closeAll(); if (cur) exitLab(); teleport(PLACES.hq.x, PLACES.hq.z + 18); }], ['❓', L('طريقة اللعب', 'How to play'), openHelp], ['⚙️', L('الإعدادات', 'Settings'), openSettings]];
     const top = [['r', L('متابعة اللعب', 'Resume'), 'pri'], ...(active ? [['x', L('إعادة المهمة', 'Restart mission'), '']] : []), ['s', L('الإعدادات', 'Settings'), ''], ['m', L('القائمة الرئيسية', 'Main menu'), ''], ['e', L('الخروج إلى VLab', 'Exit to VLab'), '']];
     el.innerHTML = top.map((t) => '<button class="btn wide ' + t[2] + '" data-p="' + t[0] + '">' + t[1] + '</button>').join('') + '<div class="grid">' + items.filter((i) => i[2] !== openSettings).map((i, n) => '<button class="tile" data-i="' + n + '"><span>' + i[0] + '</span>' + i[1] + '</button>').join('') + '</div>';
     const acts = { r: shut, x: () => startMission(active.m.id), s: openSettingsStack, m: toMenu, e: () => menu.exit() };
@@ -895,7 +926,7 @@ function loop(now) {
   requestAnimationFrame(loop); const real = Math.min(0.15, Math.max(0, (now - last) / 1000)); last = now; if (test.paused || document.hidden) return;
   const n = Math.max(1, Math.ceil(real / 0.05 - 0.01)), dt = real / n;
   if (!paused) for (let i = 0; i < n; i++) step(dt);
-  render();
+  if (!document.querySelector('iframe.vlab')) render(); /* نوقف رسم المدينة أثناء التجربة حتى لا تتباطأ */
   frames++; fpsT += real; if (fpsT > 2.5) { fps = frames / fpsT; frames = 0; fpsT = 0; watchFps(); }
 }
 

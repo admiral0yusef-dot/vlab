@@ -64,9 +64,9 @@ export const MISSIONS = [
 ];
 export const PLACES = {
   hq: { ar: 'مقر Science City', en: 'Science City HQ', x: META.places.hq[0], z: META.places.hq[1], color: 0x38bdf8, icon: '🏛️' },
-  chem: { ar: 'مختبر الكيمياء', en: 'Chemistry lab', x: META.places.chem[0], z: META.places.chem[1], color: 0x22c55e, icon: '⚗️' },
-  phys: { ar: 'محطة طاقة ماركا', en: 'Marka power station', x: META.places.phys[0], z: META.places.phys[1], color: 0xf59e0b, icon: '⚡' },
-  bio: { ar: 'مركز الأبحاث الحيوية', en: 'Bio research centre', x: META.places.bio[0], z: META.places.bio[1], color: 0xa855f7, icon: '🔬' },
-  earth: { ar: 'الموقع الجيولوجي', en: 'Geology site', x: META.places.earth[0], z: META.places.earth[1], color: 0xb45309, icon: '🪨' },
+  chem: { ar: 'مبنى الكيمياء', en: 'Chemistry building', x: META.places.chem[0], z: META.places.chem[1], color: 0x22c55e, icon: '⚗️' },
+  phys: { ar: 'مبنى الفيزياء', en: 'Physics building', x: META.places.phys[0], z: META.places.phys[1], color: 0xf59e0b, icon: '⚡' },
+  bio: { ar: 'مبنى الأحياء', en: 'Biology building', x: META.places.bio[0], z: META.places.bio[1], color: 0xa855f7, icon: '🔬' },
+  earth: { ar: 'مبنى علوم الأرض', en: 'Earth science building', x: META.places.earth[0], z: META.places.earth[1], color: 0xb45309, icon: '🪨' },
   sea: { ar: 'بوابة البحر الميت', en: 'Dead Sea gate', x: META.places.sea[0], z: META.places.sea[1], color: 0x06b6d4, icon: '🌊' }
 };

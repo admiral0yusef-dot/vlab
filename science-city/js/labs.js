@@ -26,6 +26,7 @@ export function buildInterior(id) {
   const flaskDeco = (x, z, c2) => { cyl(0.04, 0.2, 0.3, std(c2, { transparent: true, opacity: 0.75 }), x, 1.19, z, scene); cyl(0.04, 0.04, 0.18, glass, x, 1.42, z, scene); };
   const npc = (charIdx, name, x, z, kind) => { const h = makeHuman(charIdx, {}); h.position.set(x, 0, z); scene.add(h); anim.push((t, dt) => animHuman(h, Math.sin(t * 0.4 + x) > 0.7 ? 'talk' : 'idle', t, dt, 0)); const s = labelSprite(name, '#fde68a', 0.22); s.position.set(x, 2.35, z); scene.add(s); stations.push({ x, z, r: 2.2, kind: kind || 'npc', label: [ 'تحدّث مع ' + name, 'Talk to ' + name ] }); solids.push([x, z, 0.4, 0.4]); return h; };
   const station = (x, z, kind, label, r) => stations.push({ x, z, r: r || 2.2, kind, label });
+  const screen = (x, z, ry, txt, kind, lab) => { const t = canvasTex(512, 300, (g) => { g.fillStyle = '#0b1a33'; g.fillRect(0, 0, 512, 300); g.strokeStyle = '#38bdf8'; g.lineWidth = 8; g.strokeRect(4, 4, 504, 292); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '800 62px Cairo, Tahoma'; g.fillText(txt[0], 256, 150); g.font = '600 40px Cairo, Tahoma'; g.fillStyle = '#7dd3fc'; g.fillText(txt[1], 256, 225); }); const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.1), new THREE.MeshBasicMaterial({ map: t })); m.position.set(x, 2.1, z); m.rotation.y = ry; scene.add(m); station(x + Math.sin(ry) * 1.4, z + Math.cos(ry) * 1.4, kind, lab, 2.4); };
   const props = {};
   if (id === 'chem') {
     bench(0, -2, 7); props.beakers = [beaker(-2, -2), beaker(0, -2), beaker(2, -2)];
@@ -63,13 +64,14 @@ export function buildInterior(id) {
   } else { /* المقر */
     const table = cyl(3, 3, 0.25, std(0x0f2740, { metalness: 0.7 }), 0, 0.9, -2, scene, 40); cyl(0.6, 0.9, 0.9, metal, 0, 0.45, -2, scene); table.receiveShadow = true; solids.push([0, -2, 3.2, 3.2]);
     const globe = new THREE.Mesh(new THREE.IcosahedronGeometry(1.1, 2), new THREE.MeshBasicMaterial({ color: 0x38bdf8, wireframe: true })); globe.position.set(0, 2.3, -2); scene.add(globe); anim.push((t) => { globe.rotation.y = t * 0.3; });
-    const screen = (x, z, ry, txt, kind, lab) => { const t = canvasTex(512, 300, (g) => { g.fillStyle = '#0b1a33'; g.fillRect(0, 0, 512, 300); g.strokeStyle = '#38bdf8'; g.lineWidth = 8; g.strokeRect(4, 4, 504, 292); g.fillStyle = '#fff'; g.textAlign = 'center'; g.font = '800 62px Cairo, Tahoma'; g.fillText(txt[0], 256, 150); g.font = '600 40px Cairo, Tahoma'; g.fillStyle = '#7dd3fc'; g.fillText(txt[1], 256, 225); }); const m = new THREE.Mesh(new THREE.PlaneGeometry(3.6, 2.1), new THREE.MeshBasicMaterial({ map: t })); m.position.set(x, 2.1, z); m.rotation.y = ry; scene.add(m); station(x + Math.sin(ry) * 1.4, z + Math.cos(ry) * 1.4, kind, lab, 2.4); };
     screen(-ROOM.w / 2 + 0.25, -3, Math.PI / 2, ['📋 المهام', 'Missions'], 'board', ['لوحة المهام', 'Mission board']);
     screen(-ROOM.w / 2 + 0.25, 3, Math.PI / 2, ['🚗 المرآب', 'Garage'], 'garage', ['افتح المرآب', 'Open the garage']);
     screen(ROOM.w / 2 - 0.25, -3, -Math.PI / 2, ['👥 الأصدقاء', 'Multiplayer'], 'multi', ['مركز اللعب الجماعي', 'Multiplayer centre']);
     screen(ROOM.w / 2 - 0.25, 3, -Math.PI / 2, ['🏆 الإنجازات', 'Achievements'], 'profile', ['ملفك وتقدمك العلمي', 'Your science profile']);
     npc(2, L('د. رنا', 'Dr. Rana'), -4, -5.5, 'rana');
   }
+  /* شاشة التجارب التفاعلية: تجارب VLab لمادة المبنى */
+  if (['chem', 'phys', 'bio', 'earth'].includes(id)) screen(ROOM.w / 2 - 0.25, -2, -Math.PI / 2, [L('التجارب التفاعلية', 'Experiments'), ''], 'vlab', [L('شاشة التجارب', 'Experiments screen'), 'Experiments screen']);
   const NAMES = { chem: [0, ['د. ليث', 'Dr. Laith']], phys: [3, ['م. سامي', 'Eng. Sami']], bio: [2, ['د. سلمى', 'Dr. Salma']], earth: [4, ['أستاذ عمر', 'Mr. Omar']], sea: [1, ['د. رنا', 'Dr. Rana']] };
   if (NAMES[id]) npc(NAMES[id][0], T(NAMES[id][1]), -3.6, 1.2, 'mentor');
   /* جدار أمامي بباب خروج واضح (يُرى من الداخل فقط حتى لا يحجب الكاميرا) */
