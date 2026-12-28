@@ -68,11 +68,11 @@ export function buildInterior(id) {
     screen(-ROOM.w / 2 + 0.25, 3, Math.PI / 2, ['🚗 المرآب', 'Garage'], 'garage', ['افتح المرآب', 'Open the garage']);
     screen(ROOM.w / 2 - 0.25, -3, -Math.PI / 2, ['👥 الأصدقاء', 'Multiplayer'], 'multi', ['مركز اللعب الجماعي', 'Multiplayer centre']);
     screen(ROOM.w / 2 - 0.25, 3, -Math.PI / 2, ['🏆 الإنجازات', 'Achievements'], 'profile', ['ملفك وتقدمك العلمي', 'Your science profile']);
-    npc(2, L('د. رنا', 'Dr. Rana'), -4, -5.5, 'rana');
+    npc(0, L('د. يزن', 'Dr. Yazan'), -4, -5.5, 'rana');
   }
   /* شاشة التجارب التفاعلية: تجارب VLab لمادة المبنى */
   if (['chem', 'phys', 'bio', 'earth'].includes(id)) screen(ROOM.w / 2 - 0.25, -2, -Math.PI / 2, [L('التجارب التفاعلية', 'Experiments'), ''], 'vlab', [L('شاشة التجارب', 'Experiments screen'), 'Experiments screen']);
-  const NAMES = { chem: [0, ['د. ليث', 'Dr. Laith']], phys: [3, ['م. سامي', 'Eng. Sami']], bio: [2, ['د. سلمى', 'Dr. Salma']], earth: [4, ['أستاذ عمر', 'Mr. Omar']], sea: [1, ['د. رنا', 'Dr. Rana']] };
+  const NAMES = { chem: [0, ['د. ليث', 'Dr. Laith']], phys: [3, ['م. سامي', 'Eng. Sami']], bio: [6, ['د. كريم', 'Dr. Karim']], earth: [4, ['أستاذ عمر', 'Mr. Omar']], sea: [0, ['د. يزن', 'Dr. Yazan']] };
   if (NAMES[id]) npc(NAMES[id][0], T(NAMES[id][1]), -3.6, 1.2, 'mentor');
   /* جدار أمامي بباب خروج واضح (يُرى من الداخل فقط حتى لا يحجب الكاميرا) */
   { const front = (w, h, x, y, mat, dz) => { const p = new THREE.Mesh(new THREE.PlaneGeometry(w, h), mat); p.position.set(x, y, ROOM.d / 2 - (dz || 0)); p.rotation.y = Math.PI; scene.add(p); return p; };

@@ -7,7 +7,7 @@ import { makeHuman, animHuman } from './actors.js';
 import { stepAside } from './vehicles.js';
 import { HELPERS } from './npcs.js';
 import { UI } from './ui.js';
-import { sfx, speak } from './audio.js';
+import { sfx, narrate } from './audio.js';
 import * as G from './game.js';
 
 let E = null, tick = 0;
@@ -70,9 +70,9 @@ export function helpTalk(o) {
   o.talking = true;
   UI.panel(d.icon + ' ' + t(d.name), (el, close) => {
     const why = '<div class="why"><b>💡 ' + L('ليش؟', 'Why?') + '</b> ' + t(d.why) + '</div>';
-    const listen = '<div class="row"><button class="btn" data-s>🔊 ' + L('استمع', 'Listen') + '</button></div>';
+    const listen = '<div class="row"><button class="btn" data-s>' + L('استمع', 'Listen') + '</button></div>';
     let say = '';
-    const hook = () => { el.querySelector('[data-s]').onclick = () => speak(spoken(say)); };
+    const hook = () => { narrate(el.querySelector('[data-s]'), [], spoken(say)); };
     if (S.helped[d.id]) { say = t(d.bye) + ' ' + t(d.why); el.innerHTML = '<p class="qq">' + t(d.bye) + '</p>' + why + listen; return hook(); }
     const order = shuffle([0, 1, 2]);
     say = t(d.ask) + ' ' + order.map((i) => t(d.opts[i])).join('. ');

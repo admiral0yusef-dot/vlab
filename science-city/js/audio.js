@@ -81,6 +81,15 @@ export function speak(text) { try { speechSynthesis.cancel(); const u = new Spee
 /* ---------- تسجيلات الأستاذ يوسف وأصوات الشارع ---------- */
 const clips = {};
 function load(id) { if (!clips[id]) clips[id] = fetch('audio/' + id + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => ac.decodeAudioData(b)).catch(() => null); return clips[id]; }
+/* قراءة النصوص بصوت مسجَّل؛ صوت الهاتف احتياط فقط إن كان فيه صوت عربي (وإلا يقرأ الكلمات الإنجليزية وحدها) */
+const hasAr = () => { try { return speechSynthesis.getVoices().some((v) => /^ar/i.test(v.lang)); } catch (e) { return false; } };
+export function narrate(btn, ids, text) {
+  if (!btn) return; btn.hidden = true;
+  const tts = () => { if (S.lang === 'en' || hasAr()) { btn.hidden = false; btn.onclick = () => speak(text); } };
+  if (S.lang !== 'ar' || !ac || !ids.length) return tts();
+  (async () => { for (const id of ids) if (await load(id)) { btn.hidden = false; btn.onclick = () => { if (!S.sound) S.sound = true; voice(id, 1, 0, true); }; return; } tts(); })();
+}
+export async function playFirst(ids) { if (!ac) return; for (const id of ids) if (await load(id)) return voice(id, 1, 0, true); }
 /* نبرة لكل عبارة شارع (المرشد بصوته الأصلي) حتى لا تبدو كل الأصوات لشخص واحد */
 const PITCH = { s: [1.24, 0.82, 1.12, 0.9, 1.32, 0.78, 1.18, 0.86, 1.06, 0.94], b: [0.8, 1.16, 0.9, 1.27, 1.0, 0.85], d: [0.86, 1.14, 0.79, 1.22, 0.93, 1.07] };
 /* عبارات المواقف: طبقة عشوائية حتى تبدو لأكثر من شخص */

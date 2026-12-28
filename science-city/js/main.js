@@ -18,7 +18,7 @@ import { createNightLights } from './nightlights.js';
 import { installSurfaces } from './surface.js';
 import { Sky } from '../lib/Sky.js';
 import { buildInterior, EXPERIMENTS, quiz, q as mkq } from './labs.js';
-import { initAudio, engine, ambience, sfx, setSound, speak, sfxHook, voice, crowd, footstep, farHorn, bird, cricket, siren, carHorn } from './audio.js';
+import { initAudio, engine, ambience, sfx, setSound, speak, narrate, playFirst, sfxHook, voice, crowd, footstep, farHorn, bird, cricket, siren, carHorn } from './audio.js';
 import { UI } from './ui.js';
 import { NET, nick } from './net.js';
 import { createRide } from './ride.js';
@@ -188,7 +188,7 @@ function updateNpcs(dt) {
 function talk(n, extra) {
   const i = n._i || 0; n._i = i + 1; const line = T(n.say[i % n.say.length]);
   G.daily('talk', 1, n.id); player.emote = 'interact'; player.emoteT = 1.5;
-  UI.panel('💬 ' + T([n.ar, n.en]), (el, close) => { el.innerHTML = '<p class="qq">' + line + '</p><div class="row"><button class="btn" data-s>🔊 ' + L('استمع', 'Listen') + '</button><button class="btn pri" data-n>' + L('المزيد', 'More') + '</button></div>' + (extra || ''); el.querySelector('[data-s]').onclick = () => speak(line); el.querySelector('[data-n]').onclick = () => { close(); talk(n, extra); }; }, { cls: 'bottom' });
+  UI.panel('💬 ' + T([n.ar, n.en]), (el, close) => { el.innerHTML = '<p class="qq">' + line + '</p><div class="row"><button class="btn" data-s>' + L('استمع', 'Listen') + '</button><button class="btn pri" data-n>' + L('المزيد', 'More') + '</button></div>' + (extra || ''); narrate(el.querySelector('[data-s]'), n.id === 'rana' ? ['dr-' + (i % n.say.length + 1)] : [], line); el.querySelector('[data-n]').onclick = () => { close(); talk(n, extra); }; }, { cls: 'bottom' });
 }
 
 /* ---------- الأسرار: 20 ذرة ذهبية + كرات العلم ---------- */
@@ -217,7 +217,7 @@ const jobs = createJobs({ S, save, L, UI, sfx, scene, player, dest, reroute: () 
 function startMission(id) {
   const m = MISSIONS.find((x) => x.id === id); if (!G.missionOpen(m)) return UI.toast(L('أنجز مهمتين أولاً', 'Finish two missions first'));
   active = { m, stage: cur && cur.id === m.lab ? 1 : 0, miss: 0 }; dest.set = null; if (cur && cur.id === 'earth') resetRocks();
-  UI.closeAll(); UI.banner(T(m.title), T(m.ch)); UI.toast(T(m.story), 6000); routeT = 0; if (S.lang === 'ar') voice('m-' + (['chem', 'phys', 'bio', 'earth', 'sea'].indexOf(id) + 1), 1, 0, true); if (cur && cur.id !== m.lab) UI.toast(L('اخرج من المبنى وتوجّه إلى الموقع', 'Leave the building and head to the location'));
+  UI.closeAll(); UI.banner(T(m.title), T(m.ch)); UI.toast(T(m.story), 6000); routeT = 0; if (S.lang === 'ar') playFirst(['ms-' + mnum(id), 'm-' + mnum(id)]); if (cur && cur.id !== m.lab) UI.toast(L('اخرج من المبنى وتوجّه إلى الموقع', 'Leave the building and head to the location'));
 }
 function objective() {
   if (net.race && net.race.on) { const a = area(RACE[net.race.i]); return { text: L('السباق: ', 'Race: ') + L(a.ar, a.en) + ' (' + (net.race.i + 1) + '/' + RACE.length + ')', x: a.x, z: a.z }; }
@@ -241,13 +241,14 @@ function enter(k) {
 function exitLab() {
   UI.closeAll(); const k = cur.id; cur = null; scene.add(player.model); player.pos.copy(player.back); player.h = 0; look.yaw = player.h + Math.PI; look.pitch = 0.24; sfx('door'); if (k) S.pos = [player.pos.x, player.pos.z]; save();
 }
+const mnum = (id) => ['chem', 'phys', 'bio', 'earth', 'sea'].indexOf(id) + 1;
 function mentor(k) {
   const m = MISSIONS.find((x) => x.lab === k);
   if (!m) return;
-  if (!active || active.m !== m) { UI.panel(m.icon + ' ' + T(m.npc), (el, close) => { el.innerHTML = '<p class="qq">' + T(m.story) + '</p>' + (G.missionOpen(m) ? '<button class="btn pri" data-go>' + L(S.done[m.id] ? 'إعادة المهمة' : 'أقبل المهمة', S.done[m.id] ? 'Replay' : 'Accept mission') + '</button>' : '<p>' + L('أنجز مهمتين أولاً.', 'Finish two missions first.') + '</p>') + '<button class="btn" data-x>📚 ' + L('التجربة الكاملة في VLab', 'Full VLab experiment') + '</button>'; const g = el.querySelector('[data-go]'); if (g) g.onclick = () => { close(); startMission(m.id); mentor(k); }; el.querySelector('[data-x]').onclick = () => openVlab(m.exp); }, { cls: 'bottom' }); return; }
+  if (!active || active.m !== m) { UI.panel(m.icon + ' ' + T(m.npc), (el, close) => { el.innerHTML = '<p class="qq">' + T(m.story) + '</p><button class="btn" data-s>' + L('استمع للمهمة', 'Listen to the mission') + '</button>' + (G.missionOpen(m) ? '<button class="btn pri" data-go>' + L(S.done[m.id] ? 'إعادة المهمة' : 'أقبل المهمة', S.done[m.id] ? 'Replay' : 'Accept mission') + '</button>' : '<p>' + L('أنجز مهمتين أولاً.', 'Finish two missions first.') + '</p>') + '<button class="btn" data-x>' + L('التجربة الكاملة في VLab', 'Full VLab experiment') + '</button>'; narrate(el.querySelector('[data-s]'), ['ms-' + mnum(m.id), 'm-' + mnum(m.id)], T(m.story)); const g = el.querySelector('[data-go]'); if (g) g.onclick = () => { close(); startMission(m.id); mentor(k); }; el.querySelector('[data-x]').onclick = () => openVlab(m.exp); }, { cls: 'bottom' }); return; }
   active.stage = Math.max(active.stage, 2);
   const lines = { chem: ['ثلاث قوارير بلا بطاقات. لا تتذوق ولا تشمّ: استخدم الكواشف على الطاولة.', 'Three unlabelled bottles. Never taste or smell: use the tests on the bench.'], phys: ['المضخة متوقفة. أصلح القطع ثم احسب المقاومة المطلوبة: R = V ÷ I', 'The pump is down. Repair the break, then find R = V ÷ I.'], bio: ['ضع العينة تحت المجهر وابدأ بالعدسة الصغرى ثم الكبرى.', 'Start with the low-power objective, then go higher.'], earth: ['ست عينات متناثرة على الأرض. اجمعها كلها ثم افحصها.', 'Six samples are scattered around. Collect them all, then test them.'], sea: ['ابدأ بالبيضة: كم ملحاً تحتاج لتطفو؟', 'Start with the egg: how much salt makes it float?'] };
-  UI.panel('💬 ' + T(m.npc), (el, close) => { el.innerHTML = '<p class="qq">' + T(lines[k]) + '</p><button class="btn pri">' + L('فهمت', 'Got it') + '</button>'; el.querySelector('button').onclick = close; }, { cls: 'bottom' });
+  UI.panel('💬 ' + T(m.npc), (el, close) => { el.innerHTML = '<p class="qq">' + T(lines[k]) + '</p><div class="row"><button class="btn" data-s>' + L('استمع', 'Listen') + '</button><button class="btn pri" data-ok>' + L('فهمت', 'Got it') + '</button></div>'; narrate(el.querySelector('[data-s]'), ['mt-' + mnum(k)], T(lines[k])); el.querySelector('[data-ok]').onclick = close; }, { cls: 'bottom' });
 }
 function experiment() {
   if (S.lang === 'ar') voice(['chem', 'bio'].includes(cur && cur.id) ? 'ar-13' : 'ar-14', 1, 0, true);
