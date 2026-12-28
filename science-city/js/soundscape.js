@@ -1,7 +1,7 @@
 /* كل صوت في مكانه: الناس عند الأسواق والمحلات والتجمعات، الباص عند الباص، التكسي عند التكسي،
    الجرس عند الكنيسة والأذان عند المسجد. وفي الطيارة أو على ارتفاع لا تُسمع أصوات الشارع. */
 import { clamp } from './core.js';
-import { voice, crowd, farHorn, bird, cricket, bell, busIdle, taxiBeep, adhan } from './audio.js';
+import { voice, line, crowd, farHorn, bird, cricket, bell, busIdle, taxiBeep, adhan } from './audio.js';
 import { CHURCHES, MOSQUES } from './worship.js';
 import { area } from './data.js';
 
@@ -11,6 +11,7 @@ const MARKET = ['balad', 'theatre', 'sweifieh', 'boulevard', 'jabal', 'gardens']
 const near = (list, p) => { let best = 1e9, at = null; for (const q of list) { const d = Math.hypot(q[0] - p.x, q[1] - p.z); if (d < best) { best = d; at = q; } } return [best, at]; };
 /* العبارة لا تتكرر قبل 4 دقائق، وبين العبارة والتي بعدها فترة هدوء */
 const heard = {};
+let greetT = 4, pushT = 0, blockT = 0, last = null;
 let murmurT = -30, hornT = 40, birdT = 8, lifeT = 20, bellT = 1, adhanT = 2, busT = 1, taxiT = 15;
 
 export function soundscape(dt, o) {
@@ -18,6 +19,29 @@ export function soundscape(dt, o) {
   if (o.inside || o.airborne) { crowd(0); busIdle(0, 0); return; }
   const ears = (x, z) => { const dx = x - p.x, dz = z - p.z, d = Math.hypot(dx, dz) || 1; return [clamp(1.1 - d / 34, 0.12, 0.9), (dx * -Math.cos(yaw) + dz * Math.sin(yaw)) / d * 0.8]; };
   const vol = (d, r) => clamp(1 - d / r, 0, 1), muffle = player.inCar ? 0.5 : 1;
+
+  /* مواقف بينك وبين الناس: ترحيب، دفشة، وتسكير الشارع */
+  if (talk) {
+    const moved = last ? Math.hypot(p.x - last.x, p.z - last.z) / Math.max(dt, 0.001) : 0; last = { x: p.x, z: p.z };
+    greetT -= dt; pushT -= dt;
+    if (!player.inCar) {
+      let who = null, ped = null, wd = 4.5;
+      for (const q of peds) { if (!q.g.visible) continue; const d = Math.hypot(q.g.position.x - p.x, q.g.position.z - p.z); if (d < wd) { wd = d; who = q.g.position; ped = q; } }
+      for (const l of loiterers) { const d = Math.hypot(l.spot.x - p.x, l.spot.z - p.z); if (d < wd) { wd = d; who = l.spot; ped = null; } }
+      if (who && wd < 0.9 && moved > 0.8 && moved < 30 && pushT < 0) {
+        pushT = 5; if (ped) ped.dodge = 0.7; /* ينزاح جانباً */
+        if (line(['u-1', 'u-2', 'u-3'], ...ears(who.x, who.z)) && Math.random() < 0.4) setTimeout(() => line(['u-4'], ...ears(who.x, who.z)), 3200);
+      } else if (who && wd > 1.2 && greetT < 0 && line(['g-1', 'g-2', 'g-3', 'g-4', 'g-5', 'g-6'], ...ears(who.x, who.z))) greetT = 30;
+    }
+    let stuck = null;
+    if (moved < 1) for (const v of vehicles) {
+      if (v.state !== 'ai' || Math.hypot(v.vx, v.vz) > 0.6) continue;
+      const dx = p.x - v.x, dz = p.z - v.z, d = Math.hypot(dx, dz);
+      if (d > 1.5 && d < 11 && (dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw)) / d > 0.8) { stuck = v; break; }
+    }
+    blockT = stuck ? blockT + dt : Math.min(0, blockT + dt);
+    if (blockT > 2.5 && line(['x-1', 'x-2', 'x-3', 'x-4', 'x-5'], ...ears(stuck.x, stuck.z))) { blockT = -18; farHorn(0.8); }
+  }
 
   /* همهمة الناس: فقط وأنت قريب من تجمّع، دقّة قصيرة (7 ثوانٍ) ثم هدوء طويل */
   let folk = 0; for (const l of loiterers) if (Math.hypot(l.spot.x - p.x, l.spot.z - p.z) < 12) folk++;
@@ -49,7 +73,7 @@ export function soundscape(dt, o) {
   let said = false;
   if (bus && bd < 12) said = say(set('n', 2), ...ears(bus.x, bus.z));
   else if (taxi && td < 8) said = say(['k-1'], ...ears(taxi.x, taxi.z));
-  else if (who && !player.inCar) { const vendor = MARKET.some((id) => { const a = area(id); return Math.hypot(a.x - p.x, a.z - p.z) < 120; }) && night < 0.6 && Math.random() < 0.4; said = say(vendor ? set('v', 6) : set('p', 8), ...ears(who.x, who.z)); }
+  else if (who && wd > 4.5 && !player.inCar) { const vendor = MARKET.some((id) => { const a = area(id); return Math.hypot(a.x - p.x, a.z - p.z) < 120; }) && night < 0.6 && Math.random() < 0.4; said = say(vendor ? set('v', 6) : set('p', 8), ...ears(who.x, who.z)); }
   else if (car && player.inCar && o.green && cd < 7 && Math.abs(player.carV) < 2) said = say(['d-4'], ...ears(car.x, car.z));
   lifeT = said ? 70 + Math.random() * 60 : 4;
 }
