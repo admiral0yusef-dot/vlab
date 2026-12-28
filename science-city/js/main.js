@@ -664,7 +664,7 @@ function updateRemotes(dt) {
       const d = CARS.find((c) => c.id === p.car) || CARS[0], ck = [p.v || d.type, p.v ? p.k : p.paint].join();
       if (!r.cars[ck]) { r.cars[ck] = remoteCar(p, d); r.g.add(r.cars[ck]); }
       if (r.c !== r.cars[ck]) { if (r.c) r.c.visible = false; r.c = r.cars[ck]; }
-      r.c.visible = true; r.c.rotation.y = p.h; if (r.c.userData.model) setDetail(r.c, away > 45 ? 'far' : 'lo');
+      r.c.visible = true; r.c.rotation.y = p.h; if (r.c.userData.model) setDetail(r.c, 'lo');
     } else if (r.c) r.c.visible = false;
     if (p.fly && !r.pl) { r.pl = makePlane(); r.pl.rotation.order = 'YXZ'; r.g.add(r.pl); }
     if (r.pl) { r.pl.visible = !!p.fly; r.pl.rotation.y = p.h; if (p.fly) r.pl.userData.prop.rotation.z += dt * 40; }

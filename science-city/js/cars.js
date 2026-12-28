@@ -715,10 +715,11 @@ export function openDoor(car, k) { const u = car.userData; if (u.model) { u.door
 const parked = new Map();
 export function parkedGeometry(type) {
   if (parked.has(type)) return parked.get(type);
-  const F = null, G = carGeos(type, true), s = spec(type), list = []; /* المركونة: هيكل سليم مرسوم، لأن التبسيط الشديد للمجسمات كان يظهرها مكسّرة */
+  const F = modelGeos(type, 'lo'), G = carGeos(type, true), s = spec(type), list = []; /* نفس مجسم السيارة المتحركة حتى لا يتغير شكلها */
   const take = (g, pm, col, rg, mt) => { const x = g.clone(); const n = x.attributes.position.count; const P = new Float32Array(n).fill(pm); x.setAttribute('pm', new THREE.BufferAttribute(P, 1)); if (col !== undefined) { _c.set(col); const a = x.attributes.color; for (let i = 0; i < n; i++) a.setXYZ(i, _c.r, _c.g, _c.b); } if (rg !== undefined) { const a = x.attributes.rm; for (let i = 0; i < n; i++) a.setXY(i, rg, mt); } list.push(x); return x; };
   if (F) {
     for (const n in F.body) if (F.body[n].index.count) take(F.body[n], n === 'paint' ? 1 : 0);
+    for (const [d, piv] of [[F.door, F.pivot], [F.door2, F.pivot2]]) for (const n in d) if (d[n].index.count) take(d[n], n === 'paint' ? 1 : 0).translate(piv.x, piv.y, piv.z);
     F.wheels.forEach((p, i) => { const x = take(F.wheel, 0); if (i % 2) x.rotateY(Math.PI); x.translate(p.x, p.y, p.z); });
   } else {
     take(G.paint, 1, 0xffffff, 0.32, 0.55); take(G.body, 0); take(G.glass, 0, 0x26343f, 0.08, 0.6); take(G.head, 0, undefined, 0.2, 0.3); take(G.tail, 0, undefined, 0.2, 0.3);
@@ -735,7 +736,7 @@ export function parkedGeometry(type) {
 const plated = new Map();
 export function parkedPlates(type) {
   if (plated.has(type)) return plated.get(type);
-  const F = null;
+  const F = modelGeos(type, 'lo');
   if (F) { const g = modelSigns(type, F).decos[type.length % 4]; plated.set(type, g); return g; }
   const G = carGeos(type, true), s = G.s, a = GB(), c = PLATE(type.length % 4, !!(s.public || s.bus));
   const zf = s.L + 0.03, zb = -s.L - 0.026, y = G.P.botAt(s.L) + 0.18, yr = s.bed ? 0.9 : G.P.botAt(-s.L) + 0.3, pw = 0.32, ph = 0.15;

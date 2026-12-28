@@ -828,7 +828,7 @@ export function updateVehicles(dt) {
     if (d < 70) damageSmoke(v, dt);
     v.m.visible = d < 330;
     const u = v.m.userData; u.driven = P.inCar && v === P.veh;
-    if (u.model) { if (u.driven) { if (u.model.level !== 'hi') useHi(v.m); } else if (d > (u.model.level === 'far' ? 55 : 65)) setDetail(v.m, 'far'); else setDetail(v.m, 'lo'); }
+    if (u.model) { if (u.driven) { if (u.model.level !== 'hi') useHi(v.m); } else setDetail(v.m, 'lo'); }
   }
   if (police) drivePolice(dt);
   /* اصطدام المركبات ببعضها */
