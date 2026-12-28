@@ -5,7 +5,7 @@ import { buildWorld, BOUNDS, EDGES, terrainH, groundY, edgesNear, nearestRoad, s
 import { makeHuman, animHuman, CHAR_KEYS } from './actors.js';
 import { makeCar, repairCar, setDetail } from './cars.js';
 import { initRadio, setInCar as radioInCar, show as radioShow, seek as radioSeek, syncSound } from './radio.js';
-import { initVehicles, updateVehicles, playerDrive, carAction, nearTarget, summon, setOwn, repairOwn, leaveAll, busy, slow, autoMove, hopIn, ejectDriver, pushOut, vehicles, peds, trafficNear, ownCar, propList, spawnAt } from './vehicles.js';
+import { initVehicles, updateVehicles, playerDrive, carAction, nearTarget, summon, setOwn, repairOwn, leaveAll, busy, slow, autoMove, hopIn, ejectDriver, pushOut, vehicles, peds, trafficNear, ownCar, propList, spawnAt, rollWheels } from './vehicles.js';
 import { loadModels } from './models.js';
 import { initSecrets, updateSecrets, secretNear, secretUse, flying, flyStep, flyCamera, stopFlight, makePlane, flyYaw } from './secret.js';
 import { makeEnv } from './gfx.js';
@@ -685,6 +685,7 @@ const MSG = { hi: ['👋 مرحباً', '👋 Hello'], come: ['📍 تعالوا
 NET.on = (m, p) => {
   if (m.t === 'left') { drop(m.from); Voice.drop(m.from); return refreshMulti(); }
   if (m.t === 'status' || m.t === 'hostnow') return refreshMulti();
+  if (m.t === 'claimed') { Voice.setRoom(true); teamHud(); return refreshMulti(); }
   if (!p) return;
   if (m.t === 'rtc') return Voice.signal(m);
   if (m.t === 'micoff' && m.from === NET.hostId) { if (Voice.on) { Voice.off(); UI.toast(L('المضيف أطفأ المايكات', 'The host turned microphones off')); } return; }
@@ -714,7 +715,7 @@ function updateRemotes(dt) {
       const d = CARS.find((c) => c.id === p.car) || CARS[0], ck = [p.v || d.type, p.v ? p.k : p.paint].join();
       if (!r.cars[ck]) { r.cars[ck] = remoteCar(p, d); r.g.add(r.cars[ck]); }
       if (r.c !== r.cars[ck]) { if (r.c) r.c.visible = false; r.c = r.cars[ck]; }
-      r.c.visible = true; r.c.rotation.y = p.h; if (r.c.userData.model) setDetail(r.c, 'lo');
+      r.c.visible = true; r.c.rotation.y = p.h; rollWheels(r.c, p.vs || 0, dt, clamp((p.yr || 0) * 0.35, -0.5, 0.5)); if (r.c.userData.model) setDetail(r.c, 'lo');
     } else if (r.c) r.c.visible = false;
     if (p.fly && !r.pl) { r.pl = makePlane(); r.pl.rotation.order = 'YXZ'; r.g.add(r.pl); }
     if (r.pl) { r.pl.visible = !!p.fly; r.pl.rotation.y = p.h; if (p.fly) r.pl.userData.prop.rotation.z += dt * 40; }
@@ -807,7 +808,7 @@ function openMulti() {
       on('[data-new]', () => { Voice.reset(); NET.open = false; NET.create(); Voice.setRoom(true); multiDraw(); teamHud(); });
       on('[data-pub]', () => { Voice.reset(); NET.open = true; NET.create(); NET.advertise(); multiDraw(); teamHud(); });
       on('[data-join]', () => { Voice.reset(); if (!NET.join(el.querySelector('[data-code]').value)) UI.toast(L('الرمز 6 خانات', 'The code has 6 characters')); multiDraw(); teamHud(); });
-      on('[data-r]', (b) => { Voice.reset(); NET.join(b.dataset.r); multiDraw(); teamHud(); });
+      on('[data-r]', (b) => { Voice.reset(); NET.join(b.dataset.r, true); multiDraw(); teamHud(); });
       on('[data-copy]', () => { const u = location.origin + location.pathname + '?room=' + NET.room; navigator.clipboard && navigator.clipboard.writeText(u).then(() => UI.toast(L('نُسخ الرابط', 'Link copied')), () => UI.toast(u)); });
       on('[data-say]', (b) => { NET.send('say', { k: b.dataset.say }); UI.toast(T(MSG[b.dataset.say])); });
       on('[data-team]', (b) => { net.team = b.dataset.team; multiDraw(); });

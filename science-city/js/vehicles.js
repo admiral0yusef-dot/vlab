@@ -77,6 +77,8 @@ function pose(v, dt, roll) {
 }
 function spin(v, vf, dt, steer) { const bm = v.m.userData.blur, fast = Math.min(0.9, Math.max(0, (Math.abs(vf) - 4) / 9)); if (bm) bm.opacity = fast; for (const w of v.m.userData.wheels) { if (w.disc) w.disc.visible = fast > 0.02; w.spin.rotation.x += vf * dt / v.m.userData.r; if (w.front) w.steer.rotation.y = lerp(w.steer.rotation.y, steer || 0, Math.min(1, dt * 10)); } const md = v.m.userData.model; if (md) md.steer.rotation.z = lerp(md.steer.rotation.z, -(steer || 0) * 3, Math.min(1, dt * 10)); }
 
+export const rollWheels = (m, vf, dt, steer) => spin({ m }, vf, dt, steer);
+
 /* ---------- دفعة الاصطدام (فيزياء مستوية) ---------- */
 function bounce(v, cx, cz, nx, nz, e) {
   const rx = cx - v.x, rz = cz - v.z, px = rz, pz = -rx, vn = (v.vx + v.w * px) * nx + (v.vz + v.w * pz) * nz;
@@ -839,6 +841,8 @@ export function updateVehicles(dt) {
   for (const a of active) for (const b of vehicles) if (a !== b && !(active.includes(b) && vehicles.indexOf(b) < vehicles.indexOf(a))) hitPair(a, b);
   const ghosts = E.ghosts ? E.ghosts() : [];
   for (const a of active) for (const g of ghosts) hitGhost(a, g);
+  /* سيارة السير أو المركونة لا تبقى داخل سيارة الزميل: تنصدم وتنزاح */
+  for (const v of vehicles) { if (active.includes(v) || v.state === 'held' || v.state === 'police') continue; for (const g of ghosts) if (overlap(v, g) > 0.06) { wake(v); hitGhost(v, g); if (v.state === 'parked' || v.state === 'loose') pose(v, 1); } }
   separate(me);
   for (const v of active) { hitProps(v); if (v.state === 'player') { pose(v, 0); P.pos.set(v.x, v.y, v.z); } }
   updateProps(dt); manageProps(dt); updateOwners(dt); updatePeds(dt); updateBubbles(dt); animateShakes(dt);

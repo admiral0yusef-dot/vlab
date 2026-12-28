@@ -27,14 +27,16 @@ export const NET = {
   me: (() => { try { let v = sessionStorage.getItem('sc_pid'); if (!v) { v = rid(10); sessionStorage.setItem('sc_pid', v); } return v; } catch (e) { return rid(10); } })(),
   room: null, host: false, hostId: null, peers: {}, blocked: {}, status: 'off', link: null, lobby: null, rooms: {}, open: true,
   info: () => ({}), on: () => {},
-  create() { this.leave(); this.room = rid(6); this.host = true; this.hostId = this.me; this._start(); },
-  join(code) { code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 6) return false; this.leave(); this.room = code; this.host = false; this.hostId = null; this._start(); return true; },
+  create() { this.leave(); this.byCode = false; this.room = rid(6); this.host = true; this.hostId = this.me; this._start(); },
+  join(code, pub) { code = String(code || '').toUpperCase().replace(/[^A-Z0-9]/g, ''); if (code.length !== 6) return false; this.leave(); this.room = code; this.host = false; this.hostId = null; this.byCode = !pub; this._since = Date.now(); this._start(); return true; },
   _start() {
     this.link = new Link('sc-' + this.room, (m) => this._msg(m), (s) => { this.status = s; this.on({ t: 'status' }); });
     this._beat = setInterval(() => this._tick(), 2000); setTimeout(() => this._tick(), 300);
   },
   _tick() {
-    if (!this.room) return; this.send('hello', Object.assign({ host: this.host }, this.info()));
+    if (!this.room) return; /* غرفة دُخلت بكتابة الرمز ولم ينشئها أحد: أصغر معرّف يصير مضيفها، وتكون غرفة أصحاب */
+    if (this.byCode && !this.host && !this.hostId && Date.now() - this._since > 5000 && Object.keys(this.peers).concat(this.me).sort()[0] === this.me) { this.host = this.claimed = true; this.hostId = this.me; this.on({ t: 'claimed' }); }
+    this.send('hello', Object.assign({ host: this.host, claimed: !!this.claimed }, this.info()));
     const now = Date.now(); for (const id in this.peers) if (now - this.peers[id].seen > 9000) { delete this.peers[id]; this.on({ t: 'left', from: id }); }
     if (!this.host && this.hostId && !this.peers[this.hostId]) { const ids = Object.keys(this.peers).concat(this.me).sort(); if (ids[0] === this.me) { this.host = true; this.hostId = this.me; this.on({ t: 'hostnow' }); } }
     if (this.host && this.open && this.lobby && Object.keys(this.peers).length < 8) this.lobby.send({ t: 'room', room: this.room, n: Object.keys(this.peers).length + 1, name: this.info().name });
@@ -43,7 +45,7 @@ export const NET = {
     if (this.blocked[m.from]) return;
     let p = this.peers[m.from]; if (!p) { if (Object.keys(this.peers).length >= 8) return; p = this.peers[m.from] = { id: m.from }; }
     p.seen = Date.now();
-    if (m.t === 'hello') { Object.assign(p, { name: String(m.name || '').slice(0, 24), char: m.char | 0, coat: m.coat | 0, car: m.car, paint: m.paint | 0, team: m.team === 'b' ? 'b' : 'r' }); if (m.host) this.hostId = m.from; }
+    if (m.t === 'hello') { Object.assign(p, { name: String(m.name || '').slice(0, 24), char: m.char | 0, coat: m.coat | 0, car: m.car, paint: m.paint | 0, team: m.team === 'b' ? 'b' : 'r' }); if (m.host) { if (this.claimed && (!m.claimed || m.from < this.me)) this.host = this.claimed = false; if (!this.claimed) this.hostId = m.from; } }
     if (m.t === 'bye') delete this.peers[m.from];
     this.on(m, p);
   },
@@ -52,5 +54,5 @@ export const NET = {
   stopListen() { if (this.lobby && !this.host) { this.lobby.close(); this.lobby = null; } },
   advertise() { if (!this.lobby) this.lobby = new Link('sc-lobby', () => {}, () => {}); },
   block(id) { this.blocked[id] = 1; delete this.peers[id]; this.on({ t: 'left', from: id }); },
-  leave() { if (this.link) { this.send('bye'); this.link.close(); } if (this.lobby) { this.lobby.close(); this.lobby = null; } clearInterval(this._beat); this.link = null; this.room = null; this.peers = {}; this.host = false; this.status = 'off'; }
+  leave() { if (this.link) { this.send('bye'); this.link.close(); } if (this.lobby) { this.lobby.close(); this.lobby = null; } clearInterval(this._beat); this.link = null; this.room = null; this.peers = {}; this.host = this.claimed = this.byCode = false; this.hostId = null; this.status = 'off'; }
 };
