@@ -37,11 +37,8 @@ export function createLaw({ player, S, save, UI, L, W, POIS, signalGreen, gameT,
 
   function hurt() {
     if (open || rest > 0) return;
-    stop();
-    const hosp = POIS.filter((p) => p.k === 'hosp').sort((a, b) => Math.hypot(a.x - player.pos.x, a.z - player.pos.z) - Math.hypot(b.x - player.pos.x, b.z - player.pos.z))[0];
-    const name = L(hosp.ar, hosp.en || hosp.ar);
-    card('🚑', L('حادث قوي!', 'Hard crash!'), L('الحمد لله على السلامة. تحب ناخدك على أقرب مستشفى؟', 'Glad you are safe. Go to the nearest hospital?'),
-      [[L('🏥 على المستشفى (‎−10 🪙)', '🏥 To hospital (−10 🪙)'), () => { close(); pay(10); repair(); save(); goTo(hosp.x, hosp.z); UI.toast(L('وصلت ' + name + '. سلامتك! وسيارتك تصلّحت', 'At ' + name + '. Get well! Your car is repaired'), 4500); }], [L('أنا منيح، كمّل', 'I am fine'), close]]);
+    rest = 8;
+    UI.toast(L('حادث قوي! الحمد لله على السلامة، سوق على مهلك', 'Hard crash! Drive carefully'), 3500);
   }
 
   /* قطع الإشارة: السيارة تعبر خط الوقوف (8 م قبل العقدة) والضوء أحمر */

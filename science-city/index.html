@@ -166,6 +166,9 @@ body.playing.driving #speed{flex-direction:row!important;gap:6px;align-items:cen
 #objText{font-size:12px;line-height:1.45}#locText{font-size:10.5px;margin-top:2px;padding-top:2px}#objDist{font-size:11px}
 #obj .btn{min-height:30px;font-size:11px;padding:2px 10px;margin:3px 0 0;align-self:flex-start;background:#1b2a4a99}
 #obj.min>:not(b){display:none!important}
+#obj.min{padding:3px 10px}#obj.min b::before{content:'';}
+#obj #bAuto,#obj #bGo{position:static;transform:none;left:auto;bottom:auto;align-self:stretch;margin:5px 0 0;padding:6px 10px;font-size:12px;border-width:1px;border-radius:18px;pointer-events:auto;text-shadow:none}
+#obj.min>#bAuto.on:not([hidden]){display:block!important}
 body.playing.driving #locText{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @media (max-height:520px){
 html[dir] #obj{left:8px;right:auto;top:calc(6px + env(safe-area-inset-top));max-width:210px}
@@ -228,7 +231,7 @@ html[dir] #team{left:8px;right:auto;top:calc(10px + env(safe-area-inset-top));pa
 </script>
 <div id="start" hidden></div>
 <div class="hud glass" id="top"><span id="lv"></span><span id="xpw"><div id="xpbar"></div></span><span id="stars"></span><span id="coins"></span></div>
-<div class="hud glass" id="obj"><b data-ar="📍 هدفك" data-en="📍 Your goal"></b><span id="objText"></span><span id="objDist"></span><span id="locText"></span></div>
+<div class="hud glass min" id="obj"><b data-ar="المهمة" data-en="Mission"></b><span id="objText"></span><span id="objDist"></span><span id="locText"></span></div>
 <div class="hud" id="miniw"><canvas id="mini" width="150" height="150"></canvas></div>
 <div class="hud" id="mzoom"><button class="rb" id="mzOut" aria-label="تصغير الخريطة">−</button><button class="rb" id="mzIn" aria-label="تكبير الخريطة">+</button></div>
 <button id="team" class="glass" hidden></button>

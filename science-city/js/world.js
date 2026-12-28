@@ -207,9 +207,10 @@ export function addSolid(x, z, hw, hd, ang) {
 }
 function gridAdd(s, r) { for (let i = Math.floor((s.x - r) / CELL); i <= Math.floor((s.x + r) / CELL); i++) for (let j = Math.floor((s.z - r) / CELL); j <= Math.floor((s.z + r) / CELL); j++) { const k = ik(i, j); let l = grid.get(k); if (!l) grid.set(k, (l = [])); l.push(s); } }
 export function collide(pos, rad) {
-  let hit = false, road; const a = grid.get(ik(Math.floor(pos.x / CELL), Math.floor(pos.z / CELL))); if (!a) return false;
+  let hit = false, road, high; const a = grid.get(ik(Math.floor(pos.x / CELL), Math.floor(pos.z / CELL))); if (!a) return false;
   for (const o of a) {
     if (o.top !== undefined && pos.y !== undefined && pos.y > o.top) continue;
+    if (o.top === undefined && pos.y !== undefined) { if (high === undefined) high = pos.y - terrainH(pos.x, pos.z) > 3.2; if (high) continue; } /* فوق الجسر: لا حيطان من تحته */
     if (road === undefined) road = roadDist(pos.x, pos.z); if (road < -0.5) continue; /* داخل الإسفلت لا يوجد حائط مخفي */
     if (o.r) { const dx = pos.x - o.x, dz = pos.z - o.z, d = Math.hypot(dx, dz), m = o.r + rad; if (d < m && d > 1e-3) { pos.x = o.x + dx / d * m; pos.z = o.z + dz / d * m; hit = true; } continue; }
     const dx = pos.x - o.x, dz = pos.z - o.z, lx = dx * o.c - dz * o.s, lz = dx * o.s + dz * o.c, px = o.hw + rad - Math.abs(lx), pz = o.hd + rad - Math.abs(lz);
@@ -250,7 +251,7 @@ export function deckNear(x, z, y) {
 
 /* ---------- عوائق قريبة: أشجار وأعمدة وسيارات مركونة ---------- */
 const OC = 10, ocell = new Map(), okey = (i, j) => (i + 4000) * 10000 + j + 4000;
-function addObst(t, o) { o.alive = true; const k = okey(Math.floor(o.x / OC), Math.floor(o.z / OC)); let l = ocell.get(k); if (!l) ocell.set(k, (l = [])); l.push(o); (t.obs || (t.obs = [])).push([k, o]); }
+function addObst(t, o) { o.alive = true; o.t = t; const k = okey(Math.floor(o.x / OC), Math.floor(o.z / OC)); let l = ocell.get(k); if (!l) ocell.set(k, (l = [])); l.push(o); (t.obs || (t.obs = [])).push([k, o]); }
 function dropObst(t) { for (const [k, o] of t.obs || []) { o.alive = false; const l = ocell.get(k); if (l) { const i = l.indexOf(o); if (i >= 0) l.splice(i, 1); } } t.obs = null; }
 export function obstacles(x, z) { const out = [], i = Math.floor(x / OC), j = Math.floor(z / OC); for (let a = -1; a <= 1; a++) for (let b = -1; b <= 1; b++) { const l = ocell.get(okey(i + a, j + b)); if (l) for (const o of l) if (o.alive) out.push(o); } return out; }
 const _m = new THREE.Matrix4(), _r = new THREE.Matrix4(), _ax = new THREE.Vector3();
@@ -262,7 +263,54 @@ export function shake(o, k, dx, dz) {
   if (!o.meshes || o.shaking) return; o.shaking = true;
   shakes.push({ o, t: 0, k: Math.min(1, k / 8) * (o.kind === 'tree' ? 0.09 : 0.035), dx, dz, base: o.meshes.map((m) => { const x = new THREE.Matrix4(); m.getMatrixAt(o.i, x); return x; }) });
 }
+/* تكسير: يُقتطع العمود أو الشجرة من رسم القطعة ثم يقع باتجاه الصدمة */
+const falls = [], _p = new THREE.Vector3();
+function cutTris(mesh, inside) {
+  if (mesh.geometry.index) { const g = mesh.geometry.toNonIndexed(); mesh.geometry = g; }
+  const g = mesh.geometry, P = g.attributes.position; mesh.updateMatrix();
+  const hit = [];
+  for (let i = 0; i + 2 < P.count; i += 3) { let ok = true; for (let k = 0; k < 3 && ok; k++) { _p.fromBufferAttribute(P, i + k).applyMatrix4(mesh.matrix); ok = inside(_p); } if (ok) hit.push(i); }
+  if (!hit.length) return null;
+  const out = new THREE.BufferGeometry();
+  for (const name of Object.keys(g.attributes)) { const A = g.attributes[name], n = A.itemSize, a = new A.array.constructor(hit.length * 3 * n); hit.forEach((i, j) => a.set(A.array.subarray(i * n, (i + 3) * n), j * 3 * n)); out.setAttribute(name, new THREE.BufferAttribute(a, n, A.normalized)); }
+  for (const i of hit) for (let k = 1; k < 3; k++) P.setXYZ(i + k, P.getX(i), P.getY(i), P.getZ(i)); /* المثلث يصير نقطة فيختفي */
+  P.needsUpdate = true; out.applyMatrix4(mesh.matrix);
+  return out;
+}
+export function smash(o, dx, dz) {
+  const t = o.t, root = t && t.det; if (!root || !o.alive) return false;
+  const y0 = o.y - 0.4, C = o.cut || o;
+  const inside = (p) => { if (p.y < y0 || p.y > o.y + 9) return false; let ex = p.x - C.x, ez = p.z - C.z; if (o.arm) { const ax = o.arm[0], az = o.arm[1], k = clamp((ex * ax + ez * az) / (ax * ax + az * az || 1), 0, 1); ex -= ax * k; ez -= az * k; } return ex * ex + ez * ez < (C.R || 0.95) ** 2; };
+  const parts = [], meshes = [];
+  root.traverse((m) => { if (m.isInstancedMesh || m.isMesh || m.isSprite) meshes.push(m); });
+  for (const m of meshes) {
+    if (m.userData.fallen) continue;
+    if (m.isInstancedMesh) {
+      for (let i = 0; i < m.count; i++) { m.getMatrixAt(i, _m); const e = _m.elements; if (Math.abs(e[12] - o.x) > 0.35 || Math.abs(e[14] - o.z) > 0.35 || !e[0] && !e[1] && !e[2]) continue;
+        const c = new THREE.Mesh(m.geometry, m.material); c.userData.shared = 1; _m.decompose(c.position, c.quaternion, c.scale); parts.push(c);
+        _r.makeScale(0, 0, 0); m.setMatrixAt(i, _r); m.instanceMatrix.needsUpdate = true; }
+    } else if (!m.parent || !m.parent.userData.poles) { if (m.position.y !== 0 && inside(m.position)) parts.push(m); } /* عدسات الإشارة واللوحات قطعة كاملة، والشارع والمباني لا تُلمس */
+    else { const g = cutTris(m, inside); if (g) { const c = new THREE.Mesh(g, m.material); c.castShadow = m.castShadow; parts.push(c); } }
+  }
+  if (!parts.length) return false;
+  o.alive = false;
+  const pivot = new THREE.Group(); pivot.position.set(o.x, o.y, o.z);
+  for (const c of parts) { if (c.parent) c.parent.remove(c); c.position.x -= o.x; c.position.y -= o.y; c.position.z -= o.z; c.userData.fallen = 1; pivot.add(c); }
+  root.add(pivot);
+  const d = Math.hypot(dx, dz) || 1;
+  falls.push({ pivot, ax: new THREE.Vector3(dz / d, 0, -dx / d), a: 0, w: 1.2, t: 0, end: o.kind === 'tree' ? 1.42 : 1.5 });
+  if (root.userData.lamps) root.userData.lamps = root.userData.lamps.filter((l) => Math.hypot(l[0] - o.x, l[2] - o.z) > 2.6);
+  return true;
+}
+function animateFalls(dt) {
+  for (let n = falls.length - 1; n >= 0; n--) {
+    const q = falls[n]; q.t += dt;
+    if (q.a < q.end) { q.w += 5.5 * dt; q.a = Math.min(q.end, q.a + q.w * dt); q.pivot.quaternion.setFromAxisAngle(q.ax, q.a); }
+    if (q.t > 20 || !q.pivot.parent) { if (q.pivot.parent) q.pivot.parent.remove(q.pivot); falls.splice(n, 1); }
+  }
+}
 export function animateShakes(dt) {
+  animateFalls(dt);
   for (let n = shakes.length - 1; n >= 0; n--) {
     const q = shakes[n], o = q.o; q.t += dt; const done = q.t > 1.7 || !o.alive, a = done ? 0 : q.k * Math.exp(-2.4 * q.t) * Math.sin(17 * q.t);
     _ax.set(q.dz, 0, -q.dx).normalize(); _r.makeRotationAxis(_ax, a);
@@ -472,7 +520,7 @@ export function buildWorld(scene, quality) {
     /* إشارات ضوئية عند التقاطعات الرئيسية */
     for (const n of t.n) { if (n.e.length < 3 || n.off > 0.3 || n.ring) continue; const arms = n.e.filter((e) => e.c <= 3 && !e.tunnel && e.len > 9); if (arms.length < 3 || arms.some((e) => e.one && e.w < 9 && e.c > 2) || W.signals.some((s) => Math.hypot(s.n.x - n.x, s.n.z - n.z) < 70)) continue;
       const sig = { n, phase: (n.i * 7) % 16, lamps: [], t };
-      arms.slice(0, 4).forEach((e) => { const m = e.a === n ? e.b : e.a, dx = (m.x - n.x) / e.len, dz = (m.z - n.z) / e.len, spot = curbSpot(n, dx, dz, e.w); if (spot) { const [x, z, off] = spot, y = terrainH(x, z); sig.lamps.push({ ...trafficLight(g, fx, signM, x, y, z, Math.atan2(dx, dz), Math.max(1.6, Math.min(6, Math.abs(off) - e.w / 4)), off < 0), axis: Math.abs(dx) > Math.abs(dz) ? 0 : 1 }); addObst(t, { kind: 'pole', x, y, z, r: 0.15 }); }
+      arms.slice(0, 4).forEach((e) => { const m = e.a === n ? e.b : e.a, dx = (m.x - n.x) / e.len, dz = (m.z - n.z) / e.len, spot = curbSpot(n, dx, dz, e.w); if (spot) { const [x, z, off] = spot, y = terrainH(x, z); sig.lamps.push({ ...trafficLight(g, fx, signM, x, y, z, Math.atan2(dx, dz), Math.max(1.6, Math.min(6, Math.abs(off) - e.w / 4)), off < 0), axis: Math.abs(dx) > Math.abs(dz) ? 0 : 1 }); const al = Math.max(1.6, Math.min(6, Math.abs(off) - e.w / 4)) * (off < 0 ? -1 : 1), ay = Math.atan2(dx, dz); addObst(t, { kind: 'pole', x, y, z, r: 0.15, arm: [Math.cos(ay) * al, -Math.sin(ay) * al] }); }
         for (let q = -e.w / 2 + 0.5; q < e.w / 2 - 0.3; q += 0.9) { const at_ = (s2, o2) => { const px = n.x + dx * s2 - dz * o2, pz = n.z + dz * s2 + dx * o2; return [px, terrainH(px, pz) + 0.36, pz]; }; mark.quadT(at_(5.4, q), at_(7.4, q), at_(7.4, q + 0.45), at_(5.4, q + 0.45), 4, [0.93, 0.93, 0.9]); }
         { const wx = n.x + dx * 6.4 + dz * (e.w / 2 + 0.8), wz = n.z + dz * 6.4 - dx * (e.w / 2 + 0.8); if (roadDist(wx, wz) > 0.2 && free(wx, wz, 0.5)) { const wy = terrainH(wx, wz); postSign(g, fx, signM, 'walk', wx, wy, wz, Math.atan2(dx, dz)); addObst(t, { kind: 'pole', x: wx, y: wy, z: wz, r: 0.1 }); } } });
       W.signals.push(sig); }
@@ -501,13 +549,13 @@ export function buildWorld(scene, quality) {
         const cross = n.e.filter((q) => q !== e && q.name && q.name !== e.name && q.c <= 3);
         if (cross.length && nd < (low ? 1 : 3)) {
           const rows = []; for (const q of cross) { const f = q.a === n ? q.b : q.a, turn = Math.atan2(dx * (f.z - n.z) - dz * (f.x - n.x), dx * (f.x - n.x) + dz * (f.z - n.z)), name = NAMES[q.name][0] || NAMES[q.name][1], d = turn > 0.5 ? 1 : turn < -0.5 ? -1 : 0; if (!rows.some((r) => r[0] === name)) rows.push([name, d]); }
-          const x = n.x - dx * 12 - dz * (off + 1), z = n.z - dz * 12 + dx * (off + 1); if (roadDist(x, z) > 0.4 && free(x, z, 1.4)) { nd++; const y = terrainH(x, z); directionBoard(g, fx, signM, rows, x, y, z, yaw); for (const q of [-1.25, 1.25]) addObst(t, { kind: 'pole', x: x + Math.cos(yaw) * q, y, z: z - Math.sin(yaw) * q, r: 0.12 }); }
+          const x = n.x - dx * 12 - dz * (off + 1), z = n.z - dz * 12 + dx * (off + 1); if (roadDist(x, z) > 0.4 && free(x, z, 1.4)) { nd++; const y = terrainH(x, z); directionBoard(g, fx, signM, rows, x, y, z, yaw); for (const q of [-1.25, 1.25]) addObst(t, { kind: 'pole', x: x + Math.cos(yaw) * q, y, z: z - Math.sin(yaw) * q, r: 0.12, cut: { x, z, R: 2.1 } }); }
         } else if (ns < (low ? 2 : 5) && e.len > 24) {
           const x = m.x + dx * 8 - dz * off, z = m.z + dz * 8 + dx * off; if (roadDist(x, z) > 0.3 && free(x, z, 0.6)) { ns++; const y = terrainH(x, z); postSign(g, fx, signM, e.c <= 1 ? '80' : e.c === 2 ? '60' : '40', x, y, z, yaw); addObst(t, { kind: 'pole', x, y, z, r: 0.1 }); }
         }
       }
     }
-    mergeStatic(fx, new Set());
+    mergeStatic(fx, new Set()); fx.userData.poles = true;
     for (const [B, m] of [[road, W.roadMat], [walk, walkMat], [mark, paint], [roof, roofMat], [shop, W.wallMats[3]], [door, doorM], [step, roofMat]]) if (B.n) { const q = B.mesh(m); q.receiveShadow = !low; if (B === shop || B === roof) q.castShadow = !low; g.add(q); }
     inst(g, tankG, tankM, tank); inst(g, solG, solM, sol);
     const trees = (list, meshes, dy, r) => list.forEach((p, i) => addObst(t, { kind: 'tree', x: p[0], z: p[2], y: p[1] - dy * p[4], r, meshes, i }));

@@ -11,6 +11,10 @@ const MARKET = ['balad', 'theatre', 'sweifieh', 'boulevard', 'jabal', 'gardens']
 const near = (list, p) => { let best = 1e9, at = null; for (const q of list) { const d = Math.hypot(q[0] - p.x, q[1] - p.z); if (d < best) { best = d; at = q; } } return [best, at]; };
 /* العبارة لا تتكرر قبل 4 دقائق، وبين العبارة والتي بعدها فترة هدوء */
 const heard = {};
+const met = new Map();
+const HELLO = ['g-1', 'g-2', 'g-3', 'g-4', 'g-6', 's-3', 's-4', 's-5', 'b-5'];
+const SHOP = ['g-4', 'g-6', 's-5', 'b-5', 'v-2', 'v-4'];
+const STALL = ['v-1', 'v-2', 'v-3', 'v-4', 'v-5', 'v-6', 'b-1', 'b-2'];
 let greetT = 4, pushT = 0, blockT = 0, last = null;
 let murmurT = -30, hornT = 40, birdT = 8, lifeT = 20, bellT = 1, adhanT = 2, busT = 1, taxiT = 15;
 
@@ -24,14 +28,24 @@ export function soundscape(dt, o) {
   if (talk) {
     const moved = last ? Math.hypot(p.x - last.x, p.z - last.z) / Math.max(dt, 0.001) : 0; last = { x: p.x, z: p.z };
     greetT -= dt; pushT -= dt;
-    if (!player.inCar) {
-      let who = null, ped = null, wd = 4.5;
+    if (!player.inCar) { /* دفشة */
+      let who = null, ped = null, wd = 0.9;
       for (const q of peds) { if (!q.g.visible) continue; const d = Math.hypot(q.g.position.x - p.x, q.g.position.z - p.z); if (d < wd) { wd = d; who = q.g.position; ped = q; } }
       for (const l of loiterers) { const d = Math.hypot(l.spot.x - p.x, l.spot.z - p.z); if (d < wd) { wd = d; who = l.spot; ped = null; } }
-      if (who && wd < 0.9 && moved > 0.8 && moved < 30 && pushT < 0) {
+      if (who && moved > 0.8 && moved < 30 && pushT < 0) {
         pushT = 5; if (ped) ped.dodge = 0.7; /* ينزاح جانباً */
         if (line(['u-1', 'u-2', 'u-3'], ...ears(who.x, who.z)) && Math.random() < 0.4) setTimeout(() => line(['u-4'], ...ears(who.x, who.z)), 3200);
-      } else if (who && wd > 1.2 && greetT < 0 && line(['g-1', 'g-2', 'g-3', 'g-4', 'g-5', 'g-6'], ...ears(who.x, who.z))) greetT = 30;
+      }
+    }
+    /* كل من تمر بجانبه يسلّم عليك، والبياعون وأصحاب المحلات ينادون «تفضل» */
+    if (greetT < 0 && (!player.inCar || moved < 8.5)) {
+      const R = player.inCar ? 10 : 6, now = performance.now() / 1000, free = (k, gap) => !(met.get(k) > now - gap);
+      let who = null, key = null, ids = null, wd = R;
+      for (const s of o.spots || []) { const d = Math.hypot(s.x - p.x, s.z - p.z); if (d < wd && free(s.key, 90)) { wd = d; who = s; key = s.key; ids = s.stall ? STALL : SHOP; } }
+      for (const q of peds) { if (!q.g.visible) continue; const g = q.g.position, d = Math.hypot(g.x - p.x, g.z - p.z); if (d < wd && d > 0.9 && free(q, 120)) { wd = d; who = g; key = q; ids = HELLO; } }
+      for (const l of loiterers) { const d = Math.hypot(l.spot.x - p.x, l.spot.z - p.z); if (d < wd && d > 0.9 && free(l.spot, 120)) { wd = d; who = l.spot; key = l.spot; ids = HELLO; } }
+      if (who) { const [v, pan] = ears(who.x, who.z); if (line(ids, Math.max(0.65, v) * muffle, pan)) { met.set(key, now); greetT = 5; } else greetT = 1; }
+      else greetT = 0.4;
     }
     let stuck = null;
     if (moved < 1) for (const v of vehicles) {

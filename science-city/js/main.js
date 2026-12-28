@@ -32,7 +32,8 @@ import { createVoice } from './voice.js';
 import { createScienceQ } from './scienceq.js';
 import { SCI } from './scilabs.js';
 import { initBrt, updateBrt, nearStation, stations, paths as brtPaths, stationName } from './brt.js';
-import { buildStores, nearStore, cullStores, createMarket, worn } from './market.js';
+import { buildStores, nearStore, cullStores, createMarket, worn, STORES } from './market.js';
+import { SHOPLIST } from './shops.js';
 import { initHelpers, updateHelpers, nearHelper, helpTalk, helpers, helpedCount, nameOf } from './helpers.js';
 import { initCrowd, updateCrowd, loiterers } from './crowd.js';
 import { makeView, clampView, toScreen, toWorld, zoomAt, panBy, gestures } from './mapview.js';
@@ -242,6 +243,18 @@ function exitLab() {
   UI.closeAll(); const k = cur.id; cur = null; scene.add(player.model); player.pos.copy(player.back); player.h = 0; look.yaw = player.h + Math.PI; look.pitch = 0.24; sfx('door'); if (k) S.pos = [player.pos.x, player.pos.z]; save();
 }
 const mnum = (id) => ['chem', 'phys', 'bio', 'earth', 'sea'].indexOf(id) + 1;
+/* أماكن البياعين والمحلات القريبة (تُحدَّث كل ثانية) */
+let vSpots = [], vAt = 0;
+function vendorSpots() {
+  if (cur) return [];
+  const now = performance.now(); if (now - vAt < 1000) return vSpots; vAt = now;
+  const p = player.pos, near = (x, z) => Math.abs(x - p.x) < 30 && Math.abs(z - p.z) < 30;
+  vSpots = [];
+  for (const q of propList()) if (q.type === 'stall' && !q.flying && near(q.x, q.z)) vSpots.push({ key: q.key, x: q.x, z: q.z, stall: true });
+  for (const s of STORES) if (s.x !== undefined && near(s.x, s.z)) vSpots.push({ key: 'st:' + s.id, x: s.x, z: s.z });
+  for (const s of SHOPLIST) if (s[4] !== 'hotel' && near(s[0], s[1])) vSpots.push({ key: 'sh:' + s[0] + ',' + s[1], x: s[0], z: s[1] });
+  return vSpots;
+}
 function mentor(k) {
   const m = MISSIONS.find((x) => x.lab === k);
   if (!m) return;
@@ -420,6 +433,9 @@ function mapNames(g, w, h, X, Y, z, roads) {
   { const x = X(player.pos.x), y = Y(player.pos.z); free(x - 9, y - 9, x + 9, y + 9); } /* لا يغطي سهم اللاعب أي اسم */
   for (const k in PLACES) { const p = PLACES[k], x = X(p.x), y = Y(p.z); if (!inside(x, y)) continue; g.font = '17px sans-serif'; g.fillStyle = '#fff'; g.fillText(p.icon, x, y); free(x - 10, y - 10, x + 10, y + 10); if (z >= 3) tags.push([L(p.ar, p.en), x, y, '#7dd3fc']); }
   for (const q of SCI) { const x = X(q.x), y = Y(q.z); if (!inside(x, y)) continue; g.fillStyle = '#' + PLACES[q.sub].color.toString(16).padStart(6, '0'); g.beginPath(); g.arc(x, y, 11, 0, 6.2832); g.fill(); g.font = '14px sans-serif'; g.fillStyle = '#fff'; g.fillText(PLACES[q.sub].icon, x, y); free(x - 8, y - 8, x + 8, y + 8); tags.unshift([L(PLACES[q.sub].ar, PLACES[q.sub].en), x, y, '#fde68a']); }
+  for (const s of STORES) { /* المحلات التي تشتري منها */
+    if (s.x === undefined) continue; const x = X(s.x), y = Y(s.z); if (!inside(x, y)) continue; spot(x, y, 11, '#fff'); spot(x, y, 9.5, '#16a34a'); g.font = '12px sans-serif'; g.fillStyle = '#fff'; g.fillText('🛒', x, y + 1); free(x - 9, y - 9, x + 9, y + 9); if (z >= 0.55) tags.unshift([L(s.ar, s.en), x, y, '#86efac']);
+  }
   for (const o of helpers) {
     const x = X(o.x), y = Y(o.z), done = S.helped[o.d.id]; if (!inside(x, y) || (done && z < 3)) continue;
     if (z < 2) { spot(x, y, 3, '#fb923c'); continue; }
@@ -459,6 +475,7 @@ function drawMap(g, w, h, cx, cz, scale, big) {
   else {
     for (const o of helpers) if (!S.helped[o.d.id]) { g.fillStyle = '#fb923c'; g.beginPath(); g.arc(X(o.x), Y(o.z), 3.5, 0, 7); g.fill(); }
     for (const k in PLACES) { const p = PLACES[k]; g.font = '13px sans-serif'; g.fillStyle = '#fff'; g.fillText(p.icon, clamp(X(p.x), 9, w - 9), clamp(Y(p.z), 9, h - 9)); }
+    for (const s of STORES) if (s.x !== undefined && Math.hypot(X(s.x) - w / 2, Y(s.z) - h / 2) < w / 2) { g.fillStyle = '#22c55e'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(X(s.x), Y(s.z), 4.5, 0, 7); g.fill(); g.stroke(); }
     for (const q of SCI) { if (Math.hypot(X(q.x) - w / 2, Y(q.z) - h / 2) < w / 2) { g.font = '13px sans-serif'; g.fillStyle = '#fff'; g.fillText(PLACES[q.sub].icon, X(q.x), Y(q.z)); } }
   }
   const o = objective(); g.fillStyle = '#fde047'; g.beginPath(); if (!o.free) g.arc(clamp(X(o.x), 6, w - 6), clamp(Y(o.z), 6, h - 6), 5, 0, 7); g.fill();
@@ -493,7 +510,7 @@ function openMap() {
   if (cur) return UI.toast(L('الخريطة تعمل في المدينة', 'The map works outdoors'));
   let off = () => {};
   UI.panel('🗺️ ' + L('خريطة عمّان', 'Amman map'), (el, close) => {
-    el.innerHTML = '<div class="mapbox"><canvas class="bigmap"></canvas><div class="mapcredit">© OpenStreetMap contributors</div><div class="mapctl"><button class="btn sm" data-zin aria-label="' + L('تكبير', 'Zoom in') + '">+</button><button class="btn sm" data-zout aria-label="' + L('تصغير', 'Zoom out') + '">−</button><button class="btn sm" data-me aria-label="' + L('مكاني', 'My location') + '">◎</button></div><div class="mapdest" data-dest></div></div><p class="hint maphint">' + L('قرّب بإصبعين أو بالأزرار، واسحب للتحريك، واضغط مكاناً ليصير وجهتك. 🟠 ناس بحاجة مساعدتك.', 'Pinch or use the buttons to zoom, drag to move, tap a spot to set your destination. 🟠 People who need help.') + '</p>';
+    el.innerHTML = '<div class="mapbox"><canvas class="bigmap"></canvas><div class="mapcredit">© OpenStreetMap contributors</div><div class="mapctl"><button class="btn sm" data-zin aria-label="' + L('تكبير', 'Zoom in') + '">+</button><button class="btn sm" data-zout aria-label="' + L('تصغير', 'Zoom out') + '">−</button><button class="btn sm" data-me aria-label="' + L('مكاني', 'My location') + '">◎</button><button class="btn sm pri" data-shops style="font-size:13px;padding:6px 4px">' + L('المحلات', 'Shops') + '</button></div><div class="mapdest" data-dest></div></div><p class="hint maphint">' + L('قرّب بإصبعين أو بالأزرار، واسحب للتحريك، واضغط مكاناً ليصير وجهتك. 🟠 ناس بحاجة مساعدتك. 🛒 محلات بتشتري منها.', 'Pinch or use the buttons to zoom, drag to move, tap a spot to set your destination. 🟠 People who need help. 🛒 Shops you can buy from.') + '</p>';
     const box = el.querySelector('.mapbox'), cv = el.querySelector('canvas'), g = cv.getContext('2d');
     let w = box.clientWidth || 320, h = box.clientHeight || 320, pin = null, raf = 0;
     const v = makeView(w, h, BOUNDS);
@@ -509,6 +526,7 @@ function openMap() {
       const all = AREAS.map((a) => ({ x: a.x, z: a.z, name: L(a.ar, a.en), id: a.id })).concat(Object.keys(PLACES).map((id) => ({ x: PLACES[id].x, z: PLACES[id].z + doorZ(id), name: L(PLACES[id].ar, PLACES[id].en), id, place: 1 })), SCI.map((q) => ({ x: q.door.x, z: q.door.z, name: L(q.ar, q.en), id: q.sub, place: 1 })));
       if (z >= 2) { for (const o of helpers) if (!S.helped[o.d.id]) all.push({ x: o.x, z: o.z, name: o.d.icon + ' ' + nameOf(o) }); for (const l of W.labels) if (l.userData.name) all.push({ x: l.position.x, z: l.position.z, name: l.userData.name }); }
       if (z >= 2) for (const p of POIS) if (p.k !== 'hood') all.push({ x: p.x, z: p.z, name: POI_ICON[p.k] + ' ' + poiName(p) });
+      for (const s of STORES) if (s.x !== undefined) all.push({ x: s.x, z: s.z, name: '🛒 ' + L(s.ar, s.en) });
       let t = all.reduce((m, a) => (Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(m.x - p.x, m.z - p.z) ? a : m));
       /* عند التكبير يمكن اختيار أي نقطة على الشارع */
       if (Math.hypot(t.x - p.x, t.z - p.z) * v.s > 26) { const r = nearestRoad(p.x, p.z); t = { x: r.x, z: r.z, name: streetName(r.e) || L('النقطة المحددة', 'Dropped pin') }; }
@@ -520,7 +538,7 @@ function openMap() {
     };
     gestures(cv, (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * w / r.width, y: (e.clientY - r.top) * h / r.height }; }, { pan: (dx, dy) => { panBy(v, dx, dy); redraw(); }, zoom, tap: pick });
     const me = () => { v.s = Math.max(v.s, 0.4); v.cx = player.pos.x; v.cz = player.pos.z; clampView(v); redraw(); };
-    el.querySelector('[data-zin]').onclick = () => zoom(1.7); el.querySelector('[data-zout]').onclick = () => zoom(1 / 1.7); el.querySelector('[data-me]').onclick = me;
+    el.querySelector('[data-zin]').onclick = () => zoom(1.7); el.querySelector('[data-zout]').onclick = () => zoom(1 / 1.7); el.querySelector('[data-me]').onclick = me; el.querySelector('[data-shops]').onclick = () => { close(); market.openList(); };
     const key = (e) => { if (e.key === '+' || e.key === '=') zoom(1.4); else if (e.key === '-' || e.key === '_') zoom(1 / 1.4); else if (e.key.startsWith('Arrow')) { panBy(v, e.key === 'ArrowLeft' ? 80 : e.key === 'ArrowRight' ? -80 : 0, e.key === 'ArrowUp' ? 80 : e.key === 'ArrowDown' ? -80 : 0); redraw(); } };
     const turn = () => { size(); redraw(); };
     addEventListener('keydown', key); addEventListener('resize', turn);
@@ -934,6 +952,7 @@ function loop(now) {
 /* ---------- الإقلاع ---------- */
 const law = createLaw({ player, S, save, UI, L, W, POIS, signalGreen, gameT: () => gameT, sfx, busy: () => !!cur || ride.on || flying(), goTo: (x, z) => goTo(x, z), repair: () => { repairOwn(); if (player.veh) repairCar(player.veh.m); }, stop: () => { stopAuto(); if (player.inCar) { player.veh.vx = player.veh.vz = player.veh.w = 0; player.carV = 0; } } });
 $('#obj b').onclick = () => $('#obj').classList.toggle('min');
+$('#obj').addEventListener('click', (e) => { if (e.target.closest('#bAuto,#bGo,#bFree')) $('#obj').classList.add('min'); });
 const market = createMarket({ pos: () => (cur ? player.back : player.pos), redress: () => { setModel(); player.model.visible = !player.inCar; }, guide: (d) => { if (cur) exitLab(); dest.set = d; routeT = 0; UI.toast(L('اتبع الأسهم إلى ', 'Follow the arrows to ') + d.name); } });
 vehEnv.violation = law.violation; vehEnv.hurt = law.hurt;
 $('#dmg').onclick = () => { if (!player.inCar) return; if (S.coins < 10) return UI.toast(L('التصليح بـ10 🪙', 'Repair costs 10 🪙')); S.coins -= 10; repairCar(player.veh.m); player.veh.warned = false; save(); sfx('ok'); UI.toast(L('🔧 تصلّحت السيارة ‎−10 🪙', '🔧 Car repaired −10 🪙')); };
@@ -998,6 +1017,7 @@ function drivePath(pts) {
 function along(d, s) { let lo = 0, hi = d.S.length - 1; s = clamp(s, 0, d.len); while (hi - lo > 1) { const m = (lo + hi) >> 1; if (d.S[m] <= s) lo = m; else hi = m; } const k = (s - d.S[lo]) / ((d.S[hi] - d.S[lo]) || 1), a = d.pts[lo], b = d.pts[hi]; return [lerp(a[0], b[0], k), lerp(a[1], b[1], k), lo]; }
 const headAt = (d, s) => { const a = along(d, s - 2), b = along(d, s + 3); return Math.atan2(b[0] - a[0], b[1] - a[1]); };
 const jumpBtn = document.createElement('button'); { const st = document.createElement('style'); st.textContent = '#bGo{position:fixed;z-index:20;left:50%;transform:translateX(-50%);bottom:calc(30% + 14px);border:2px solid #38bdf8;border-radius:30px;padding:8px 18px;font:800 14px inherit;color:#fff;background:#0b1530e6;white-space:nowrap}#bGo[hidden]{display:none}.mapdest b{display:block;width:100%;margin-bottom:4px}'; document.head.appendChild(st); } jumpBtn.className = 'glass'; jumpBtn.id = 'bGo'; jumpBtn.hidden = true; autoBtn.after(jumpBtn);
+$('#obj').append(autoBtn, jumpBtn); /* داخل صندوق المهمة حتى لا تغطي الشاشة */
 jumpBtn.onclick = () => { if (flying()) return; const o = objective(); stopAuto(); dest.set = null; goTo(o.x, o.z); };
 autoBtn.onclick = () => {
   if (flying()) return;
@@ -1030,7 +1050,7 @@ function autoStep(dt) {
 }
 function autoUi() {
   const show = started && !cur && !UI.open && !flying() && !ride.on && (auto || (() => { const o = objective(); return Math.hypot(o.x - player.pos.x, o.z - player.pos.z) > 60; })());
-  autoBtn.hidden = !show; jumpBtn.hidden = !show || !!auto || delivery.active || !!jobs.kind || net.race && net.race.on; const tj = L('⚡ انقلني فوراً', '⚡ Jump there'); if (jumpBtn.textContent !== tj) jumpBtn.textContent = tj; const t = auto ? L('⏹ أوقف القيادة التلقائية', '⏹ Stop auto drive') : L('🧭 خذني إلى المهمة', '🧭 Drive me there'); if (autoBtn.textContent !== t) autoBtn.textContent = t;
+  autoBtn.classList.toggle('on', !!auto); autoBtn.hidden = !show; jumpBtn.hidden = !show || !!auto || delivery.active || !!jobs.kind || net.race && net.race.on; const tj = L('انقلني فوراً', 'Jump there'); if (jumpBtn.textContent !== tj) jumpBtn.textContent = tj; const t = auto ? L('⏹ أوقف القيادة التلقائية', '⏹ Stop auto drive') : L('🧭 خذني إلى المهمة', '🧭 Drive me there'); if (autoBtn.textContent !== t) autoBtn.textContent = t;
 }
 setInterval(autoUi, 300);
 
@@ -1039,6 +1059,6 @@ let stepP = 0;
 function streetLife(dt) {
   if (!started) return;
   if (!player.inCar && player.speed > 0 && player.vy === 0) { stepP += dt * player.speed * (player.speed > 4.5 ? 0.42 : 0.62); if (stepP > 1) { stepP = 0; footstep(player.speed > 4.5, !cur && roadDist(player.pos.x, player.pos.z) > 2.6); } }
-  soundscape(dt, { player, night, peds, loiterers, vehicles, yaw: look.yaw, green: player.inCar && !!player.veh && W.signals.some((s) => Math.hypot(player.pos.x - s.n.x, player.pos.z - s.n.z) < 30 && signalGreen(s, Math.abs(Math.sin(player.veh.yaw)) > 0.7 ? 0 : 1, gameT)), inside: !!cur, airborne: flying() || player.pos.y - groundY(player.pos.x, player.pos.z) > 9, talk: !UI.open && S.lang === 'ar' });
+  soundscape(dt, { spots: vendorSpots(), player, night, peds, loiterers, vehicles, yaw: look.yaw, green: player.inCar && !!player.veh && W.signals.some((s) => Math.hypot(player.pos.x - s.n.x, player.pos.z - s.n.z) < 30 && signalGreen(s, Math.abs(Math.sin(player.veh.yaw)) > 0.7 ? 0 : 1, gameT)), inside: !!cur, airborne: flying() || player.pos.y - groundY(player.pos.x, player.pos.z) > 9, talk: !UI.open && S.lang === 'ar' });
 }
 noEmoji();

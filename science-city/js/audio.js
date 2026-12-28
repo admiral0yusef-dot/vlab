@@ -35,31 +35,43 @@ function music() {
     step++; nextT += s16;
   }
 }
-/* صوت المحرك حسب فئة المركبة: [تردد الخمول، ارتفاعه مع السرعة، قفزة الغيار، مدى الغيار، نسبة المذبذب الثاني، الفلتر، الشدة، موجة أولى، موجة ثانية] */
-const ENG = {
-  car: [42, 2, 45, 9, 0.5, 220, 0.07, 'sawtooth', 'square'],
-  small: [52, 2.4, 60, 7, 0.5, 260, 0.06, 'sawtooth', 'square'],
-  hybrid: [50, 3, 14, 16, 2, 200, 0.035, 'triangle', 'sine'],
-  ev: [90, 22, 0, 9, 2.01, 420, 0.025, 'sine', 'triangle'],
-  sport: [66, 3.6, 110, 12, 1.5, 420, 0.085, 'sawtooth', 'sawtooth'],
-  v8: [34, 1.4, 62, 13, 0.51, 190, 0.11, 'sawtooth', 'square'],
-  diesel: [30, 1.5, 24, 6, 0.26, 150, 0.12, 'square', 'square']
-};
 const ENG_OF = { prius: 'hybrid', lc70: 'diesel', cyber: 'ev', p911: 'sport', ev: 'ev', evx: 'ev', evpick: 'ev', hybrid: 'hybrid', hatch: 'small', sport: 'sport', race: 'sport', super: 'sport', muscle: 'v8', box4: 'v8', bigsuv: 'v8', coaster: 'diesel', citybus: 'diesel', tank: 'diesel', x4: 'v8', pickup: 'diesel' };
 let engKind = '';
+/* تسجيلات محركات سيارات حقيقية (CC0، انظر audio/sfx/CREDITS.md): [الملف، دورات التسجيل، الشدة] */
+const REAL = { idle: ['i4s_idle', 877], rev: ['i4_rev', 2274], diesel: ['diesel', 1400] };
+const loops = {};
+function loop(k) {
+  if (loops[k]) return loops[k];
+  const g = ac.createGain(); g.gain.value = 0; g.connect(bus); const q = loops[k] = { g, src: null };
+  load('sfx/' + REAL[k][0]).then((b) => { if (!b) return; const n = Math.floor(b.sampleRate * 0.08), len = b.length - n, out = ac.createBuffer(1, len, b.sampleRate), x = b.getChannelData(0), y = out.getChannelData(0);
+    y.set(x.subarray(0, len)); for (let i = 0; i < n; i++) { const f = i / n; y[i] = x[i] * Math.sqrt(f) + x[len + i] * Math.sqrt(1 - f); } /* وصلة بلا طقّة */
+    const s = ac.createBufferSource(); s.buffer = out; s.loop = true; s.connect(g); s.start(); q.src = s; });
+  return q;
+}
 export function engine(on, speed, throttle, type) {
-  if (!ac) return; drive = on && Math.abs(speed) > 2; const t = ac.currentTime, sp = Math.abs(speed), k = ENG_OF[type] || 'car', [idle, rise, jump, span, ratio, cut, gain, w1, w2] = ENG[k], gear = (sp % span) / span;
-  if (k !== engKind) { engKind = k; eng[0].type = w1; eng[1].type = w2; }
-  const f = idle + sp * rise + gear * jump;
-  eng[0].frequency.setTargetAtTime(f, t, 0.05); eng[1].frequency.setTargetAtTime(f * ratio, t, 0.05);
-  engF.frequency.setTargetAtTime(cut + sp * 14 + (throttle ? 250 : 0), t, 0.1); engG.gain.setTargetAtTime(on ? gain + (throttle ? 0.03 : 0) : 0, t, 0.1);
+  if (!ac) return; drive = on && Math.abs(speed) > 2; const t = ac.currentTime, sp = Math.abs(speed), k = ENG_OF[type] || 'car';
+  const span = k === 'v8' || k === 'diesel' ? 9 : 11, gear = (sp % span) / span, want = {};
+  if (on && k !== 'ev') {
+    const rpm = sp < 0.6 && !throttle ? 877 : 1500 + gear * 1500 + Math.min(sp, 36) * 22 + (throttle ? 300 : 0), mix = clamp((rpm - 1000) / 900, 0, 1), loud = 1 + (throttle ? 0.35 : 0);
+    if (k === 'diesel') want.diesel = [clamp(0.8 + (rpm - 877) / 4200, 0.8, 1.5), 0.3 * loud];
+    else {
+      const tune = k === 'small' ? 1.12 : k === 'v8' ? 0.72 : k === 'sport' ? 1.22 : 1, soft = k === 'hybrid' ? 0.6 : 1;
+      want.idle = [clamp(rpm / 877, 0.95, 1.8) * tune, 0.55 * (1 - mix) * soft];
+      want.rev = [clamp(rpm / 2274, 0.65, 1.7) * tune, 0.5 * mix * loud * soft];
+    }
+  }
+  for (const n in want) loop(n);
+  for (const n in loops) { const q = loops[n], w = want[n]; if (q.src && w) q.src.playbackRate.setTargetAtTime(w[0], t, 0.08); q.g.gain.setTargetAtTime(w ? w[1] : 0, t, 0.08); }
+  /* الكهربائية: أزيز خافت فقط */
+  eng[0].type = 'sine'; eng[1].type = 'triangle'; eng[0].frequency.setTargetAtTime(90 + sp * 22, t, 0.05); eng[1].frequency.setTargetAtTime((90 + sp * 22) * 2.01, t, 0.05);
+  engF.frequency.setTargetAtTime(420 + sp * 14, t, 0.1); engG.gain.setTargetAtTime(on && k === 'ev' ? 0.025 : 0, t, 0.1);
 }
 export function ambience(city, rain) { if (!ac) return; ambG.gain.setTargetAtTime(clamp(city, 0, 1) * 0.05, ac.currentTime, 0.5); rainG.gain.setTargetAtTime(rain * 0.16, ac.currentTime, 0.5); }
 export const sfxHook = { fn: null };
 export function sfx(k) {
   if (sfxHook.fn) sfxHook.fn(k);
   if (!ac || !S.sound) return;
-  const seq = { ok: [[660, 0], [880, 90]], bad: [[220, 0], [160, 110]], win: [[523, 0], [659, 110], [784, 220], [1047, 330]], coin: [[988, 0], [1319, 70]], click: [[520, 0]], horn: [[392, 0], [330, 0]], door: [[300, 0], [450, 80]], drop: [[900, 0]], fizz: [[2400, 0], [2900, 60], [2200, 120]] }[k] || [];
+  const seq = { ok: [[660, 0], [880, 90]], bad: [[220, 0], [160, 110]], win: [[523, 0], [659, 110], [784, 220], [1047, 330]], coin: [[988, 0], [1319, 70]], click: [[520, 0]], horn: [], door: [[300, 0], [450, 80]], drop: [[900, 0]], fizz: [[2400, 0], [2900, 60], [2200, 120]] }[k] || [];
   for (const [f, d] of seq) setTimeout(() => note(f, k === 'horn' ? 0.4 : 0.22, k === 'bad' || k === 'horn' ? 'square' : 'sine', k === 'horn' ? 0.12 : 0.18), d);
 }
 const levels = (on) => { master.gain.value = on ? 0.8 * S.vol.master : 0; bus.gain.value = S.vol.sfx; voiceG.gain.value = S.vol.voice; };
@@ -80,7 +92,7 @@ export function speak(text) { try { speechSynthesis.cancel(); const u = new Spee
 
 /* ---------- تسجيلات الأستاذ يوسف وأصوات الشارع ---------- */
 const clips = {};
-function load(id) { if (!clips[id]) clips[id] = fetch('audio/' + id + '.mp3').then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => ac.decodeAudioData(b)).catch(() => null); return clips[id]; }
+function load(id) { if (!clips[id]) clips[id] = fetch('audio/' + id + (id.startsWith('sfx/') ? '.wav' : '.mp3')).then((r) => (r.ok ? r.arrayBuffer() : Promise.reject(r.status))).then((b) => ac.decodeAudioData(b)).catch(() => null); return clips[id]; }
 /* قراءة النصوص بصوت مسجَّل؛ صوت الهاتف احتياط فقط إن كان فيه صوت عربي (وإلا يقرأ الكلمات الإنجليزية وحدها) */
 const hasAr = () => { try { return speechSynthesis.getVoices().some((v) => /^ar/i.test(v.lang)); } catch (e) { return false; } };
 export function narrate(btn, ids, text) {
@@ -163,23 +175,20 @@ export function busIdle(v, pan) {
   bi.g.gain.setTargetAtTime(S.sound ? v * 0.22 : 0, ac.currentTime, 0.25); if (bi.p) bi.p.pan.setTargetAtTime(pan, ac.currentTime, 0.2);
 }
 /* زمور حسب فئة المركبة: [ترددات النغمات المتزامنة، نوع الموجة، المدة، فتحة المرشّح، الشدة] */
-const HORNS = {
-  car: [[420, 505], 'sawtooth', 0.55, 2600, 0.11],
-  small: [[470, 588], 'sawtooth', 0.42, 3000, 0.09],
-  sport: [[440, 554, 660], 'sawtooth', 0.45, 3600, 0.085],
-  suv: [[335, 420], 'sawtooth', 0.65, 2200, 0.13],
-  ev: [[520, 652], 'triangle', 0.5, 3200, 0.2],
-  coaster: [[277, 349, 415], 'sawtooth', 0.5, 2000, 0.12],
-  bus: [[155, 185, 233], 'sawtooth', 1.05, 1300, 0.16],
-  tank: [[110, 139], 'square', 0.9, 900, 0.14]
-};
 const HORN_OF = { prius: 'ev', lc70: 'suv', cyber: 'ev', p911: 'sport', ev: 'ev', evx: 'ev', hybrid: 'ev', hatch: 'small', sedan: 'car', taxi: 'car', servees: 'car', police: 'car', lux: 'suv', suv: 'suv', x4: 'suv', bigsuv: 'suv', rover: 'suv', box4: 'suv', pickup: 'suv', evpick: 'ev', van: 'suv', ambulance: 'suv', rescue: 'suv', sport: 'sport', race: 'sport', super: 'sport', muscle: 'sport', coaster: 'coaster', citybus: 'bus', tank: 'tank' };
-export function carHorn(type, v = 1) {
-  if (!ac || !S.sound) return; const kind = HORN_OF[type] || 'car', [fs, wave, dur, cut, gain] = HORNS[kind], t = ac.currentTime;
-  const f = ac.createBiquadFilter(), g = ac.createGain(); f.type = 'lowpass'; f.frequency.value = cut; f.Q.value = 1.4; f.connect(g); g.connect(bus);
-  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(gain * v, t + (kind === 'bus' ? 0.07 : 0.02)); g.gain.setValueAtTime(gain * v, t + dur); g.gain.exponentialRampToValueAtTime(0.0001, t + dur + 0.12);
-  for (const hz of fs) for (const d of [-4, 4]) { const o = ac.createOscillator(), og = ac.createGain(); o.type = wave; o.frequency.value = hz; o.detune.value = d; og.gain.value = 1 / fs.length; o.connect(og); og.connect(f); o.start(t); o.stop(t + dur + 0.15); }
-  if (kind === 'coaster') setTimeout(() => carHorn('sedan', v * 0.8), (dur + 0.1) * 1000); /* تزمير الكوستر المزدوج */
+/* زامور مسجَّل من سيارة حقيقية: [الملف، حدة النبرة، مقاطع البيب (بداية، مدة)، الشدة] */
+const BEEP = {
+  car: ['horn1', 1, [[0, 0.17], [0.27, 0.3]]], small: ['horn1', 1.14, [[0, 0.14], [0.22, 0.24]]], sport: ['horn2', 1.08, [[0, 0.16], [0.26, 0.32]]],
+  suv: ['horn2', 0.84, [[0, 0.2], [0.32, 0.36]]], ev: ['horn1', 1.22, [[0, 0.14], [0.23, 0.22]]], coaster: ['horn2', 0.8, [[0, 0.22], [0.32, 0.22], [0.64, 0.45]]],
+  bus: ['horn1', 0.55, [[0, 0.9]]], tank: ['horn2', 0.45, [[0, 0.8]]]
+};
+function honkAt(file, rate, parts, vol) {
+  load('sfx/' + file).then((buf) => { if (!buf) return; const t0 = ac.currentTime + 0.01;
+    for (const [at, dur] of parts) { const s = ac.createBufferSource(), g = ac.createGain(), t = t0 + at; s.buffer = buf; s.loop = true; s.loopStart = 0.14; s.loopEnd = 0.26; s.playbackRate.value = rate; s.connect(g); g.connect(bus);
+      g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + 0.008); g.gain.setValueAtTime(vol, t + dur); g.gain.linearRampToValueAtTime(0, t + dur + 0.03); s.start(t, 0.05); s.stop(t + dur + 0.05); } });
 }
-export function taxiBeep(v) { if (!ac || !S.sound) return; for (let i = 0; i < 2; i++) setTimeout(() => note(470, 0.14, 'square', 0.06 * v), i * 210); }
+export function carHorn(type, v = 1) {
+  if (!ac || !S.sound) return; const [file, rate, parts] = BEEP[HORN_OF[type] || 'car']; honkAt(file, rate, parts, 0.6 * v);
+}
+export function taxiBeep(v) { if (!ac || !S.sound) return; honkAt('horn1', 1.08, [[0, 0.11], [0.2, 0.11]], 0.45 * v); }
 export function adhan(v) { voice('adhan', v, 0, true); }

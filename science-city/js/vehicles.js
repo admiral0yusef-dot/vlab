@@ -1,7 +1,7 @@
 /* المركبات: حركة السير، فيزياء الصدمات، أخذ أي سيارة والنزول منها، ردّة فعل السائقين،
    شرطة السير، المشاة، أغراض الرصيف التي تتكسر، والجزيئات. لا دهس ولا أسلحة: المشاة يبتعدون دائماً. */
 import { THREE, S, save, L, clamp, lerp, angLerp, rng, labelSprite } from './core.js';
-import { terrainH, groundY, roadY, edgeY, edgesNear, nearestRoad, roadDist, collide, signalGreen, obstacles, takeParked, shake, animateShakes, BOUNDS, roundAt, deckUnder, deckNear } from './world.js';
+import { terrainH, groundY, roadY, edgeY, edgesNear, nearestRoad, roadDist, collide, signalGreen, obstacles, takeParked, shake, smash, animateShakes, BOUNDS, roundAt, deckUnder, deckNear } from './world.js';
 import { makeCar, setDriver, openDoor, dentCar, repairCar, ownLights, spec, GB, bodyMat, setCarNight, setCarQuality, setDetail, useHi } from './cars.js';
 import { makePerson, drive, preload } from './people.js';
 import { area } from './data.js';
@@ -110,6 +110,7 @@ function hitWorld(v) {
     const nx = dx / d, nz = dz / d; v.x += dx; v.z += dz; const w0 = v.w; const hard = bounce(v, q.x - nx * p.r, q.z - nz * p.r, nx, nz, 0.08); v.w = w0 + (v.w - w0) * (hard < 7 ? 0.25 : 0.7); keep(hard, q.x - nx * p.r, q.z - nz * p.r, nx, nz, 'wall');
   }
   for (const o of obstacles(v.x, v.z)) {
+    if (o.y !== undefined && Math.abs(o.y - v.y) > 2.6) continue; /* تحت الجسر أو فوقه */
     if (o.kind === 'car') {
       if (Math.hypot(o.x - v.x, o.z - v.z) > v.L + 3.6) continue;
       const s = spec(o.type), ghost = { x: o.x, z: o.z, yaw: o.yaw, L: s.L, W: s.W };
@@ -119,7 +120,9 @@ function hitWorld(v) {
     for (const p of probes(v)) {
       const dx = p.x - o.x, dz = p.z - o.z, d = Math.hypot(dx, dz), min = p.r + o.r;
       if (d >= min || d < 1e-4) continue;
-      const nx = dx / d, nz = dz / d; v.x += nx * (min - d); v.z += nz * (min - d);
+      const nx = dx / d, nz = dz / d, into = -(v.vx * nx + v.vz * nz);
+      if (into > 1.4 && smash(o, v.vx, v.vz)) { v.vx *= 0.8; v.vz *= 0.8; keep(into * 0.55, o.x, o.z, nx, nz, o.kind); break; }
+      v.x += nx * (min - d); v.z += nz * (min - d);
       const imp = bounce(v, o.x + nx * o.r, o.z + nz * o.r, nx, nz, o.kind === 'tree' ? 0.1 : 0.14);
       if (imp > 0.7) shake(o, imp, -nx, -nz);
       keep(imp, o.x + nx * o.r, o.z + nz * o.r, nx, nz, o.kind);
@@ -161,7 +164,7 @@ function separate(me) {
   }
 }
 function hitPair(a, b) {
-  const reach = a.L + b.L + 0.5; if (Math.abs(a.x - b.x) > reach || Math.abs(a.z - b.z) > reach) return;
+  const reach = a.L + b.L + 0.5; if (Math.abs(a.x - b.x) > reach || Math.abs(a.z - b.z) > reach || Math.abs((a.y || 0) - (b.y || 0)) > 2.5) return;
   let best = null;
   for (const p of probes(a)) for (const q of probes(b)) {
     const dx = p.x - q.x, dz = p.z - q.z, d = Math.hypot(dx, dz), pen = p.r + q.r - d;
@@ -672,7 +675,7 @@ function manageProps(dt) {
 function hitProps(v) {
   const speed = Math.hypot(v.vx, v.vz); if (speed < 0.6) return;
   for (const q of props.values()) {
-    if (q.flying || Math.abs(q.x - v.x) > v.L + 2 || Math.abs(q.z - v.z) > v.L + 2) continue;
+    if (q.flying || Math.abs(q.x - v.x) > v.L + 2 || Math.abs(q.z - v.z) > v.L + 2 || Math.abs(q.y - v.y) > 2.6) continue;
     for (const p of probes(v)) {
       const dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); if (d >= p.r + q.r) continue;
       const nx = dx / (d || 1), nz = dz / (d || 1); q.flying = true; q.t = 0; q.vx = v.vx * 0.95 + nx * 2.4; q.vz = v.vz * 0.95 + nz * 2.4; q.vy = 1.8 + speed * 0.17; q.ax = (R() - 0.5) * 9; q.az = (R() - 0.5) * 9;
