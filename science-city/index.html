@@ -186,6 +186,25 @@ body.playing.driving #acts .rb,body.playing.driving #bGas{width:58px;height:58px
 body.playing.driving #acts .rb,#steer .rb{background:rgba(9,18,38,.55)}
 #coach{top:calc(env(safe-area-inset-top,0px) + 66px)}
 }
+/* منظور المقصورة: كل الأزرار تبقى، لكن تبتعد عن المرايا والعدادات والشارع */
+body.cab #acts .rb,body.cab #steer .rb{background:rgba(9,18,38,.52);border-color:rgba(203,213,225,.35)}
+html[dir] body.cab #prompt,body.playing.driving.cab #prompt{bottom:auto;top:40%}
+html[dir] body.playing.driving #belt{bottom:auto;top:31%;padding:6px 16px;opacity:.95}
+@media (orientation:portrait){
+body.cab #side{top:calc(40px + env(safe-area-inset-top));bottom:auto;right:6px;left:auto;transform:none;flex-direction:row;gap:5px;direction:rtl}
+body.cab #side .rb{width:44px;height:44px;font-size:17px;background:rgba(9,18,38,.5)}
+body.cab #side .rb small,body.cab #side .rb span{font-size:8px}
+html[dir] body.cab #miniw,body.cab #miniw{top:calc(90px + env(safe-area-inset-top));right:6px;left:auto;width:78px;height:78px}
+body.cab #mzoom,html[dir=rtl] body.cab #mzoom{top:calc(172px + env(safe-area-inset-top));right:6px;left:auto;gap:4px}
+body.cab #mzoom .rb{width:32px;height:32px;font-size:17px}
+html[dir] body.cab #obj,body.cab #obj{top:calc(90px + env(safe-area-inset-top));left:6px;right:auto;max-width:180px}
+body.playing.driving.cab #speed{top:calc(128px + env(safe-area-inset-top));bottom:auto;left:6px;transform:none;flex-direction:row!important;gap:4px}
+body.playing.driving.cab #acts .rb,body.playing.driving.cab #bGas{width:58px;height:58px;font-size:22px}
+body.cab #steer .rb{width:58px;height:58px}
+}
+@media (orientation:landscape){
+body.playing.driving.cab #speed{top:calc(4px + env(safe-area-inset-top));bottom:auto}
+}
 /* أزرار شفافة: خلفية عمّان تبقى ظاهرة */
 #start{background:linear-gradient(rgba(5,10,25,.28),rgba(5,10,25,.16) 45%,rgba(5,10,25,.34))}
 .mbtn{background:rgba(10,22,48,.26);backdrop-filter:none;box-shadow:none;border:1.5px solid rgba(255,255,255,.55);text-shadow:0 1px 4px #000,0 0 10px #000a}
@@ -211,6 +230,7 @@ body.playing.driving #prompt{bottom:calc(108px + env(safe-area-inset-bottom))}
 html[dir] #team{left:8px;right:auto;top:calc(10px + env(safe-area-inset-top));padding:3px 9px;font-size:10.5px}
 @media (max-height:520px){html[dir] #prompt,body.playing.driving #prompt{bottom:calc(6px + env(safe-area-inset-bottom))}html[dir] #team{left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top))}#coach{top:calc(env(safe-area-inset-top,0px) + 66px)!important}}
 #gclock{position:fixed;left:8px;top:calc(8px + env(safe-area-inset-top));display:flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px;background:#0b1530b0;color:#e8f0ff;font-size:11px;font-weight:700;pointer-events:none;white-space:nowrap;z-index:5}#gclock i{width:8px;height:8px;border-radius:50%;background:#ffcc33;box-shadow:0 0 6px #ffcc33}#gclock.night i{background:transparent;box-shadow:inset -3px -1px 0 0 #dbe6ff}
+@media (orientation:landscape) and (hover:none){html[dir] #obj,html[dir] body.cab #obj{top:calc(34px + env(safe-area-inset-top))}}
 @media (min-width:700px) and (hover:hover){#gclock{left:8px;top:calc(44px + env(safe-area-inset-top))}}
 html[dir] #team{top:calc(34px + env(safe-area-inset-top))}
 </style>
