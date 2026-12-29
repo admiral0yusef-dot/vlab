@@ -10,6 +10,7 @@ import { loadModels } from './models.js';
 import { initSecrets, updateSecrets, secretNear, secretUse, flying, flyStep, flyCamera, stopFlight, makePlane, flyYaw } from './secret.js';
 import { makeEnv } from './gfx.js';
 import { makePost } from './post.js';
+import { createCockpit } from './cockpit.js';
 import { WET, WETSKY } from './surface.js';
 import { soundscape } from './soundscape.js';
 import { createLaw } from './law.js';
@@ -19,7 +20,7 @@ import { createCityLights } from './citylights.js';
 import { installSurfaces } from './surface.js';
 import { Sky } from '../lib/Sky.js';
 import { buildInterior, EXPERIMENTS, quiz, q as mkq } from './labs.js';
-import { initAudio, engine, ambience, sfx, setSound, speak, narrate, playFirst, sfxHook, voice, crowd, footstep, farHorn, bird, cricket, siren, carHorn } from './audio.js';
+import { initAudio, engine, ambience, sfx, setSound, speak, narrate, playFirst, sfxHook, voice, crowd, footstep, farHorn, bird, cricket, siren, carHorn, airHorn, policeShout } from './audio.js';
 import { UI } from './ui.js';
 import { NET, nick } from './net.js';
 import { createRide } from './ride.js';
@@ -39,6 +40,7 @@ import { SHOPLIST } from './shops.js';
 import { initHelpers, updateHelpers, nearHelper, helpTalk, helpers, helpedCount, nameOf } from './helpers.js';
 import { initCrowd, updateCrowd, loiterers } from './crowd.js';
 import { makeView, clampView, toScreen, toWorld, zoomAt, panBy, gestures } from './mapview.js';
+import { abClamp } from './abdoun.js';
 
 const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 const autoQ = () => (TOUCH ? 'low' : 'med'); // «عالية» تبقى اختياراً يدوياً من الإعدادات
@@ -167,7 +169,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape') { if (UI.open) UI.closeAll(); else menuInGame(); return; }
   if (e.code === 'Tab') { if (UI.open) UI.closeAll(); else menuInGame(); return; }
   if (UI.open || e.repeat) return;
-  if (e.code === 'KeyP') drizzle(); if (e.code === 'KeyE') interact(); if (e.code === 'KeyF') toggleCar(); if (e.code === 'KeyM') openMap(); if (e.code === 'KeyC') camMode = (camMode + 1) % 3; if (e.code === 'Space') jumpReq = true; if (e.code === 'KeyG') honk(); if (e.code === 'KeyT' && player.inCar) radioShow(); if (e.code === 'KeyR') tumble(); if (e.code === 'KeyO') nameTags(); if (e.code === 'KeyN' && player.inCar) radioSeek(1);
+  if (e.code === 'KeyP') drizzle(); if (e.code === 'KeyE') interact(); if (e.code === 'KeyF') toggleCar(); if (e.code === 'KeyM') openMap(); if (e.code === 'KeyC') nextCam(); if (e.code === 'Space') jumpReq = true; if (e.code === 'KeyG') honk(); if (e.code === 'KeyT' && player.inCar) radioShow(); if (e.code === 'KeyR') tumble(); if (e.code === 'KeyO') nameTags(); if (e.code === 'KeyN' && player.inCar) radioSeek(1);
 });
 addEventListener('keyup', (e) => (keys[e.code] = false));
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -181,8 +183,10 @@ canvas.addEventListener('wheel', (e) => (zoom = clamp(zoom + e.deltaY * 0.001, 0
 const hold = (id, code) => { const b = $(id); const on = (v) => (e) => { e.preventDefault(); keys[code] = v; }; b.addEventListener('pointerdown', on(true)); b.addEventListener('pointerup', on(false)); b.addEventListener('pointercancel', on(false)); b.addEventListener('pointerleave', on(false)); };
 hold('#bL', 'TouchLeft'); hold('#bR', 'TouchRight');
 hold('#bGas', 'TouchGas'); hold('#bBrake', 'TouchBrake'); hold('#bDrift', 'TouchDrift');
-$('#bJump').onclick = () => (jumpReq = true); $('#bUse').onclick = () => interact(); $('#bCar').onclick = () => toggleCar(); $('#bMap').onclick = () => openMap(); $('#bMenu').onclick = () => menuInGame(); $('#bCam').onclick = () => (camMode = (camMode + 1) % 3); $('#bHorn').onclick = () => honk();
-const honk = () => { if (sfxHook.fn) sfxHook.fn('horn'); carHorn((player.veh || ownCar() || {}).type); }; $('#prompt').onclick = () => interact();
+$('#bJump').onclick = () => (jumpReq = true); $('#bUse').onclick = () => interact(); $('#bCar').onclick = () => toggleCar(); $('#bMap').onclick = () => openMap(); $('#bMenu').onclick = () => menuInGame(); $('#bCam').onclick = () => nextCam(); $('#bHorn').onclick = () => honk();
+const nextCam = () => { camMode = (camMode + 1) % 3; look.t = 0; if (player.inCar) UI.toast([L('منظور قريب', 'Close view'), L('منظور بعيد', 'Far view'), L('من جوّا السيارة', 'Inside the car')][camMode], 1400); };
+let hornN = 0;
+const honk = () => { if (sfxHook.fn) sfxHook.fn('horn'); const ht = (player.veh || ownCar() || {}).type; if (player.inCar && ht === 'police') { airHorn(1); setTimeout(() => { const t = policeShout(1, [7, 2, 0, 1, 6][hornN++ % 5]); if (t) UI.toast(t, 1800); }, 850); } else carHorn(ht); }; $('#prompt').onclick = () => interact();
 
 let gameT = 0;
 /* ما تحتاجه المركبات من اللعبة */
@@ -382,7 +386,7 @@ function updateWalk(dt, inp) {
   player.speed = mag > 0.1 ? sp * mag : 0;
   let floor = 0;
   if (cur) { p.x = clamp(p.x, -cur.room.w / 2 + 0.6, cur.room.w / 2 - 0.6); p.z = clamp(p.z, -cur.room.d / 2 + 0.6, cur.room.d / 2 - 0.5); for (const [x, z, hw, hd] of cur.solids) { const px = hw + 0.3 - Math.abs(p.x - x), pz = hd + 0.3 - Math.abs(p.z - z); if (px > 0 && pz > 0) { if (px < pz) p.x += Math.sign(p.x - x) * px; else p.z += Math.sign(p.z - z) * pz; } } }
-  else { collide(p, 0.45); pushOut(p, 0.32); p.x = clamp(p.x, BOUNDS.x0 + 4, BOUNDS.x1 - 4); p.z = clamp(p.z, BOUNDS.z0 + 4, BOUNDS.z1 - 4); floor = groundY(p.x, p.z, p.y) + 0.3; }
+  else { collide(p, 0.45); pushOut(p, 0.32); p.x = clamp(p.x, BOUNDS.x0 + 4, BOUNDS.x1 - 4); p.z = clamp(p.z, BOUNDS.z0 + 4, BOUNDS.z1 - 4); abClamp(p, 0.35); floor = groundY(p.x, p.z, p.y) + 0.3; }
   if (jumpReq && p.y <= floor + 0.05) player.vy = 5.4; jumpReq = false;
   player.vy -= 14 * dt; p.y += player.vy * dt; if (p.y <= floor) { p.y = floor; player.vy = 0; }
   if (player.emoteT > 0) { player.emoteT -= dt; if (player.emoteT <= 0) player.emote = null; }
@@ -404,6 +408,19 @@ $('#hisas').addEventListener('click', () => { hisasT = 0; $('#hisas').hidden = t
 
 /* ---------- الكاميرا ---------- */
 const camPos = new THREE.Vector3(0, 60, 100), camT = new THREE.Vector3();
+/* المنظور من جوّا السيارة */
+const cockpit = createCockpit(); let inCab = false, cabHid = null, cabYaw = 0, cabSteer = 0;
+function cabin(dt) {
+  inCab = started && !preview && !cur && !ride.on && !flying() && player.inCar && !!player.veh && camMode === 2;
+  const v = inCab ? player.veh : null;
+  if (cabHid && (!v || cabHid !== v.m)) { cabHid.visible = true; cabHid = null; }
+  if (!v) { cabYaw = player.carH || 0; return; }
+  cabHid = v.m; v.m.visible = false;
+  /* دوران المقود: من عصا التوجيه، وعند القيادة الآلية من انعطاف السيارة نفسها */
+  const turn = Math.atan2(Math.sin(v.yaw - cabYaw), Math.cos(v.yaw - cabYaw)) / Math.max(dt, 0.001); cabYaw = v.yaw;
+  cabSteer = auto ? clamp(-turn * 1.2, -1, 1) : clamp(v.st || 0, -1, 1);
+  cockpit.update(dt, camera, { type: v.type, paint: v.color, steer: cabSteer, speed: player.carV, place: placeNow(), yawOff: Math.atan2(Math.sin(v.yaw - look.yaw), Math.cos(v.yaw - look.yaw)) });
+}
 function updateCamera(dt) {
   if (!cur && flying()) return flyCamera(dt, camera, camPos);
   const p = player.pos; look.t -= dt;
@@ -417,14 +434,14 @@ function updateCamera(dt) {
   } else if (player.inCar) {
     if (look.t <= 0) look.yaw = angLerp(look.yaw, player.carH, Math.min(1, dt * 3));
     const fx = Math.sin(look.yaw), fz = Math.cos(look.yaw);
-    if (camMode === 2) { camPos.set(p.x + Math.sin(player.carH) * 0.6, p.y + 2.1, p.z + Math.cos(player.carH) * 0.6); camT.set(p.x + fx * 20, p.y + 1.4, p.z + fz * 20); }
-    else { const d = (camMode === 1 ? 17 : 7.4) * zoom, h = (camMode === 1 ? 8.5 : 2.5) + look.pitch * 3; const t = new THREE.Vector3(p.x - fx * d, p.y + h, p.z - fz * d); camPos.lerp(t, 1 - Math.pow(0.0002, dt)); camT.set(p.x + fx * 3, p.y + 1.3, p.z + fz * 3); }
+    if (camMode === 2) { const tallV = player.veh.type === 'tank' || player.veh.L > 3, ey = tallV ? 2.35 : 1.75; camPos.set(p.x + Math.sin(player.carH) * 0.35, p.y + ey, p.z + Math.cos(player.carH) * 0.35); camT.set(camPos.x + fx * 20, p.y + ey - 1.9 + look.pitch * 4, camPos.z + fz * 20); }
+    else { const up = camera.aspect < 1, big = Math.max(0, (player.veh.L || 2) - 2.2), d = ((camMode === 1 ? 17 : up ? 8.4 : 7.8) + big * 1.6) * zoom, h = (camMode === 1 ? 10 : (up ? 4.8 : 3.9) + big * 1.2) + look.pitch * 3; /* الكاميرا أعلى وتنظر لقدام: الشارع مكشوف للسائق */ const t = new THREE.Vector3(p.x - fx * d, p.y + h, p.z - fz * d); camPos.lerp(t, 1 - Math.pow(0.0002, dt)); camT.set(p.x + fx * 10, p.y + 1.0, p.z + fz * 10); }
   } else {
     const fx = Math.sin(look.yaw), fz = Math.cos(look.yaw), d = 3.5 * zoom * Math.cos(look.pitch), sx = -fz * 0.5, sz = fx * 0.5;
     const want = new THREE.Vector3(p.x - fx * d + sx, p.y + 1.55 + Math.sin(look.pitch) * 4.5 * zoom, p.z - fz * d + sz); collide(want, 0.3); camPos.lerp(want, 1 - Math.pow(0.00001, dt)); camT.set(p.x + fx * 1.5 + sx, p.y + 1.4, p.z + fz * 1.5 + sz);
   }
   /* زاوية رؤية كألعاب العالم المفتوح: أضيق ماشياً وأوسع قليلاً مع السرعة */
-  const tall = camera.aspect < 1, fov = cur ? 62 : player.inCar ? (tall ? 68 : 55) + Math.min(10, Math.abs(player.carV) * 0.3) : tall ? 66 : 52;
+  const tall = camera.aspect < 1, fov = cur ? 62 : player.inCar && camMode === 2 && !ride.on ? (tall ? 74 : 62) : player.inCar ? (tall ? 68 : 55) + Math.min(10, Math.abs(player.carV) * 0.3) : tall ? 66 : 52;
   if (Math.abs(camera.fov - fov) > 0.3) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
   camera.position.copy(camPos); if (!cur) camera.position.y = Math.max(camera.position.y, terrainH(camPos.x, camPos.z) + 0.8); camera.lookAt(camT);
   if (shakeK > 0.004) { camera.position.x += (Math.random() - 0.5) * shakeK; camera.position.y += (Math.random() - 0.5) * shakeK; camera.position.z += (Math.random() - 0.5) * shakeK; shakeK *= Math.exp(-7 * dt); }
@@ -1011,7 +1028,7 @@ function step(dt) {
   else if (busy()) { jumpReq = false; }
   else if (player.inCar) { jumpReq = false; if (UI.open) slow(Math.pow(0.05, dt)); updateCar(dt, inp); }
   else updateWalk(dt, inp);
-  updateCamera(dt);
+  updateCamera(dt); cabin(dt);
   if (preview) { const fx = Math.sin(look.yaw), fz = Math.cos(look.yaw), y = player.pos.y; const wide = innerWidth > 760, side = wide ? (S.lang === 'ar' ? -1.2 : 1.2) : 0; preview.g.position.set(player.pos.x, y, player.pos.z); camera.position.set(player.pos.x + fx * 3.7 - fz * side, y + 1.55, player.pos.z + fz * 3.7 + fx * side); camera.lookAt(player.pos.x - fz * side, y + (wide ? 1 : 0.1), player.pos.z + fx * side); preview.m.rotation.y = look.yaw + Math.sin(gameT * 0.5) * 0.4; animHuman(preview.m, preview.a, gameT, dt, preview.a === 'walk' ? 2 : preview.a === 'run' ? 5 : 0); }
   if (cur) { for (const f of cur.anim) f(gameT, dt); }
   else { updateVehicles(dt); law.update(dt, !!auto); updateNpcs(dt); updateHelpers(dt); updateCrowd(dt); updatePickups(dt); updateRace(); delivery.update(); jobs.update(dt); updateRoute(dt); if (W.portals.sea) W.portals.sea.material.opacity = 0.4 + Math.sin(gameT * 3) * 0.12; cullT -= dt; if (cullT < 0) { cullT = 0.07; cull(); } }
@@ -1025,11 +1042,11 @@ const fx0 = { sunDir, fogCol, sunCol: sunFog, fogDens: 0, baseY: 0, time: 0, ssr
 function render() {
   sky.position.set(camera.position.x, 0, camera.position.z); stars.position.copy(sky.position); W.far.position.copy(sky.position); phys.position.copy(camera.position);
   const sc = cur && started ? cur.scene : scene; if (cur && !sc.environment) sc.environment = scene.userData.env;
-  if (!post) { renderer.render(sc, camera); return; }
+  if (!post) { renderer.render(sc, camera); if (inCab) cockpit.render(renderer); return; }
   const inside = sc !== scene, focus = player.inCar ? player.car.position : player.pos;
   fx0.fogDens = inside ? 0 : fogDens; fx0.ssr = !inside; fx0.baseY = inside ? 0 : focus.y; fx0.time = gameT; fx0.bloom = inside ? 0.14 : 0.24 + night * 0.3; fx0.exposure = inside ? 1 : 0.95 + night * 0.25;
   fx0.shutter = started && !preview && !UI.open ? 0.5 : 0; fx0.subject = focus; fx0.subjectR = !started ? 0 : player.inCar ? 3.3 : 0.9;
-  post.render(sc, fx0);
+  post.render(sc, fx0); if (inCab) cockpit.render(renderer);
 }
 function loop(now) {
   requestAnimationFrame(loop); const real = Math.min(0.15, Math.max(0, (now - last) / 1000)); last = now; if (test.paused || document.hidden) return;

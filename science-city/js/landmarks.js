@@ -10,6 +10,7 @@ import { jordanFlags } from './streets.js';
 import { buildMore } from './landmarks2.js';
 import { towerBuilders } from './towers.js';
 import { mallFront, logoMat } from './fronts.js';
+import { AB, abPoint } from './abdoun.js';
 
 /* المعرّف، الاسم، خط العرض، خط الطول، نصف قطر التسوية، ارتفاع اللافتة */
 const M = [
@@ -162,10 +163,9 @@ export function buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES, c
     for (const e of es) e.cable = true; /* لا أعمدة عادية تحت المعلّق */
     const len = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / len, dz = (z1 - z0) / len, nx = -dz, nz = dx;
     /* مقطع السطح عند t: منتصفه ونصف عرضه وارتفاعه، محسوب من أضلاع الشارع الفعلية لا من خط مستقيم */
-    const sec = (t) => { const px = x0 + (x1 - x0) * t, pz = z0 + (z1 - z0) * t; let lo = 1e9, hi = -1e9, y = -1e9;
-      for (const e of es) { const da = (e.a.x - px) * dx + (e.a.z - pz) * dz, db = (e.b.x - px) * dx + (e.b.z - pz) * dz; if (da * db > 0 || da === db) continue; const k = da / (da - db), l = (lerp(e.a.x, e.b.x, k) - px) * nx + (lerp(e.a.z, e.b.z, k) - pz) * nz; if (Math.abs(l) > 45) continue; lo = Math.min(lo, l - e.w / 2); hi = Math.max(hi, l + e.w / 2); y = Math.max(y, lerp(e.a.y, e.b.y, k)); }
-      if (lo > hi) return null; const c = (lo + hi) / 2; return { x: px + nx * c, z: pz + nz * c, y, h: (hi - lo) / 2 + 0.6 }; };
+    const sec = (t) => { const q = abPoint(Math.max(AB.S0, Math.min(AB.S1, len * t)), 0); return { x: q.x, z: q.z, y: q.y, h: AB.WALK + 0.3 }; };
     const g = new THREE.Group(), pts = []; g.userData = { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2 };
+    abDeck(g);
     const up3 = new THREE.Vector3(0, 1, 0), leg = (a, b, r0, r1) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), m = cyl(r1, r0, A.distanceTo(B), white, 0, 0, 0, g, 8); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(up3, B.sub(A).normalize()); };
     for (const t of [0.2, 0.5, 0.8]) {
       const c = sec(t); if (!c) continue; const gy = terrainH(c.x, c.z), fork = Math.max(gy + 3, c.y - 11), topY = c.y + 34;
@@ -183,4 +183,30 @@ export function buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES, c
     const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); const cab = new THREE.LineBasicMaterial({ color: 0xf2f2f2 }); g.add(new THREE.LineSegments(lg, cab)); W.cableMat = cab; W.pylonMat = white; mergeStatic(g, new Set()); scene.add(g); W.chunks.push(g);
     const at = (t) => { const c = sec(t); return c ? [c.x, c.y, c.z] : [x0, terrainH(x0, z0), z0]; };
     const s = labelSprite('🌉 ' + L('جسر عبدون', 'Abdoun Bridge'), '#fde68a', 1.4), m = at(0.5); s.position.set(m[0], m[1] + 36, m[2]); s.userData.r = 420; s.userData.name = L('جسر عبدون', 'Abdoun Bridge'); W.labels.push(s); scene.add(s); }
+}
+/* سطح جسر عبدون: بلاطة واحدة متصلة، جزيرة خرسانية، وممشيان بحافة ودرابزين */
+function abDeck(g) {
+  const mat = (c, r) => new THREE.MeshStandardMaterial({ color: c, roughness: r || 0.9, side: THREE.DoubleSide });
+  const mats = [mat(0xc9c5bc), mat(0xd9c9a6), mat(0xf2c94c), mat(0x8d97a3, 0.45)], P = [[], [], [], []];
+  const n = Math.round((AB.S1 - AB.S0) / 2);
+  /* شريط بمقطع مستطيل من o0 إلى o1 بين ارتفاعين فوق السطح */
+  const ribbon = (B, o0, o1, lo, hi) => {
+    for (let i = 0; i < n; i++) {
+      const s0 = AB.S0 + (AB.S1 - AB.S0) * i / n, s1 = AB.S0 + (AB.S1 - AB.S0) * (i + 1) / n;
+      const a = abPoint(s0, o0), b = abPoint(s0, o1), c = abPoint(s1, o1), d = abPoint(s1, o0);
+      const q = (p, h, r, k, t, u, v, w) => B.push(p.x, p.y + h, p.z, r.x, r.y + k, r.z, t.x, t.y + u, t.z, p.x, p.y + h, p.z, t.x, t.y + u, t.z, v.x, v.y + w, v.z);
+      q(a, hi, b, hi, c, hi, d, hi); q(a, lo, b, lo, c, lo, d, lo); q(a, lo, a, hi, d, hi, d, lo); q(b, lo, b, hi, c, hi, c, lo);
+    }
+  };
+  for (const s of [-1, 1]) ribbon(P[0], s * 0.001, s * (AB.WALK + 0.3), -0.75, 0.14); /* البلاطة: تحت الإسفلت مباشرة بلا أي فراغ */
+  for (const s of [-1, 1]) ribbon(P[0], s * 0.001, s * AB.IN, 0.14, 0.75); /* الجزيرة الخرسانية */
+  for (const s of [-1, 1]) {
+    ribbon(P[1], s * AB.ROAD, s * AB.WALK, 0.14, AB.TOP);
+    ribbon(P[2], s * (AB.ROAD - 0.02), s * (AB.ROAD + 0.22), 0.14, AB.TOP + 0.02);
+    ribbon(P[0], s * AB.WALK, s * (AB.WALK + 0.3), 0.14, AB.TOP + 0.2);
+    ribbon(P[3], s * (AB.WALK + 0.08), s * (AB.WALK + 0.2), AB.TOP + 1.14, AB.TOP + 1.26);
+    ribbon(P[3], s * (AB.WALK + 0.1), s * (AB.WALK + 0.17), AB.TOP + 0.66, AB.TOP + 0.73);
+    for (let d = AB.S0; d <= AB.S1; d += 2) { const q = abPoint(d, s * (AB.WALK + 0.14)), m = new THREE.Mesh(new THREE.BoxGeometry(0.1, 1.1, 0.1), mats[3]); m.position.set(q.x, q.y + AB.TOP + 0.69, q.z); g.add(m); }
+  }
+  mats.forEach((m, i) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(P[i], 3)); geo.computeVertexNormals(); g.add(new THREE.Mesh(geo, m)); });
 }

@@ -16,6 +16,7 @@ import { parkedGeometry, parkedMat, parkedPlates, plateMat } from './cars.js';
 import { broadTree, pineTree, cypressTree, treeMats } from './trees.js';
 import { postSign, directionBoard, island } from './streets.js';
 import { createMedians } from './medians.js';
+import { AB, abShape, abLevel, abWalk } from './abdoun.js';
 
 /* ---------- فك البيانات ---------- */
 const { x0: X0, z0: Z0, step: STEP, nx: NX, nz: NZ, q: QS, sec: SEC, names: NAMES } = META;
@@ -55,6 +56,7 @@ export const poiName = (p) => L(p.ar, p.en || p.ar);
 export const streetName = (e) => { const n = NAMES[e.name]; return n ? L(n[0] || n[1], n[1] || n[0]) : ''; };
 const IC = 40, idx = new Map(), ik = (i, j) => (j + 500) * 4096 + i + 1000;
 function addIdx(e) { const r = e.w / 2 + 2; for (let i = Math.floor((Math.min(e.a.x, e.b.x) - r) / IC); i <= Math.floor((Math.max(e.a.x, e.b.x) + r) / IC); i++) for (let j = Math.floor((Math.min(e.a.z, e.b.z) - r) / IC); j <= Math.floor((Math.max(e.a.z, e.b.z) + r) / IC); j++) { const k = ik(i, j); let l = idx.get(k); if (!l) idx.set(k, (l = [])); l.push(e); } }
+abShape(EDGES, NODES);
 for (const e of EDGES) addIdx(e);
 export function edgesNear(x, z, r) {
   const out = new Set(); for (let i = Math.floor((x - r) / IC); i <= Math.floor((x + r) / IC); i++) for (let j = Math.floor((z - r) / IC); j <= Math.floor((z + r) / IC); j++) { const l = idx.get(ik(i, j)); if (l) for (const e of l) out.add(e); } return out;
@@ -89,6 +91,7 @@ export function roadDist(x, z) { let m = 40; const i = Math.floor(x / IC), j = M
   let q = []; for (const e of EDGES) for (const n of [e.a, e.b]) if (!H.has(n)) { H.set(n, lift(n)); if (n.off > 0.3) q.push(n); }
   for (let it = 0; q.length && it < 40; it++) { const nx = []; for (const n of q) for (const e of n.e) { if (e.tunnel) continue; const m = e.a === n ? e.b : e.a, need = H.get(n) - 0.2 * e.len; if (need > 0.3 && need > (H.get(m) || 0) + 0.01) { H.set(m, need); m.off = need; m.y = terrainH(m.x, m.z) + need; nx.push(m); } } q = nx; }
 }
+abLevel(terrainH);
 for (const e of EDGES) { e.el = e.a.off > 0.3 || e.b.off > 0.3; if (!e.el) e.bridge = false; }
 /* تداخل المسارات المتوازية: عروض شوارع اللعبة أوسع من الواقع فيتراكب مساران على ارتفاعين مختلفين ويقطع أحدهما الآخر.
    يضيق عرضهما (لا يقل عن 5 م) حتى لا يتراكبا. */
@@ -164,6 +167,7 @@ export function surfY(x, z, own, self) {
 /* ارتفاع الأرض مع الجسور. yRef يمنع القفز إلى جسر من تحته */
 export function groundY(x, z, yRef) {
   let y = terrainH(x, z); const h = y, l = idx.get(ik(Math.floor(x / IC), Math.floor(z / IC)));
+  const wk = abWalk(x, z); if (wk !== null && wk > y && (yRef === undefined || wk < yRef + 1)) return wk;
   if (yRef === undefined) { if (l) for (const e of l) if (e.el && segD(x, z, e) < e.w / 2 + 0.8) { const q = lerp(e.a.y, e.b.y, sT); if (q > y && q - h < 2) y = q; } return surfY(x, z, y); }
   /* الطبقة تُختار بارتفاعها الموحد، حتى لا يصعد الواقف درجة بعد درجة إلى مسار أعلى */
   let top = surfY(x, z, h);
@@ -495,7 +499,12 @@ export function buildWorld(scene, quality) {
     for (const e of EDGES) if (e.c <= 3 && !e.tunnel && R() < e.len / (low ? 60 : 32)) { const t = R(), x = lerp(e.a.x, e.b.x, t), z = lerp(e.a.z, e.b.z, t); P.push(x, edgeY(e, t) + 5.5, z); C.push(1, 0.68, 0.3); }
     W.lights = { P, C };
   }
+  for (const e of EDGES) if (e.ab) e.w = AB.W;
   const medians = createMedians({ edgesNear, terrainH, roundAt, surfY });
+  /* مسربان متعاكسان متلاصقان: يضيق عرضهما قليلاً حتى تتسع بينهما جزيرة حقيقية بدل أن تغطي الأسفلت */
+  { const slim = [];
+    for (const e of EDGES) { if (e.el || e.ab || e.tunnel || e.len < 6) continue; const p = medians.partner(e, e.len / 2); if (p && p.gap < 1.4 && p.D >= 6.4) slim.push([e, p.D - 1.4], [p.q, p.D - 1.4]); }
+    for (const [e, w] of slim) e.w = Math.min(e.w, Math.max(5, w)); }
   /* تفاصيل قريبة: شوارع وأرصفة ومحال وأشجار وسيارات مركونة */
   function detail(t) {
     const g = new THREE.Group(), R = rng(t.j * 131 + t.i * 17 + 3), road = Builder(), walk = Builder(), mark = Builder(), roof = Builder(), shop = Builder(), door = Builder(), step = Builder(), tank = [], sol = [], pine = [], leaf = [], palm = [], cyp = [], pole = [], head = [], car = [];
@@ -512,7 +521,7 @@ export function buildWorld(scene, quality) {
       strip(road, e, 0, e.w, 0.24 + k, [0.4, 0.42, 0.45], 9, false, 0, e.len, e.w > 7 ? 2 : 1);
       if (e.el) deck(e, g);
       const s0 = j0 ? near(e.a) : 0, s1 = e.len - (j1 ? near(e.b) : 0), sw = main ? 1.9 : 1.1;
-      medians.build(e, medB, s0, s1, medT);
+      if (!e.ab) medians.build(e, medB, s0, s1, medT);
       const inner = e.one && (e.c < 2 || (e.c <= 3 && medians.partner(e, e.len / 2)));
       if (e.c !== 4 && !e.el) for (const q of inner ? [1] : [-1, 1]) { strip(walk, e, q * (e.w / 2 + sw / 2), sw, 0.19, [0.86, 0.82, 0.74], 4, false, s0, s1); strip(mark, e, q * (e.w / 2 + 0.1), 0.22, 0.27, main && (e.name + e.a.i) % 3 === 0 ? [0.95, 0.8, 0.2] : [0.9, 0.9, 0.88], 4, false, s0, s1); }
       if (main) { if (!e.one && !medians.twoWay(e)) strip(mark, e, 0, 0.18, 0.29 + k, [0.95, 0.78, 0.25], 4, false, s0, s1); for (const q of e.one ? (e.w > 9 ? [-1 / 6, 1 / 6] : [0]) : e.w > 10 ? [-0.25, 0.25] : []) strip(mark, e, q * e.w, 0.16, 0.29 + k, [0.95, 0.95, 0.95], 4, true, s0, s1); }
@@ -526,7 +535,7 @@ export function buildWorld(scene, quality) {
     }
     mergeStatic(dk, new Set());
     for (const e of t.p) strip(walk, e, 0, e.w, e.c === 7 ? 0.35 : 0.22, e.c === 7 ? [0.8, 0.74, 0.62] : [0.92, 0.88, 0.8], 4);
-    for (const n of t.n) { let w = 0, c = 5; for (const e of n.e) { if (e.w > w) w = e.w; if (e.c < c) c = e.c; } road.fan(n.x, surfY(n.x, n.z, n.off > 0.3 ? n.y : terrainH(n.x, n.z)) + 0.245 + (5 - c) * 0.022, n.z, w / 2, w > 8 ? 12 : 9, 9, [0.4, 0.42, 0.45]); }
+    for (const n of t.n) { if (n.e.length === 2 && n.e[0].ab && n.e[1].ab) continue; let w = 0, c = 5; for (const e of n.e) { if (e.w > w) w = e.w; if (e.c < c) c = e.c; } road.fan(n.x, surfY(n.x, n.z, n.off > 0.3 ? n.y : terrainH(n.x, n.z)) + 0.245 + (5 - c) * 0.022, n.z, w / 2, w > 8 ? 12 : 9, 9, [0.4, 0.42, 0.45]); }
     /* هوية الحي: محال وبلكونات وأثاث شارع */
     const idn = identity.build(t, (v, sc, rot) => leaf.push([v[0], v[1] + 3 * sc, v[2], rot, sc])); g.add(idn.group);
     for (const b of t.b) {
@@ -630,7 +639,7 @@ export function buildWorld(scene, quality) {
     slab(e.w + 0.6, 0.45, 0, -0.1, 3); for (const s of [-0.32, 0.32]) slab(0.7, 0.7, s * e.w, -0.65, 1);
     /* الحاجز: قاعدة خرسانية ثم درابزين معدني بأعمدة، ويُفتح حيث يلتحم مسار آخر */
     const ux = (e.b.x - e.a.x) / e.len, uz = (e.b.z - e.a.z) / e.len, n = Math.max(1, Math.round(L3 / 2.4)), piece = L3 / n;
-    for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
+    for (const s of e.ab ? [] : [-1, 1]) for (let i = 0; i < n; i++) {
       const f = (i + 0.5) / n, off = s * (e.w / 2 + 0.2), px = lerp(e.a.x, e.b.x, f) + uz * off, pz = lerp(e.a.z, e.b.z, f) - ux * off, py = surfY(px, pz, lerp(e.a.y, e.b.y, f), e);
       const hx = ux * piece * 0.55, hz = uz * piece * 0.55;
       if (py - terrainH(px, pz) < 0.8 || roadUnder(px, pz, py, e) || roadUnder(px - hx, pz - hz, py, e) || roadUnder(px + hx, pz + hz, py, e)) continue;

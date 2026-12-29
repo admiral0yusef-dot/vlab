@@ -5,9 +5,10 @@ import { terrainH, groundY, roadY, edgeY, edgesNear, nearestRoad, roadDist, coll
 import { makeCar, setDriver, openDoor, dentCar, repairCar, ownLights, spec, GB, bodyMat, setCarNight, setCarQuality, setDetail, useHi } from './cars.js';
 import { makePerson, drive, preload } from './people.js';
 import { area, geo } from './data.js';
-import { sfx, voice, line, speak, impact, scrape, siren, engine, skid, carHorn } from './audio.js';
+import { sfx, voice, line, speak, impact, scrape, siren, engine, skid, carHorn, policeShout, airHorn } from './audio.js';
 import { UI } from './ui.js';
 import { pushSnap, samplePeer } from './sync.js';
+import { AB, abLoc, abClamp, AB_NORMAL } from './abdoun.js';
 
 const R = rng(99);
 const fwd = (a) => [Math.sin(a), Math.cos(a)], lft = (a) => [Math.cos(a), -Math.sin(a)];
@@ -356,6 +357,8 @@ function aroundIsland(v, vf, dt) {
 }
 /* حاجز الجسر يرد السيارة، والصدمة القوية تكسره فتسقط */
 function guardRail(v, ox, oz, dt) {
+  const hitAb = abClamp(v, v.W / 2 - 0.2, true); if (hitAb) { const [nx, nz] = AB_NORMAL, vn = (v.vx * nx + v.vz * nz) * hitAb; if (vn < 0) { v.vx -= nx * vn * hitAb * 1.2; v.vz -= nz * vn * hitAb * 1.2; } return; }
+  if (abLoc(v.x, v.z)) return;
   const base = v.y - 0.3; if (base - groundY(ox, oz, -1e9) < 0.9) return;
   if (deckUnder(v.x, v.z, base, -v.W / 2 + 0.25) || groundY(v.x, v.z, base) > base - 1.6) return;
   const k = deckNear(v.x, v.z, base); if (!k) return;
@@ -595,7 +598,7 @@ function caught() {
   forceOut();
   UI.toast(L('🚓 مخالفة سير ‎−15 🪙 — السيارة رجعت لصاحبها', '🚓 Traffic fine −15 🪙 — the car goes back to its owner'), 4500);
   if (E.violation) E.later(() => E.violation(L('🚓 مخالفة: أخذت سيارة مش إلك', '🚓 Violation: you took a car that is not yours')), 2.5);
-  UI.coach('worried', L('احترم ممتلكات غيرك وقوانين السير.', 'Respect others and the traffic rules.'), 'ar-4');
+  policeShout(1, 5); E.later(() => policeShout(1, 8), 6); UI.coach('worried', L('احترم ممتلكات غيرك وقوانين السير.', 'Respect others and the traffic rules.'), 'ar-4');
   if (taken && !taken.own) { dispose(taken); P.veh = own; P.car = own.m; }
   summon(); police.leaving = true; police.t = 0; siren(0);
 }
@@ -610,7 +613,7 @@ function drivePolice(dt) {
     if (d < 10.5 && police.t > 4 && (!P.inCar || Math.abs(P.carV) < 1.5) && !seq) return caught();
     if (d > 450) return endPolice();
     siren(clamp(1.2 - d / 90, 0.15, 1));
-    police.said += dt; if (police.said > 9 && d < 30) { police.said = 0; bubble(v, L('وقّف على اليمين!', 'Pull over!')); speak(L('وقّف على اليمين', 'Pull over')); }
+    police.said += dt; if (police.said > 4.5 && d < 45) { police.said = 0; if (!police.n) airHorn(0.9); police.n = (police.n || 0) + 1; bubble(v, policeShout(1, police.n % 5 === 1 ? 0 : (police.n - 1) % 5) || L('وقّف على اليمين!', 'Pull over!')); }
   }
   const want = Math.atan2(tx - v.x, tz - v.z), yaw = angLerp(v.yaw, want, Math.min(1, dt * 4));
   const steer = clamp(angDiff(yaw, v.yaw) * 4, -0.5, 0.5); v.yaw = yaw; v.vx = Math.sin(yaw) * sp; v.vz = Math.cos(yaw) * sp; v.w = 0;
@@ -704,8 +707,12 @@ function updateProps(dt) {
 /* ---------- المشاة: يبتعدون عن السيارات ولا يُدهسون ---------- */
 /* قاعدة المشاة: على الرصيف دائماً، والقطع فقط من ممر المشاة عند الإشارة وهي حمراء للسيارات */
 const sideOff = (p) => (p.e.w / 2 + 0.95) * p.side;
+/* على جسر عبدون يمشي الناس على الممشى الخارجي فقط */
+function outerSide(p) { if (!p.e.ab) return; const a = edgeAt(p, sideOff(p)), q = abLoc(a.x, a.z); if (q && Math.abs(q.o) < AB.ROAD) p.side = -p.side; }
+/* باقي الجسور المرتفعة بلا ممشى فلا يمشي عليها أحد */
+const noWalk = (e) => e.el && !e.ab && Math.max(e.a.off, e.b.off) > 2.2;
 function onWalk(x, z) { return roadDist(x, z) >= 0.3; }
-function spawnPed(p, rmin = 35) { const c = anchorOf(peds.indexOf(p) < 0 ? peds.length : peds.indexOf(p), E.player.pos); for (let i = 0; i < 12; i++) { placeAgent(p, c, false, rmin, 150); if (!p.e) break; const a = edgeAt(p, sideOff(p)); if (onWalk(a.x, a.z)) break; } p.off = 0; p.dodge = 0; p.cross = null; p.cool = 0; }
+function spawnPed(p, rmin = 35) { const c = anchorOf(peds.indexOf(p) < 0 ? peds.length : peds.indexOf(p), E.player.pos); for (let i = 0; i < 12; i++) { placeAgent(p, c, false, rmin, 150); if (!p.e) break; if (noWalk(p.e)) continue; outerSide(p); const a = edgeAt(p, sideOff(p)); if (onWalk(a.x, a.z)) break; } p.off = 0; p.dodge = 0; p.cross = null; p.cool = 0; }
 function turnBack(p) { p.dir = -p.dir; p.side = -p.side; p.s = Math.max(0, p.e.len - p.s); }
 /* مكان ممر المشاة يبعد 6.4 م عن عقدة الإشارة */
 function walkPed(p, dt) {
@@ -717,8 +724,10 @@ function walkPed(p, dt) {
   }
   const e0 = p.e, s0 = p.s, d0 = p.dir;
   advance(p, p.v * dt);
+  if (p.e !== e0 && noWalk(p.e)) { p.e = e0; p.s = s0; p.dir = d0; turnBack(p); return; }
+  outerSide(p);
   const a = edgeAt(p, sideOff(p));
-  if (p.e !== e0) {
+  if (p.e !== e0 && !(p.e.ab && e0.ab)) {
     /* شارع جديد: نختار الرصيف الأقرب، ولا ننتقل إليه إن كان الطريق إليه يمرّ فوق الإسفلت */
     const other = edgeAt(p, -sideOff(p));
     let b = a; if (Math.hypot(other.x - before.x, other.z - before.z) < Math.hypot(a.x - before.x, a.z - before.z)) { p.side = -p.side; b = other; }

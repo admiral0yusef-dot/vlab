@@ -37,6 +37,25 @@ export function createMedians({ edgesNear, terrainH, roundAt, surfY }) {
     }
     return !e.el && !!roundAt(x, z, 3.5);
   }
+  /* قاعدة ثابتة: لا جزيرة فوق أسفلت أي شارع (حتى الموازي). تُفحص نقاط المقطع كلها */
+  function onRoad(e, u, v, qa, qb, skipOwn) {
+    const [dx, dz] = dirOf(e);
+    for (let i = 0; i <= 2; i++) for (let j = 0; j <= 2; j++) {
+      const s = u + (v - u) * i / 2, a = qa[0] + (qa[1] - qa[0]) * i / 2, b = qb[0] + (qb[1] - qb[0]) * i / 2, q = a + (b - a) * j / 2;
+      const x = e.a.x + dx * s - dz * q, z = e.a.z + dz * s + dx * q;
+      for (const f of edgesNear(x, z, 10)) {
+        if ((skipOwn && f === e) || f.tunnel || !!f.el !== !!e.el) continue;
+        if (skipOwn && !f.one && f.name === e.name) { const [fx, fz] = dirOf(f); if (Math.abs(fx * dx + fz * dz) > 0.9) continue; } /* امتداد الشارع نفسه */
+        if (proj(x, z, f).d < f.w / 2 - 0.02) return true;
+      }
+    }
+    return false;
+  }
+  /* خط أصفر مزدوج مدهون حيث لا مساحة لجزيرة */
+  function paint(B, e, u, v, qa, qb) {
+    const [dx, dz] = dirOf(e), pt = (s, q) => { const x = e.a.x + dx * s - dz * q, z = e.a.z + dz * s + dx * q; return [x, hAt(e, s, x, z) + 0.27 + (5 - e.c) * 0.022, z]; };
+    B.top.quadT(pt(u, qa + 0.09), pt(v, qb + 0.09), pt(v, qb - 0.09), pt(u, qa - 0.09), 2, YEL);
+  }
   /* قطعة من الجزيرة بين إزاحتين (سالب = يسار السائق) */
   function slab(B, e, s0, s1, qa, qb, o) {
     const [dx, dz] = dirOf(e);
@@ -62,7 +81,7 @@ export function createMedians({ edgesNear, terrainH, roundAt, surfY }) {
       const n = Math.ceil((b - a) / 2.4);
       for (let i = 0; i < n; i++) {
         const u = a + (b - a) * i / n, v = a + (b - a) * (i + 1) / n, m = (u + v) / 2;
-        if (crossed(e.a.x + dx * m, e.a.z + dz * m, e, null, half)) continue;
+        if (crossed(e.a.x + dx * m, e.a.z + dz * m, e, null, half) || onRoad(e, u, v, [-half, -half], [half, half], true)) continue;
         slab(B, e, u, v, [-half, -half], [half, half], { lift: e.el ? 0.75 : 0.5 + k, walls: [-1, 1], n: i, color: e.el ? CONC : PAVE, curb: e.el ? CONC : null });
       }
       return true;
@@ -74,16 +93,17 @@ export function createMedians({ edgesNear, terrainH, roundAt, surfY }) {
       const pa = partner(e, u + 0.05) || p, pb = partner(e, v - 0.05) || p;
       const mid = -p.D / 2, x = e.a.x + dx * m - dz * mid, z = e.a.z + dz * m + dx * mid;
       if (crossed(x, z, e, p.q, 0.3)) continue;
+      /* الجزيرة تملأ الفراغ الحقيقي بين حافتي الأسفلت فقط، ونصف كل جهة يرسمه مسربها */
+      const inner = -(e.w / 2 + 0.06), side = (r) => -(e.w / 2 + r.gap / 2);
+      if (p.gap < 0.5) { if (p.gap > -3) paint(B, e, u, v, side(pa) + 0.14, side(pb) + 0.14); continue; }
+      const qa = [inner, inner], qb = [Math.min(inner, side(pa)), Math.min(inner, side(pb))];
+      if (onRoad(e, u, v, qa, qb, false)) continue;
       any = true;
-      /* نصف الجزيرة من جهتنا؛ النصف الآخر يرسمه المسرب المعاكس. عرض الشوارع في اللعبة أعرض
-         من المسافة بين محوري المسربين أحياناً، فتُرسم الجزيرة عندها فوق خط المنتصف بينهما */
-      const width = (r) => (r.gap > 1.2 ? r.gap + 0.1 : Math.max(1.2, Math.min(2.2, r.D * 0.27)));
-      const edge = (r) => [-r.D / 2 + width(r) / 2, -r.D / 2];
-      const ea = edge(pa), eb = edge(pb), wide = width(p) >= 1.3;
-      const planted = wide && !e.el && e.name % 3 !== 1;
-      slab(B, e, u, v, [ea[0], eb[0]], [ea[1], eb[1]], { lift: e.el ? 0.75 : 0.5 + k, walls: [1], n: i, planted, color: e.el ? CONC : PAVE, curb: e.el ? CONC : null });
-      /* شجرة كل 9 أمتار تقريباً، من مسرب واحد فقط */
-      if (planted && (dx > 0 || (dx === 0 && dz > 0)) && Math.floor(u / 9) !== Math.floor(v / 9)) trees.push([x, terrainH(x, z) + 0.5, z, e.name % 2]);
+      const planted = p.gap >= 1.2 && !e.el && e.name % 3 !== 1;
+      slab(B, e, u, v, qa, qb, { lift: e.el ? 0.75 : 0.5 + k, walls: [1], n: i, planted, color: e.el ? CONC : PAVE, curb: e.el ? CONC : null });
+      /* شجرة كل 9 أمتار تقريباً، من مسرب واحد فقط، وفي منتصف الفراغ */
+      const q = side(p), tx = e.a.x + dx * m - dz * q, tz = e.a.z + dz * m + dx * q;
+      if (planted && (dx > 0 || (dx === 0 && dz > 0)) && Math.floor(u / 9) !== Math.floor(v / 9)) trees.push([tx, terrainH(tx, tz) + 0.5, tz, e.name % 2]);
     }
     return any;
   }

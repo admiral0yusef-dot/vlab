@@ -138,17 +138,44 @@ export function impact(k, kind) {
   if (v > 0.4) for (let i = 0; i < 10 * v; i++) burst(3500 + Math.random() * 4200, 8, 0.05, 0.16 * v, 0, 'bandpass', t + 0.03 + Math.random() * 0.34);
 }
 export function scrape(v) { burst(2500 + Math.random() * 1100, 3, 0.09, 0.1 * v); }
-/* صافرة الشرطة: نغمتان بالتناوب */
+/* صافرة الشرطة (من صنعنا): عواء طويل ثم سريع متقطع ثم نغمتان، تتبدّل وحدها */
 let sir = null;
+const SIR = [['triangle', 0.24, 420, 1040, 5.5], ['triangle', 3.3, 420, 1040, 3], ['square', 0.95, 160, 800, 3]]; /* شكل الموجة، السرعة، المدى، الوسط، المدة */
 export function siren(vol) {
   if (!ac) return;
   if (!sir) {
     if (!vol) return;
-    const o = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain(), f = ac.createBiquadFilter();
-    o.type = 'sawtooth'; o.frequency.value = 780; lfo.type = 'square'; lfo.frequency.value = 1.5; lg.gain.value = 180; lfo.connect(lg); lg.connect(o.frequency); f.type = 'lowpass'; f.frequency.value = 2100; g.gain.value = 0; o.connect(f); f.connect(g); g.connect(bus); o.start(); lfo.start(); sir = { g, o, lfo };
+    const o = ac.createOscillator(), o2 = ac.createOscillator(), lfo = ac.createOscillator(), lg = ac.createGain(), g = ac.createGain(), pk = ac.createBiquadFilter(), f = ac.createBiquadFilter();
+    o.type = 'sawtooth'; o2.type = 'square'; o2.detune.value = 9; lfo.connect(lg); lg.connect(o.frequency); lg.connect(o2.frequency);
+    pk.type = 'peaking'; pk.frequency.value = 1250; pk.Q.value = 1.1; pk.gain.value = 9; f.type = 'lowpass'; f.frequency.value = 3200; g.gain.value = 0;
+    o.connect(pk); o2.connect(pk); pk.connect(f); f.connect(g); g.connect(bus); o.start(); o2.start(); lfo.start(); sir = { g, o, o2, lfo, lg, mode: -1, next: 0 };
   }
-  sir.g.gain.setTargetAtTime(S.sound ? vol * 0.08 : 0, ac.currentTime, 0.12);
-  if (!vol) { const x = sir; sir = null; setTimeout(() => { try { x.o.stop(); x.lfo.stop(); } catch (e) {} }, 700); }
+  const t = ac.currentTime;
+  if (t >= sir.next) { const m = (sir.mode + 1) % SIR.length, [type, rate, depth, mid, dur] = SIR[m]; sir.mode = m; sir.next = t + dur; sir.lfo.type = type; sir.lfo.frequency.setValueAtTime(rate, t); sir.lg.gain.setValueAtTime(depth, t); sir.o.frequency.setValueAtTime(mid, t); sir.o2.frequency.setValueAtTime(mid, t); }
+  sir.g.gain.setTargetAtTime(S.sound ? vol * 0.045 : 0, t, 0.12);
+  if (!vol) { const x = sir; sir = null; setTimeout(() => { try { x.o.stop(); x.o2.stop(); x.lfo.stop(); } catch (e) {} }, 700); }
+}
+/* بوق الشرطة الغليظ: دفعتان */
+export function airHorn(v) {
+  if (!ac || !S.sound) return;
+  for (const [at, d] of [[0, 0.16], [0.24, 0.55]]) for (const fr of [311, 392, 466]) { const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = fr; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06 * v, t + 0.02); g.gain.setValueAtTime(0.06 * v, t + d - 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(bus); o.start(t); o.stop(t + d + 0.02); }
+}
+/* نداء الشرطي بمكبّر الصوت: تسجيل الأستاذ يوسف (audio/police-N.mp3) إن وُجد، وإلا صوت الهاتف */
+export const POLICE_LINES = ['وقّف! وقّف! وقّف!', 'وقّف على اليمين يا سايق!', 'السيارة اللي قدّام، وقّف على جنب!', 'بحكيلك وقّف على اليمين!', 'طفّي السيارة وخلّيك مكانك.', 'الرخصة ودفتر السيارة لو سمحت.', 'ليش مسرع هيك؟ خفّف، في ناس بالشارع.', 'افتحوا الطريق، شرطة!', 'يعطيك العافية، دير بالك المرة الجاي.'];
+const POLICE_REC = 9; /* تسجيلات الأستاذ يوسف */
+let shoutN = 0;
+export function policeShout(vol, i) {
+  if (!ac || !S.sound || S.lang !== 'ar') return '';
+  const n = i === undefined ? [0, 1, 2, 3, 4][shoutN++ % 5] : i, text = POLICE_LINES[n];
+  if (n >= POLICE_REC) { speak(text); return text; }
+  load('police-' + (n + 1)).then((b) => {
+    if (!b) return speak(text);
+    const s = ac.createBufferSource(), hp = ac.createBiquadFilter(), lp = ac.createBiquadFilter(), sh = ac.createWaveShaper(), g = ac.createGain(), c = new Float32Array(256);
+    for (let k = 0; k < 256; k++) c[k] = Math.tanh((k / 127.5 - 1) * 3);
+    hp.type = 'highpass'; hp.frequency.value = 420; lp.type = 'lowpass'; lp.frequency.value = 2800; sh.curve = c; g.gain.value = 0.75 * (vol === undefined ? 1 : vol);
+    s.buffer = b; s.connect(hp); hp.connect(sh); sh.connect(lp); lp.connect(g); g.connect(voiceG); s.start();
+  });
+  return text;
 }
 export function crash() { burst(140, 0.8, 0.35, 1.2, 0, 'lowpass'); burst(2200, 0.6, 0.18, 0.35, 0, 'bandpass'); }
 /* زامور بعيد، عصفور، صرصور ليل */

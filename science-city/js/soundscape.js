@@ -16,6 +16,7 @@ const HELLO = ['g-1', 'g-2', 'g-3', 'g-4', 'g-6', 's-3', 's-4', 's-5', 'b-5'];
 const SHOP = ['g-4', 'g-6', 's-5', 'b-5', 'v-2', 'v-4'];
 const STALL = ['v-1', 'v-2', 'v-3', 'v-4', 'v-5', 'v-6', 'b-1', 'b-2'];
 let greetT = 4, pushT = 0, blockT = 0, last = null;
+  let kidT = 12;
 let murmurT = -30, hornT = 40, birdT = 8, lifeT = 20, bellT = 1, adhanT = 2, busT = 1, taxiT = 15;
 
 export function soundscape(dt, o) {
@@ -36,6 +37,13 @@ export function soundscape(dt, o) {
         pushT = 5; if (ped) ped.dodge = 0.7; /* ينزاح جانباً */
         if (line(['u-1', 'u-2', 'u-3'], ...ears(who.x, who.z)) && Math.random() < 0.4) setTimeout(() => line(['u-4'], ...ears(who.x, who.z)), 3200);
       }
+    }
+    /* أصوات أطفال الحارة (يمان ورياض): من بعيد على الرصيف، كل نصف دقيقة تقريباً */
+    kidT -= dt;
+    if (kidT < 0) {
+      kidT = 18 + Math.random() * 22;
+      const ang = Math.random() * 7, d = 8 + Math.random() * 14, [v, pan] = ears(p.x + Math.cos(ang) * d, p.z + Math.sin(ang) * d);
+      line(player.inCar ? ['kid-1', 'kid-2', 'kid-3', 'kid-4'] : ['kid-4', 'kid-5', 'kid-6', 'kid-7', 'kid-8', 'kid-10', 'kid-11', 'kid-12', 'kid-13', 'kid-14'], Math.max(0.35, v) * (player.inCar ? 0.55 : 0.8), pan);
     }
     /* كل من تمر بجانبه يسلّم عليك، والبياعون وأصحاب المحلات ينادون «تفضل» */
     if (greetT < 0 && (!player.inCar || moved < 8.5)) {
