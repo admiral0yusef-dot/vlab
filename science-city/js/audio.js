@@ -219,3 +219,10 @@ export function carHorn(type, v = 1) {
 }
 export function taxiBeep(v) { if (!ac || !S.sound) return; honkAt('horn1', 1.08, [[0, 0.11], [0.2, 0.11]], 0.45 * v); }
 export function adhan(v) { voice('adhan', v, 0, true); }
+/* تنبيه حزام الأمان (رنّتان مثل السيارات) وصوت التقاط الكاميرا */
+export function chime() {
+  if (!ac || !S.sound) return;
+  [[0, 1318], [0.2, 1047]].forEach(([d, f]) => { const t = ac.currentTime + d, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sine'; o.frequency.value = f; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.2, t + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.34); o.connect(g); g.connect(bus); o.start(t); o.stop(t + 0.36); });
+}
+export function shutter() { burst(3200, 1.5, 0.05, 0.6, 0, 'bandpass'); if (ac) burst(1400, 1.2, 0.09, 0.5, 0, 'bandpass', ac.currentTime + 0.09); }
+export function buckle() { burst(2100, 3, 0.04, 0.5, 0, 'bandpass'); if (ac) burst(900, 2, 0.05, 0.6, 0, 'bandpass', ac.currentTime + 0.07); }

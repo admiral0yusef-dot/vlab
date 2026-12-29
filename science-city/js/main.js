@@ -14,6 +14,7 @@ import { createCockpit } from './cockpit.js';
 import { WET, WETSKY } from './surface.js';
 import { soundscape } from './soundscape.js';
 import { createLaw } from './law.js';
+import { createRadar } from './radar.js';
 import { setupControls } from './controls.js';
 import { createNightLights } from './nightlights.js';
 import { createCityLights } from './citylights.js';
@@ -1031,7 +1032,7 @@ function step(dt) {
   updateCamera(dt); cabin(dt);
   if (preview) { const fx = Math.sin(look.yaw), fz = Math.cos(look.yaw), y = player.pos.y; const wide = innerWidth > 760, side = wide ? (S.lang === 'ar' ? -1.2 : 1.2) : 0; preview.g.position.set(player.pos.x, y, player.pos.z); camera.position.set(player.pos.x + fx * 3.7 - fz * side, y + 1.55, player.pos.z + fz * 3.7 + fx * side); camera.lookAt(player.pos.x - fz * side, y + (wide ? 1 : 0.1), player.pos.z + fx * side); preview.m.rotation.y = look.yaw + Math.sin(gameT * 0.5) * 0.4; animHuman(preview.m, preview.a, gameT, dt, preview.a === 'walk' ? 2 : preview.a === 'run' ? 5 : 0); }
   if (cur) { for (const f of cur.anim) f(gameT, dt); }
-  else { updateVehicles(dt); law.update(dt, !!auto); updateNpcs(dt); updateHelpers(dt); updateCrowd(dt); updatePickups(dt); updateRace(); delivery.update(); jobs.update(dt); updateRoute(dt); if (W.portals.sea) W.portals.sea.material.opacity = 0.4 + Math.sin(gameT * 3) * 0.12; cullT -= dt; if (cullT < 0) { cullT = 0.07; cull(); } }
+  else { updateVehicles(dt); law.update(dt, !!auto); radar.update(dt, !!auto); updateNpcs(dt); updateHelpers(dt); updateCrowd(dt); updatePickups(dt); updateRace(); delivery.update(); jobs.update(dt); updateRoute(dt); if (W.portals.sea) W.portals.sea.material.opacity = 0.4 + Math.sin(gameT * 3) * 0.12; cullT -= dt; if (cullT < 0) { cullT = 0.07; cull(); } }
   if (!cur) { cullStores(player.pos); updateBrt(dt, player.pos); }
   updateSky(dt); updateRemotes(dt); sendPos(); netFrame(); updateHud(dt);
   if (lights) lights.update(dt, night, !!cur);
@@ -1062,6 +1063,7 @@ $('#obj b').onclick = () => $('#obj').classList.toggle('min');
 $('#obj').addEventListener('click', (e) => { if (e.target.closest('#bAuto,#bGo,#bFree')) $('#obj').classList.add('min'); });
 const market = createMarket({ pos: () => (cur ? player.back : player.pos), redress: () => { setModel(); player.model.visible = !player.inCar; }, guide: (d) => { if (cur) exitLab(); dest.set = d; routeT = 0; UI.toast(L('اتبع الأسهم إلى ', 'Follow the arrows to ') + d.name); } });
 vehEnv.violation = law.violation; vehEnv.hurt = law.hurt;
+const radar = createRadar({ scene, player, L, UI, violation: law.violation, started: () => started, paused: () => !!cur || ride.on || flying() || !!UI.open || !!document.getElementById('law') });
 $('#dmg').onclick = () => { if (!player.inCar) return; if (S.coins < 10) return UI.toast(L('التصليح بـ10 🪙', 'Repair costs 10 🪙')); S.coins -= 10; repairCar(player.veh.m); player.veh.warned = false; save(); sfx('ok'); UI.toast(L('🔧 تصلّحت السيارة ‎−10 🪙', '🔧 Car repaired −10 🪙')); };
 let lights = null, controls = null;
 function boot() {
