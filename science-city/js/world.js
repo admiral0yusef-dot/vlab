@@ -16,14 +16,16 @@ import { parkedGeometry, parkedMat, parkedPlates, plateMat } from './cars.js';
 import { broadTree, pineTree, cypressTree, treeMats } from './trees.js';
 import { postSign, directionBoard, island } from './streets.js';
 import { createMedians } from './medians.js';
+import { buildAirports } from './airport.js';
 import { AB, abShape, abLevel, abWalk } from './abdoun.js';
 
 /* ---------- فك البيانات ---------- */
 const { x0: X0, z0: Z0, step: STEP, nx: NX, nz: NZ, q: QS, sec: SEC, names: NAMES } = META;
 const raw = (() => { const s = atob(DATA), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; })();
 const u16 = (i) => new Uint16Array(raw, SEC[i][0], SEC[i][1] / 2), u8 = (i) => new Uint8Array(raw, SEC[i][0], SEC[i][1]), u32 = (i) => new Uint32Array(raw, SEC[i][0], SEC[i][1] / 4);
+const pos = META.wide ? u32 : u16; /* مواضع النقاط والمباني */
 export const BOUNDS = { x0: X0, z0: Z0, x1: X0 + (NX - 1) * STEP, z1: Z0 + (NZ - 1) * STEP };
-const HG = Float32Array.from(u16(0), (v) => v / 50), GREEN = u8(1);
+const HOFF = META.hoff || 0, HG = Float32Array.from(u16(0), (v) => v / 50 - HOFF), GREEN = u8(1);
 for (const f of [...Object.values(PLACES).map((p) => ({ x: p.x, z: p.z, r: 20 })), ...FLATS]) {
   const i0 = (f.x - X0) / STEP, j0 = (f.z - Z0) / STEP, R = Math.ceil((f.r + 34) / STEP), h0 = HG[Math.round(j0) * NX + Math.round(i0)];
   for (let j = Math.max(0, Math.floor(j0 - R)); j <= Math.min(NZ - 1, j0 + R); j++) for (let i = Math.max(0, Math.floor(i0 - R)); i <= Math.min(NX - 1, i0 + R); i++) { const d = Math.hypot(i - i0, j - j0) * STEP; if (d < f.r + 34) HG[j * NX + i] = lerp(h0, HG[j * NX + i], clamp((d - f.r - 6) / 28, 0, 1)); }
@@ -45,7 +47,7 @@ POIS.push({ ar: 'علم الأردن', en: 'Jordan Flag', x: Math.round((35.9357
 export const POI_ICON = { museum: '🏛️', hotel: '🏨', fun: '🎡', uni: '🎓', hosp: '🏥', mall: '🛍️', old: '🏺', park: '🌳', air: '✈️', tower: '🗼', sight: '📸', gov: '🏢', secret: '🔓', flag: '🇯🇴' };
 export const poiName = (p) => L(p.ar, p.en || p.ar);
 {
-  const p = u16(2), off = u8(3), e = u32(4), c = u8(5), nm = u16(SEC.length - 1);
+  const p = pos(2), off = u8(3), e = u32(4), c = u8(5), nm = u16(SEC.length - 1);
   for (let i = 0; i < off.length; i++) { const x = X0 + p[i * 2] * QS, z = Z0 + p[i * 2 + 1] * QS, o = off[i] / 4; NODES.push({ i, x, z, off: o, y: terrainH(x, z) + o, e: [] }); }
   for (let i = 0; i < c.length; i++) {
     const a = NODES[e[i * 2]], b = NODES[e[i * 2 + 1]], k = c[i] & 7, one = !!(c[i] & 8), len = Math.hypot(b.x - a.x, b.z - a.z); if (len < 0.2) continue;
@@ -236,7 +238,7 @@ export function collide(pos, rad) {
   return hit;
 }
 export function solidsAt(x, z, rad) { const a = grid.get(ik(Math.floor(x / CELL), Math.floor(z / CELL))) || []; return a.filter((o) => { if (o.r) return Math.hypot(x - o.x, z - o.z) < o.r + rad; const dx = x - o.x, dz = z - o.z; return Math.abs(dx * o.c - dz * o.s) < o.hw + rad && Math.abs(dx * o.s + dz * o.c) < o.hd + rad; }); }
-const free = (x, z, r) => !collide({ x, z }, r);
+const free = (x, z, r) => !onAir(x, z, r) && !collide({ x, z }, r);
 /* موضع عمود الإشارة: على الرصيف حتماً. يمين القادم أولاً ثم يساره، ولا يقبل أي نقطة فوق إسفلت (ولا الشارع المجاور أو المتقاطع) */
 function curbSpot(n, dx, dz, w) {
   for (const side of [1, -1]) for (const extra of [0.8, 1.6, 2.6, 3.8]) for (const along of [8, 10, 12.5]) {
@@ -341,14 +343,50 @@ export function animateShakes(dt) {
 /* ---------- مباني حقيقية مفهرسة بالقطع ---------- */
 const T = 200, TX = Math.ceil((NX - 1) * STEP / T), TZ = Math.ceil((NZ - 1) * STEP / T), tiles = new Map();
 const tileAt = (x, z) => { const i = clamp(Math.floor((x - X0) / T), 0, TX - 1), j = clamp(Math.floor((z - Z0) / T), 0, TZ - 1), k = j * TX + i; let t = tiles.get(k); if (!t) tiles.set(k, (t = { i, j, cx: X0 + (i + 0.5) * T, cz: Z0 + (j + 0.5) * T, b: [], e: [], p: [], n: [], m: [], base: null, det: null })); return t; };
+const APT = META.apt, AIRS = (META.air || []).concat(APT ? APT.parks.map((p) => ['a', p, 0, 'park']).concat(APT.terminals.map((t) => ['x', t.p]), APT.hangars.map((p) => ['x', p])) : []).map(([k, pts, w, tag]) => { let ax = 1e9, az = 1e9, bx = -1e9, bz = -1e9; for (const [x, z] of pts) { ax = Math.min(ax, x); az = Math.min(az, z); bx = Math.max(bx, x); bz = Math.max(bz, z); } const m = (w || 0) / 2 + 3; return { k, pts, park: tag === 'park', w: w || 0, ax: ax - m, az: az - m, bx: bx + m, bz: bz + m }; });
+export function onAir(x, z, pad = 1) {
+  for (const s of AIRS) {
+    if (x < s.ax || x > s.bx || z < s.az || z > s.bz) continue;
+    const P = s.pts;
+    if (s.k === 'a' || s.k === 'x') { let c = false; for (let i = 0, j = P.length - 1; i < P.length; j = i++) if ((P[i][1] > z) !== (P[j][1] > z) && x < (P[j][0] - P[i][0]) * (z - P[i][1]) / (P[j][1] - P[i][1]) + P[i][0]) c = !c; if (c) return true; }
+    else for (let i = 1; i < P.length; i++) { const dx = P[i][0] - P[i - 1][0], dz = P[i][1] - P[i - 1][1], t = clamp(((x - P[i - 1][0]) * dx + (z - P[i - 1][1]) * dz) / (dx * dx + dz * dz || 1), 0, 1); if (Math.hypot(x - P[i - 1][0] - dx * t, z - P[i - 1][1] - dz * t) < s.w / 2 + pad) return true; }
+  }
+  return false;
+}
 for (let j = 0; j < TZ; j++) for (let i = 0; i < TX; i++) tileAt(X0 + (i + 0.5) * T, Z0 + (j + 0.5) * T);
 {
-  const p = u16(6), v = u8(7), r = rng(5);
-  for (let i = 0; i < p.length / 2; i++) { const x = X0 + p[i * 2] * QS, z = Z0 + p[i * 2 + 1] * QS, lv = v[i * 4 + 3] & 63, w = v[i * 4] / 4, d = v[i * 4 + 1] / 4, a = v[i * 4 + 2] / 256 * Math.PI; if ([[-1326, 1055, 14], [-1361, 1116, 20], ...SCI.map((q) => [q.x, q.z, 11])].some(([px, pz, pr]) => Math.hypot(x - px, z - pz) < pr + Math.max(w, d) / 2) || inMall(x, z, Math.min(w, d) * 0.55 + 2) || inPlaza(x, z, Math.min(w, d) * 0.5) || (Math.abs(x + 203) < 74 + w / 2 && Math.abs(z - 860) < 17 + d / 2)) continue; const b = { x, z, w, d, a, h: lv * 3.1 + 0.5, lv, shop: false, s: r() }; b.shop = v[i * 4 + 3] > 63 && lv > 1 && (b.s * 997) % 1 < 0.3; if (lv > 1) { const g = { ...b, w: w * 1.18, d: d * 1.18 }; if ([[-1, -1], [-1, 1], [1, -1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]].every(([p, q]) => { const C = Math.cos(a), S = Math.sin(a), u = p * g.w / 2, v = q * g.d / 2; return roadDist(x + u * C + v * S, z - u * S + v * C) > 0.7; })) { b.w = g.w; b.d = g.d; } } tileAt(x, z).b.push(b); addSolid(x, z, b.w / 2, b.d / 2, a); }
-  const m = u16(8); for (let i = 0; i < m.length; i += 5) { const q = { x: X0 + m[i] * QS, z: Z0 + m[i + 1] * QS, w: m[i + 2] / 100, d: m[i + 3] / 100, a: m[i + 4] / 1000 }; tileAt(q.x, q.z).m.push(q); addSolid(q.x, q.z, q.w / 2, q.d / 2, q.a); }
+  const p = pos(6), v = u8(7), r = rng(5);
+  for (let i = 0; i < p.length / 2; i++) { const x = X0 + p[i * 2] * QS, z = Z0 + p[i * 2 + 1] * QS, lv = v[i * 4 + 3] & 63, w = v[i * 4] / 4, d = v[i * 4 + 1] / 4, a = v[i * 4 + 2] / 256 * Math.PI; if (onAir(x, z, Math.min(w, d) / 2)) continue; if ([[-1326, 1055, 14], [-1361, 1116, 20], ...SCI.map((q) => [q.x, q.z, 11])].some(([px, pz, pr]) => Math.hypot(x - px, z - pz) < pr + Math.max(w, d) / 2) || inMall(x, z, Math.min(w, d) * 0.55 + 2) || inPlaza(x, z, Math.min(w, d) * 0.5) || (Math.abs(x + 203) < 74 + w / 2 && Math.abs(z - 860) < 17 + d / 2)) continue; const b = { x, z, w, d, a, h: lv * 3.1 + 0.5, lv, shop: false, s: r() }; b.shop = v[i * 4 + 3] > 63 && lv > 1 && (b.s * 997) % 1 < 0.3; if (lv > 1) { const g = { ...b, w: w * 1.18, d: d * 1.18 }; if ([[-1, -1], [-1, 1], [1, -1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]].every(([p, q]) => { const C = Math.cos(a), S = Math.sin(a), u = p * g.w / 2, v = q * g.d / 2; return roadDist(x + u * C + v * S, z - u * S + v * C) > 0.7; })) { b.w = g.w; b.d = g.d; } } tileAt(x, z).b.push(b); addSolid(x, z, b.w / 2, b.d / 2, a); }
+  const m = pos(8); for (let i = 0; i < m.length; i += 5) { const q = { x: X0 + m[i] * QS, z: Z0 + m[i + 1] * QS, w: m[i + 2] / 100, d: m[i + 3] / 100, a: m[i + 4] / 1000 }; tileAt(q.x, q.z).m.push(q); addSolid(q.x, q.z, q.w / 2, q.d / 2, q.a); }
   for (const e of EDGES) tileAt((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2).e.push(e);
   for (const e of PATHS) tileAt((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2).p.push(e);
   for (const n of NODES) if (n.e.length) tileAt(n.x, n.z).n.push(n);
+}
+
+/* ---------- المطارات: مدارج وممرات وساحات (من بيانات الخريطة) ---------- */
+{
+  const put = (x, z, key, q) => { const t = tileAt(x, z); (t.air || (t.air = { a: [], m: [] }))[key].push(q); };
+  const V = (x, z, up) => [x, terrainH(x, z) + up, z];
+  const tri = (A, B, C, up) => {
+    const l = [Math.hypot(A[0] - B[0], A[1] - B[1]), Math.hypot(B[0] - C[0], B[1] - C[1]), Math.hypot(C[0] - A[0], C[1] - A[1])], m = Math.max(...l);
+    if (m > 18) { const i = l.indexOf(m), [p, q, r] = i === 0 ? [A, B, C] : i === 1 ? [B, C, A] : [C, A, B], h = [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; tri(p, h, r, up); tri(h, q, r, up); return; }
+    const c = V(C[0], C[1], up); put((A[0] + B[0] + C[0]) / 3, (A[1] + B[1] + C[1]) / 3, 'a', [V(A[0], A[1], up), V(B[0], B[1], up), c, c, [0.55, 0.56, 0.58]]);
+  };
+  const strip = (x0, z0, x1, z1, off, wid, up, key, col) => {
+    const len = Math.hypot(x1 - x0, z1 - z0); if (len < 0.3) return; const dx = (x1 - x0) / len, dz = (z1 - z0) / len, n = Math.ceil(len / 8), m = Math.max(1, Math.ceil(wid / 8));
+    for (let i = 0; i < n; i++) for (let k = 0; k < m; k++) { const s0 = len * i / n, s1 = len * (i + 1) / n, q0 = off - wid / 2 + wid * k / m, q1 = off - wid / 2 + wid * (k + 1) / m, P = (s, q) => V(x0 + dx * s - dz * q, z0 + dz * s + dx * q, up); put(x0 + dx * (s0 + s1) / 2, z0 + dz * (s0 + s1) / 2, key, [P(s0, q1), P(s1, q1), P(s1, q0), P(s0, q0), col]); }
+  };
+  for (const s of AIRS) {
+    if (s.k === 'x') continue;
+    if (s.k === 'a') { const V2 = s.pts.map(([x, z]) => new THREE.Vector2(x, z)); for (const f of THREE.ShapeUtils.triangulateShape(V2, [])) tri(s.pts[f[0]], s.pts[f[1]], s.pts[f[2]], 0.06); continue; }
+    const rw = s.k === 'r';
+    for (let i = 1; i < s.pts.length; i++) {
+      const [ax, az] = s.pts[i - 1], [bx, bz] = s.pts[i], len = Math.hypot(bx - ax, bz - az); if (len < 0.3) continue;
+      strip(ax, az, bx, bz, 0, s.w, rw ? 0.12 : 0.09, 'a', rw ? [0.34, 0.35, 0.37] : [0.46, 0.47, 0.49]);
+      if (rw) { for (const q of [-1, 1]) strip(ax, az, bx, bz, q * (s.w / 2 - 0.8), 0.45, 0.17, 'm', [0.95, 0.95, 0.92]); const dx = (bx - ax) / len, dz = (bz - az) / len; for (let d = 6; d + 8 < len; d += 18) strip(ax + dx * d, az + dz * d, ax + dx * (d + 8), az + dz * (d + 8), 0, 0.5, 0.17, 'm', [0.95, 0.95, 0.92]); }
+      else strip(ax, az, bx, bz, 0, 0.3, 0.14, 'm', [0.95, 0.75, 0.15]);
+    }
+  }
 }
 
 /* ---------- هندسة مدمجة ومفهرسة ---------- */
@@ -484,6 +522,7 @@ export function buildWorld(scene, quality) {
       const q = 0.62 + (b.s * 13 % 1) * 0.2; top(RF, b, 0, b.y + b.h, [q, q * 0.96, q * 0.88]);
     }
     B.forEach((q, i) => { if (q.n) { const m = q.mesh(W.wallMats[i]); m.castShadow = m.receiveShadow = !low; g.add(m); } }); if (RF.n) { const m = RF.mesh(roofMat); m.receiveShadow = !low; g.add(m); }
+    if (t.air) for (const [key, mat] of [['a', W.airMat || (W.airMat = Object.assign(W.roadMat.clone(), { polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, side: THREE.DoubleSide }))], ['m', W.airPaint || (W.airPaint = std(0xffffff, { vertexColors: true, roughness: 0.7, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }))]]) { if (!t.air[key].length) continue; const q = Builder(); for (const [A1, D1, E1, F1, col] of t.air[key]) q.quadT(A1, D1, E1, F1, 9, col); const m = q.mesh(mat); m.receiveShadow = !low; g.add(m); }
     void R; g.traverse((m) => { m.matrixAutoUpdate = false; }); scene.add(g); t.base = g;
   }
 
@@ -704,7 +743,9 @@ export function buildWorld(scene, quality) {
 
   /* بناء تدريجي حول اللاعب: قطعة في كل مرة حتى لا تتقطع الحركة */
   const all = [...tiles.values()];
+  const airports = buildAirports(scene, APT, AIRS, { terrainH, addSolid, low });
   W.update = (x, z, budget) => {
+    airports.update(x, z, W.airNight);
     let left = budget || 1; const todo = [];
     for (const t of all) {
       const d = Math.hypot(Math.max(0, Math.abs(t.cx - x) - T / 2), Math.max(0, Math.abs(t.cz - z) - T / 2)); t.d = d;

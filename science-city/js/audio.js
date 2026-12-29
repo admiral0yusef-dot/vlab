@@ -37,7 +37,7 @@ function music() {
     step++; nextT += s16;
   }
 }
-const ENG_OF = { prius: 'hybrid', lc70: 'diesel', cyber: 'ev', p911: 'sport', ev: 'ev', evx: 'ev', evpick: 'ev', hybrid: 'hybrid', hatch: 'small', sport: 'sport', race: 'race', super: 'sport', muscle: 'v8', box4: 'v8', bigsuv: 'v8', coaster: 'diesel', citybus: 'diesel', tank: 'tank', plane: 'plane', x4: 'v8', pickup: 'diesel' };
+const ENG_OF = { prius: 'hybrid', lc70: 'diesel', cyber: 'ev', p911: 'sport', ev: 'ev', evx: 'ev', evpick: 'ev', hybrid: 'hybrid', hatch: 'small', sport: 'sport', race: 'race', super: 'sport', muscle: 'v8', box4: 'v8', bigsuv: 'v8', coaster: 'diesel', citybus: 'diesel', tank: 'tank', plane: 'plane', jet: 'jet', x4: 'v8', pickup: 'diesel' };
 let engKind = '';
 /* تسجيلات محركات سيارات حقيقية (CC0، انظر audio/sfx/CREDITS.md): [الملف، دورات التسجيل، الشدة] */
 const REAL = { idle: ['i4s_idle', 877], rev: ['i4_rev', 2274], diesel: ['diesel', 1400] };
@@ -52,7 +52,7 @@ function loop(k) {
 }
 export function engine(on, speed, throttle, type) {
   if (!ac) return; drive = on && Math.abs(speed) > 2; const t = ac.currentTime, sp = Math.abs(speed), k = ENG_OF[type] || 'car';
-  const own = k === 'race' || k === 'tank' || k === 'plane';
+  const own = k === 'race' || k === 'tank' || k === 'plane' || k === 'jet';
   motors(on && own ? k : null, sp, throttle, t);
   const span = k === 'v8' || k === 'diesel' ? 9 : 11, gear = (sp % span) / span, want = {};
   if (on && k !== 'ev' && !own) {

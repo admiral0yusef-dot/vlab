@@ -14,6 +14,12 @@ export function createMotors(ac, out) {
       const lfo = osc('sine', 31, gain(0.3, am.gain)), wg = gain(0, g); loop(noise, filt('bandpass', 650, 0.5, wg));
       return (sp, thr, t) => { const f = 58 + sp * 0.4; a.frequency.setTargetAtTime(f, t, 0.3); b.frequency.setTargetAtTime(f * 1.011, t, 0.3); sub.frequency.setTargetAtTime(f / 2, t, 0.3); lfo.frequency.setTargetAtTime(f / 2, t, 0.3); lp.frequency.setTargetAtTime(380 + sp * 3, t, 0.3); wg.gain.setTargetAtTime(0.03 + sp * 0.0012, t, 0.3); return 0.2; };
     },
+    /* محرك نفاث: زئير منخفض مع صفير توربين */
+    jet(g) {
+      const roar = gain(1.1, g); loop(noise, filt('lowpass', 700, 0.6, roar)); const hiss = gain(0.25, g); loop(noise, filt('highpass', 2600, 0.5, hiss));
+      const wg = gain(0.05, g), a = osc('sine', 900, wg), b = osc('sine', 1340, gain(0.4, wg)), lg = gain(0.3, g), low = osc('sawtooth', 48, filt('lowpass', 160, 1, lg));
+      return (sp, thr, t) => { const k = clamp(sp / 150, 0, 1); a.frequency.setTargetAtTime(800 + k * 1500, t, 0.5); b.frequency.setTargetAtTime(1190 + k * 2100, t, 0.5); low.frequency.setTargetAtTime(44 + k * 30, t, 0.4); return 0.1 + k * 0.14; };
+    },
     /* سيارة سباق: صراخ عالي الدورات مع تبديل غيارات سريع */
     race(g) {
       const sh = ac.createWaveShaper(), c = new Float32Array(256); for (let i = 0; i < 256; i++) c[i] = Math.tanh((i / 127.5 - 1) * 3.2); sh.curve = c;

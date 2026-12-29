@@ -802,11 +802,12 @@ const fx = {
   dust(x, y, z, imp) { for (let i = 0; i < Math.min(14, 4 + imp); i++) puffs.add({ x: x + rr(0.6), y: y + rr(0.5), z: z + rr(0.6), vx: rr(2.4), vy: R() * 1.2, vz: rr(2.4), drag: 2, grow: 1.1, life: 0.7 + R() * 0.8, fade: 0.8, s: 0.45 + R() * 0.4, a: 0.55, c: DUST }); },
   leaves(x, y, z, imp) { for (let i = 0; i < Math.min(34, imp * 4); i++) puffs.add({ x: x + rr(2.4), y: y + rr(1.4), z: z + rr(2.4), vx: rr(1.6), vy: R() * 0.6, vz: rr(1.6), g: 1.6, drag: 1.1, life: 2 + R() * 1.6, s: 0.11 + R() * 0.09, a: 1, c: LEAF[R() * 3 | 0], floor: y - 2.9 }); },
   fruit(x, y, z, vx, vz) { for (let i = 0; i < 34; i++) puffs.add({ x: x + rr(1.2), y: y + rr(0.3), z: z + rr(0.8), vx: vx * R() * 0.8 + rr(4), vy: 1.5 + R() * 3.5, vz: vz * R() * 0.8 + rr(4), g: 12, life: 2.5 + R() * 2, s: 0.14, a: 1, c: FRUIT[R() * 3 | 0], floor: y - 0.75 }); },
-  smoke(x, y, z, dark, a) { puffs.add({ x: x + rr(0.3), y, z: z + rr(0.3), vx: rr(0.5), vy: 0.9 + R() * 0.8, vz: rr(0.5), grow: 1.3, life: 1.3 + R() * 0.8, fade: 1.2, s: 0.35 + R() * 0.25, a: a || 0.55, c: C(0x9a9a9a).multiplyScalar(1 - dark * 0.85) }); }
+  smoke(x, y, z, dark, a, k = 1) { puffs.add({ x: x + rr(0.3), y, z: z + rr(0.3), vx: rr(0.5), vy: 0.9 + R() * 0.8, vz: rr(0.5), grow: 1.3 * k, life: (1.3 + R() * 0.8) * Math.min(1, k + 0.3), fade: 1.2, s: (0.35 + R() * 0.25) * k, a: a || 0.55, c: C(0x9a9a9a).multiplyScalar(1 - dark * 0.85) }); }
 };
 function damageSmoke(v, dt) {
   const d = v.m.userData.dmg; if (d < 0.7) return; v.smokeT -= dt; if (v.smokeT > 0) return; v.smokeT = d > 1.2 ? 0.07 : 0.16;
-  const [fx_, fz_] = fwd(v.yaw); fx.smoke(v.x + fx_ * v.L * 0.72, v.y + 0.95, v.z + fz_ * v.L * 0.72, d > 1.1 ? 0.8 : 0.2, d > 1.1 ? 0.7 : 0.45);
+  const [fx_, fz_] = fwd(v.yaw); const sx = v.x + fx_ * v.L * 0.72, sz = v.z + fz_ * v.L * 0.72, c = E.camera.position; if (Math.hypot(c.x - sx, c.y - v.y - 1, c.z - sz) < 4.5) return;
+  fx.smoke(sx, v.y + 0.95, sz, d > 1.1 ? 0.7 : 0.2, d > 1.1 ? 0.3 : 0.18, 0.4);
 }
 
 /* ---------- زحمة عمّان: الدواوير والشوارع التجارية فيها سيارات أكثر من الأحياء ---------- */

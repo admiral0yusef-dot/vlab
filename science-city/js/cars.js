@@ -711,10 +711,34 @@ function armour(root, tilt, color) {
   for (const c of [...tilt.children]) c.visible = false; for (const w of u.wheels) w.steer.visible = false; u.door.scale.setScalar(0.001); u.hole.scale.setScalar(0.001);
   const add = (geo, m, x, y, z, p) => { const o = new THREE.Mesh(geo, m); o.position.set(x, y, z); o.castShadow = true; (p || tilt).add(o); return o; };
   const B = (w, h, d) => new THREE.BoxGeometry(w, h, d);
-  add(B(2.0, 0.62, 4.7), hull, 0, 0.95, 0); add(B(2.0, 0.3, 1.1), hull, 0, 1.0, 2.45).rotation.x = 0.35;
-  for (const k of [-1, 1]) { add(B(0.55, 0.72, 4.9), track, k * 1.2, 0.5, 0); add(B(0.7, 0.14, 5.0), hull, k * 1.2, 0.93, 0); for (let i = -2; i <= 2; i++) { const w = add(new THREE.CylinderGeometry(0.34, 0.34, 0.6, 14), hull, k * 1.21, 0.4, i * 1.02); w.rotation.z = Math.PI / 2; } }
-  add(new THREE.CylinderGeometry(0.95, 1.15, 0.62, 10), hull, 0, 1.58, -0.35); add(new THREE.CylinderGeometry(0.38, 0.42, 0.22, 12), track, -0.3, 1.98, -0.55);
-  add(new THREE.CylinderGeometry(0.13, 0.16, 3.0, 12), hull, 0, 1.62, 1.9).rotation.x = Math.PI / 2; add(new THREE.CylinderGeometry(0.2, 0.2, 0.4, 12), track, 0, 1.62, 3.4).rotation.x = Math.PI / 2;
+  const Y = (r1, r2, h, n) => new THREE.CylinderGeometry(r1, r2, h, n || 14), dark = new THREE.MeshStandardMaterial({ color: new THREE.Color(color).multiplyScalar(0.62), roughness: 0.8, metalness: 0.35 });
+  const prism = (pts, w, m, x, p) => { const s = new THREE.Shape(); pts.forEach(([z, y], i) => (i ? s.lineTo(z, y) : s.moveTo(z, y))); const g = new THREE.ExtrudeGeometry(s, { depth: w, bevelEnabled: false }); g.translate(0, 0, -w / 2); g.rotateY(-Math.PI / 2); return add(g, m, x, 0, 0, p); };
+  /* البدن: مقدمة مائلة ومؤخرة المحرك */
+  prism([[-2.45, 0.72], [2.05, 0.72], [2.75, 1.0], [1.55, 1.4], [-2.45, 1.4]], 1.95, hull, 0);
+  for (let i = 0; i < 6; i++) add(B(1.3, 0.04, 0.09), track, 0, 1.43, -2.2 + i * 0.17);
+  for (const k of [-1, 1]) {
+    /* جنزير: حلقتا تماس ومنحدرات أمامية وخلفية ووصلات */
+    prism([[-2.3, 0.04], [2.15, 0.04], [2.75, 0.55], [2.55, 0.86], [-2.55, 0.86], [-2.75, 0.55]], 0.5, track, k * 1.24);
+    for (let i = 0; i < 21; i++) { add(B(0.56, 0.05, 0.13), dark, k * 1.24, 0.035, -2.15 + i * 0.215); add(B(0.56, 0.05, 0.13), dark, k * 1.24, 0.885, -2.3 + i * 0.23); }
+    for (let i = -2; i <= 2; i++) { add(Y(0.34, 0.34, 0.1, 16), dark, k * 1.52, 0.41, i * 0.86).rotation.z = Math.PI / 2; add(Y(0.12, 0.12, 0.14, 10), hull, k * 1.56, 0.41, i * 0.86).rotation.z = Math.PI / 2; }
+    for (const z of [-2.42, 2.42]) add(Y(0.27, 0.27, 0.1, 12), dark, k * 1.52, 0.55, z).rotation.z = Math.PI / 2;
+    add(B(0.66, 0.09, 4.9), hull, k * 1.24, 0.98, 0);
+    for (let i = -2; i <= 2; i++) add(B(0.07, 0.34, 0.9), hull, k * 1.57, 0.8, i * 0.95);
+    add(B(0.45, 0.2, 0.9), dark, k * 1.2, 1.13, -1.6); add(B(0.4, 0.18, 0.7), hull, k * 1.2, 1.12, 0.7);
+    add(Y(0.1, 0.1, 0.45, 10), track, k * 0.6, 1.2, -2.62).rotation.x = Math.PI / 2;
+    add(B(0.16, 0.14, 0.08), new THREE.MeshBasicMaterial({ color: 0xfff3c4 }), k * 0.75, 1.14, 2.45);
+  }
+  /* البرج: مضلّع مائل الجوانب مع درع المدفع */
+  prism([[-1.55, 1.42], [0.85, 1.42], [0.55, 2.02], [-1.45, 2.02]], 1.55, hull, 0);
+  for (const k of [-1, 1]) { prism([[-1.3, 1.45], [0.6, 1.45], [0.4, 1.9], [-1.25, 1.9]], 0.26, hull, k * 0.89); for (let i = 0; i < 3; i++) add(Y(0.07, 0.07, 0.32, 8), dark, k * 1.06, 1.86, -0.2 + i * 0.2).rotation.z = -k * 0.9; }
+  add(B(1.35, 0.32, 0.55), dark, 0, 1.66, -1.75);
+  add(B(0.7, 0.46, 0.42), dark, 0, 1.7, 0.9);
+  add(Y(0.12, 0.14, 3.1, 14), hull, 0, 1.7, 2.6).rotation.x = Math.PI / 2;
+  add(Y(0.17, 0.17, 0.5, 14), dark, 0, 1.7, 2.75).rotation.x = Math.PI / 2;
+  add(B(0.36, 0.2, 0.42), track, 0, 1.7, 4.25);
+  add(Y(0.36, 0.4, 0.2), dark, -0.38, 2.1, -0.55); add(Y(0.27, 0.27, 0.08), hull, -0.38, 2.24, -0.55); add(Y(0.27, 0.29, 0.1), dark, 0.4, 2.06, -0.75);
+  add(B(0.24, 0.2, 0.3), track, 0.45, 2.12, 0.05);
+  add(Y(0.012, 0.02, 1.7, 6), track, 0.6, 2.85, -1.3).rotation.z = -0.12;
   u.parts.lights.forEach((l) => (l.visible = false)); u.driver = new THREE.Mesh(u.driver.geometry, u.driver.material); u.pax = null; u.siren = null;
 }
 export function setDriver(car, v) { const d = car.userData.driver; if (v === -1) { d.visible = false; return; } sitIn(d, SEATED[v] || SEATED[0]); d.visible = true; }

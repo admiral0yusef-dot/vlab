@@ -7,7 +7,7 @@ import { makeCar, repairCar, setDetail } from './cars.js';
 import { initRadio, setInCar as radioInCar, show as radioShow, seek as radioSeek, syncSound } from './radio.js';
 import { initVehicles, updateVehicles, playerDrive, carAction, nearTarget, summon, setOwn, repairOwn, leaveAll, busy, slow, autoMove, hopIn, ejectDriver, pushOut, vehicles, peds, trafficNear, ownCar, propList, spawnAt, rollWheels, setAnchors, setNetClient, netSnapshot, netApply, netRemove } from './vehicles.js';
 import { loadModels } from './models.js';
-import { initSecrets, updateSecrets, secretNear, secretUse, flying, flyStep, flyCamera, stopFlight, makePlane, flyYaw } from './secret.js';
+import { initSecrets, updateSecrets, secretNear, secretUse, flying, flyStep, flyCamera, stopFlight, makePlane, flyYaw, flyKind } from './secret.js';
 import { makeEnv } from './gfx.js';
 import { makePost } from './post.js';
 import { createCockpit } from './cockpit.js';
@@ -105,6 +105,17 @@ const WHITE = C(0xffffff), DUSK = C(0xffa556), MOON = C(0x8fa8ff), LOWSUN = C(0x
 /* دورة اليوم: 12 دقيقة، والليل يمر أسرع */
 /* توحيد العالم في اللعب الجماعي: الوقت والطقس والفصل وإشارات المرور من صاحب الغرفة */
 let netW = null, sigOff = 0, trAt = -1e9, trSent = 0, ownSeason = null;
+/* ساعة اللعبة: التوقيت من موقع الشمس (0.25 شروق السادسة، 0.5 الظهر، 0.75 غروب السادسة) */
+let clockEl = null, clockMin = -1;
+const clockTick = (d) => {
+  const min = Math.floor(d * 1440 / 5) * 5 % 1440; if (min === clockMin && clockEl) return; clockMin = min;
+  const top = document.getElementById('top'); if (!top) return;
+  if (!clockEl) { clockEl = document.createElement('div'); clockEl.id = 'gclock'; clockEl.dir = 'rtl'; top.parentNode.appendChild(clockEl); }
+  const h = Math.floor(min / 60), up = d > 0.25 && d < 0.75;
+  const part = d < 0.2 || d >= 0.81 ? L('ليل', 'Night') : d < 0.3 ? L('شروق', 'Sunrise') : d < 0.46 ? L('الصبح', 'Morning') : d < 0.56 ? L('الظهر', 'Noon') : d < 0.69 ? L('العصر', 'Afternoon') : L('المغرب', 'Sunset');
+  clockEl.className = 'hud ' + (up ? 'day' : 'night');
+  clockEl.innerHTML = '<i></i><bdi dir="ltr">' + (h % 12 || 12) + ':' + String(min % 60).padStart(2, '0') + '</bdi> ' + (h < 12 ? L('ص', 'AM') : L('م', 'PM')) + ' · ' + part;
+};
 const dayStep = (dt) => { if (netW) { dayT = netW.d; weather = netW.x; forced = null; weatherT = 30; } else if ((S.tm || 'auto') === 'auto') dayT = (dayT + dt / (dayT < 0.24 || dayT > 0.8 ? 420 : 840)) % 1; else dayT = +S.tm; };
 function updateSky(dt) {
   dayStep(dt); const winter = S.season === 'winter';
@@ -121,19 +132,21 @@ function updateSky(dt) {
   const vw = W.VIEW, far = w === 'fog' ? 260 : w === 'rain' || w === 'snow' ? vw * 0.6 : vw;
   if (post) { scene.fog.near = 1e6; scene.fog.far = 2e6; } else { scene.fog.far = lerp(scene.fog.far, far, dt); scene.fog.near = scene.fog.far * 0.12; }
   camera.far = 3300; camera.updateProjectionMatrix();
-  const ang = (dayT - 0.25) * Math.PI * 2; const sx = Math.cos(ang), sy = Math.max(0.12, Math.sin(ang) * (winter ? 0.6 : 1));
+  const ang = (dayT - 0.25) * Math.PI * 2; const sx = Math.cos(ang), sy = Math.max(0.12 + 0.68 * clamp((0.75 - day) / 0.45, 0, 1), Math.sin(ang) * (winter ? 0.6 : 1));
+  sun.shadow.intensity = lerp(clamp((day - 0.25) / 0.5, 0, 1), 1, gk); clockTick(dayT);
   sunDir.set(sx, sy, winter ? 0.75 : 0.4).normalize().lerp(GOLD_DIR, gk).normalize();
   const focus = player.inCar ? player.car.position : player.pos; sun.position.copy(focus).addScaledVector(sunDir, 260); sun.target.position.copy(focus);
   sun.intensity = lerp(0.25 + day * 2.1, 3.7, gk) * (1 - gray * 0.6) * (winter ? 0.8 : 1);
   if (day > 0.7) sun.color.copy(LOWSUN).lerp(NOON, Math.min(1, (day - 0.7) * 5)); else if (day > 0.2) sun.color.copy(LOWSUN); else sun.color.copy(MOON).lerp(LOWSUN, day * 5);
   sun.color.lerp(DUSK, gk); if (winter) sun.color.lerp(WINTER_SUN, 0.45 * day * (1 - gk));
-  hemi.intensity = lerp(0.55 + day * 0.5, 0.85, gk); hemi.color.set(0xcfe4ff).lerp(C(0xaabfee), gk); hemi.groundColor.set(0x8a7a5c).lerp(C(0xa47350), gk);
+  hemi.intensity = lerp(0.9 + day * 0.15, 0.85, gk); hemi.color.set(0xcfe4ff).lerp(C(0xaabfee), gk); hemi.groundColor.set(0x8a7a5c).lerp(C(0xa47350), gk);
   fogDens = lerp(fogDens, w === 'fog' ? 0.009 : w === 'rain' ? 0.0045 : w === 'snow' ? 0.004 : golden ? 0.0011 : winter ? 0.0014 : 0.0007, Math.min(1, dt * 0.8 + 0.02));
   fogCol.copy(skyHor).multiplyScalar(golden ? 0.85 : 0.95); sunFog.copy(sun.color).multiplyScalar(0.25 + day * (golden ? 0.95 : 0.8)).lerp(fogCol, gray);
   const clearDay = false; /* سماء عمّان زرقاء صافية: التدرّج أوضح من السماء الفيزيائية الباهتة */ phys.visible = clearDay; sky.visible = !clearDay;
   if (clearDay) { const u = phys.material.uniforms; u.sunPosition.value.copy(sunDir); u.cloud.value = 0.3 + gray; u.t.value = gameT; }
   scene.environmentIntensity = golden ? 0.72 : 0.15 + day * 0.65;
   const lit = golden ? 0.3 : night > 0.35 ? Math.min(1, (night - 0.35) * 2) : 0;
+  W.airNight = lit > 0.3;
   W.wallMats.forEach((m, i) => { m.emissive.set(0xffd9a2); m.emissiveIntensity = lit * (i === 2 ? 0.34 : 0.72); });
   for (const m of W.signMats || []) m.emissiveIntensity = lit * 0.85;
   lights2.update(night, gameT, snowK, day, camera);
@@ -141,7 +154,7 @@ function updateSky(dt) {
     const key = [Math.round(dayT * 60), Math.round(gray * 10), winter].join(); if (key !== envKey) { envKey = key; scene.environment = scene.userData.env = env(skyTop, skyHor, day * (1 - gray * 0.4), U.sunD.value); }
     for (const f of W.farMats) f.m.color.setHex(f.base).multiplyScalar(0.12 + day * 0.88).lerp(skyHor, f.mix); }
   for (const f of W.flags || []) { const q = f.geometry.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i); q.setZ(i, Math.sin(x * 0.42 - gameT * 3.2) * x * 0.055); } q.needsUpdate = true; f.geometry.computeVertexNormals(); }
-  if (W.heli) { const a = gameT * 0.12, h = W.heli; h.g.position.set(h.cx + Math.cos(a) * 120, h.y + Math.sin(gameT * 0.7) * 3, h.cz + Math.sin(a) * 120); h.g.rotation.y = -a; h.rotor.rotation.y += dt * 22; } W.lampMat.emissiveIntensity = golden ? 6 : night > 0.35 ? 4 : 0; stars.material.opacity = Math.max(0, night - 0.6) * 2.5 * (1 - gray);
+  if (W.heli) { const a = gameT * 0.12, h = W.heli; h.g.position.set(h.cx + Math.cos(a) * 120, h.y + Math.sin(gameT * 0.7) * 3, h.cz + Math.sin(a) * 120); h.g.rotation.y = -a; h.rotor.rotation.y += dt * 22; } W.lampMat.emissiveIntensity = golden ? 2 : night > 0.35 ? 1.6 : 0; stars.material.opacity = Math.max(0, night - 0.6) * 2.5 * (1 - gray);
   sky.position.copy(camera.position); stars.position.copy(camera.position); phys.position.copy(camera.position);
   rain.visible = rainK > 0.05; if (rain.visible) { rain.position.set(camera.position.x, camera.position.y - 14, camera.position.z); const p = rainGeo.attributes.position; for (let j = 0; j < p.count; j += 2) { let y = p.getY(j) - dt * 28; if (y < 0) y += 30; p.setY(j, y); p.setY(j + 1, y - 0.8); } p.needsUpdate = true; rain.material.opacity = rainK * 0.42; }
   snow.visible = snowK > 0.05; if (snow.visible) { snow.position.set(camera.position.x, camera.position.y - 14, camera.position.z); const p = snowGeo.attributes.position; for (let j = 0; j < p.count; j++) { let y = p.getY(j) - dt * (2.2 + (j % 5) * 0.25); if (y < 0) y += 30; p.setY(j, y); p.setX(j, p.getX(j) + Math.sin(gameT * 1.3 + j) * dt * 0.5); } p.needsUpdate = true; snow.material.opacity = snowK; }
@@ -798,7 +811,7 @@ NET.on = (m, p) => {
   if (m.t === 'micoff' && m.from === NET.hostId) { if (Voice.on) { Voice.off(); UI.toast(L('المضيف أطفأ المايكات', 'The host turned microphones off')); } return; }
   if (m.t === 'hello' && m.host && typeof m.vc === 'boolean') Voice.setRoom(m.vc);
   if (m.t === 'hello') { if (!p.shown) { p.shown = 1; UI.toast('👥 ' + p.name); refreshMulti(); } }
-  if (m.t === 'pos') { const now = performance.now(), sn = { ts: +m.ts || now, x: +m.x || 0, y: +m.y || 0, z: +m.z || 0, h: +m.h || 0 }; pushSnap(p, sn, now); p.mv = !!m.mv; p.inCar = !!m.c; p.lab = m.l || null; p.fly = !!m.f; p.v = String(m.v || '').slice(0, 16); p.k = Number(m.k) || 0; const rr = String(m.r || '').slice(0, 12), rt = Number(m.rt) || 0; if (rr === NET.me && p.r !== rr) UI.toast(L('🪑 ' + p.name + ' ركب معك', '🪑 ' + p.name + ' got in')); p.r = rr; p.rt = rt; if (p.x === undefined) { p.x = sn.x; p.y = sn.y; p.z = sn.z; p.h = sn.h; } }
+  if (m.t === 'pos') { const now = performance.now(), sn = { ts: +m.ts || now, x: +m.x || 0, y: +m.y || 0, z: +m.z || 0, h: +m.h || 0 }; pushSnap(p, sn, now); p.mv = !!m.mv; p.inCar = !!m.c; p.lab = m.l || null; p.fly = !!m.f; p.fk = m.f === 2 ? 'liner' : m.f === 3 ? 'jet' : 'prop'; p.v = String(m.v || '').slice(0, 16); p.k = Number(m.k) || 0; const rr = String(m.r || '').slice(0, 12), rt = Number(m.rt) || 0; if (rr === NET.me && p.r !== rr) UI.toast(L('🪑 ' + p.name + ' ركب معك', '🪑 ' + p.name + ' got in')); p.r = rr; p.rt = rt; if (p.x === undefined) { p.x = sn.x; p.y = sn.y; p.z = sn.z; p.h = sn.h; } }
   if (m.t === 'say' && MSG[m.k]) UI.toast(p.name + ': ' + T(MSG[m.k]));
   if (m.t === 'done') { const mm = MISSIONS.find((x) => x.id === m.m); if (mm) UI.toast(p.name + ' ✔ ' + T(mm.title) + ' ' + '★'.repeat(clamp(m.stars | 0, 1, 3))); }
   if (m.t === 'race' && m.from === NET.hostId) startRace(m.teams);
@@ -824,7 +837,8 @@ function updateRemotes(dt) {
       if (r.c !== r.cars[ck]) { if (r.c) r.c.visible = false; r.c = r.cars[ck]; }
       r.c.visible = true; r.c.rotation.y = p.h; rollWheels(r.c, p.vs || 0, dt, clamp((p.yr || 0) * 0.35, -0.5, 0.5)); if (r.c.userData.model) setDetail(r.c, 'lo');
     } else if (r.c) r.c.visible = false;
-    if (p.fly && !r.pl) { r.pl = makePlane(); r.pl.rotation.order = 'YXZ'; r.g.add(r.pl); }
+    if (r.pl && r.pl.userData.kind !== p.fk) { r.g.remove(r.pl); r.pl = null; }
+    if (p.fly && !r.pl) { r.pl = makePlane(p.fk); r.pl.rotation.order = 'YXZ'; r.g.add(r.pl); }
     if (r.pl) { r.pl.visible = !!p.fly; r.pl.rotation.y = p.h; if (p.fly) r.pl.userData.prop.rotation.z += dt * 40; }
     r.h.rotation.y = p.h; r.h.visible = !p.inCar && !p.fly && seen;
     const sp = p.sp || 0; if (r.h.visible) animHuman(r.h, sp > 4.5 ? 'run' : sp > 0.3 ? 'walk' : 'idle', gameT, dt, sp);
@@ -847,7 +861,7 @@ function sendPos() {
   const every = sendEvery({ riding: ride.on, moving, movers: movers + (ids.length ? 1 : 0), players: ids.length + 1 });
   if (now - sentAt < every - 8 && sentRide === ride.driver) return;
   sentAt = now; sent = { x: p.x, y, z: p.z, h }; sentRide = ride.driver;
-  NET.send('pos', { ts: Math.round(now), x: +p.x.toFixed(2), y: +y.toFixed(2), z: +p.z.toFixed(2), h: +h.toFixed(2), mv: moving ? 1 : 0, c: player.inCar ? 1 : 0, l: cur ? cur.id : 0, f: flying() ? 1 : 0, v: player.inCar && player.veh ? player.veh.type : '', k: player.inCar && player.veh ? player.veh.color : 0, r: ride.driver, rt: ride.since });
+  NET.send('pos', { ts: Math.round(now), x: +p.x.toFixed(2), y: +y.toFixed(2), z: +p.z.toFixed(2), h: +h.toFixed(2), mv: moving ? 1 : 0, c: player.inCar ? 1 : 0, l: cur ? cur.id : 0, f: flying() ? { prop: 1, liner: 2, jet: 3 }[flyKind()] : 0, v: player.inCar && player.veh ? player.veh.type : '', k: player.inCar && player.veh ? player.veh.color : 0, r: ride.driver, rt: ride.since });
 }
 /* سباق العلماء */
 function startRace(teams) { net.race = { on: true, i: 0, teams: !!teams, asking: false }; net.board = {}; UI.closeAll(); if (cur) exitLab(); teleport(area('c2').x + 8, area('c2').z + 8); UI.banner(L('سباق العلماء', 'Science race'), L('8 نقاط، وعند كل نقطة سؤال', '8 checkpoints, one question each')); }
@@ -1045,7 +1059,7 @@ function render() {
   const sc = cur && started ? cur.scene : scene; if (cur && !sc.environment) sc.environment = scene.userData.env;
   if (!post) { renderer.render(sc, camera); if (inCab) cockpit.render(renderer); return; }
   const inside = sc !== scene, focus = player.inCar ? player.car.position : player.pos;
-  fx0.fogDens = inside ? 0 : fogDens; fx0.ssr = !inside; fx0.baseY = inside ? 0 : focus.y; fx0.time = gameT; fx0.bloom = inside ? 0.14 : 0.24 + night * 0.3; fx0.exposure = inside ? 1 : 0.95 + night * 0.25;
+  fx0.fogDens = inside ? 0 : fogDens; fx0.ssr = !inside; fx0.baseY = inside ? 0 : focus.y; fx0.time = gameT; fx0.bloom = inside ? 0.14 : 0.24 - night * 0.08; fx0.exposure = inside ? 1 : 0.95 + night * 0.25;
   fx0.shutter = started && !preview && !UI.open ? 0.5 : 0; fx0.subject = focus; fx0.subjectR = !started ? 0 : player.inCar ? 3.3 : 0.9;
   post.render(sc, fx0); if (inCab) cockpit.render(renderer);
 }
@@ -1092,7 +1106,7 @@ function boot() {
 }
 /* خطّاف للاختبار الآلي */
 controls = setupControls({ keys, L, player }); controls(null);
-window.SC = { get perf() { return { level: perfL, fps, post: !!post }; }, ease, jobs, startJob, delivery, dest, setTime: (v) => { S.tm = String(v); dayT = v; }, setWeather: (v) => { forced = v; rainK = v === 'rain' ? 1 : 0; snowK = v === 'snow' ? 1 : 0; }, get law() { return law; }, get lights() { return lights; }, get night() { return night; }, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
+window.SC = { get radar() { return radar; }, get perf() { return { level: perfL, fps, post: !!post }; }, ease, jobs, startJob, delivery, dest, setTime: (v) => { S.tm = String(v); dayT = v; }, setWeather: (v) => { forced = v; rainK = v === 'rain' ? 1 : 0; snowK = v === 'snow' ? 1 : 0; }, get law() { return law; }, get lights() { return lights; }, get night() { return night; }, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
 boot();
 
 /* المرشد يعلّق بتعابير وجهه على ما يحدث */
