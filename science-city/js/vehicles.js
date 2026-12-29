@@ -4,7 +4,7 @@ import { THREE, S, save, L, clamp, lerp, angLerp, rng, labelSprite } from './cor
 import { terrainH, groundY, roadY, edgeY, edgesNear, nearestRoad, roadDist, collide, signalGreen, obstacles, takeParked, shake, smash, animateShakes, BOUNDS, roundAt, deckUnder, deckNear } from './world.js';
 import { makeCar, setDriver, openDoor, dentCar, repairCar, ownLights, spec, GB, bodyMat, setCarNight, setCarQuality, setDetail, useHi } from './cars.js';
 import { makePerson, drive, preload } from './people.js';
-import { area } from './data.js';
+import { area, geo } from './data.js';
 import { sfx, voice, line, speak, impact, scrape, siren, engine, skid, carHorn } from './audio.js';
 import { UI } from './ui.js';
 
@@ -798,6 +798,22 @@ function damageSmoke(v, dt) {
   const [fx_, fz_] = fwd(v.yaw); fx.smoke(v.x + fx_ * v.L * 0.72, v.y + 0.95, v.z + fz_ * v.L * 0.72, d > 1.1 ? 0.8 : 0.2, d > 1.1 ? 0.7 : 0.45);
 }
 
+/* ---------- زحمة عمّان: الدواوير والشوارع التجارية فيها سيارات أكثر من الأحياء ---------- */
+/* [خط العرض، خط الطول، الشدّة] تقدير تقريبي لمناطق الزحمة المعروفة */
+const BUSY = [
+  [31.9516, 35.9355, 1], [31.9537, 35.9106, 0.9], [31.9556, 35.9136, 0.6], [31.9534, 35.9236, 0.7], [31.9565, 35.9010, 0.6], [31.9571, 35.8821, 0.7], [31.9578, 35.8667, 0.8], [31.9600, 35.8500, 0.8],
+  [31.9756, 35.8437, 1], [31.9770, 35.9100, 1], [31.9660, 35.9120, 0.8], [31.9880, 35.8990, 0.6], [32.0150, 35.8700, 0.9], [32.0230, 35.8420, 0.8], [31.9950, 35.8620, 0.8], [31.9840, 35.8840, 0.6],
+].map(([a, b, w]) => { const [x, z] = geo(a, b); return { x, z, w }; });
+const extra = []; let busyT = 0, baseCars = 0;
+export function busyAt(x, z) { let k = 0; for (const b of BUSY) { const d = Math.hypot(b.x - x, b.z - z); if (d < 750) k = Math.max(k, b.w * clamp((750 - d) / 400, 0, 1)); } return k; }
+function crowdTraffic(dt, me) {
+  if ((busyT -= dt) > 0) return; busyT = 0.7;
+  for (let i = extra.length - 1; i >= 0; i--) if (!extra[i].traffic || vehicles.indexOf(extra[i]) < 0) extra.splice(i, 1);
+  const want = Math.round(baseCars * 0.8 * busyAt(me.x, me.z));
+  if (extra.length < want) { const v = addTraffic(vehicles.length); extra.push(v); busyT = 0.25; }
+  else if (extra.length > want) { const i = extra.findIndex((v) => !v.out && v !== E.player.veh && Math.hypot(v.x - me.x, v.z - me.z) > 170); if (i >= 0) { dispose(extra[i]); extra.splice(i, 1); } }
+}
+
 /* ---------- المؤجلات ---------- */
 const later = [];
 
@@ -806,7 +822,7 @@ export function initVehicles(env, qp) {
   E = env; Q = qp; E.later = (fn, t) => later.push({ fn, t }); setCarQuality(qp.q);
   puffs = cloud(qp.q === 'low' ? 260 : 520, false); glow = cloud(qp.q === 'low' ? 120 : 260, true);
   preload(PEOPLE);
-  for (let i = 0; i < qp.cars; i++) addTraffic(i);
+  baseCars = qp.cars; for (let i = 0; i < qp.cars; i++) addTraffic(i);
   for (let i = 0; i < qp.peds; i++) { const g = makePerson(PEOPLE[i % PEOPLE.length]); E.scene.add(g); const p = { g, ped: true, v: 0.95 + R() * 0.45, side: R() < 0.5 ? 1 : -1, off: 0, dodge: 0 }; spawnPed(p, 12); peds.push(p); }
 }
 const shout = { t: -99 };
@@ -817,6 +833,7 @@ export function updateVehicles(dt) {
   for (const s of E.W.signals) for (const l of s.lamps) { const g = signalGreen(s, l.axis, E.gameT), y = !g && ((E.gameT + s.phase - (l.axis ? 15 : 7)) % 16 + 16) % 16 < 1; l.grn.color.setRGB(g ? 0.15 : 0.01, g ? 3 : 0.06, g ? 0.9 : 0.03); l.yel.color.setRGB(y ? 3 : 0.07, y ? 1.9 : 0.045, 0.01); const r = !g && !y; l.red.color.setRGB(r ? 3.2 : 0.07, r ? 0.12 : 0.008, r ? 0.08 : 0.008); l.glowG.visible = g; l.glowY.visible = y; l.glowR.visible = r; }
   setCarNight(E.night);
   const me = P.inCar ? P.veh : P.pos;
+  crowdTraffic(dt, me);
   if (P.inCar) { const v = P.veh, q = trail[trail.length - 1]; if (!q || Math.hypot(q.x - v.x, q.z - v.z) > 3) { trail.push({ x: v.x, z: v.z }); if (trail.length > 60) { trail.shift(); if (police) police.i = Math.max(0, police.i - 1); } } }
   for (let i = vehicles.length - 1; i >= 0; i--) {
     const v = vehicles[i]; if (!v) continue; const d = Math.hypot(v.x - me.x, v.z - me.z);

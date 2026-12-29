@@ -53,6 +53,6 @@ export function island(o, { Builder, terrainH, curbM, grassM, mats }) {
   if (r > 6) { cyl(r * 0.3, r * 0.32, 0.9, mats.stone, x, y + 0.35, z, deco, 28); const w = new THREE.Mesh(new THREE.CircleGeometry(r * 0.27, 28), mats.water); w.rotation.x = -Math.PI / 2; w.position.set(x, y + 0.82, z); g.add(w);
     cyl(0.35, 0.55, 2.6, mats.stone, x, y + 1.9, z, deco, 12); cyl(1.1, 0.5, 0.35, mats.stone, x, y + 3.3, z, deco, 16); ball(0.35, mats.stone, x, y + 3.7, z, deco); }
   else if (r > 2.2) { cyl(0.5, 0.7, 1.2, mats.stone, x, y + 0.6, z, deco, 12); ball(0.45, mats.stone, x, y + 1.6, z, deco); }
-  if (r > 6) jordanFlags(deco, [0, 1, 2, 3, 4, 5].map((i) => { const a = i * 1.047 - 0.12, px = x + Math.cos(a) * r * 0.46, pz = z + Math.sin(a) * r * 0.46; return [px, terrainH(px, pz) + 0.66, pz, 7]; }));
+  if (r > 6 && !o.under) jordanFlags(deco, [0, 1, 2, 3, 4, 5].map((i) => { const a = i * 1.047 - 0.12, px = x + Math.cos(a) * r * 0.46, pz = z + Math.sin(a) * r * 0.46; return [px, terrainH(px, pz) + 0.66, pz, 7]; }));
   return { g, deco };
 }

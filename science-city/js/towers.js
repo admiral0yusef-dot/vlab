@@ -11,7 +11,7 @@ export function towerBuilders({ W, addSolid, quality, EDGES }) {
     return lit(std(0xffffff, Object.assign({ map: day, emissive: 0xffffff, emissiveMap: nt, emissiveIntensity: 0, side: THREE.DoubleSide }, o)));
   };
   const glass = (a, b, line, fins) => facade((c, night) => {
-    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const k = (i * 7 + j * 5) % 6; if (night) { if (k < 2) { c.fillStyle = k ? '#ffd58a' : '#bfe0ff'; c.fillRect(j * 64 + 8, i * 64 + 10, 50, 44); } } else { c.fillStyle = k < 3 ? a : b; c.fillRect(j * 64, i * 64, 64, 64); } }
+    for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) { const k = (i * 7 + j * 5) % 6; if (night) { if (k === 0 || (i === 2 && j === 1)) { c.fillStyle = k ? '#c9a868' : '#7f9cb8'; c.fillRect(j * 64 + 14, i * 64 + 22, 36, 18); } } else { c.fillStyle = k < 3 ? a : b; c.fillRect(j * 64, i * 64, 64, 64); } }
     if (!night) { c.fillStyle = line; for (let i = 0; i < 4; i++) c.fillRect(0, i * 64, 256, 7); for (let x = 0; x < 256; x += fins ? 32 : 64) c.fillRect(x, 0, fins ? 6 : 3, 256); }
   }, { roughness: 0.16, metalness: 0.55, envMapIntensity: 1.2 });
   const stoneWin = (wall, win, w, h) => facade((c, night) => {

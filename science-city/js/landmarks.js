@@ -1,6 +1,6 @@
 import { buildPlazas } from './plazas.js';
 import { drawEmblem } from './emblem.js';
-import { ROUNDS, roadDist, addRound } from './world.js';
+import { ROUNDS, roadDist, addRound, underDeck } from './world.js';
 /* معالم عمّان في مواقعها الحقيقية، بنماذج أصلية مبسّطة تشبه أشكالها المعروفة */
 import { THREE, canvasTex, labelSprite, std, box, cyl, ball, L, lerp } from './core.js';
 import { geo } from './data.js';
@@ -9,7 +9,7 @@ import { MALLS } from './mallshapes.js';
 import { jordanFlags } from './streets.js';
 import { buildMore } from './landmarks2.js';
 import { towerBuilders } from './towers.js';
-import { mallFront } from './fronts.js';
+import { mallFront, logoMat } from './fronts.js';
 
 /* المعرّف، الاسم، خط العرض، خط الطول، نصف قطر التسوية، ارتفاع اللافتة */
 const M = [
@@ -55,6 +55,8 @@ export function buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES, c
   const shopfront = new THREE.MeshStandardMaterial({ roughness: 0.4, map: canvasTex(512, 128, (c) => { c.fillStyle = '#b8a47c'; c.fillRect(0, 0, 512, 128); for (let x = 0; x < 512; x += 128) { c.fillStyle = '#233747'; c.fillRect(x + 10, 26, 108, 96); c.fillStyle = 'rgba(255,214,140,.75)'; c.fillRect(x + 16, 54, 44, 62); c.fillRect(x + 68, 54, 44, 62); c.fillStyle = '#e8dcc0'; c.fillRect(x + 10, 26, 108, 16); c.fillStyle = '#233747'; c.fillRect(x + 62, 42, 4, 80); } }, true) });
   const STYLE = { mecca: ['#e8eaee', '#c3b08a', '#2f4d6c', 'ribbon'], city: ['#ecdfbf', '#a8916a', '#2f7f86', 'holes'], taj: ['#e9ebe4', '#b8a482', '#2a455c', 'bands'], abdmall: ['#e7e1d3', '#b3a892', '#46728c', 'fins'], galleria: ['#d9ccb0', '#8f7d5e', '#3d6d8f', 'bands'] };
   const quad = (p, q, y0, y1, u, v, mat, g) => { const geo_ = new THREE.BufferGeometry(); geo_.setAttribute('position', new THREE.Float32BufferAttribute([p[0], y0, p[1], q[0], y0, q[1], q[0], y1, q[1], p[0], y1, p[1]], 3)); geo_.setAttribute('uv', new THREE.Float32BufferAttribute([0, 0, u, 0, u, v, 0, v], 2)); geo_.setIndex([0, 2, 1, 0, 3, 2]); geo_.computeVertexNormals(); g.add(new THREE.Mesh(geo_, mat)); };
+  /* شعار مكة مول على لوحة بيضاء فوق باقي المداخل */
+  const logoBoard = (g, x, y, z, ry) => { const b = new THREE.Group(); b.position.set(x, y, z); b.rotation.y = ry; g.add(b); box(9.4, 11.6, 0.3, pale, 0, 0, 0, b); const m = new THREE.Mesh(new THREE.PlaneGeometry(8, 10.5), logoMat('mecca')); m.position.z = 0.22; b.add(m); };
   const mall = (g, a, id, col) => {
     const M = MALLS[id], h = M.h, c = std(col, { roughness: 0.4 }), hex = '#' + new THREE.Color(col).getHexString(), name = L(a.ar, a.en), base = terrainH(a.x, a.z), mat = facade(...STYLE[id]);
     const P = M.p.map(([x, z]) => [x - a.x, z - a.z]), n = P.length, ys = M.p.map(([x, z]) => terrainH(x, z) - base), yb = Math.min(...ys) - 0.6, g0 = Math.max(...ys), ymid = g0 + 5, top = g0 + h;
@@ -81,8 +83,8 @@ export function buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES, c
         const [ex, ez] = at(0, 0.9), atr = box(Math.min(16, e.len * 0.45), h * 0.92 + g0 - yb, 1.8, glass, ex, (yb + g0 + h * 0.92) / 2, ez, g); atr.rotation.y = ry;
         const [cx, cz] = at(0, 3.6), can = box(Math.min(20, e.len * 0.55), 0.55, 5.4, c, cx, g0 + 4.8, cz, g); can.rotation.y = ry;
         for (const s of [-1, 1]) { const [px, pz] = at(s * Math.min(9, e.len * 0.24), 5.8); cyl(0.24, 0.24, g0 + 4.8 - yb, steel, px, (yb + g0 + 4.8) / 2, pz, g, 10); }
-        const [sx, sz] = at(0, 2.15); sign(g, name, sw, g0 + h * 0.76, sz, hex, ry); g.children[g.children.length - 1].position.x = sx;
-      } else { const [sx, sz] = at(0, 0.5); sign(g, name, sw, g0 + h * 0.76, sz, hex, ry); g.children[g.children.length - 1].position.x = sx; }
+        const [sx, sz] = at(0, 2.15); if (id === 'mecca') logoBoard(g, sx, g0 + h * 0.66, sz, ry); else sign(g, name, sw, g0 + h * 0.76, sz, hex, ry); g.children[g.children.length - 1].position.x = sx;
+      } else if (id === 'mecca') { const [sx, sz] = at(0, 0.5); logoBoard(g, sx, g0 + h * 0.66, sz, ry); } else { const [sx, sz] = at(0, 0.5); sign(g, name, sw, g0 + h * 0.76, sz, hex, ry); g.children[g.children.length - 1].position.x = sx; }
     });
     /* معدات السطح */
     let seed = n; const rnd = () => (seed = (seed * 9301 + 49297) % 233280) / 233280;
@@ -146,12 +148,13 @@ export function buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES, c
   B.rayaflag = B.flag; B.blvdw = B.blvde = () => {}; // مساحة مفرّغة لباقي البوليفارد
   for (const a of AT) {
     const g = new THREE.Group(); g.position.set(a.x, terrainH(a.x, a.z), a.z); g.userData = { cx: a.x, cz: a.z }; B[a.id](g, a);
+    (W.lm || (W.lm = {}))[a.id] = g;
     { g.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(g); if (bb.max.y - g.position.y > 38) (W.towers || (W.towers = [])).push({ x: a.x, z: a.z, y: g.position.y, top: bb.max.y, r: Math.min(16, (bb.max.x - bb.min.x + bb.max.z - bb.min.z) / 4) }); }
     g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = quality !== 'low'; }); mergeStatic(g, new Set(W.flags || [])); scene.add(g); W.chunks.push(g);
     if (a.ar && a.ly) { const s = labelSprite('📍 ' + L(a.ar, a.en), '#fde68a', 1.25); s.position.set(a.x, g.position.y + a.ly, a.z); s.userData.r = 330; s.userData.name = L(a.ar, a.en); W.labels.push(s); scene.add(s); }
   }
   /* الدواوير: نافورة وعشب وزهور */
-  for (const [id, la, lo, r] of CIRCLES) { let [x, z] = geo(la, lo); void id; const isl = ROUNDS.find((o) => Math.hypot(o.x - x, o.z - z) < 7); if (!isl && roadDist(x, z) < r * 0.74) continue; if (isl) { x = isl.x; z = isl.z; } const k = isl ? Math.min(1, isl.r / (r * 0.74)) : 1, g = new THREE.Group(); g.scale.set(k, 1, k); g.position.set(x, terrainH(x, z), z); g.userData = { cx: x, cz: z }; cyl(r * 0.72, r * 0.74, 0.7, stone, 0, 0.3, 0, g, 32); cyl(r * 0.66, r * 0.66, 0.5, green, 0, 0.5, 0, g, 32); cyl(r * 0.34, r * 0.38, 0.8, pale, 0, 0.8, 0, g, 24); cyl(r * 0.3, r * 0.3, 0.2, water, 0, 1.15, 0, g, 24); cyl(0.2, 0.5, 3.2, pale, 0, 2.4, 0, g, 10); cyl(r * 0.14, 0.2, 0.5, pale, 0, 3.7, 0, g, 16); ball(0.35, water, 0, 4.2, 0, g); if (!isl || isl.r <= 6) jordanFlags(g, [0, 1, 2, 3].map((i) => { const a = i * 1.5708 + 0.5; return [Math.cos(a) * r * 0.52, 0.6, Math.sin(a) * r * 0.52, 7.5]; })); mergeStatic(g, new Set()); scene.add(g); W.chunks.push(g); if (!isl) addRound(x, z, r * 0.74, terrainH(x, z) + 2.5); }
+  for (const [id, la, lo, r] of CIRCLES) { let [x, z] = geo(la, lo); void id; const isl = ROUNDS.find((o) => Math.hypot(o.x - x, o.z - z) < 7); if (!isl && roadDist(x, z) < r * 0.74) continue; if (isl) { x = isl.x; z = isl.z; } const k = isl ? Math.min(1, isl.r / (r * 0.74)) : 1, g = new THREE.Group(); g.scale.set(k, 1, k); g.position.set(x, terrainH(x, z), z); g.userData = { cx: x, cz: z }; cyl(r * 0.72, r * 0.74, 0.7, stone, 0, 0.3, 0, g, 32); cyl(r * 0.66, r * 0.66, 0.5, green, 0, 0.5, 0, g, 32); cyl(r * 0.34, r * 0.38, 0.8, pale, 0, 0.8, 0, g, 24); cyl(r * 0.3, r * 0.3, 0.2, water, 0, 1.15, 0, g, 24); cyl(0.2, 0.5, 3.2, pale, 0, 2.4, 0, g, 10); cyl(r * 0.14, 0.2, 0.5, pale, 0, 3.7, 0, g, 16); ball(0.35, water, 0, 4.2, 0, g); if ((!isl || isl.r <= 6) && !underDeck(x, z, r * 0.6)) jordanFlags(g, [0, 1, 2, 3].map((i) => { const a = i * 1.5708 + 0.5; return [Math.cos(a) * r * 0.52, 0.6, Math.sin(a) * r * 0.52, 7.5]; })); mergeStatic(g, new Set()); scene.add(g); W.chunks.push(g); if (!isl) addRound(x, z, r * 0.74, terrainH(x, z) + 2.5); }
   buildMore(scene, W, { terrainH, addSolid, quality, EDGES });
   W.low = quality === 'low'; W.floodMats = [stone, old, pale]; buildPlazas(scene, W, { terrainH, addSolid, quality, roadDist });
   /* جسر عبدون المعلّق: ثلاثة أبراج على شكل Y (جذع تحت السطح وذراعان على الجانبين) وكوابل متوازية على مسار الجسر المنحني */

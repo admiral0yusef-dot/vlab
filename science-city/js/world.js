@@ -15,6 +15,7 @@ import { buildScience, SCI } from './scilabs.js';
 import { parkedGeometry, parkedMat, parkedPlates, plateMat } from './cars.js';
 import { broadTree, pineTree, cypressTree, treeMats } from './trees.js';
 import { postSign, directionBoard, island } from './streets.js';
+import { createMedians } from './medians.js';
 
 /* ---------- فك البيانات ---------- */
 const { x0: X0, z0: Z0, step: STEP, nx: NX, nz: NZ, q: QS, sec: SEC, names: NAMES } = META;
@@ -207,6 +208,8 @@ export function deckUnder(x, z, y, margin, except) {
   for (const e of l) if (e !== except && e.el && segD(x, z, e) < e.w / 2 + margin) { const q = lerp(e.a.y, e.b.y, sT); if (Math.abs(q - y) < 1.8) return e; }
   return null;
 }
+/* هل فوق هذه المنطقة جسر؟ (حتى لا تخترقه الأعلام والنخيل) */
+export const underDeck = (x, z, r) => [...edgesNear(x, z, r + 14)].some((e) => e.el && segD(x, z, e) < e.w / 2 + r);
 /* أقرب جسر على ارتفاع y: نقطته على المحور ونصف عرضه */
 export function deckNear(x, z, y) {
   const i = Math.floor(x / IC), j = Math.floor(z / IC); let best = null, bd = 1e9;
@@ -437,6 +440,15 @@ export function buildWorld(scene, quality) {
   for (const m of identity.shared) own.add(m);
   W.signMats = identity.mats;
 
+  /* سجادة أضوية عمّان: نقاط على أسطح المباني وعلى امتداد الشوارع الرئيسية، تظهر ليلاً */
+  {
+    const P = [], C = [], R = rng(91), add = (x, y, z) => { const r = R(), c = r < 0.62 ? [1, 0.62, 0.24] : r < 0.88 ? [1, 0.93, 0.78] : r < 0.93 ? [0.3, 1, 0.45] : r < 0.97 ? [0.55, 0.7, 1] : [1, 0.3, 0.25]; P.push(x, y, z); C.push(...c); };
+    const every = low ? 0.16 : 0.34;
+    for (const t of tiles.values()) for (const b of t.b) if (R() < every) add(b.x + (R() - 0.5) * b.w, terrainH(b.x, b.z) + (R() < 0.5 ? b.h + 0.7 : 1 + R() * b.h), b.z + (R() - 0.5) * b.d);
+    for (const e of EDGES) if (e.c <= 3 && !e.tunnel && R() < e.len / (low ? 60 : 32)) { const t = R(), x = lerp(e.a.x, e.b.x, t), z = lerp(e.a.z, e.b.z, t); P.push(x, edgeY(e, t) + 5.5, z); C.push(1, 0.68, 0.3); }
+    W.lights = { P, C };
+  }
+  const medians = createMedians({ edgesNear, terrainH, roundAt });
   /* تفاصيل قريبة: شوارع وأرصفة ومحال وأشجار وسيارات مركونة */
   function detail(t) {
     const g = new THREE.Group(), R = rng(t.j * 131 + t.i * 17 + 3), road = Builder(), walk = Builder(), mark = Builder(), roof = Builder(), shop = Builder(), door = Builder(), step = Builder(), tank = [], sol = [], pine = [], leaf = [], palm = [], cyp = [], pole = [], head = [], car = [];
@@ -447,17 +459,20 @@ export function buildWorld(scene, quality) {
       for (let i = 0; i < n; i++) { if (dash && i % 3) continue; const s0 = a0 + (a1 - a0) * i / n, s1 = a0 + (a1 - a0) * (i + 1) / n; for (let k = 0; k < m; k++) { const q0 = off - wid / 2 + wid * k / m, q1 = off - wid / 2 + wid * (k + 1) / m, A = pt(s0, q1), D = pt(s1, q1), E = pt(s1, q0), F = pt(s0, q0), _ = 0; void _; B.quadT(A, D, E, F, tile, c); } }
     };
     dk = new THREE.Group(); g.add(dk);
+    const medB = { top: Builder(), green: Builder(), curb: Builder() }, medT = [];
     for (const e of t.e) {
       const k = (5 - e.c) * 0.022 + (e.name % 4) * 0.004, main = e.c <= 3, j0 = e.a.e.length > 2, j1 = e.b.e.length > 2, near = (n) => { let m = 0; for (const q of n.e) if (q !== e && q.w > m) m = q.w; return m / 2 + 1.2; };
       strip(road, e, 0, e.w, 0.24 + k, [0.4, 0.42, 0.45], 9, false, 0, e.len, e.w > 7 ? 2 : 1);
       if (e.el) deck(e, g);
       const s0 = j0 ? near(e.a) : 0, s1 = e.len - (j1 ? near(e.b) : 0), sw = main ? 1.9 : 1.1;
-      if (e.c !== 4 && !e.el) for (const q of e.one && e.c < 2 ? [1] : [-1, 1]) { strip(walk, e, q * (e.w / 2 + sw / 2), sw, 0.19, [0.86, 0.82, 0.74], 4, false, s0, s1); strip(mark, e, q * (e.w / 2 + 0.1), 0.22, 0.27, main && (e.name + e.a.i) % 3 === 0 ? [0.95, 0.8, 0.2] : [0.9, 0.9, 0.88], 4, false, s0, s1); }
-      if (main) { if (!e.one) strip(mark, e, 0, 0.18, 0.29 + k, [0.95, 0.78, 0.25], 4, false, s0, s1); for (const q of e.one ? (e.w > 9 ? [-1 / 6, 1 / 6] : [0]) : e.w > 10 ? [-0.25, 0.25] : []) strip(mark, e, q * e.w, 0.16, 0.29 + k, [0.95, 0.95, 0.95], 4, true, s0, s1); }
+      medians.build(e, medB, s0, s1, medT);
+      const inner = e.one && (e.c < 2 || (e.c <= 3 && medians.partner(e, e.len / 2)));
+      if (e.c !== 4 && !e.el) for (const q of inner ? [1] : [-1, 1]) { strip(walk, e, q * (e.w / 2 + sw / 2), sw, 0.19, [0.86, 0.82, 0.74], 4, false, s0, s1); strip(mark, e, q * (e.w / 2 + 0.1), 0.22, 0.27, main && (e.name + e.a.i) % 3 === 0 ? [0.95, 0.8, 0.2] : [0.9, 0.9, 0.88], 4, false, s0, s1); }
+      if (main) { if (!e.one && !medians.twoWay(e)) strip(mark, e, 0, 0.18, 0.29 + k, [0.95, 0.78, 0.25], 4, false, s0, s1); for (const q of e.one ? (e.w > 9 ? [-1 / 6, 1 / 6] : [0]) : e.w > 10 ? [-0.25, 0.25] : []) strip(mark, e, q * e.w, 0.16, 0.29 + k, [0.95, 0.95, 0.95], 4, true, s0, s1); }
       const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len, ry = Math.atan2(dx, dz);
       if (!e.el && !e.tunnel) {
         if (e.c <= 3 || e.c === 5) for (let s = (e.a.i * 7) % 24 + 4; s < s1; s += main ? 27 : 44) { if (s < s0) continue; const q = e.one ? 1 : s % 2 < 1 ? 1 : -1, off = q * (e.w / 2 + 0.7), x = e.a.x + dx * s - dz * off, z = e.a.z + dz * s + dx * off; if (roadDist(x, z) < 0.3) continue; const y = terrainH(x, z); pole.push([x, y + 3.2, z]); head.push([x + dz * q * 0.7, y + 6.35, z - dx * q * 0.7, ry + Math.PI / 2]); }
-        if (e.one && e.c <= 1) for (let s = 8; s < s1; s += 17) { const off = -(e.w / 2 + 1.1), x = e.a.x + dx * s - dz * off, z = e.a.z + dz * s + dx * off; if (roadDist(x, z) > 0.5 && free(x, z, 0.8)) (e.name % 2 ? palm : leaf).push([x, terrainH(x, z) + (e.name % 2 ? 0.1 : 2.1), z, R() * 6, e.name % 2 ? 0.8 + R() * 0.3 : 0.7 + R() * 0.2]); }
+        if (e.one && e.c <= 1 && !inner) for (let s = 8; s < s1; s += 17) { const off = -(e.w / 2 + 1.1), x = e.a.x + dx * s - dz * off, z = e.a.z + dz * s + dx * off; if (roadDist(x, z) > 0.5 && free(x, z, 0.8)) (e.name % 2 ? palm : leaf).push([x, terrainH(x, z) + (e.name % 2 ? 0.1 : 2.1), z, R() * 6, e.name % 2 ? 0.8 + R() * 0.3 : 0.7 + R() * 0.2]); }
         /* سيارات مركونة على جانب الشوارع السكنية والتجارية */
         if (e.c === 5 || e.c === 3) for (let s = s0 + 4; s < s1 - 4; s += 5.8) { if (R() > (low ? 0.07 : 0.16)) continue; const q = R() < 0.5 ? 1 : -1, off = q * (e.w / 2 + 0.35), x = e.a.x + dx * s - dz * off, z = e.a.z + dz * s + dx * off; if (roadDist(x, z) < -1 || !free(x, z, 1.1)) continue; const ty = tileTypes[R() * tileTypes.length | 0], col = ty === 'taxi' ? 0xf5bf00 : weigh(PC, R()); car.push({ x, y: roadY(x, z), z, yaw: ry + (q > 0 ? 0 : Math.PI), type: ty, color: col }); }
       }
@@ -478,6 +493,7 @@ export function buildWorld(scene, quality) {
     /* مساجد الأحياء في مواقعها */
     for (const m of t.m) { const y = terrainH(m.x, m.z), q = new THREE.Group(); q.position.set(m.x, y, m.z); q.rotation.y = m.a; const s = Math.min(m.w, m.d); box(m.w, 8, m.d, stoneM, 0, 2.6, 0, q); box(m.w + 0.5, 0.5, m.d + 0.5, stoneM, 0, 6.7, 0, q); for (let i = -1; i <= 1; i++) for (const f of [-1, 1]) box(s * 0.13, 2.6, 0.1, pdM, i * m.w * 0.28, 3.2, f * (m.d / 2 + 0.02), q); cyl(s * 0.3, s * 0.32, 1.2, stoneM, 0, 7.4, 0, q, 20); const d = new THREE.Mesh(new THREE.SphereGeometry(s * 0.3, 20, 10, 0, 6.2832, 0, Math.PI / 2), domeM); d.position.y = 8; d.scale.y = 1.15; q.add(d);
       const mx = m.w / 2 - 1, mz = m.d / 2 - 1; cyl(0.75, 0.95, 17, stoneM, mx, 8.5, mz, q, 10); cyl(1.25, 0.9, 0.7, stoneM, mx, 14, mz, q, 10); cyl(0.55, 0.6, 3.4, stoneM, mx, 18, mz, q, 10); cyl(0, 0.75, 1.9, domeM, mx, 20.6, mz, q, 10); mergeStatic(q, new Set()); g.add(q); }
+    for (const [x, y, z, pl] of medT) { const sc = pl ? 0.6 : 0.55; (pl ? palm : leaf).push([x, y + (pl ? 0.1 : 3) * sc, z, x % 6, sc]); }
     /* أشجار: حدائق كثيفة وأشجار متفرقة بين المباني */
     for (let i = 0; i < (low ? 110 : 190); i++) { const x = X0 + (t.i + R()) * T, z = Z0 + (t.j + R()) * T, k = greenAt(x, z), y = terrainH(x, z); if ((k === 1 && R() > 0.32) || (k === 0 && R() > 0.22) || roadDist(x, z) < 2.4 || !free(x, z, 1.2) || inPlaza(x, z, 1)) continue; const s = 0.6 + R() * 0.6; (k === 2 ? R() < 0.7 : R() < 0.35) ? (R() < 0.28 ? cyp : pine).push([x, y + 3 * s, z, R() * 6, s * 1.05]) : leaf.push([x, y + 3 * s, z, R() * 6, s]); }
     const fx = new THREE.Group(); g.add(fx);
@@ -494,9 +510,9 @@ export function buildWorld(scene, quality) {
     /* جزر الدواوير وشواخصها */
     for (const o of ROUNDS) {
       if (tileAt(o.x, o.z) !== t) continue;
-      const isl = island(o, { Builder, terrainH, curbM, grassM, mats: roundMats }); mergeStatic(isl.deco, new Set()); g.add(isl.g);
+      o.under = underDeck(o.x, o.z, o.r * 0.7); const isl = island(o, { Builder, terrainH, curbM, grassM, mats: roundMats }); mergeStatic(isl.deco, new Set()); g.add(isl.g);
       if (o.r > 2.2 && o.r <= 6) for (let i = 0; i < 3; i++) { const a = i * 2.09 + 1, px = o.x + Math.cos(a) * o.r * 0.55, pz = o.z + Math.sin(a) * o.r * 0.55; cyp.push([px, terrainH(px, pz) + 0.6 + 1.5, pz, a, 0.5]); }
-      if (o.r > 6) for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.4, px = o.x + Math.cos(a) * o.r * 0.62, pz = o.z + Math.sin(a) * o.r * 0.62; palm.push([px, terrainH(px, pz) + 0.7, pz, a, 0.75]); }
+      if (o.r > 6) for (let i = 0; i < 6; i++) { const a = i * 1.047 + 0.4, px = o.x + Math.cos(a) * o.r * 0.62, pz = o.z + Math.sin(a) * o.r * 0.62; if (!underDeck(px, pz, 3)) palm.push([px, terrainH(px, pz) + 0.7, pz, a, 0.75]); }
       /* مداخل الدوار: «أعطِ الأولوية» و«دوار» على يمين القادم */
       const done = [];
       for (const e of edgesNear(o.x, o.z, o.r + 26)) {
@@ -523,7 +539,7 @@ export function buildWorld(scene, quality) {
       }
     }
     mergeStatic(fx, new Set()); fx.userData.poles = true;
-    for (const [B, m] of [[road, W.roadMat], [walk, walkMat], [mark, paint], [roof, roofMat], [shop, W.wallMats[3]], [door, doorM], [step, roofMat]]) if (B.n) { const q = B.mesh(m); q.receiveShadow = !low; if (B === shop || B === roof) q.castShadow = !low; g.add(q); }
+    for (const [B, m] of [[road, W.roadMat], [walk, walkMat], [mark, paint], [roof, roofMat], [shop, W.wallMats[3]], [door, doorM], [step, roofMat], [medB.top, walkMat], [medB.green, grassM], [medB.curb, curbM]]) if (B.n) { const q = B.mesh(m); q.receiveShadow = !low; if (B === shop || B === roof) q.castShadow = !low; g.add(q); }
     inst(g, tankG, tankM, tank); inst(g, solG, solM, sol);
     const trees = (list, meshes, dy, r) => list.forEach((p, i) => addObst(t, { kind: 'tree', x: p[0], z: p[2], y: p[1] - dy * p[4], r, meshes, i }));
     { const a = inst(g, pineG, needleM, pine); if (a) trees(pine, [a], 3, 0.28); const q = inst(g, cypG, needleM, cyp); if (q) trees(cyp, [q], 3, 0.3); const b = inst(g, leafG, leafM, leaf); if (b) trees(leaf, [b], 3, 0.26); const c = inst(g, ptG, ptM, palm), d = inst(g, pfG, pfM, palm); if (c) trees(palm, [c, d], 0.1, 0.3); }

@@ -91,7 +91,7 @@ const GOLD = 0.72, GOLD_DIR = new THREE.Vector3(-0.73, 0.305, -0.61).normalize()
 let fogDens = 0.0016;
 let dayT = GOLD, weather = 'clear', weatherT = 90, wet = 0, rainK = 0, forced = null, drizzleT = 0; /* dayT: 0 منتصف الليل، 0.5 الظهر */
 const C = (h) => new THREE.Color(h);
-const KEYS = [[0, C(0x050a1c), C(0x16213f), 0], [0.22, C(0x0c1736), C(0x2b3358), 0], [0.27, C(0x5578b8), C(0xf4b183), 0.5], [0.36, C(0x2f6fd0), C(0xa9cdf5), 1], [0.62, C(0x2f6fd0), C(0xb6d4f4), 1], [0.68, C(0x3f78c8), C(0xe9cfa6), 0.92], [0.745, C(0x6a6fb5), C(0xf59e6b), 0.55], [0.8, C(0x1a2450), C(0x5a3d63), 0.05], [1, C(0x050a1c), C(0x16213f), 0]];
+const KEYS = [[0, C(0x070a14), C(0x35252c), 0], [0.22, C(0x0c1736), C(0x3a2f48), 0], [0.27, C(0x5578b8), C(0xf4b183), 0.5], [0.36, C(0x2f6fd0), C(0xa9cdf5), 1], [0.62, C(0x2f6fd0), C(0xb6d4f4), 1], [0.68, C(0x3f78c8), C(0xe9cfa6), 0.92], [0.745, C(0x6a6fb5), C(0xf59e6b), 0.55], [0.775, C(0x34488c), C(0xe2603e), 0.3], [0.81, C(0x17214c), C(0x6a3a5c), 0.04], [1, C(0x070a14), C(0x35252c), 0]];
 const skyTop = C(0), skyHor = C(0);
 let night = 0, snowK = 0;
 /* الثلج: نقاط تنزل حول الكاميرا */
@@ -130,7 +130,7 @@ function updateSky(dt) {
   const lit = golden ? 0.3 : night > 0.35 ? Math.min(1, (night - 0.35) * 2) : 0;
   W.wallMats.forEach((m, i) => { m.emissive.set(0xffd9a2); m.emissiveIntensity = lit * (i === 2 ? 0.34 : 0.72); });
   for (const m of W.signMats || []) m.emissiveIntensity = lit * 0.85;
-  lights2.update(night, gameT, snowK, day);
+  lights2.update(night, gameT, snowK, day, camera);
   { const U = sky.material.uniforms, low = 1 - Math.min(1, Math.max(0, Math.sin(ang)) * 1.6); U.sunD.value.set(sx, Math.max(-0.1, Math.sin(ang)), 0.45).normalize().lerp(GOLD_DIR, gk).normalize(); U.sunC.value.setRGB(1, 0.92 - low * 0.35, 0.8 - low * 0.55).multiplyScalar(day * (1 - gray)); U.cloud.value = (winter ? 0.45 : 0.22) + gray; U.t.value = gameT;
     const key = [Math.round(dayT * 60), Math.round(gray * 10), winter].join(); if (key !== envKey) { envKey = key; scene.environment = scene.userData.env = env(skyTop, skyHor, day * (1 - gray * 0.4), U.sunD.value); }
     for (const f of W.farMats) f.m.color.setHex(f.base).multiplyScalar(0.12 + day * 0.88).lerp(skyHor, f.mix); }
