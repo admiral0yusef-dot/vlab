@@ -7406,6 +7406,322 @@ for(r=0;r<rows;r++)for(c2=0;c2<cols;c2++){var x0m=c2*LM/(cols-1),s2=yAt(P,x0m,t)
   ['الزمن الدوري T لموجة ترددها 4 Hz يساوي:','0.25 s','4 s','0.4 s']];
 })();
 
+/* ===== الجولة السادسة والعشرون (30 ديسمبر 2026): صف 31 و32 من خطة plan3d =====
+   G12-CHM-25  نظرية التصادم والعوامل المؤثرة (العامل المساعد) → مشهد three.js حقيقي (catalyst، لهذه التجربة فقط) + عدسة مكبّرة للتصادمات · علم YQ_3D_CATAL=false يعيد الرسم القديم
+   G11-PHY-03  الموجات والصوت → محاكاة JavaLab (wave، لهذه التجربة فقط): جسيمات الهواء، ضغط الهواء مقابل الموضع والزمن · علم YQ_JL_SOUND=false يعيد الرسم القديم
+   الرسم القديم يبقى كما هو ويُستدعى عند الفشل أو عند إطفاء العلم */
+
+/* ================= 31) G12-CHM-25: العامل المساعد ونظرية التصادم (three.js) ================= */
+(function(){
+ if(typeof S==='undefined'||!S.catalyst||S.catalyst.__d3||window.YQ_3D_CATAL===false||!window.__jlP12||typeof Q3==='undefined')return;
+ var H=window.__jlP12,L=H.L,KEY='catalyst',NAME='نظرية التصادم والعوامل المؤثرة (العامل المساعد)',old=S.catalyst.f;
+ window.YQ_3D_CATAL=true;
+ var D={T:null,loading:0,fail:0,r:null,sc:null,cam:null,w:null,last:0,view:0},VW=352,VH=274,VY=46;
+ function isMine(){try{return typeof cur!=='undefined'&&cur&&cur[3]===KEY&&cur[2]===NAME}catch(e){return false}}
+ function load(){if(D.T||D.loading||D.fail)return;D.loading=1;
+  try{import('/offroad/lib/three.module.min.js').then(function(m){D.T=m;D.loading=0}).catch(function(e){D.fail=1;D.loading=0;console.warn('3D catalyst',e)})}catch(e){D.fail=1;D.loading=0}}
+ function kill(){try{if(D.sc)D.sc.traverse(function(q){if(q.geometry)q.geometry.dispose();if(q.material){if(q.material.map)q.material.map.dispose();q.material.dispose()}});if(D.r){D.r.dispose();if(D.r.forceContextLoss)D.r.forceContextLoss()}}catch(e){}D.r=D.sc=D.cam=D.w=null;D.view=0}
+ setInterval(function(){if(D.r&&(!isMine()||performance.now()-D.last>8000))kill()},3000);
+ function rnd(i){var x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x)}
+ function Cl(x,a,b){return Math.max(a,Math.min(b,x))}
+ function glowTex(T,c0,c1){var c=document.createElement('canvas');c.width=c.height=64;var g=c.getContext('2d'),gr=g.createRadialGradient(32,32,1,32,32,32);gr.addColorStop(0,c0);gr.addColorStop(.45,c1);gr.addColorStop(1,'rgba(0,0,0,0)');g.fillStyle=gr;g.fillRect(0,0,64,64);var t=new T.CanvasTexture(c);t.colorSpace=T.SRGBColorSpace;return t}
+ /* الدورق المخروطي: r(y) على الجدار المخروطي ثم العنق */
+ var YB=.62,YN=3.9,YT=5.3,RB=2.05,RN=.5,YL=2.25;   /* قاع الدورق، بداية العنق، فوهة العنق، سطح السائل */
+ function fr(y){return y>=YN?RN:RB-(y-YB)*(RB-RN)/(YN-YB)}
+ function mat(c,o){return new D.T.MeshStandardMaterial(Object.assign({color:c,roughness:.45,metalness:.1},o||{}))}
+ function glass(o){return new D.T.MeshPhongMaterial(Object.assign({color:0xcfe9ff,transparent:true,opacity:.2,shininess:140,specular:0xffffff,side:D.T.DoubleSide,depthWrite:false},o||{}))}
+ var NB=90,NM=230,NF=46;
+ function init(T){
+  var mob=/Mobi|Android/i.test(navigator.userAgent),k=Math.min(window.devicePixelRatio||1,mob?1.5:2),r=new T.WebGLRenderer({antialias:true,preserveDrawingBuffer:true});
+  r.setPixelRatio(1);r.setSize(Math.round(VW*k),Math.round(VH*k),false);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;
+  var s=D.sc=new T.Scene();s.background=new T.Color(0x030712);s.fog=new T.Fog(0x030712,18,42);
+  D.w=new T.Group();s.add(D.w);var w=D.w,i;
+  s.add(new T.AmbientLight(0xffffff,.6));
+  var dl=new T.DirectionalLight(0xffffff,2.1);dl.position.set(5,12,8);dl.castShadow=true;dl.shadow.mapSize.set(1024,1024);dl.shadow.camera.left=-8;dl.shadow.camera.right=8;dl.shadow.camera.top=10;dl.shadow.camera.bottom=-3;dl.shadow.camera.near=2;dl.shadow.camera.far=40;dl.shadow.bias=-.0006;s.add(dl);
+  var fl=new T.DirectionalLight(0x7dd3fc,.7);fl.position.set(-8,3,-6);s.add(fl);
+  D.cyl=new T.CylinderGeometry(1,1,1,24,1);D.sph=new T.SphereGeometry(1,10,8);
+  /* الطاولة */
+  var tb=new T.Mesh(new T.BoxGeometry(14,.3,9),mat(0x1e293b,{roughness:.8}));tb.position.y=-.15;tb.receiveShadow=true;w.add(tb);
+  var tg=new T.GridHelper(14,14,0x334155,0x1e293b);tg.position.y=.005;tg.material.transparent=true;tg.material.opacity=.45;w.add(tg);
+  /* سخّان كهربائي: جسم معدني + قرص علوي يتوهج بلون درجة الحرارة + زر */
+  var hp=new T.Mesh(new T.CylinderGeometry(2.9,3.05,.5,40),mat(0x475569,{metalness:.6,roughness:.35}));hp.position.y=.25;hp.castShadow=hp.receiveShadow=true;w.add(hp);
+  D.hd=new T.Mesh(new T.CylinderGeometry(2.45,2.45,.08,40),new T.MeshStandardMaterial({color:0x334155,emissive:0x000000,roughness:.5,metalness:.4}));D.hd.position.y=.54;w.add(D.hd);
+  var kn=new T.Mesh(D.cyl,mat(0x0f172a,{metalness:.5}));kn.scale.set(.26,.2,.26);kn.rotation.x=Math.PI/2;kn.position.set(1.6,.25,3.0);w.add(kn);
+  D.hl=new T.PointLight(0xff7a2a,0,9);D.hl.position.set(0,.9,0);w.add(D.hl);
+  /* الدورق الزجاجي (دوران) */
+  var gp=[[0,YB],[RB-.12,YB],[RB,YB+.14],[RN+.0,YN],[RN,YT],[RN+.1,YT+.08],[RN+.04,YT+.1]].map(function(p){return new T.Vector2(p[0],p[1])});
+  var fk=new T.Mesh(new T.LatheGeometry(gp,44),glass({opacity:.17}));fk.renderOrder=4;w.add(fk);
+  var rim=new T.Mesh(new T.TorusGeometry(RN+.07,.035,6,40),new T.MeshBasicMaterial({color:0xbfe0ff,transparent:true,opacity:.75}));rim.rotation.x=Math.PI/2;rim.position.y=YT+.08;w.add(rim);
+  /* محلول H₂O₂ (عديم اللون مائل للزرقة) */
+  var lp=[[0,YB+.05],[RB-.2,YB+.05],[RB-.1,YB+.16]];for(i=0;i<=6;i++){var yy=YB+.2+(YL-YB-.2)*i/6;lp.push([fr(yy)-.06,yy])}lp.push([0,YL]);
+  D.liq=new T.Mesh(new T.LatheGeometry(lp.map(function(p){return new T.Vector2(p[0],p[1])}),44),new T.MeshPhongMaterial({color:0xbfe3ff,transparent:true,opacity:.5,shininess:100,specular:0x99bbdd,depthWrite:false,side:T.DoubleSide}));D.liq.renderOrder=2;w.add(D.liq);
+  /* مسحوق MnO₂ في القاع */
+  D.mn=new T.InstancedMesh(D.sph,new T.MeshStandardMaterial({color:0xffffff,roughness:.85,metalness:.15}),NM);w.add(D.mn);
+  D.md=[];for(i=0;i<NM;i++){var a=rnd(i+3)*6.283,f=Math.sqrt(rnd(i+17)),lay=rnd(i+70);D.md.push({x:Math.cos(a)*f*(RB-.35),z:Math.sin(a)*f*(RB-.35),l:lay,c:rnd(i+9),ph:rnd(i+44)*6.283})}
+  /* فقاعات O₂ */
+  D.bb=new T.InstancedMesh(D.sph,new T.MeshPhongMaterial({color:0xdff3ff,transparent:true,opacity:.55,shininess:140,specular:0xffffff,depthWrite:false}),NB);D.bb.renderOrder=3;w.add(D.bb);
+  D.bd=[];for(i=0;i<NB;i++){var a2=rnd(i+101)*6.283,f2=Math.sqrt(rnd(i+131));D.bd.push({a:a2,f:f2,ph:rnd(i+201),v:.75+rnd(i+233)*.5,s:.06+rnd(i+277)*.06})}
+  /* رغوة على سطح السائل */
+  D.fm=new T.InstancedMesh(D.sph,new T.MeshPhongMaterial({color:0xf8fbff,transparent:true,opacity:.78,shininess:90,depthWrite:false}),NF);D.fm.renderOrder=3;w.add(D.fm);
+  D.fd=[];for(i=0;i<NF;i++){var a3=rnd(i+301)*6.283,f3=Math.sqrt(rnd(i+331));D.fd.push({a:a3,f:f3,s:.07+rnd(i+391)*.1})}
+  /* الشظية: عود خشبي يدخل العنق وطرفه جمرة تتوهج بالأكسجين */
+  D.sp=new T.Group();w.add(D.sp);
+  var st=new T.Mesh(D.cyl,mat(0x92400e,{roughness:.9}));st.scale.set(.06,2.6,.06);st.position.set(0,1.3,0);st.castShadow=true;D.sp.add(st);
+  D.em=new T.Mesh(D.sph,new T.MeshStandardMaterial({color:0x7c2d12,emissive:0xff3d00,emissiveIntensity:0}));D.em.scale.setScalar(.1);D.sp.add(D.em);
+  D.eg=new T.Sprite(new T.SpriteMaterial({map:glowTex(T,'rgba(255,190,110,.95)','rgba(255,90,20,.25)'),transparent:true,depthWrite:false,blending:T.AdditiveBlending}));D.eg.scale.set(.1,.1,1);D.sp.add(D.eg);
+  D.fi=new T.Mesh(new T.ConeGeometry(.2,.95,16,1,true),new T.MeshBasicMaterial({color:0xfbbf24,transparent:true,opacity:.75,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));D.sp.add(D.fi);
+  D.fi2=new T.Mesh(new T.ConeGeometry(.1,.55,14,1,true),new T.MeshBasicMaterial({color:0xfff7d6,transparent:true,opacity:.9,depthWrite:false,blending:T.AdditiveBlending,side:T.DoubleSide}));D.sp.add(D.fi2);
+  D.fl=new T.PointLight(0xff9a3c,0,6);D.sp.add(D.fl);
+  D.cam=new T.PerspectiveCamera(33,VW/VH,.1,100);D.r=r}
+ function prj(x,y,z){var v=new D.T.Vector3(x,y,z);D.w.localToWorld(v);v.project(D.cam);return[(v.x+1)/2*VW,(1-v.y)/2*VH+VY]}
+ /* ===== نفس معادلات الرسم القديم =====
+    Ea = 75 − 18c (kJ)،  السرعة النسبية = (1 + 1.6c)·2^((T−20)/10)·a/5 ،  توهج الشظية = Cl(rate/8,0,1) */
+ function phys(v){var c=+v.c|0,T=+v.T,a=+v.a,Ea=75-c*18,rate=(1+c*1.6)*Math.pow(2,(T-20)/10)*a/5;
+  return{c:c,T:T,a:a,Ea:Ea,rate:rate,glow:Cl(rate/8,0,1),nb:Math.min(NB,Math.round(4*Math.log(1+5*rate)/Math.LN2)),p:rate/(rate+14)}}
+ function draw3(P,t){
+  var T=D.T,i,m4=new T.Matrix4(),q=new T.Quaternion(),sc=new T.Vector3(),ps=new T.Vector3(),cl=new T.Color();
+  if(!D.view){D.view=1;Q3.yaw=.42;Q3.pitch=.3;Q3.zoom=1;Q3.idle=0}
+  /* السخّان: لون القرص يتدرج من رمادي (20 °C) إلى برتقالي (80 °C) */
+  var hk=Cl((P.T-20)/60,0,1);D.hd.material.emissive.setRGB(hk*.95,hk*.38,hk*.06);D.hd.material.emissiveIntensity=.35+hk*.9;D.hl.intensity=hk*1.5;
+  /* المسحوق: الكتلة ثابتة لكل مستوى (c) والحبيبات أدق وأكثر كلما زادت مساحة السطح a */
+  var nm=P.c===0?0:Math.min(NM,Math.round(P.c*(12+P.a*9))),ms=.19*(1.12-P.a*.07)*(P.c===2?1.08:.95);
+  for(i=0;i<nm;i++){var d=D.md[i],yy=YB+.05+ms*.7+d.l*ms*.9*(P.c===2?1.6:1);ps.set(d.x+Math.sin(t*.9+d.ph)*.012*P.rate/(P.rate+3),yy,d.z);sc.set(ms*(.8+d.c*.5),ms*(.6+d.c*.4),ms*(.8+d.c*.5));m4.compose(ps,q,sc);D.mn.setMatrixAt(i,m4);cl.setHex(d.c<.3?0x1f2937:d.c<.7?0x27272a:0x3f3f46);D.mn.setColorAt(i,cl)}
+  D.mn.count=nm;D.mn.visible=nm>0;D.mn.instanceMatrix.needsUpdate=true;if(D.mn.instanceColor)D.mn.instanceColor.needsUpdate=true;
+  /* فقاعات O₂: العدد ∝ log₂(1 + 5·rate) والمنبع سطح المسحوق (أو كل القاع بلا عامل مساعد) */
+  var span=YL-YB-.3;
+  for(i=0;i<P.nb;i++){var b=D.bd[i],u=((t*.34*b.v)+b.ph)%1,y0=YB+.2+u*span,rr=b.f*(fr(y0)-.25)*(P.c?1:.9)+Math.sin(t*3+i)*.03;
+   ps.set(Math.cos(b.a+u*.8)*rr,y0,Math.sin(b.a+u*.8)*rr);var bs=b.s*(.7+u*.8)*(1+Cl(Math.log(1+P.rate)/6,0,.5));sc.set(bs,bs,bs);m4.compose(ps,q,sc);D.bb.setMatrixAt(i,m4)}
+  D.bb.count=P.nb;D.bb.visible=P.nb>0;D.bb.instanceMatrix.needsUpdate=true;
+  /* رغوة: تظهر عندما تكثر الفقاعات */
+  var nf=Math.round(Cl((P.nb-14)/32,0,1)*NF);
+  for(i=0;i<nf;i++){var f=D.fd[i],rr2=f.f*(fr(YL)-.12);ps.set(Math.cos(f.a)*rr2,YL+.03+f.s*.5+Math.sin(t*2+i)*.01,Math.sin(f.a)*rr2);sc.set(f.s,f.s*.8,f.s);m4.compose(ps,q,sc);D.fm.setMatrixAt(i,m4)}
+  D.fm.count=nf;D.fm.visible=nf>0;D.fm.instanceMatrix.needsUpdate=true;
+  /* الشظية: جمرة تزداد توهجًا ثم تشتعل لهبًا حين تكثر O₂ */
+  var g=P.glow,tipY=4.45;D.sp.position.set(0,tipY,0);D.sp.rotation.z=.0;
+  D.em.material.emissiveIntensity=g*3.2;D.em.material.color.setHex(g>.05?0xb4400f:0x7c2d12);
+  D.eg.material.opacity=g>.04?Math.min(1,.3+g):0;D.eg.scale.setScalar(.25+g*.55);
+  D.fl.intensity=g*1.8*(.9+.1*Math.sin(t*25));
+  var fa=Cl((g-.35)/.65,0,1),fk=1+.12*Math.sin(t*23)+.07*Math.sin(t*37+1);
+  D.fi.visible=D.fi2.visible=fa>.02;if(fa>.02){D.fi.scale.set(fa*(1+.05*Math.sin(t*19)),fa*fk,fa);D.fi.position.y=.5*.95*fa;D.fi2.scale.set(fa,fa*fk*.95,fa);D.fi2.position.y=.5*.55*fa*.9}
+  var zm=Cl(Q3.zoom||1,.6,2.2),DS=14.8/zm,pt=Cl(Q3.pitch,-.2,1.3),ty=3.0;
+  D.w.rotation.y=Q3.yaw;D.cam.position.set(0,ty+Math.sin(pt)*DS,Math.cos(pt)*DS);D.cam.lookAt(0,ty,0);D.cam.updateMatrixWorld();D.cam.updateProjectionMatrix();D.w.updateMatrixWorld();
+  D.r.setViewport(0,0,D.r.domElement.width,D.r.domElement.height);D.r.render(D.sc,D.cam)}
+ /* ===== عدسة مكبّرة 2D: جزيئات H₂O₂ تصطدم بسطح MnO₂ ؛ نسبة التصادمات الفعّالة p = rate/(rate+14) تطابق السرعة النسبية في اللوحة ===== */
+ var LN={ps:[],ox:[],n:0,k:0,last:0,key:'',fl:[]};
+ var LX=60,LY=VY+140,LR=44;
+ function lensStep(P,dt){
+  var key=P.c+'|'+P.T+'|'+P.a;if(LN.key!==key){LN.key=key;LN.n=0;LN.k=0;LN.fl=[]}
+  var sp=34*Math.sqrt((P.T+273)/313),i;
+  while(LN.ps.length<9){LN.ps.push({x:(Math.random()*2-1)*LR*.7,y:-LR*.75+Math.random()*LR*.7,a:Math.random()*6.283,w:(Math.random()-.5)*4,vx:0,vy:0,v:.7+Math.random()*.6});var q=LN.ps[LN.ps.length-1],an=Math.random()*6.283;q.vx=Math.cos(an)*sp*q.v;q.vy=Math.sin(an)*sp*q.v}
+  var floorY=LR*.5-(P.c?6:2);
+  for(i=0;i<LN.ps.length;i++){var q2=LN.ps[i],sc=Math.sqrt((P.T+273)/313)*34/Math.max(8,Math.hypot(q2.vx,q2.vy)/q2.v);q2.vx*=sc;q2.vy*=sc;
+   q2.x+=q2.vx*dt;q2.y+=q2.vy*dt;q2.a+=q2.w*dt;
+   var lim=Math.sqrt(Math.max(0,LR*LR-q2.y*q2.y))-7;if(q2.x>lim){q2.x=lim;q2.vx=-Math.abs(q2.vx)}if(q2.x<-lim){q2.x=-lim;q2.vx=Math.abs(q2.vx)}
+   if(q2.y<-LR*.78){q2.y=-LR*.78;q2.vy=Math.abs(q2.vy)}
+   if(q2.y>floorY-6){q2.y=floorY-6;
+    LN.n++;
+    if(Math.random()<P.p){LN.k++;LN.fl.push({x:q2.x,y:floorY-6,t:0});LN.ox.push({x:q2.x,y:floorY-8,vx:(Math.random()-.5)*10,vy:-26-Math.random()*10,t:0});q2.x=(Math.random()*2-1)*LR*.55;q2.y=-LR*.75;q2.vy=Math.abs(q2.vy)*.6}
+    else q2.vy=-Math.abs(q2.vy)}}
+  for(i=LN.ox.length-1;i>=0;i--){var o=LN.ox[i];o.x+=o.vx*dt;o.y+=o.vy*dt;o.t+=dt;if(o.t>1.3)LN.ox.splice(i,1)}
+  for(i=LN.fl.length-1;i>=0;i--){LN.fl[i].t+=dt;if(LN.fl[i].t>.5)LN.fl.splice(i,1)}}
+ function lensDraw(P){
+  var cl2=cx;cl2.save();cl2.translate(LX,LY);
+  cl2.beginPath();cl2.arc(0,0,LR,0,7);cl2.fillStyle='#050b16';cl2.fill();cl2.save();cl2.clip();
+  var floorY=LR*.5-(P.c?6:2),i;
+  /* سطح MnO₂: نتوءات عددها ∝ مساحة السطح a (حبيبات أدق = سطح أكبر) */
+  if(P.c){var nb=3+Math.round(P.a*1.6),wd=2*LR/nb;for(i=0;i<nb;i++){var bx=-LR+wd*(i+.5);cl2.fillStyle=i%2?'#27272a':'#3f3f46';cl2.beginPath();cl2.arc(bx,LR*.5+4,wd*.62,Math.PI,0);cl2.fill();cl2.strokeStyle='#71717a';cl2.lineWidth=.8;cl2.stroke()}
+   cl2.fillStyle='#18181b';cl2.fillRect(-LR,LR*.5+4,2*LR,LR)}
+  else{cl2.fillStyle='#1e293b';cl2.fillRect(-LR,LR*.5-2,2*LR,LR)}
+  /* جزيئات H₂O₂ (ذرتا O زرقاوان + H أبيضان) */
+  for(i=0;i<LN.ps.length;i++){var q=LN.ps[i],ca=Math.cos(q.a),sa=Math.sin(q.a);
+   cl2.fillStyle='#60a5fa';cl2.beginPath();cl2.arc(q.x-ca*3,q.y-sa*3,3.1,0,7);cl2.fill();cl2.beginPath();cl2.arc(q.x+ca*3,q.y+sa*3,3.1,0,7);cl2.fill();
+   cl2.fillStyle='#f1f5f9';cl2.beginPath();cl2.arc(q.x-ca*6-sa*2,q.y-sa*6+ca*2,1.5,0,7);cl2.fill();cl2.beginPath();cl2.arc(q.x+ca*6+sa*2,q.y+sa*6-ca*2,1.5,0,7);cl2.fill()}
+  /* O₂ الناتج يصعد (ذرتا أكسجين خضراوان) */
+  for(i=0;i<LN.ox.length;i++){var o=LN.ox[i];cl2.globalAlpha=Math.max(0,1-o.t/1.3);cl2.fillStyle='#4ade80';cl2.beginPath();cl2.arc(o.x-3,o.y,2.8,0,7);cl2.fill();cl2.beginPath();cl2.arc(o.x+3,o.y,2.8,0,7);cl2.fill()}cl2.globalAlpha=1;
+  /* وميض تصادم فعّال */
+  for(i=0;i<LN.fl.length;i++){var f=LN.fl[i];cl2.strokeStyle='rgba(253,224,71,'+(1-f.t/.5)+')';cl2.lineWidth=1.4;cl2.beginPath();cl2.arc(f.x,f.y,3+f.t*26,0,7);cl2.stroke()}
+  cl2.restore();cl2.strokeStyle='#38bdf8';cl2.lineWidth=2;cl2.beginPath();cl2.arc(0,0,LR,0,7);cl2.stroke();
+  /* مقبض العدسة */
+  cl2.strokeStyle='#38bdf8';cl2.lineWidth=5;cl2.lineCap='round';cl2.beginPath();cl2.moveTo(LR*.72,LR*.72);cl2.lineTo(LR*1.0,LR*1.0);cl2.stroke();
+  cl2.restore();
+  var pct=LN.n?Math.round(100*LN.k/LN.n):0;
+  QT(L('عدسة مكبّرة: سطح الدورق','Magnifier: inside the flask'),LX,LY-LR-9,'#7dd3fc',8.5);
+  QT(L('تصادمات فعّالة','Effective collisions'),LX,LY+LR+14,'#fde047',8.5);
+  QT('\u2066'+LN.k+' / '+LN.n+'  ('+pct+'%)\u2069',LX,LY+LR+26,'#fde047',9.5);
+  QT(L('المتوقع','Expected')+' \u2066≈ '+Math.round(P.p*100)+'%\u2069',LX,LY+LR+38,'#94a3b8',8)}
+ function pointer(x1,y1,x2,y2,c){cx.save();cx.strokeStyle=c;cx.lineWidth=1;cx.globalAlpha=.8;cx.beginPath();cx.moveTo(x1,y1);cx.lineTo(x2,y2);cx.stroke();cx.fillStyle=c;cx.beginPath();cx.arc(x2,y2,2.2,0,7);cx.fill();cx.restore()}
+ function labels(P){
+  var a=prj(.5,4.6,0),b=prj(1.5,1.7,.3),g2=prj(.9,3.2,0),d2=prj(1.7,.95,.3),c2=prj(2.7,.5,0),en=window.YQ_LANG==='en';
+  QT(L('شظية متوهجة','Glowing splint'),a[0]+66,a[1]-8,P.glow>.35?'#fde68a':'#fdba74',9.5);pointer(a[0]+30,a[1]-6,a[0]+4,a[1]-1,'#fde68a');
+  QT(L('فقاعات O₂ ↑','O₂ bubbles ↑'),g2[0]+52,g2[1]+8,'#bae6fd',9);
+  QT(L('محلول','Solution')+' H₂O₂',b[0]+48,b[1]-16,'#bfdbfe',9.5);pointer(b[0]+16,b[1]-14,b[0]-1,b[1]-6,'#bfdbfe');
+  if(P.c){QT('MnO₂ ('+L(P.c===1?'قليل':'كثير',P.c===1?'little':'much')+')',d2[0]+54,d2[1]-8,'#d4d4d8',9.5);pointer(d2[0]+14,d2[1]-6,d2[0]-2,d2[1]-1,'#d4d4d8')}
+  else QT(L('بلا عامل مساعد','No catalyst'),d2[0]+54,d2[1]-8,'#fca5a5',9.5);
+  QT(L('سخّان','Hot plate')+' \u2066'+P.T+' °C\u2069',c2[0]+40,c2[1]+16,'#fdba74',9.5)}
+ S.catalyst.f=function(v,t){
+  /* في وضع 3D نتجاوز تسمية الشظية القديمة لأنها تمتد خارج منطقة المشهد */
+  var res,oT=null,mine=false;try{mine=isMine()&&window.YQ_3D_CATAL&&!D.fail&&D.T&&!document.hidden;if(mine&&QY&&QY.T){oT=QY.T;QY.T=function(s2){if(typeof s2==='string'&&s2.indexOf('شظية تتوهج')===0)return;return oT.apply(this,arguments)}}}catch(e0){oT=null}
+  try{res=old.apply(this,arguments)}finally{if(oT)QY.T=oT}
+  try{
+   if(!isMine())return res;
+   H.bank(cur[0]+"|"+cur[2],BANK);
+   D.last=performance.now();
+   if(window.YQ_3D_CATAL&&!D.fail&&!document.hidden){
+    load();
+    if(D.T){if(!D.r)init(D.T);
+     try{
+      Q3.use();Q3.noAuto=true;
+      var P=phys(v),tt=Math.abs(+t||0),now=performance.now(),dt=LN.last?Math.min(.05,(now-LN.last)/1000):0;LN.last=now;
+      draw3(P,tt);lensStep(P,dt);
+      var nm=cx.__noMat;cx.__noMat=1;cx.save();cx.beginPath();cx.rect(0,VY,VW,VH);cx.clip();cx.shadowBlur=0;cx.shadowColor='transparent';cx.setLineDash([]);
+      cx.drawImage(D.r.domElement,0,VY,VW,VH);cx.restore();
+      cx.save();cx.shadowBlur=0;cx.shadowColor='transparent';cx.setLineDash([]);
+      labels(P);lensDraw(P);
+      cx.restore();cx.__noMat=nm;
+      Qhint3(L('اسحب لتدوير المشهد · مرّر العجلة للتكبير','Drag to rotate · wheel to zoom'),176);
+     }catch(er){console.warn('3D catalyst fallback',er);D.fail=1;kill();try{cx.restore()}catch(x){}return old.apply(this,arguments)}}}
+  }catch(e2){console.warn('Catalyst 3D',e2);try{cx.restore()}catch(x){}}
+  return res};
+ S.catalyst.__d3=1;
+ var BANK=[
+  ['ما أثر العامل المساعد (MnO₂) في تفكك H₂O₂؟','يخفض طاقة التنشيط فيزداد عدد التصادمات الفعّالة','يرفع طاقة النواتج','يُستهلك ويزيد كمية O₂ الناتجة'],
+  ['عند رفع درجة الحرارة تزداد سرعة التفاعل لأن:','نسبة أكبر من الجسيمات تملك طاقة التنشيط أو أكثر','طاقة التنشيط تقل','عدد المواد المتفاعلة يزداد'],
+  ['تقسيم MnO₂ إلى حبيبات أدق يزيد السرعة لأنه:','يزيد مساحة السطح فيزداد عدد التصادمات','يخفض درجة الحرارة','يغيّر المعادلة الكيميائية'],
+  ['تتوهج الشظية أكثر عند:','زيادة معدل تحرر O₂','نقص تركيز O₂','إضافة الماء فقط']];
+})();
+
+/* ================= 32) G11-PHY-03: الموجات والصوت — JavaLab ================= */
+(function(){
+ if(typeof S==='undefined'||!S.wave||S.wave.__jl2||window.YQ_JL_SOUND===false||!window.__jlP12)return;
+ var H=window.__jlP12,L=H.L,seg=H.seg,box=H.box,dot=H.dot,NAME='الموجات والصوت',old=S.wave.f;
+ window.YQ_JL_SOUND=true;
+ var M={ph:0,paused:false,step:0,last:null,recs:[],key:null,since:0,on:0,hist:[],gA:null,gB:null,reset:function(){M.ph=0;M.recs=[];M.paused=false;M.since=0;M.hist=[];M.gA=M.gB=null}};
+ var LM=6,X0=46,X1=606,PX=(X1-X0)/LM,YC=84,RY=130,XP=3.0,XA=1.0,XB=4.0,NS=140,AMP=.34,SYT=78,GC=190,GH=26,CAIR=343;
+ function isMine(){try{return typeof cur!=='undefined'&&cur&&cur[3]==='wave'&&cur[2]===NAME}catch(e){return false}}
+ function Cl2(x,a,b){return Math.max(a,Math.min(b,x))}
+ function fmt(x,d){return x.toFixed(d)}
+ function phys(v){var f=+v.fq,lam=+v.l,c=f*lam,tr=+v.m<1,ts=Cl2(Math.min(1,2/f)*Math.max(1,1/c),.1,4);
+  return{f:f,lam:lam,c:c,T:1/f,tr:tr,ts:ts,A:tr?AMP:lam*.0875}}
+ /* موجة جيبية تنتشر من المصدر بسرعة c: s(x,t) = A sin 2π(ft − x/λ) للمنطقة x ≤ c·t ثم سكون أمام الجبهة */
+ function yAt(P,x,t){return x<=P.c*t?P.A*Math.sin(2*Math.PI*(P.f*t-x/P.lam)):0}
+ /* تغيّر الضغط النسبي Δp ∝ −∂s/∂x، يُنسب إلى قيمته العظمى فيصير cos 2π(ft − x/λ) */
+ function pAt(P,x,t){return x<=P.c*t?Math.cos(2*Math.PI*(P.f*t-x/P.lam)):0}
+ function gx(m){return X0+m*PX}
+ function peaks(arr){var o=[],k;for(k=1;k<arr.length-1;k++)if(arr[k]>arr[k-1]&&arr[k]>=arr[k+1]&&arr[k]>.55){var dn=arr[k-1]-2*arr[k]+arr[k+1];o.push(k+(dn?.5*(arr[k-1]-arr[k+1])/dn:0))}return o}
+ function drawAll(P,t){
+  var i,k,nm=cx.__noMat;cx.__noMat=1;cx.save();cx.shadowBlur=0;cx.shadowOffsetY=0;cx.shadowColor='transparent';cx.setLineDash([]);cx.fillStyle='#030712';cx.fillRect(0,0,640,320);
+  var en=window.YQ_LANG==='en';
+  var tyl=(P.tr?L('موجة مستعرضة (حبل)','Transverse wave (string)'):L('أحمر: تضاغط (ضغط أعلى) · أزرق: تخلخل (ضغط أقل)','Red: compression (higher p) · Blue: rarefaction (lower p)'))+(P.ts<.999?'  ·  '+L('عرض بطيء ×','slow ×')+fmt(P.ts,2):P.ts>1.001?'  ·  '+L('عرض أسرع ×','faster ×')+fmt(P.ts,1):'');QT(tyl,X1,44,'#cbd5e1',8.5,'right');
+  /* ===== مكبّر الصوت: غشاؤه يهتز بنفس إزاحة المصدر ===== */
+  var s0=yAt(P,0,t),vx=P.tr?0:s0*PX,vy=P.tr?-s0*SYT:0;
+  cx.fillStyle='#1e293b';cx.strokeStyle='#475569';cx.lineWidth=1;cx.beginPath();cx.roundRect(4,YC-34,14,68,3);cx.fill();cx.stroke();
+  cx.fillStyle='#334155';cx.beginPath();cx.moveTo(18,YC-10);cx.lineTo(X0-8+vx,YC-31);cx.lineTo(X0-8+vx,YC+31);cx.lineTo(18,YC+10);cx.closePath();cx.fill();cx.stroke();
+  if(P.tr)dot(X0-5,YC+vy,'#ef4444',5);
+  QT(P.tr?L('المهتز','Source'):L('مكبّر','Speaker'),24,YC+48,'#94a3b8',8);
+  /* ===== الأنبوب أو الحبل ===== */
+  if(!P.tr){
+   cx.strokeStyle='#475569';cx.lineWidth=1.2;cx.beginPath();cx.roundRect(X0-6,YC-35,X1-X0+12,70,6);cx.stroke();
+   var N2=120,cm=[],c2;for(c2=0;c2<N2;c2++){var xm=c2*LM/(N2-1),rho=1+pAt(P,xm,t)*P.A*2*Math.PI/P.lam;cm.push(rho)}
+   for(c2=0;c2<N2;c2++){var q=cm[c2]-1,al=Math.min(.5,Math.abs(q)*.7);if(al<.04)continue;cx.fillStyle=q>0?'rgba(248,113,113,'+al+')':'rgba(96,165,250,'+al+')';cx.fillRect(gx(c2*LM/(N2-1))-2,YC-34,PX*LM/(N2-1)+2,68)}
+   var rows=5,cols=61,r;
+   for(r=0;r<rows;r++)for(c2=0;c2<cols;c2++){var x0m=c2*LM/(cols-1),xx=gx(x0m+yAt(P,x0m,t)),yy=YC+(r-2)*13,tr2=Math.abs(x0m-XP)<LM/(cols-1)*.6&&r===2;dot(xx,yy,tr2?'#f43f5e':'rgba(125,211,252,.85)',tr2?3.2:2.1)}
+  }else{
+   var xs=[],ys=[];for(k=0;k<NS;k++){var xm2=k*LM/(NS-1);xs.push(gx(xm2));ys.push(YC-yAt(P,xm2,t)*SYT)}
+   cx.save();cx.strokeStyle='rgba(56,189,248,.18)';cx.lineWidth=7;cx.lineCap='round';cx.lineJoin='round';cx.beginPath();for(k=0;k<NS;k++)k?cx.lineTo(xs[k],ys[k]):cx.moveTo(xs[k],ys[k]);cx.stroke();cx.strokeStyle='#38bdf8';cx.lineWidth=2;cx.stroke();cx.restore();
+   for(k=0;k<NS;k+=4){var isp=Math.abs(k*LM/(NS-1)-XP)<LM/(NS-1)*2;dot(xs[k],ys[k],isp?'#f43f5e':'#7dd3fc',isp?4.5:2.4)}
+  }
+  /* ===== مسطرة بالمتر وبوابتا A وB وجبهة الموجة ===== */
+  seg(X0,RY,X1,RY,'#64748b',1);
+  for(i=0;i<=LM*10;i++){var xx2=gx(i/10),big=i%10===0,mid=i%5===0;seg(xx2,RY,xx2,RY+(big?8:mid?5:3),'rgba(148,163,184,'+(big?.9:.5)+')',1);if(big)QT(String(i/10),xx2,RY+18,'#94a3b8',8)}
+  QT('m',X1+14,RY+18,'#64748b',8);
+  var gs=[[XA,'A','#a78bfa'],[XB,'B','#fbbf24']];
+  for(i=0;i<2;i++){var gxx=gx(gs[i][0]);seg(gxx,YC-38,gxx,RY,gs[i][2],1,[3,3]);QT(gs[i][1],gxx+7,RY-5,gs[i][2],10)}
+  var xf=Math.min(LM,P.c*t);if(xf<LM&&t>0){var fxp=gx(xf);seg(fxp,YC-40,fxp,GC+GH+4,'rgba(253,224,71,.55)',1,[2,3]);}
+  /* ===== (1) رسم الضغط (أو الإزاحة) مع الموضع x عند اللحظة t ===== */
+  var snap=[],NP=240;for(k=0;k<NP;k++){var xm3=k*LM/(NP-1);snap.push(P.tr?yAt(P,xm3,t)/AMP:pAt(P,xm3,t))}
+  seg(X0,GC,X1,GC,'#334155',1);seg(X0,GC-GH-4,X0,GC+GH+4,'#475569',1);
+  seg(X0,GC-GH,X0-4,GC-GH,'#475569',1);seg(X0,GC+GH,X0-4,GC+GH,'#475569',1);
+  QT(P.tr?'+y':'+Δp',X0-18,GC-GH+3,'#94a3b8',8);QT(P.tr?'−y':'−Δp',X0-18,GC+GH+3,'#94a3b8',8);
+  QT(P.tr?L('الإزاحة y عند اللحظة t','Displacement y at this instant'):L('تغيّر ضغط الهواء Δp عند اللحظة t (نسبي)','Air-pressure change Δp at this instant (relative)'),en?X0+6:X1,GC-GH-6,'#cbd5e1',8.5,en?'left':'right');
+  cx.save();cx.beginPath();cx.rect(X0,GC-GH-2,X1-X0,2*GH+4);cx.clip();
+  /* تلوين منطقة الضغط الأعلى/الأقل */
+  if(!P.tr){for(k=0;k<NP-1;k++){var vv=snap[k];if(Math.abs(vv)<.04)continue;cx.fillStyle=vv>0?'rgba(248,113,113,.22)':'rgba(96,165,250,.22)';cx.fillRect(gx(k*LM/(NP-1)),vv>0?GC-vv*GH:GC,PX*LM/(NP-1)+.6,Math.abs(vv)*GH)}}
+  cx.strokeStyle=P.tr?'#38bdf8':'#fb7185';cx.lineWidth=1.9;cx.beginPath();for(k=0;k<NP;k++){var X=gx(k*LM/(NP-1)),Y=GC-snap[k]*GH;k?cx.lineTo(X,Y):cx.moveTo(X,Y)}cx.stroke();cx.restore();
+  var pk=peaks(snap);P.lm=null;
+  if(pk.length>=2){var sm=0;for(k=1;k<pk.length;k++)sm+=pk[k]-pk[k-1];P.lm=sm/(pk.length-1)*LM/(NP-1);var xa=gx(pk[0]*LM/(NP-1)),xb=gx(pk[1]*LM/(NP-1)),ya=GC+GH+13;
+   seg(xa,ya,xb,ya,'#fde047',1.4);seg(xa,ya-4,xa,ya+4,'#fde047',1.4);seg(xb,ya-4,xb,ya+4,'#fde047',1.4);QT('λ',(xa+xb)/2,ya+11,'#fde047',12)}
+  /* نقطة الميكروفون x = 3 m على الرسم */
+  var px=gx(XP);seg(px,GC-GH-2,px,GC+GH+2,'rgba(244,63,94,.55)',1,[2,2]);dot(px,GC-snap[Math.round(XP/LM*(NP-1))]*GH,'#f43f5e',3.6);
+  QT(L('ميكروفون','mic'),px,GC+GH+13,'#f43f5e',8);
+  /* ===== (2) الضغط عند الميكروفون مع الزمن (x = 3 m) ===== */
+  var GX0=34,GX1=226,GY0=306,GY1=266,GYC=(GY0+GY1)/2;box(6,244,226,74);
+  QT(P.tr?L('إزاحة جسيم عند x = 3 m مع الزمن','Particle displacement at x = 3 m vs time'):L('ضغط الهواء عند الميكروفون مع الزمن','Air pressure at the microphone vs time'),119,256,'#cbd5e1',8);
+  var W=4*P.T,trr=Math.max(t,W),tl2=trr-W,gxt=function(tt){return GX0+(tt-tl2)/W*(GX1-GX0)},gyt=function(y){return GYC-y*(GYC-GY1-2)};
+  seg(GX0,GYC,GX1,GYC,'#475569',1);seg(GX0,GY0,GX0,GY1-4,'#475569',1);
+  var tk=P.T<=.15?.1:P.T<=.35?.25:P.T<=.7?.5:1,t0=Math.ceil(tl2/tk)*tk;for(;t0<=trr+1e-9;t0+=tk){var gq=gxt(t0);seg(gq,GY0,gq,GY0+3,'#64748b',1);seg(gq,GY0,gq,GY1-4,'rgba(148,163,184,.1)',1);QT(fmt(t0,tk<.5?2:1),gq,GY0+9,'#94a3b8',6.5)}
+  QT('t (s)',GX1-8,GY1-2,'#64748b',7.5);
+  var hs=M.hist;cx.save();cx.beginPath();cx.rect(GX0,GY1-4,GX1-GX0+2,GY0-GY1+6);cx.clip();cx.strokeStyle='#f43f5e';cx.lineWidth=1.8;cx.beginPath();var first=true;
+  for(i=0;i<hs.length;i++){var h=hs[i];if(h[0]<tl2-.01)continue;var X2=gxt(h[0]),Y2=gyt(h[1]);if(first){cx.moveTo(X2,Y2);first=false}else cx.lineTo(X2,Y2)}cx.stroke();
+  var pt=[];for(i=1;i<hs.length-1;i++)if(hs[i][1]>hs[i-1][1]&&hs[i][1]>=hs[i+1][1]&&hs[i][1]>.6&&hs[i][0]>=tl2)pt.push(hs[i][0]);
+  P.Tm=null;if(pt.length>=2){var ss=0;for(i=1;i<pt.length;i++)ss+=pt[i]-pt[i-1];P.Tm=ss/(pt.length-1);var xa2=gxt(pt[pt.length-2]),xb2=gxt(pt[pt.length-1]),yb=GY1+2;seg(xa2,yb,xb2,yb,'#fde047',1.4);seg(xa2,yb-3,xa2,yb+3,'#fde047',1.4);seg(xb2,yb-3,xb2,yb+3,'#fde047',1.4);QT('T',(xa2+xb2)/2,yb+10,'#fde047',10)}
+  cx.restore();
+  /* ===== (3) القراءات ===== */
+  box(238,244,196,74);
+  var tA=M.gA,tB=M.gB,vg=tA!=null&&tB!=null&&tB>tA?(XB-XA)/(tB-tA):null;
+  QT('v = f × λ = '+fmt(P.f,1)+' × '+fmt(P.lam,1)+' = '+fmt(P.c,1)+' m/s',336,257,'#86efac',10.5);
+  function row(y,lab,val,col){QT(lab,en?246:426,y,'#94a3b8',8,en?'left':'right');QT(val,en?426:246,y,col,9,en?'right':'left')}
+  row(269,L('λ مقيس','λ measured'),P.lm?fmt(P.lm,2)+' m':'…','#fde047');
+  row(279,L('T مقيس','T measured'),P.Tm?fmt(P.Tm,2)+' s':'…','#fde047');
+  row(289,L('ساعة الإيقاف','Stopwatch'),fmt(t,2)+' s','#7dd3fc');
+  row(299,L('v من البوابتين','v from the gates'),vg?fmt(vg,2)+' m/s':'…','#86efac');
+  row(309,L('λ في الهواء','λ in air'),fmt(CAIR/P.f,1)+' m','#cbd5e1');
+  /* ===== (4) جدول القياسات ===== */
+  box(440,244,192,74);
+  var hx=[456,486,516,554,602],hd=['f','λ','T','v=fλ',L('v مقيسة','v meas.')];for(i=0;i<5;i++)QT(hd[i],hx[i],257,'#7dd3fc',8);
+  QT('Hz',hx[0],266,'#64748b',6.5);QT('m',hx[1],266,'#64748b',6.5);QT('s',hx[2],266,'#64748b',6.5);QT('m/s',hx[3],266,'#64748b',6.5);QT('m/s',hx[4],266,'#64748b',6.5);
+  seg(446,269,626,269,'#243449',1);
+  var rws=[],kk;for(kk=M.recs.length-1;kk>=0&&rws.length<4;kk--)rws.push(M.recs[kk]);
+  for(i=0;i<rws.length;i++){var q2=rws[i],yy2=280+i*9.5;QT(fmt(q2.f,1),hx[0],yy2,'#fde047',8);QT(fmt(q2.lam,1),hx[1],yy2,'#fde047',8);QT(fmt(1/q2.f,2),hx[2],yy2,'#cbd5e1',8);QT(fmt(q2.c,1),hx[3],yy2,'#86efac',8);QT(q2.vm?fmt(q2.vm,2):'—',hx[4],yy2,'#7dd3fc',8)}
+  if(!rws.length)QT(L('غيّر f أو λ وستُسجَّل القياسات','Change f or λ to log readings'),536,293,'#64748b',8,'center');
+  H.btns(M.paused);
+  cx.restore();cx.__noMat=nm;P.vg=vg}
+ S.wave.f=function(v,t){
+  if(!window.YQ_JL_SOUND||!isMine())return old.apply(this,arguments);
+  var P=phys(v),res;
+  try{
+   H.bank(cur[0]+"|"+cur[2],BANK);
+   var now=typeof t==='number'?t:performance.now()/1000,dt=M.last==null||document.hidden?0:Math.min(.1,Math.max(0,now-M.last));
+   if(M.last!=null&&now<M.last-.5){M.reset()}
+   M.last=now;M.on=performance.now();
+   if(M.paused){dt=0;if(M.step){dt=.05;M.step=0}}
+   var key=v.fq+'|'+v.l+'|'+v.m;if(M.key!==key){M.key=key;M.since=0;M.ph=0;M.hist=[];M.gA=M.gB=null}else M.since+=dt;
+   var sub=Math.max(1,Math.ceil(dt*P.ts/(P.T/24))),h=dt*P.ts/sub,s;
+   for(s=0;s<sub;s++){M.ph+=h;var yp=P.tr?yAt(P,XP,M.ph)/AMP:pAt(P,XP,M.ph),lh=M.hist.length?M.hist[M.hist.length-1][0]:-1;if(M.ph>lh+1e-9&&(lh<0||M.ph-lh>=P.T/40||s===sub-1))M.hist.push([M.ph,yp]);
+    if(M.gA==null&&P.c*M.ph>=XA)M.gA=XA/P.c;if(M.gB==null&&P.c*M.ph>=XB)M.gB=XB/P.c}
+   while(M.hist.length&&M.hist[0][0]<M.ph-4*P.T-.2)M.hist.shift();
+   drawAll(P,M.ph);
+   if(M.since>1.4&&M.gB!=null&&!M.recs.some(function(q){return q.f===P.f&&q.lam===P.lam&&q.tr===P.tr})){M.recs.push({f:P.f,lam:P.lam,c:P.c,tr:P.tr,vm:P.vg});if(M.recs.length>14)M.recs.shift()}
+   var ty=P.tr?'موجة مستعرضة: تهتز الجسيمات عموديًا على اتجاه الانتشار':'موجة صوتية طولية: تهتز جسيمات الهواء موازية لاتجاه الانتشار فتتكوّن تضاغطات (ضغط أعلى) وتخلخلات (ضغط أقل)',
+       te=P.tr?'Transverse wave: particles vibrate perpendicular to the direction of travel':'Longitudinal sound wave: air particles vibrate parallel to the direction of travel, forming compressions (higher pressure) and rarefactions (lower pressure)';
+   res=L('📐 '+ty+'.\n✏️ v = f × λ = '+fmt(P.f,1)+' × '+fmt(P.lam,1)+' = '+fmt(P.c,1)+' m/s، والزمن الدوري T = 1/f = '+fmt(P.T,2)+' s.\n🔍 الجسيم الأحمر يهتز في مكانه فقط بينما تنتقل الطاقة؛ المسافة بين تضاغطين متتاليين تساوي الطول الموجي λ.\n🎤 الرسم السفلي يبيّن تغيّر الضغط عند الميكروفون مع الزمن، والمسافة بين قمتين فيه تساوي T. (في الهواء v ≈ 343 m/s.)',
+    '📐 '+te+'.\n✏️ v = f × λ = '+fmt(P.f,1)+' × '+fmt(P.lam,1)+' = '+fmt(P.c,1)+' m/s, and the period is T = 1/f = '+fmt(P.T,2)+' s.\n🔍 The red particle only vibrates in place while the energy travels; the distance between two successive compressions equals the wavelength λ.\n🎤 The lower graph shows the pressure change at the microphone over time; the gap between two peaks is T. (In air v ≈ 343 m/s.)');
+  }catch(e){console.warn('JavaLab sound',e);try{cx.restore()}catch(x){}return old.apply(this,arguments)}
+  return res};
+ (function(){var cv=document.getElementById('cv');if(!cv)return;
+  cv.addEventListener('pointerdown',function(e){
+   if(!window.YQ_JL_SOUND||!isMine()||performance.now()-M.on>600)return;
+   var rc=cv.getBoundingClientRect(),x=(e.clientX-rc.left)/rc.width*640,y=(e.clientY-rc.top)/rc.height*320,i,b;
+   for(i=0;i<H.BT.length;i++){b=H.BT[i];if(x>=b[0]-2&&x<=b[0]+b[2]+2&&y>=b[1]-4&&y<=b[1]+b[2]+4){
+    if(b[3]==='pause')M.paused=!M.paused;else if(b[3]==='step'){M.paused=true;M.step=1}else{M.reset()}
+    e.stopPropagation();return}}},true)})();
+ S.wave.__jl2=1;
+ var BANK=[
+  ['الصوت موجة طولية لأن جسيمات الهواء:','تهتز موازية لاتجاه انتشار الموجة','تهتز عموديًا على اتجاه الانتشار','تنتقل مع الموجة من المصدر إلى المستقبل'],
+  ['في موجة صوتية يكون الضغط أعلى ما يمكن عند:','التضاغط','التخلخل','نقطة التعادل فقط'],
+  ['المسافة بين تضاغطين متتاليين تمثل:','الطول الموجي','الزمن الدوري','التردد'],
+  ['موجة صوتية ترددها 100 Hz وسرعتها 340 m/s، طولها الموجي يساوي:','3.4 m','0.29 m','34 m']];
+})();
+
 /* ===== 43 تجربة جديدة لدروس لم تكن لها تجارب (10 ديسمبر 2026) — الملف A: أدوات مشتركة + الصفوف 1–4 ===== */
 const N4EN=(function(){try{return /[?&]lang=en\b/.test(location.search)||(!/[?&]lang=ar\b/.test(location.search)&&localStorage.getItem('yq_lang')==='en')}catch(e){return false}})();
 const N4L=(a,e)=>N4EN?e:a;
