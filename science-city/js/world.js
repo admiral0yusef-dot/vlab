@@ -358,7 +358,7 @@ function Builder() {
   return {
     quad(a, b, c, d, nx, ny, nz, u0, v0, u1, v1, r, g, bl, k, h0, h1) { if (h0 !== undefined) { pad(); hgt.push(h0, h0, h1, h1); } const i = pos.length / 3 , q = k === undefined ? 1 : k; pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2], d[0], d[1], d[2]); for (let j = 0; j < 4; j++) nor.push(nx, ny, nz); uv.push(u0, v0, u1, v0, u1, v1, u0, v1); col.push(r * q, g * q, bl * q, r * q, g * q, bl * q, r, g, bl, r, g, bl); ix.push(i, i + 1, i + 2, i, i + 2, i + 3); },
     quadT(a, b, c, d, t, k) { const i = pos.length / 3; for (const p of [a, b, c, d]) { pos.push(p[0], p[1], p[2]); nor.push(0, 1, 0); uv.push(p[0] / t, p[2] / t); col.push(k[0], k[1], k[2]); } ix.push(i, i + 1, i + 2, i, i + 2, i + 3); },
-    fan(x, y, z, r, seg, tile, c) { const i = pos.length / 3; pos.push(x, y, z); nor.push(0, 1, 0); uv.push(x / tile, z / tile); col.push(c[0], c[1], c[2]); for (let j = 0; j < seg; j++) { const a = j / seg * 6.28319, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; pos.push(px, y + terrainH(px, pz) - terrainH(x, z), pz); nor.push(0, 1, 0); uv.push(px / tile, pz / tile); col.push(c[0], c[1], c[2]); ix.push(i, i + 1 + (j + 1) % seg, i + 1 + j); } },
+    fan(x, y, z, r, seg, tile, c, hf) { const i = pos.length / 3; pos.push(x, y, z); nor.push(0, 1, 0); uv.push(x / tile, z / tile); col.push(c[0], c[1], c[2]); for (let j = 0; j < seg; j++) { const a = j / seg * 6.28319, px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r; pos.push(px, hf ? hf(px, pz) : y + terrainH(px, pz) - terrainH(x, z), pz); nor.push(0, 1, 0); uv.push(px / tile, pz / tile); col.push(c[0], c[1], c[2]); ix.push(i, i + 1 + (j + 1) % seg, i + 1 + j); } },
     mesh(mat) { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Int8BufferAttribute(nor.map((v) => v * 127), 3, true)); g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.Uint8BufferAttribute(col.map((v) => Math.min(255, Math.pow(v, 2.1) * 255)), 3, true)); g.setIndex(ix); if (mat.defines && 'SURF_WALL' in mat.defines) { pad(); g.setAttribute('surfH', new THREE.Float32BufferAttribute(hgt, 1)); } g.computeBoundingSphere(); return new THREE.Mesh(g, mat); },
     get n() { return ix.length; }
   };
@@ -509,10 +509,27 @@ export function buildWorld(scene, quality) {
   function detail(t) {
     const g = new THREE.Group(), R = rng(t.j * 131 + t.i * 17 + 3), road = Builder(), walk = Builder(), mark = Builder(), roof = Builder(), shop = Builder(), door = Builder(), step = Builder(), tank = [], sol = [], pine = [], leaf = [], palm = [], cyp = [], pole = [], head = [], car = [];
     const tileTypes = ['sedan', weigh(PT, R()), weigh(PT, R()), weigh(PT, R())];
+    /* أقصى ارتفاع للأرض فوق سطح القطعة (مثلثان) */
+    const poke = (A, D, E, F) => {
+      let mx = 0;
+      for (const [P, Q] of [[D, E], [E, F]]) for (let u = 0; u <= 6; u++) for (let v = 0; v <= 6 - u; v++) {
+        const a = u / 6, b = v / 6, g = 1 - a - b, d = terrainH(A[0] * a + P[0] * b + Q[0] * g, A[2] * a + P[2] * b + Q[2] * g) - (A[1] * a + P[1] * b + Q[1] * g); if (d > mx) mx = d;
+      }
+      return mx;
+    };
     const strip = (B, e, off, wid, lift, c, tile, dash, t0, t1, cuts) => {
       const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len, a0 = t0 || 0, a1 = t1 === undefined ? e.len : t1; if (a1 - a0 < 0.6) return; const nb = e.el || elNear(e.a.x + dx * e.len / 2, e.a.z + dz * e.len / 2).length > 0, n = Math.max(1, Math.ceil((a1 - a0) / (dash ? 3 : nb ? 3 : 7))), m = nb && wid > 3 ? Math.max(2, cuts || 1) : cuts || 1;
       const pt = (s, q) => { const x = e.a.x + dx * s - dz * q, z = e.a.z + dz * s + dx * q, h = terrainH(x, z); return [x, surfY(x, z, e.el ? Math.max(h, lerp(e.a.y, e.b.y, s / e.len)) : h, e) + lift, z]; };
-      for (let i = 0; i < n; i++) { if (dash && i % 3) continue; const s0 = a0 + (a1 - a0) * i / n, s1 = a0 + (a1 - a0) * (i + 1) / n; for (let k = 0; k < m; k++) { const q0 = off - wid / 2 + wid * k / m, q1 = off - wid / 2 + wid * (k + 1) / m, A = pt(s0, q1), D = pt(s1, q1), E = pt(s1, q0), F = pt(s0, q0), _ = 0; void _; B.quadT(A, D, E, F, tile, c); } }
+      /* على المنحدرات المتعرجة: تُقسَّم القطعة التي تخترقها الأرض، وما بقي يُرفع بمقداره */
+      const emit = (s0, s1, q0, q1, depth) => {
+        const A = pt(s0, q1), D = pt(s1, q1), E = pt(s1, q0), F = pt(s0, q0), up = poke(A, D, E, F);
+        if (up > 0.015) {
+          if (depth < 2) { const sm = (s0 + s1) / 2, qm = (q0 + q1) / 2; emit(s0, sm, q0, qm, depth + 1); emit(sm, s1, q0, qm, depth + 1); emit(s0, sm, qm, q1, depth + 1); emit(sm, s1, qm, q1, depth + 1); return; }
+          for (const v of [A, D, E, F]) v[1] += up + 0.01;
+        }
+        B.quadT(A, D, E, F, tile, c);
+      };
+      for (let i = 0; i < n; i++) { if (dash && i % 3) continue; const s0 = a0 + (a1 - a0) * i / n, s1 = a0 + (a1 - a0) * (i + 1) / n; for (let k = 0; k < m; k++) { emit(s0, s1, off - wid / 2 + wid * k / m, off - wid / 2 + wid * (k + 1) / m, 0); } }
     };
     dk = new THREE.Group(); g.add(dk);
     const medB = { top: Builder(), green: Builder(), curb: Builder() }, medT = [];
@@ -535,7 +552,14 @@ export function buildWorld(scene, quality) {
     }
     mergeStatic(dk, new Set());
     for (const e of t.p) strip(walk, e, 0, e.w, e.c === 7 ? 0.35 : 0.22, e.c === 7 ? [0.8, 0.74, 0.62] : [0.92, 0.88, 0.8], 4);
-    for (const n of t.n) { if (n.e.length === 2 && n.e[0].ab && n.e[1].ab) continue; let w = 0, c = 5; for (const e of n.e) { if (e.w > w) w = e.w; if (e.c < c) c = e.c; } road.fan(n.x, surfY(n.x, n.z, n.off > 0.3 ? n.y : terrainH(n.x, n.z)) + 0.245 + (5 - c) * 0.022, n.z, w / 2, w > 8 ? 12 : 9, 9, [0.4, 0.42, 0.45]); }
+    for (const n of t.n) {
+      if (n.e.length === 2 && n.e[0].ab && n.e[1].ab) continue; let w = 0, c = 5; for (const e of n.e) { if (e.w > w) w = e.w; if (e.c < c) c = e.c; }
+      /* قرص التقاطع: كل نقطة من محيطه تأخذ ارتفاع السطح تحتها، حتى لا يطفو أو يميل عند التحام الجسور */
+      const up = n.off > 0.3, lift = 0.245 + (5 - c) * 0.022, se = up && n.e.find((e) => e.el); let sx = 0, sz = 0;
+      if (se && se.len > 0.3) { const m = se.a === n ? se.b : se.a, k = (m.y - n.y) / (se.len * se.len); sx = (m.x - n.x) * k; sz = (m.z - n.z) * k; }
+      const at = (px, pz) => { const h = terrainH(px, pz); return surfY(px, pz, up ? Math.max(h, n.y + (px - n.x) * sx + (pz - n.z) * sz) : h) + lift; };
+      road.fan(n.x, at(n.x, n.z), n.z, w / 2, w > 8 ? 12 : 9, 9, [0.4, 0.42, 0.45], at);
+    }
     /* هوية الحي: محال وبلكونات وأثاث شارع */
     const idn = identity.build(t, (v, sc, rot) => leaf.push([v[0], v[1] + 3 * sc, v[2], rot, sc])); g.add(idn.group);
     for (const b of t.b) {
@@ -620,8 +644,8 @@ export function buildWorld(scene, quality) {
   const railM = std(0x8b929c, { metalness: 0.75, roughness: 0.38 });
   surf(deckM, 'wall');
   let dk = null;
-  /* لا حاجز يقطع شارعاً أرضياً يمر تحت المنحدر بارتفاع قليل */
-  const roadUnder = (x, z, py, self) => [...edgesNear(x, z, 14)].some((r) => { if (r === self || r.tunnel || segD(x, z, r) >= r.w / 2 + 0.2) return false; const d = py - surfY(x, z, edgeY(r, sT), r); return d > -2.5 && d < (r.el ? 2.5 : 3.6); });
+  /* لا حاجز يقطع مساراً ملتحماً بمستوى قريب؛ أما فرق 1.5م فأكثر فهو حافة جسر حقيقية تحتاج حاجزاً */
+  const roadUnder = (x, z, py, self) => [...edgesNear(x, z, 14)].some((r) => { if (r === self || r.tunnel || segD(x, z, r) >= r.w / 2 + 0.2) return false; const d = py - surfY(x, z, edgeY(r, sT), r); return d > -2.5 && d < 1.5; });
   /* يطابق جسم الجسر وحواجزه مع السطح الموحد */
   function lift(c, e) {
     c.geometry.applyMatrix4(c.matrix); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.set(1, 1, 1); c.updateMatrix();
@@ -633,17 +657,40 @@ export function buildWorld(scene, quality) {
     }
     if (moved) { c.geometry.computeVertexNormals(); c.geometry.computeBoundingSphere(); c.geometry.computeBoundingBox(); }
   }
-  function deck(e) {
-    const ang = Math.atan2(e.b.x - e.a.x, e.b.z - e.a.z), dy = e.b.y - e.a.y, L3 = Math.hypot(e.len, dy), tilt = -Math.atan2(dy, e.len), q = new THREE.Group(); q.position.set((e.a.x + e.b.x) / 2, (e.a.y + e.b.y) / 2, (e.a.z + e.b.z) / 2); q.rotation.order = 'YXZ'; q.rotation.y = ang; q.rotation.x = tilt;
-    const ls = Math.max(1, Math.ceil(L3 / 3)), slab = (w, h, x, y, ws) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, L3, ws, 1, ls), deckM); m.position.set(x, y, 0); q.add(m); };
-    slab(e.w + 0.6, 0.45, 0, -0.1, 3); for (const s of [-0.32, 0.32]) slab(0.7, 0.7, s * e.w, -0.65, 1);
-    /* الحاجز: قاعدة خرسانية ثم درابزين معدني بأعمدة، ويُفتح حيث يلتحم مسار آخر */
-    const ux = (e.b.x - e.a.x) / e.len, uz = (e.b.z - e.a.z) / e.len, n = Math.max(1, Math.round(L3 / 2.4)), piece = L3 / n;
-    for (const s of e.ab ? [] : [-1, 1]) for (let i = 0; i < n; i++) {
+  /* قطع الحاجز لكل ضلع جسر، ثم تُهمل الشظايا القصيرة المعزولة (كانت تبدو حواجز مكسّرة وسط الإسفلت) */
+  const railMemo = new Map(), RAIL_MIN = 12;
+  function railsOf(e) {
+    let out = railMemo.get(e); if (out) return out; out = []; railMemo.set(e, out); if (e.ab || e.tunnel || !e.el || e.len < 0.3) return out;
+    const L3 = Math.hypot(e.len, e.b.y - e.a.y), ux = (e.b.x - e.a.x) / e.len, uz = (e.b.z - e.a.z) / e.len, n = Math.max(1, Math.round(L3 / 2.4)), piece = L3 / n;
+    for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
       const f = (i + 0.5) / n, off = s * (e.w / 2 + 0.2), px = lerp(e.a.x, e.b.x, f) + uz * off, pz = lerp(e.a.z, e.b.z, f) - ux * off, py = surfY(px, pz, lerp(e.a.y, e.b.y, f), e);
       const hx = ux * piece * 0.55, hz = uz * piece * 0.55;
       if (py - terrainH(px, pz) < 0.8 || roadUnder(px, pz, py, e) || roadUnder(px - hx, pz - hz, py, e) || roadUnder(px + hx, pz + hz, py, e)) continue;
-      const lz = (f - 0.5) * L3; box(0.34, 0.6, piece + 0.02, deckM, off, 0.4, lz, q); box(0.1, 0.12, piece + 0.02, railM, off, 1.14, lz, q); box(0.07, 0.07, piece + 0.02, railM, off, 0.9, lz, q); box(0.1, 0.5, 0.1, railM, off, 0.92, lz - piece / 2 + 0.05, q);
+      const h = e.len / n / 2; out.push({ f, off, piece, x: px, y: py, z: pz, ends: [[px - ux * h, pz - uz * h], [px + ux * h, pz + uz * h]] });
+    }
+    return out;
+  }
+  const touching = (p, q) => Math.abs(p.y - q.y) < 1.2 && p.ends.some((u) => q.ends.some((v) => Math.hypot(u[0] - v[0], u[1] - v[1]) < 2.2));
+  /* هل تتصل هذه القطعة بحاجز طوله RAIL_MIN متراً على الأقل؟ */
+  function railLong(start) {
+    if (start.long !== undefined) return start.long;
+    const seen = new Set([start]), q = [start]; let len = 0, ok = false;
+    for (let k = 0; k < q.length; k++) {
+      const p = q[k]; len += p.piece; if (len >= RAIL_MIN || p.long) { ok = true; break; }
+      for (const f of edgesNear(p.x, p.z, 14)) if (f.el) for (const o of railsOf(f)) if (!seen.has(o) && touching(p, o)) { seen.add(o); q.push(o); }
+    }
+    if (ok) start.long = true; else for (const p of q) p.long = false;
+    return ok;
+  }
+  function deck(e) {
+    const ang = Math.atan2(e.b.x - e.a.x, e.b.z - e.a.z), dy = e.b.y - e.a.y, L3 = Math.hypot(e.len, dy), tilt = -Math.atan2(dy, e.len), q = new THREE.Group(); q.position.set((e.a.x + e.b.x) / 2, (e.a.y + e.b.y) / 2, (e.a.z + e.b.z) / 2); q.rotation.order = 'YXZ'; q.rotation.y = ang; q.rotation.x = tilt;
+    const ls = Math.max(1, Math.ceil(e.len / 3)), slab = (w, h, x, y, ws) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, L3, ws, 1, ls), deckM); m.position.set(x, y, 0); q.add(m); };
+    /* نفس تقسيم شريط الإسفلت فوقه (نقطتان في العرض وكل 3 أمتار) حتى لا تخترقه البلاطة */
+    slab(e.w, 0.45, 0, -0.26, e.w > 3 ? 2 : 1); for (const s of [-0.32, 0.32]) slab(0.7, 0.7, s * e.w, -0.65, 1);
+    /* الحاجز: قاعدة خرسانية ثم درابزين معدني بأعمدة، ويُفتح حيث يلتحم مسار آخر */
+    for (const p of railsOf(e)) {
+      if (!railLong(p)) continue;
+      const { off, piece } = p, lz = (p.f - 0.5) * L3; box(0.34, 0.76, piece + 0.02, deckM, off, 0.32, lz, q); box(0.1, 0.12, piece + 0.02, railM, off, 1.14, lz, q); box(0.07, 0.07, piece + 0.02, railM, off, 0.9, lz, q); box(0.1, 0.5, 0.1, railM, off, 0.92, lz - piece / 2 + 0.05, q);
     }
     mergeStatic(q, new Set()); q.updateMatrix(); while (q.children.length) { const c = q.children[0]; c.applyMatrix4(q.matrix); c.updateMatrix(); lift(c, e); dk.add(c); }
     if (e.bridge && !e.cable && e.len > 8) for (let s = 6; s < e.len - 3; s += 16) {

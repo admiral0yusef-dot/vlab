@@ -38,15 +38,23 @@ export function createMedians({ edgesNear, terrainH, roundAt, surfY }) {
     return !e.el && !!roundAt(x, z, 3.5);
   }
   /* قاعدة ثابتة: لا جزيرة فوق أسفلت أي شارع (حتى الموازي). تُفحص نقاط المقطع كلها */
+  const clamp01 = (t) => (t < 0 ? 0 : t > 1 ? 1 : t);
   function onRoad(e, u, v, qa, qb, skipOwn) {
     const [dx, dz] = dirOf(e);
     for (let i = 0; i <= 2; i++) for (let j = 0; j <= 2; j++) {
       const s = u + (v - u) * i / 2, a = qa[0] + (qa[1] - qa[0]) * i / 2, b = qb[0] + (qb[1] - qb[0]) * i / 2, q = a + (b - a) * j / 2;
       const x = e.a.x + dx * s - dz * q, z = e.a.z + dz * s + dx * q;
       for (const f of edgesNear(x, z, 10)) {
-        if ((skipOwn && f === e) || f.tunnel || !!f.el !== !!e.el) continue;
+        if ((skipOwn && f === e) || f.tunnel) continue;
         if (skipOwn && !f.one && f.name === e.name) { const [fx, fz] = dirOf(f); if (Math.abs(fx * dx + fz * dz) > 0.9) continue; } /* امتداد الشارع نفسه */
-        if (proj(x, z, f).d < f.w / 2 - 0.02) return true;
+        const r = proj(x, z, f);
+        if (r.d >= f.w / 2 - 0.02) continue;
+        /* جسر وشارع أرضي: ممنوع فقط إذا كان سطحاهما على نفس المستوى تقريباً (التحام المنزل) */
+        if (!!f.el !== !!e.el) {
+          const th = terrainH(x, z), k = clamp01(((x - f.a.x) * (f.b.x - f.a.x) + (z - f.a.z) * (f.b.z - f.a.z)) / (f.len * f.len));
+          if (Math.abs(hAt(e, s, x, z) - surfY(x, z, f.el ? Math.max(th, f.a.y + (f.b.y - f.a.y) * k) : th, f)) > 1.4) continue;
+        }
+        return true;
       }
     }
     return false;
