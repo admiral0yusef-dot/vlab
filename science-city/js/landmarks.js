@@ -2,7 +2,7 @@ import { buildPlazas } from './plazas.js';
 import { drawEmblem } from './emblem.js';
 import { ROUNDS, roadDist, addRound } from './world.js';
 /* معالم عمّان في مواقعها الحقيقية، بنماذج أصلية مبسّطة تشبه أشكالها المعروفة */
-import { THREE, canvasTex, labelSprite, std, box, cyl, ball, L } from './core.js';
+import { THREE, canvasTex, labelSprite, std, box, cyl, ball, L, lerp } from './core.js';
 import { geo } from './data.js';
 import { loft, oval, mergeStatic } from './loft.js';
 import { MALLS } from './mallshapes.js';
@@ -146,19 +146,38 @@ export function buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES, c
   B.rayaflag = B.flag; B.blvdw = B.blvde = () => {}; // مساحة مفرّغة لباقي البوليفارد
   for (const a of AT) {
     const g = new THREE.Group(); g.position.set(a.x, terrainH(a.x, a.z), a.z); g.userData = { cx: a.x, cz: a.z }; B[a.id](g, a);
+    { g.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(g); if (bb.max.y - g.position.y > 38) (W.towers || (W.towers = [])).push({ x: a.x, z: a.z, y: g.position.y, top: bb.max.y, r: Math.min(16, (bb.max.x - bb.min.x + bb.max.z - bb.min.z) / 4) }); }
     g.traverse((m) => { if (m.isMesh) m.castShadow = m.receiveShadow = quality !== 'low'; }); mergeStatic(g, new Set(W.flags || [])); scene.add(g); W.chunks.push(g);
     if (a.ar && a.ly) { const s = labelSprite('📍 ' + L(a.ar, a.en), '#fde68a', 1.25); s.position.set(a.x, g.position.y + a.ly, a.z); s.userData.r = 330; s.userData.name = L(a.ar, a.en); W.labels.push(s); scene.add(s); }
   }
   /* الدواوير: نافورة وعشب وزهور */
   for (const [id, la, lo, r] of CIRCLES) { let [x, z] = geo(la, lo); void id; const isl = ROUNDS.find((o) => Math.hypot(o.x - x, o.z - z) < 7); if (!isl && roadDist(x, z) < r * 0.74) continue; if (isl) { x = isl.x; z = isl.z; } const k = isl ? Math.min(1, isl.r / (r * 0.74)) : 1, g = new THREE.Group(); g.scale.set(k, 1, k); g.position.set(x, terrainH(x, z), z); g.userData = { cx: x, cz: z }; cyl(r * 0.72, r * 0.74, 0.7, stone, 0, 0.3, 0, g, 32); cyl(r * 0.66, r * 0.66, 0.5, green, 0, 0.5, 0, g, 32); cyl(r * 0.34, r * 0.38, 0.8, pale, 0, 0.8, 0, g, 24); cyl(r * 0.3, r * 0.3, 0.2, water, 0, 1.15, 0, g, 24); cyl(0.2, 0.5, 3.2, pale, 0, 2.4, 0, g, 10); cyl(r * 0.14, 0.2, 0.5, pale, 0, 3.7, 0, g, 16); ball(0.35, water, 0, 4.2, 0, g); if (!isl || isl.r <= 6) jordanFlags(g, [0, 1, 2, 3].map((i) => { const a = i * 1.5708 + 0.5; return [Math.cos(a) * r * 0.52, 0.6, Math.sin(a) * r * 0.52, 7.5]; })); mergeStatic(g, new Set()); scene.add(g); W.chunks.push(g); if (!isl) addRound(x, z, r * 0.74, terrainH(x, z) + 2.5); }
   buildMore(scene, W, { terrainH, addSolid, quality, EDGES });
-  W.low = quality === 'low'; buildPlazas(scene, W, { terrainH, addSolid, quality, roadDist });
-  /* جسر عبدون المعلّق: أبراج على شكل Y وكوابل على طول الجسر الحقيقي */
-  { const [x0, z0] = geo(31.95322, 35.89605), [x1, z1] = geo(31.94993, 35.89299), es = EDGES.filter((e) => e.bridge && Math.min(e.a.x, e.b.x) > Math.min(x0, x1) - 30 && Math.max(e.a.x, e.b.x) < Math.max(x0, x1) + 30 && Math.min(e.a.z, e.b.z) > Math.min(z0, z1) - 30 && Math.max(e.a.z, e.b.z) < Math.max(z0, z1) + 30);
-    const at = (t) => { const x = x0 + (x1 - x0) * t, z = z0 + (z1 - z0) * t; let y = null, bd = 1e9; for (const e of es) { const dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, s = Math.max(0, Math.min(1, ((x - e.a.x) * dx + (z - e.a.z) * dz) / (dx * dx + dz * dz))), d = Math.hypot(x - e.a.x - dx * s, z - e.a.z - dz * s); if (d < bd) { bd = d; y = e.a.y + (e.b.y - e.a.y) * s; } } return [x, y === null ? terrainH(x, z) : y, z]; };
-    const len = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / len, dz = (z1 - z0) / len, g = new THREE.Group(), pts = []; g.userData = { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2 };
-    for (const t of [0.24, 0.5, 0.76]) { const [x, y, z] = at(t), gy = terrainH(x, z), topY = y + 30, off = 9.5; const leg = (ax, ay, az, bx, by, bz, r) => { const a = new THREE.Vector3(ax, ay, az), b = new THREE.Vector3(bx, by, bz), m = cyl(r, r * 1.25, a.distanceTo(b), white, 0, 0, 0, g, 10); m.position.copy(a).add(b).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.sub(a).normalize()); }; for (const s of [-1, 1]) { leg(x - dz * s * off * 0.35, gy - 2, z + dx * s * off * 0.35, x - dz * s * off, y - 1, z + dx * s * off, 1.1); leg(x - dz * s * off, y - 1, z + dx * s * off, x - dz * s * off * 0.72, topY, z + dx * s * off * 0.72, 0.8);
-      for (let k = -7; k <= 7; k++) { if (!k) continue; const u = Math.max(0.01, Math.min(0.99, t + k * 0.0165)), q = at(u); pts.push(x - dz * s * off * 0.74, topY - Math.abs(k) * 0.3, z + dx * s * off * 0.74, q[0] - dz * s * 6.6, q[1] + 0.8, q[2] + dx * s * 6.6); } } }
-    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); g.add(new THREE.LineSegments(lg, new THREE.LineBasicMaterial({ color: 0xffffff }))); mergeStatic(g, new Set()); scene.add(g); W.chunks.push(g);
+  W.low = quality === 'low'; W.floodMats = [stone, old, pale]; buildPlazas(scene, W, { terrainH, addSolid, quality, roadDist });
+  /* جسر عبدون المعلّق: ثلاثة أبراج على شكل Y (جذع تحت السطح وذراعان على الجانبين) وكوابل متوازية على مسار الجسر المنحني */
+  { const [x0, z0] = geo(31.95322, 35.89605), [x1, z1] = geo(31.94993, 35.89299), es = EDGES.filter((e) => e.bridge && Math.min(e.a.x, e.b.x) > Math.min(x0, x1) - 60 && Math.max(e.a.x, e.b.x) < Math.max(x0, x1) + 60 && Math.min(e.a.z, e.b.z) > Math.min(z0, z1) - 60 && Math.max(e.a.z, e.b.z) < Math.max(z0, z1) + 60);
+    for (const e of es) e.cable = true; /* لا أعمدة عادية تحت المعلّق */
+    const len = Math.hypot(x1 - x0, z1 - z0), dx = (x1 - x0) / len, dz = (z1 - z0) / len, nx = -dz, nz = dx;
+    /* مقطع السطح عند t: منتصفه ونصف عرضه وارتفاعه، محسوب من أضلاع الشارع الفعلية لا من خط مستقيم */
+    const sec = (t) => { const px = x0 + (x1 - x0) * t, pz = z0 + (z1 - z0) * t; let lo = 1e9, hi = -1e9, y = -1e9;
+      for (const e of es) { const da = (e.a.x - px) * dx + (e.a.z - pz) * dz, db = (e.b.x - px) * dx + (e.b.z - pz) * dz; if (da * db > 0 || da === db) continue; const k = da / (da - db), l = (lerp(e.a.x, e.b.x, k) - px) * nx + (lerp(e.a.z, e.b.z, k) - pz) * nz; if (Math.abs(l) > 45) continue; lo = Math.min(lo, l - e.w / 2); hi = Math.max(hi, l + e.w / 2); y = Math.max(y, lerp(e.a.y, e.b.y, k)); }
+      if (lo > hi) return null; const c = (lo + hi) / 2; return { x: px + nx * c, z: pz + nz * c, y, h: (hi - lo) / 2 + 0.6 }; };
+    const g = new THREE.Group(), pts = []; g.userData = { cx: (x0 + x1) / 2, cz: (z0 + z1) / 2 };
+    const up3 = new THREE.Vector3(0, 1, 0), leg = (a, b, r0, r1) => { const A = new THREE.Vector3(...a), B = new THREE.Vector3(...b), m = cyl(r1, r0, A.distanceTo(B), white, 0, 0, 0, g, 8); m.position.copy(A).add(B).multiplyScalar(0.5); m.quaternion.setFromUnitVectors(up3, B.sub(A).normalize()); };
+    for (const t of [0.2, 0.5, 0.8]) {
+      const c = sec(t); if (!c) continue; const gy = terrainH(c.x, c.z), fork = Math.max(gy + 3, c.y - 11), topY = c.y + 34;
+      leg([c.x, gy - 3, c.z], [c.x, fork, c.z], 3.2, 2.4);
+      if (roadDist(c.x, c.z) > 2) addSolid(c.x, c.z, 3, 3, 0);
+      for (const s of [-1, 1]) {
+        const at = (off, y) => [c.x + nx * s * off, y, c.z + nz * s * off];
+        const deckOff = c.h + 1.6, topOff = c.h + 4.2;
+        leg(at(0, fork), at(deckOff, c.y), 1.9, 1.35); leg(at(deckOff, c.y), at(topOff, topY), 1.35, 0.75);
+        /* كوابل متوازية (قيثارة): الأعلى على الذراع يصل الأبعد على السطح، دائماً خارج مسار السيارات */
+        for (const dir of [-1, 1]) for (let k = 1; k <= 7; k++) { const q = sec(Math.max(0.01, Math.min(0.99, t + dir * k * 0.0205))); if (!q) continue; const f = 0.28 + k * 0.1; pts.push(...at(deckOff + (topOff - deckOff) * f, c.y + (topY - c.y) * f), q.x + nx * s * q.h, q.y + 0.5, q.z + nz * s * q.h); }
+      }
+      box(1.2, 1.4, c.h * 2 + 3.4, white, c.x, c.y - 1.6, c.z, g).rotation.y = Math.atan2(dx, dz);
+    }
+    const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3)); const cab = new THREE.LineBasicMaterial({ color: 0xf2f2f2 }); g.add(new THREE.LineSegments(lg, cab)); W.cableMat = cab; W.pylonMat = white; mergeStatic(g, new Set()); scene.add(g); W.chunks.push(g);
+    const at = (t) => { const c = sec(t); return c ? [c.x, c.y, c.z] : [x0, terrainH(x0, z0), z0]; };
     const s = labelSprite('🌉 ' + L('جسر عبدون', 'Abdoun Bridge'), '#fde68a', 1.4), m = at(0.5); s.position.set(m[0], m[1] + 36, m[2]); s.userData.r = 420; s.userData.name = L('جسر عبدون', 'Abdoun Bridge'); W.labels.push(s); scene.add(s); }
 }

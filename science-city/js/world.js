@@ -82,43 +82,8 @@ export function roadDist(x, z) { let m = 40; const i = Math.floor(x / IC), j = M
     for (const e of EDGES) e.el = e.a.off > 0.3 || e.b.off > 0.3;
   }
 }
-/* جسور بلا فوضى: كل مجموعة مرفوعة متصلة يتقاطع سطحها أو يتداخل مع طريق آخر بارتفاع غير كافٍ
-   تُنزَل كلها إلى مستوى الشارع (تقاطع عادي معبّد). تبقى مرفوعة الجسور النظيفة فقط */
-{ const C = 40, cells = new Map();
-  for (const e of EDGES) { const x0 = Math.min(e.a.x, e.b.x) - 14, x1 = Math.max(e.a.x, e.b.x) + 14, z0 = Math.min(e.a.z, e.b.z) - 14, z1 = Math.max(e.a.z, e.b.z) + 14; for (let i = Math.floor(x0 / C); i <= Math.floor(x1 / C); i++) for (let j = Math.floor(z0 / C); j <= Math.floor(z1 / C); j++) { const k = i + ',' + j; let l = cells.get(k); if (!l) cells.set(k, (l = [])); l.push(e); } }
-  const up = (e) => (e.a.off > 0.3 || e.b.off > 0.3) && !e.tunnel;
-  const yAt = (e, t) => { const h = terrainH(lerp(e.a.x, e.b.x, t), lerp(e.a.z, e.b.z, t)); return up(e) ? Math.max(h, lerp(e.a.y, e.b.y, t)) : h; };
-  for (let pass = 0; pass < 6; pass++) {
-    const comp = new Map(); let nc = 0;
-    for (const e of EDGES) { if (!up(e) || comp.has(e)) continue; const id = nc++, st = [e]; comp.set(e, id); while (st.length) { const f = st.pop(); for (const n of [f.a, f.b]) if (n.off > 0.3) for (const g of n.e) if (up(g) && !comp.has(g)) { comp.set(g, id); st.push(g); } } }
-    const bad = new Set(), keep = new Set();
-    /* جسر عبدون المعلّق معلَم: يبقى مرفوعاً */
-    { const [ax, az] = geo(31.95322, 35.89605), [bx, bz] = geo(31.94993, 35.89299), dx = bx - ax, dz = bz - az;
-      for (const [e, id] of comp) { const x = (e.a.x + e.b.x) / 2, z = (e.a.z + e.b.z) / 2, u = ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz); if (u > 0.05 && u < 0.95 && Math.hypot(x - ax - dx * u, z - az - dz * u) < 40) keep.add(id); } }
-    for (const [e, id] of comp) {
-      if (bad.has(id) || keep.has(id)) continue;
-      const near = new Set(); for (const n of [e.a, e.b]) { near.add(n); for (const g of n.e) { const m = g.a === n ? g.b : g.a; near.add(m); for (const q of m.e) { near.add(q.a); near.add(q.b); } } }
-      const linked = (f) => near.has(f.a) || near.has(f.b);
-      for (let t = 0; t <= 1; t += Math.min(0.5, 3 / e.len)) {
-        const x = lerp(e.a.x, e.b.x, t), z = lerp(e.a.z, e.b.z, t), y = yAt(e, t), h = terrainH(x, z);
-        if (y - h < 1) continue;
-        for (const f of cells.get(Math.floor(x / C) + ',' + Math.floor(z / C)) || []) {
-          if (f === e || linked(f) || f.tunnel) continue;
-          const dx = f.b.x - f.a.x, dz = f.b.z - f.a.z, u = Math.max(0, Math.min(1, ((x - f.a.x) * dx + (z - f.a.z) * dz) / (dx * dx + dz * dz || 1)));
-          if (Math.hypot(x - f.a.x - dx * u, z - f.a.z - dz * u) > (e.w + f.w) / 2 - 0.5) continue;
-          const dy = Math.abs(y - yAt(f, u)); if (dy > 1 && dy < 3.6) { bad.add(id); break; }
-        }
-        if (bad.has(id)) break;
-      }
-      /* منحدر أشد من 18% لا تصعده السيارة بشكل طبيعي */
-      if (e.len > 4 && Math.abs(yAt(e, 0) - yAt(e, 1)) / e.len > 0.25) bad.add(id);
-    }
-    if (!bad.size) break;
-    for (const [e, id] of comp) if (bad.has(id)) { e.bridge = false; for (const n of [e.a, e.b]) if (n.off > 0.3) { n.off = 0; n.y = terrainH(n.x, n.z); } }
-  }
-  for (const e of EDGES) { e.el = e.a.off > 0.3 || e.b.off > 0.3; if (!e.el) e.bridge = false; }
-  if (typeof window === 'undefined') console.log('abdoun', EDGES.filter((e) => { const [x, z] = geo(31.9516, 35.8945); return e.bridge && Math.hypot((e.a.x + e.b.x) / 2 - x, (e.a.z + e.b.z) / 2 - z) < 250; }).length, 'bridges kept', EDGES.filter((e) => e.bridge).length, 'elevated', EDGES.filter((e) => e.el).length, [...new Set(EDGES.filter((e) => e.bridge).map((e) => Math.round(e.a.x / 200) * 200 + ',' + Math.round(e.a.z / 200) * 200))].length);
-}
+/* كل جسور عمّان تبقى مرفوعة كما هي في الواقع */
+for (const e of EDGES) { e.el = e.a.off > 0.3 || e.b.off > 0.3; if (!e.el) e.bridge = false; }
 /* دواوير حقيقية: أي شارع يمرّ من نص جزيرة دوار يُقصّ عند محيطها، ويُبنى حولها مسار دائري بعكس عقارب الساعة */
 { const gone = new Set(), added = [];
   const node = (x, z) => { const n = { i: NODES.length, x, z, off: 0, y: terrainH(x, z), e: [], ring: true }; NODES.push(n); return n; };
@@ -360,7 +325,7 @@ function shopTex(night) {
     for (const [a, w] of [[14, 104], [138, 104]]) { const gr = g.createLinearGradient(0, 96, 0, 250); gr.addColorStop(0, night ? '#ffe2a8' : '#2b3a48'); gr.addColorStop(1, night ? '#a06a28' : '#6c7f8c'); g.fillStyle = gr; g.fillRect(x + a, 98, w, 150); g.fillStyle = night ? 'rgba(80,40,0,.5)' : 'rgba(230,220,190,.55)'; for (let k = 0; k < 9; k++) g.fillRect(x + a + 6 + (k % 3) * 33, 130 + (k / 3 | 0) * 38, 24, 24); }
     if (!night) { for (let k = 0; k < 8; k++) { g.fillStyle = k % 2 ? '#f8fafc' : cols[(i + 3) % 8]; g.fillRect(x + 6 + k * 30.5, 80, 30.5, 18); } g.fillStyle = '#3a2f22'; g.fillRect(x + 120, 98, 16, 158); } }); }, true);
 }
-function glassTex(night) { const r = rng(night ? 8 : 4); return canvasTex(256, 256, (g) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const v = r(); g.fillStyle = night ? (v < 0.4 ? (v < 0.2 ? '#ffe3b0' : '#cfe4ff') : '#04070d') : `rgb(${70 + v * 34},${112 + v * 36},${146 + v * 38})`; g.fillRect(x * 32, y * 32, 32, 32); if (!night) { g.fillStyle = '#dfe6ec'; g.fillRect(x * 32, y * 32, 32, 5); g.fillRect(x * 32, y * 32, 2, 32); } } }, true); }
+function glassTex(night) { const r = rng(night ? 8 : 4); return canvasTex(256, 256, (g) => { for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const v = r(); g.fillStyle = night ? '#05080f' : `rgb(${70 + v * 34},${112 + v * 36},${146 + v * 38})`; g.fillRect(x * 32, y * 32, 32, 32); if (night && v < 0.36) { g.fillStyle = v < 0.24 ? '#b9945c' : '#7f9cb8'; g.fillRect(x * 32 + 3, y * 32 + 10, 27, 15); } if (!night) { g.fillStyle = '#dfe6ec'; g.fillRect(x * 32, y * 32, 32, 5); g.fillRect(x * 32, y * 32, 2, 32); } } }, true); }
 function palmGeo() {
   const got = [], inst = (g) => got.push(g);
   const trunk = new THREE.CylinderGeometry(0.17, 0.3, 6.4, 8, 5); trunk.translate(0, 3.2, 0);
@@ -419,8 +384,10 @@ export function buildWorld(scene, quality) {
   W.wallMats.push(std(0xffffff, { map: glassTex(false), emissive: 0xffffff, emissiveMap: glassTex(true), emissiveIntensity: 0, vertexColors: true, roughness: 0.12, metalness: 0.75, envMapIntensity: 1.3 }));
   W.wallMats.push(std(0xffffff, { map: shopTex(false), emissive: 0xffffff, emissiveMap: shopTex(true), emissiveIntensity: 0, vertexColors: true, roughness: 0.6 }));
   const roofMat = std(0xffffff, { vertexColors: true, roughness: 1 }), landMat = std(0xffffff, { vertexColors: true, roughness: 1, map: groundTex() });
+  W.snowMats = [roofMat, landMat];
   const at = asphaltTex(!low); W.roadMat = std(0xffffff, { vertexColors: true, roughness: 0.9, map: at, normalMap: low ? null : normalFrom(at, 1.6) });
   const walkMat = std(0xffffff, { vertexColors: true, roughness: 0.95, map: pavingTex() }), paint = std(0xffffff, { vertexColors: true, roughness: 0.7 });
+  W.snowMats.push(walkMat);
   const tankG = new THREE.CylinderGeometry(0.55, 0.55, 1.1, 9), tankM = std(0xf1f5f9, { roughness: 0.4 }), solG = new THREE.BoxGeometry(2, 0.08, 1.2), solM = std(0x1e3a5f, { roughness: 0.15, metalness: 0.7 }); solG.rotateX(0.5);
   const { leafM, needleM } = treeMats(), pineG = pineTree(low), leafG = broadTree(low), cypG = cypressTree(low), [ptG, pfG] = palmGeo(), ptM = std(0x8a6a45, { roughness: 1, flatShading: true }), pfM = std(0x4c8a3c, { roughness: 0.8, side: THREE.DoubleSide });
   const poleG = new THREE.CylinderGeometry(0.08, 0.13, 6.4, 6), poleM = std(0x475569, { metalness: 0.6 }), headG = new THREE.BoxGeometry(0.4, 0.14, 0.9); W.lampMat = std(0xfff3c4, { emissive: 0xffc866, emissiveIntensity: 0 });
@@ -581,6 +548,8 @@ export function buildWorld(scene, quality) {
   const railM = std(0x8b929c, { metalness: 0.75, roughness: 0.38 });
   surf(deckM, 'wall');
   let dk = null;
+  /* لا حاجز يقطع شارعاً أرضياً يمر تحت المنحدر بارتفاع قليل */
+  const roadUnder = (x, z, py) => { const l = idx.get(ik(Math.floor(x / IC), Math.floor(z / IC))); return !!l && l.some((r) => !r.el && !r.tunnel && segD(x, z, r) < r.w / 2 && py - terrainH(x, z) < 3.6); };
   function deck(e) {
     const ang = Math.atan2(e.b.x - e.a.x, e.b.z - e.a.z), dy = e.b.y - e.a.y, L3 = Math.hypot(e.len, dy), tilt = -Math.atan2(dy, e.len), q = new THREE.Group(); q.position.set((e.a.x + e.b.x) / 2, (e.a.y + e.b.y) / 2, (e.a.z + e.b.z) / 2); q.rotation.order = 'YXZ'; q.rotation.y = ang; q.rotation.x = tilt;
     box(e.w + 0.6, 0.45, L3, deckM, 0, -0.1, 0, q); for (const s of [-0.32, 0.32]) box(0.7, 0.7, L3, deckM, s * e.w, -0.65, 0, q);
@@ -588,11 +557,11 @@ export function buildWorld(scene, quality) {
     const ux = (e.b.x - e.a.x) / e.len, uz = (e.b.z - e.a.z) / e.len, n = Math.max(1, Math.round(L3 / 2.4)), piece = L3 / n;
     for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
       const f = (i + 0.5) / n, off = s * (e.w / 2 + 0.2), px = lerp(e.a.x, e.b.x, f) + uz * off, pz = lerp(e.a.z, e.b.z, f) - ux * off, py = lerp(e.a.y, e.b.y, f);
-      if (py - terrainH(px, pz) < 0.8 || deckUnder(px, pz, py, -0.15, e)) continue;
+      if (py - terrainH(px, pz) < 0.8 || deckUnder(px, pz, py, -0.15, e) || roadUnder(px, pz, py)) continue;
       const lz = (f - 0.5) * L3; box(0.34, 0.6, piece + 0.02, deckM, off, 0.4, lz, q); box(0.1, 0.12, piece + 0.02, railM, off, 1.14, lz, q); box(0.07, 0.07, piece + 0.02, railM, off, 0.9, lz, q); box(0.1, 0.5, 0.1, railM, off, 0.92, lz - piece / 2 + 0.05, q);
     }
     mergeStatic(q, new Set()); q.updateMatrix(); while (q.children.length) { const c = q.children[0]; c.applyMatrix4(q.matrix); dk.add(c); }
-    if (e.bridge && e.len > 8) for (let s = 6; s < e.len - 3; s += 16) {
+    if (e.bridge && !e.cable && e.len > 8) for (let s = 6; s < e.len - 3; s += 16) {
       const x = lerp(e.a.x, e.b.x, s / e.len), z = lerp(e.a.z, e.b.z, s / e.len), y = lerp(e.a.y, e.b.y, s / e.len), h = y - terrainH(x, z); if (h < 2.4 || onRoadBelow(x, z, y)) continue;
       cyl(Math.min(1.1, e.w * 0.14), Math.min(1.3, e.w * 0.17), h - 1, deckM, x, y - h / 2 - 0.9, z, dk, 14); box(e.w * 0.9, 0.55, 1.5, deckM, x, y - 1.15, z, dk).rotation.y = ang; addPillar(x, z, Math.min(1.2, e.w * 0.16), y - 2);
     }

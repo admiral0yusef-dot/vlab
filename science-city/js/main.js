@@ -15,6 +15,7 @@ import { soundscape } from './soundscape.js';
 import { createLaw } from './law.js';
 import { setupControls } from './controls.js';
 import { createNightLights } from './nightlights.js';
+import { createCityLights } from './citylights.js';
 import { installSurfaces } from './surface.js';
 import { Sky } from '../lib/Sky.js';
 import { buildInterior, EXPERIMENTS, quiz, q as mkq } from './labs.js';
@@ -90,42 +91,58 @@ const GOLD = 0.72, GOLD_DIR = new THREE.Vector3(-0.73, 0.305, -0.61).normalize()
 let fogDens = 0.0016;
 let dayT = GOLD, weather = 'clear', weatherT = 90, wet = 0, rainK = 0, forced = null, drizzleT = 0; /* dayT: 0 منتصف الليل، 0.5 الظهر */
 const C = (h) => new THREE.Color(h);
-const KEYS = [[0, C(0x050a1c), C(0x16213f), 0], [0.22, C(0x0c1736), C(0x2b3358), 0], [0.27, C(0x5578b8), C(0xf4b183), 0.5], [0.36, C(0x2f6fd0), C(0xa9cdf5), 1], [0.64, C(0x2f6fd0), C(0xb6d4f4), 1], [0.74, C(0x6a6fb5), C(0xf59e6b), 0.55], [0.8, C(0x1a2450), C(0x5a3d63), 0.05], [1, C(0x050a1c), C(0x16213f), 0]];
+const KEYS = [[0, C(0x050a1c), C(0x16213f), 0], [0.22, C(0x0c1736), C(0x2b3358), 0], [0.27, C(0x5578b8), C(0xf4b183), 0.5], [0.36, C(0x2f6fd0), C(0xa9cdf5), 1], [0.62, C(0x2f6fd0), C(0xb6d4f4), 1], [0.68, C(0x3f78c8), C(0xe9cfa6), 0.92], [0.745, C(0x6a6fb5), C(0xf59e6b), 0.55], [0.8, C(0x1a2450), C(0x5a3d63), 0.05], [1, C(0x050a1c), C(0x16213f), 0]];
 const skyTop = C(0), skyHor = C(0);
-let night = 0;
+let night = 0, snowK = 0;
+/* الثلج: نقاط تنزل حول الكاميرا */
+const snowGeo = new THREE.BufferGeometry(); { const p = []; for (let i = 0; i < 1400; i++) p.push((Math.random() - 0.5) * 60, Math.random() * 30, (Math.random() - 0.5) * 60); snowGeo.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); }
+const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.13, transparent: true, opacity: 0.95, depthWrite: false })); snow.visible = false; snow.frustumCulled = false; scene.add(snow);
+const WHITE = C(0xffffff), DUSK = C(0xffa556), MOON = C(0x8fa8ff), LOWSUN = C(0xffb878), NOON = C(0xfff2dc), WINTER_SUN = C(0xe8eefc), W_TOP = C(0x6f87a8), W_HOR = C(0xc3cedb);
+/* دورة اليوم: 12 دقيقة، والليل يمر أسرع */
+const dayStep = (dt) => { if ((S.tm || 'auto') === 'auto') dayT = (dayT + dt / (dayT < 0.24 || dayT > 0.8 ? 420 : 840)) % 1; else dayT = +S.tm; };
 function updateSky(dt) {
-    weatherT -= dt; if (weatherT < 0) { weatherT = 100 + Math.random() * 90; const r = Math.random(); weather = r < 0.84 ? 'clear' : r < 0.93 ? 'cloudy' : r < 0.97 ? 'rain' : 'fog'; }
+  dayStep(dt); const winter = S.season === 'winter';
+    weatherT -= dt; if (weatherT < 0) { weatherT = 100 + Math.random() * 90; const r = Math.random(); weather = S.season === 'winter' ? (r < 0.3 ? 'clear' : r < 0.6 ? 'cloudy' : r < 0.82 ? 'rain' : r < 0.9 ? 'snow' : 'fog') : r < 0.94 ? 'clear' : 'cloudy'; }
   if (drizzleT > 0 && (drizzleT -= dt) <= 0) forced = null;
-  const w = forced || weather; rainK = lerp(rainK, w === 'rain' ? 1 : 0, Math.min(1, dt * 0.7));
+  const w = forced || weather; rainK = lerp(rainK, w === 'rain' ? 1 : 0, Math.min(1, dt * 0.7)); snowK = lerp(snowK, w === 'snow' ? 1 : 0, Math.min(1, dt * 0.5));
   /* الشارع يبتل بسرعة ويجف ببطء، فيبقى لامعاً بعد المطر */
   wet = w === 'rain' ? Math.min(1, wet + dt * 0.3) : Math.max(0, wet - dt * 0.03); WET.value = wet; WETSKY.flat.value = post ? 0 : 1; WETSKY.sky.value.copy(fogCol).lerp(sunFog, 0.12).multiplyScalar(0.8);
   let i = 0; while (dayT > KEYS[i + 1][0]) i++; const a = KEYS[i], b = KEYS[i + 1], k = (dayT - a[0]) / (b[0] - a[0]);
-  skyTop.copy(a[1]).lerp(b[1], k); skyHor.copy(a[2]).lerp(b[2], k); let day = lerp(a[3], b[3], k); const golden = Math.abs(dayT - GOLD) < 0.004; if (golden) { skyTop.set(0x3f78c8); skyHor.set(0xf2c794); day = 0.84; } night = 1 - day;
-  const gray = w === 'rain' ? 0.65 : w === 'cloudy' ? 0.45 : w === 'fog' ? 0.55 : 0; const g = C(0x8b95a5).multiplyScalar(0.25 + day * 0.75); skyTop.lerp(g, gray); skyHor.lerp(g, gray * 0.8);
+  skyTop.copy(a[1]).lerp(b[1], k); skyHor.copy(a[2]).lerp(b[2], k); let day = lerp(a[3], b[3], k); const gk = clamp(1 - Math.abs(dayT - GOLD) / 0.05, 0, 1); skyTop.lerp(C(0x3f78c8), gk); skyHor.lerp(C(0xf2c794), gk); day = lerp(day, 0.84, gk); night = 1 - day; const golden = gk > 0.5;
+  if (winter) { skyTop.lerp(W_TOP.clone().multiplyScalar(0.15 + day * 0.85), 0.5); skyHor.lerp(W_HOR.clone().multiplyScalar(0.15 + day * 0.85), 0.45); }
+  const gray = w === 'rain' ? 0.65 : w === 'cloudy' ? 0.45 : w === 'fog' ? 0.55 : w === 'snow' ? 0.6 : 0; const g = C(0x8b95a5).multiplyScalar(0.25 + day * 0.75); skyTop.lerp(g, gray); skyHor.lerp(g, gray * 0.8);
   sky.material.uniforms.top.value.copy(skyTop); sky.material.uniforms.hor.value.copy(skyHor); scene.fog.color.copy(skyHor);
-  const vw = W.VIEW, far = w === 'fog' ? 260 : w === 'rain' ? vw * 0.6 : vw;
+  const vw = W.VIEW, far = w === 'fog' ? 260 : w === 'rain' || w === 'snow' ? vw * 0.6 : vw;
   if (post) { scene.fog.near = 1e6; scene.fog.far = 2e6; } else { scene.fog.far = lerp(scene.fog.far, far, dt); scene.fog.near = scene.fog.far * 0.12; }
   camera.far = 3300; camera.updateProjectionMatrix();
-  const ang = (dayT - 0.25) * Math.PI * 2; const sx = Math.cos(ang), sy = Math.max(0.12, Math.sin(ang));
-  if (golden) sunDir.copy(GOLD_DIR); else sunDir.set(sx, sy, 0.45).normalize();
+  const ang = (dayT - 0.25) * Math.PI * 2; const sx = Math.cos(ang), sy = Math.max(0.12, Math.sin(ang) * (winter ? 0.6 : 1));
+  sunDir.set(sx, sy, winter ? 0.75 : 0.4).normalize().lerp(GOLD_DIR, gk).normalize();
   const focus = player.inCar ? player.car.position : player.pos; sun.position.copy(focus).addScaledVector(sunDir, 260); sun.target.position.copy(focus);
-  sun.intensity = (golden ? 3.7 : 0.25 + day * 2.1) * (1 - gray * 0.6); sun.color.set(golden ? 0xffa556 : day > 0.7 ? 0xfff2dc : day > 0.2 ? 0xffb878 : 0x8fa8ff);
-  hemi.intensity = golden ? 0.85 : 0.55 + day * 0.5; hemi.color.set(golden ? 0xaabfee : 0xcfe4ff); hemi.groundColor.set(golden ? 0xa47350 : 0x8a7a5c);
-  fogDens = lerp(fogDens, w === 'fog' ? 0.009 : w === 'rain' ? 0.0045 : golden ? 0.0011 : 0.0007, Math.min(1, dt * 0.8 + 0.02));
+  sun.intensity = lerp(0.25 + day * 2.1, 3.7, gk) * (1 - gray * 0.6) * (winter ? 0.8 : 1);
+  if (day > 0.7) sun.color.copy(LOWSUN).lerp(NOON, Math.min(1, (day - 0.7) * 5)); else if (day > 0.2) sun.color.copy(LOWSUN); else sun.color.copy(MOON).lerp(LOWSUN, day * 5);
+  sun.color.lerp(DUSK, gk); if (winter) sun.color.lerp(WINTER_SUN, 0.45 * day * (1 - gk));
+  hemi.intensity = lerp(0.55 + day * 0.5, 0.85, gk); hemi.color.set(0xcfe4ff).lerp(C(0xaabfee), gk); hemi.groundColor.set(0x8a7a5c).lerp(C(0xa47350), gk);
+  fogDens = lerp(fogDens, w === 'fog' ? 0.009 : w === 'rain' ? 0.0045 : w === 'snow' ? 0.004 : golden ? 0.0011 : winter ? 0.0014 : 0.0007, Math.min(1, dt * 0.8 + 0.02));
   fogCol.copy(skyHor).multiplyScalar(golden ? 0.85 : 0.95); sunFog.copy(sun.color).multiplyScalar(0.25 + day * (golden ? 0.95 : 0.8)).lerp(fogCol, gray);
   const clearDay = false; /* سماء عمّان زرقاء صافية: التدرّج أوضح من السماء الفيزيائية الباهتة */ phys.visible = clearDay; sky.visible = !clearDay;
   if (clearDay) { const u = phys.material.uniforms; u.sunPosition.value.copy(sunDir); u.cloud.value = 0.3 + gray; u.t.value = gameT; }
   scene.environmentIntensity = golden ? 0.72 : 0.15 + day * 0.65;
-  for (const m of W.wallMats.concat(W.signMats || [])) m.emissiveIntensity = golden ? 0.35 : night > 0.5 ? (night - 0.5) * 2.6 : 0;
-  { const U = sky.material.uniforms, low = 1 - Math.min(1, Math.max(0, Math.sin(ang)) * 1.6); if (golden) U.sunD.value.copy(GOLD_DIR); else U.sunD.value.set(sx, Math.max(-0.1, Math.sin(ang)), 0.45).normalize(); U.sunC.value.setRGB(1, 0.92 - low * 0.35, 0.8 - low * 0.55).multiplyScalar(day * (1 - gray)); U.cloud.value = 0.25 + gray; U.t.value = gameT;
-    const key = [Math.round(dayT * 60), Math.round(gray * 10)].join(); if (key !== envKey) { envKey = key; scene.environment = scene.userData.env = env(skyTop, skyHor, day * (1 - gray * 0.4), U.sunD.value); }
+  const lit = golden ? 0.3 : night > 0.35 ? Math.min(1, (night - 0.35) * 2) : 0;
+  W.wallMats.forEach((m, i) => { m.emissive.set(0xffd9a2); m.emissiveIntensity = lit * (i === 2 ? 0.34 : 0.72); });
+  for (const m of W.signMats || []) m.emissiveIntensity = lit * 0.85;
+  lights2.update(night, gameT, snowK, day);
+  { const U = sky.material.uniforms, low = 1 - Math.min(1, Math.max(0, Math.sin(ang)) * 1.6); U.sunD.value.set(sx, Math.max(-0.1, Math.sin(ang)), 0.45).normalize().lerp(GOLD_DIR, gk).normalize(); U.sunC.value.setRGB(1, 0.92 - low * 0.35, 0.8 - low * 0.55).multiplyScalar(day * (1 - gray)); U.cloud.value = (winter ? 0.45 : 0.22) + gray; U.t.value = gameT;
+    const key = [Math.round(dayT * 60), Math.round(gray * 10), winter].join(); if (key !== envKey) { envKey = key; scene.environment = scene.userData.env = env(skyTop, skyHor, day * (1 - gray * 0.4), U.sunD.value); }
     for (const f of W.farMats) f.m.color.setHex(f.base).multiplyScalar(0.12 + day * 0.88).lerp(skyHor, f.mix); }
   for (const f of W.flags || []) { const q = f.geometry.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i); q.setZ(i, Math.sin(x * 0.42 - gameT * 3.2) * x * 0.055); } q.needsUpdate = true; f.geometry.computeVertexNormals(); }
-  if (W.heli) { const a = gameT * 0.12, h = W.heli; h.g.position.set(h.cx + Math.cos(a) * 120, h.y + Math.sin(gameT * 0.7) * 3, h.cz + Math.sin(a) * 120); h.g.rotation.y = -a; h.rotor.rotation.y += dt * 22; } W.lampMat.emissiveIntensity = golden ? 7 : night > 0.4 ? 4 : 0; stars.material.opacity = Math.max(0, night - 0.6) * 2.5 * (1 - gray);
+  if (W.heli) { const a = gameT * 0.12, h = W.heli; h.g.position.set(h.cx + Math.cos(a) * 120, h.y + Math.sin(gameT * 0.7) * 3, h.cz + Math.sin(a) * 120); h.g.rotation.y = -a; h.rotor.rotation.y += dt * 22; } W.lampMat.emissiveIntensity = golden ? 6 : night > 0.35 ? 4 : 0; stars.material.opacity = Math.max(0, night - 0.6) * 2.5 * (1 - gray);
   sky.position.copy(camera.position); stars.position.copy(camera.position); phys.position.copy(camera.position);
   rain.visible = rainK > 0.05; if (rain.visible) { rain.position.set(camera.position.x, camera.position.y - 14, camera.position.z); const p = rainGeo.attributes.position; for (let j = 0; j < p.count; j += 2) { let y = p.getY(j) - dt * 28; if (y < 0) y += 30; p.setY(j, y); p.setY(j + 1, y - 0.8); } p.needsUpdate = true; rain.material.opacity = rainK * 0.42; }
+  snow.visible = snowK > 0.05; if (snow.visible) { snow.position.set(camera.position.x, camera.position.y - 14, camera.position.z); const p = snowGeo.attributes.position; for (let j = 0; j < p.count; j++) { let y = p.getY(j) - dt * (2.2 + (j % 5) * 0.25); if (y < 0) y += 30; p.setY(j, y); p.setX(j, p.getX(j) + Math.sin(gameT * 1.3 + j) * dt * 0.5); } p.needsUpdate = true; snow.material.opacity = snowK; }
   W.roadMat.roughness = lerp(0.92, 0.5, wet); W.roadMat.metalness = wet * 0.15;
 }
+
+const lights2 = createCityLights(scene, W);
 
 /* ---------- اللاعب ---------- */
 const player = { pos: new THREE.Vector3(), h: 0, vy: 0, speed: 0, inCar: false, model: null, car: new THREE.Group(), carV: 0, carH: 0, emote: null, emoteT: 0 };
@@ -585,7 +602,7 @@ function openSettings(stack) {
       (navigator.vibrate ? '<div class="row"><button class="btn ' + (S.vibe ? 'on' : '') + '" data-vibe>' + L('الاهتزاز عند الصدمات', 'Vibration on crashes') + '</button></div>' : '') +
       '<div class="row">' + (document.fullscreenEnabled ? '<button class="btn" data-full>' + L('ملء الشاشة', 'Fullscreen') + '</button>' : '') + '<button class="btn" data-def>' + L('الإعدادات الافتراضية', 'Restore defaults') + '</button>' + (menu.hasBackup() ? '<button class="btn" data-bk>' + L('استرجاع التقدم السابق', 'Restore previous progress') + '</button>' : '') + '</div><p class="hint">' + L('لجهاز ضعيف اختر جودة الرسوم «خفيفة».', 'On a weak device choose Low graphics.') + '</p>';
     const draw = () => {
-      el.innerHTML = seg(L('اللغة', 'Language'), [['ar', 'العربية'], ['en', 'English']], S.lang, 'l') + seg(L('جودة الرسوم', 'Graphics'), [['auto', L('تلقائي', 'Auto')], ['low', L('خفيفة', 'Low')], ['med', L('متوسطة', 'Medium')], ['high', L('عالية', 'High')]], S.q, 'q') + seg(L('المؤثرات', 'Sound'), [[true, L('تشغيل', 'On')], [false, L('إيقاف', 'Off')]], S.sound, 's') + seg(L('الموسيقى', 'Music'), [[true, L('تشغيل', 'On')], [false, L('إيقاف', 'Off')]], S.music, 'm') + seg(L('الطقس', 'Weather'), [['auto', L('متغير', 'Changing')], ['clear', L('صحو', 'Clear')], ['rain', L('مطر', 'Rain')], ['fog', L('ضباب', 'Fog')]], forced || 'auto', 'w') + seg(L('الوقت', 'Time'), [['0.72', L('ذهبية', 'Golden')], ['0.3', L('صباح', 'Morning')], ['0.5', L('ظهر', 'Noon')], ['0.74', L('غروب', 'Sunset')], ['0.9', L('ليل', 'Night')]], '', 't') + '<p class="hint">' + L('تغيير اللغة أو الجودة يعيد تحميل اللعبة (التقدم محفوظ).', 'Language or graphics changes reload the game (progress is kept).') + '</p><button class="btn" data-r>' + L('مسح التقدم والبدء من جديد', 'Erase progress') + '</button>' + extra();
+      el.innerHTML = seg(L('اللغة', 'Language'), [['ar', 'العربية'], ['en', 'English']], S.lang, 'l') + seg(L('جودة الرسوم', 'Graphics'), [['auto', L('تلقائي', 'Auto')], ['low', L('خفيفة', 'Low')], ['med', L('متوسطة', 'Medium')], ['high', L('عالية', 'High')]], S.q, 'q') + seg(L('المؤثرات', 'Sound'), [[true, L('تشغيل', 'On')], [false, L('إيقاف', 'Off')]], S.sound, 's') + seg(L('الموسيقى', 'Music'), [[true, L('تشغيل', 'On')], [false, L('إيقاف', 'Off')]], S.music, 'm') + seg(L('الطقس', 'Weather'), [['auto', L('متغير', 'Changing')], ['clear', L('صحو', 'Clear')], ['rain', L('مطر', 'Rain')], ['snow', L('ثلج', 'Snow')], ['fog', L('ضباب', 'Fog')]], forced || 'auto', 'w') + seg(L('الفصل', 'Season'), [['summer', L('صيف', 'Summer')], ['winter', L('شتاء', 'Winter')]], S.season || 'summer', 'n') + seg(L('الوقت', 'Time'), [['auto', L('متحرك', 'Moving')], ['0.3', L('صباح', 'Morning')], ['0.5', L('ظهر', 'Noon')], ['0.665', L('عصر', 'Afternoon')], ['0.745', L('مغرب', 'Sunset')], ['0.9', L('ليل', 'Night')]], S.tm || 'auto', 't') + '<p class="hint">' + L('تغيير اللغة أو الجودة يعيد تحميل اللعبة (التقدم محفوظ).', 'Language or graphics changes reload the game (progress is kept).') + '</p><button class="btn" data-r>' + L('مسح التقدم والبدء من جديد', 'Erase progress') + '</button>' + extra();
       el.querySelectorAll('[data-l],[data-q]').forEach((b) => (b.onclick = () => { if (b.dataset.l) S.lang = b.dataset.l; else { S.q = b.dataset.q; S.perf = 0; } save(true); location.reload(); }));
       el.querySelectorAll('[data-s],[data-m]').forEach((b) => (b.onclick = () => { if (b.dataset.s) S.sound = b.dataset.s === 'true'; else S.music = b.dataset.m === 'true'; save(); setSound(S.sound, S.music); syncSound(); draw(); }));
       el.querySelectorAll('[data-v]').forEach((r) => (r.oninput = () => { S.vol[r.dataset.v] = r.value / 100; save(); setSound(S.sound, S.music); syncSound(); }));
@@ -596,7 +613,8 @@ function openSettings(stack) {
       q('[data-def]').onclick = () => { Object.assign(S, { vol: { master: 1, music: 1, sfx: 1, voice: 1 }, sens: 1, vibe: true, sound: true, music: true }); save(); setSound(true, true); syncSound(); draw(); };
       if (q('[data-bk]')) q('[data-bk]').onclick = () => menu.restore();
       el.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { forced = b.dataset.w === 'auto' ? null : b.dataset.w; draw(); }));
-      el.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { dayT = +b.dataset.t; }));
+      el.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { S.tm = b.dataset.t; save(); if (S.tm !== 'auto') dayT = +S.tm; draw(); }));
+      el.querySelectorAll('[data-n]').forEach((b) => (b.onclick = () => { S.season = b.dataset.n; save(); weather = S.season === 'winter' ? 'cloudy' : 'clear'; weatherT = 60; forced = null; draw(); }));
       let sure = 0; el.querySelector('[data-r]').onclick = (e) => { if (!sure++) { e.target.textContent = L('اضغط مرة أخرى للتأكيد', 'Tap again to confirm'); return; } resetSave(); location.reload(); };
     };
     draw();
@@ -984,7 +1002,7 @@ function boot() {
 }
 /* خطّاف للاختبار الآلي */
 controls = setupControls({ keys, L, player }); controls(null);
-window.SC = { get perf() { return { level: perfL, fps, post: !!post }; }, ease, jobs, startJob, delivery, dest, setTime: (v) => (dayT = v), get law() { return law; }, get lights() { return lights; }, get night() { return night; }, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
+window.SC = { get perf() { return { level: perfL, fps, post: !!post }; }, ease, jobs, startJob, delivery, dest, setTime: (v) => { S.tm = String(v); dayT = v; }, setWeather: (v) => { forced = v; rainK = v === 'rain' ? 1 : 0; snowK = v === 'snow' ? 1 : 0; }, get law() { return law; }, get lights() { return lights; }, get night() { return night; }, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
 boot();
 
 /* المرشد يعلّق بتعابير وجهه على ما يحدث */
