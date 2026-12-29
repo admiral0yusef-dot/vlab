@@ -5,7 +5,7 @@ import { buildWorld, BOUNDS, EDGES, terrainH, groundY, edgesNear, nearestRoad, s
 import { makeHuman, animHuman, CHAR_KEYS } from './actors.js';
 import { makeCar, repairCar, setDetail } from './cars.js';
 import { initRadio, setInCar as radioInCar, show as radioShow, seek as radioSeek, syncSound } from './radio.js';
-import { initVehicles, updateVehicles, playerDrive, carAction, nearTarget, summon, setOwn, repairOwn, leaveAll, busy, slow, autoMove, hopIn, ejectDriver, pushOut, vehicles, peds, trafficNear, ownCar, propList, spawnAt, rollWheels } from './vehicles.js';
+import { initVehicles, updateVehicles, playerDrive, carAction, nearTarget, summon, setOwn, repairOwn, leaveAll, busy, slow, autoMove, hopIn, ejectDriver, pushOut, vehicles, peds, trafficNear, ownCar, propList, spawnAt, rollWheels, setAnchors, setNetClient, netSnapshot, netApply, netRemove } from './vehicles.js';
 import { loadModels } from './models.js';
 import { initSecrets, updateSecrets, secretNear, secretUse, flying, flyStep, flyCamera, stopFlight, makePlane, flyYaw } from './secret.js';
 import { makeEnv } from './gfx.js';
@@ -32,6 +32,7 @@ import { watchVersion } from './update.js';
 import { createVoice } from './voice.js';
 import { createScienceQ } from './scienceq.js';
 import { SCI } from './scilabs.js';
+import { META } from './amman.js';
 import { initBrt, updateBrt, nearStation, stations, paths as brtPaths, stationName } from './brt.js';
 import { buildStores, nearStore, cullStores, createMarket, worn, STORES } from './market.js';
 import { SHOPLIST } from './shops.js';
@@ -99,7 +100,9 @@ const snowGeo = new THREE.BufferGeometry(); { const p = []; for (let i = 0; i < 
 const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ color: 0xffffff, size: 0.13, transparent: true, opacity: 0.95, depthWrite: false })); snow.visible = false; snow.frustumCulled = false; scene.add(snow);
 const WHITE = C(0xffffff), DUSK = C(0xffa556), MOON = C(0x8fa8ff), LOWSUN = C(0xffb878), NOON = C(0xfff2dc), WINTER_SUN = C(0xe8eefc), W_TOP = C(0x6f87a8), W_HOR = C(0xc3cedb);
 /* دورة اليوم: 12 دقيقة، والليل يمر أسرع */
-const dayStep = (dt) => { if ((S.tm || 'auto') === 'auto') dayT = (dayT + dt / (dayT < 0.24 || dayT > 0.8 ? 420 : 840)) % 1; else dayT = +S.tm; };
+/* توحيد العالم في اللعب الجماعي: الوقت والطقس والفصل وإشارات المرور من صاحب الغرفة */
+let netW = null, sigOff = 0, trAt = -1e9, trSent = 0, ownSeason = null;
+const dayStep = (dt) => { if (netW) { dayT = netW.d; weather = netW.x; forced = null; weatherT = 30; } else if ((S.tm || 'auto') === 'auto') dayT = (dayT + dt / (dayT < 0.24 || dayT > 0.8 ? 420 : 840)) % 1; else dayT = +S.tm; };
 function updateSky(dt) {
   dayStep(dt); const winter = S.season === 'winter';
     weatherT -= dt; if (weatherT < 0) { weatherT = 100 + Math.random() * 90; const r = Math.random(); weather = S.season === 'winter' ? (r < 0.3 ? 'clear' : r < 0.6 ? 'cloudy' : r < 0.82 ? 'rain' : r < 0.9 ? 'snow' : 'fog') : r < 0.94 ? 'clear' : 'cloudy'; }
@@ -183,7 +186,7 @@ const honk = () => { if (sfxHook.fn) sfxHook.fn('horn'); carHorn((player.veh || 
 
 let gameT = 0;
 /* ما تحتاجه المركبات من اللعبة */
-const vehEnv = { ghosts: () => ghostCars(), scene, W, camera, player, get cur() { return cur; }, get gameT() { return gameT; }, get night() { return night; }, get wet() { return wet; }, get camYaw() { return look.yaw; }, get frame() { return frameN; },
+const vehEnv = { ghosts: () => ghostCars(), scene, W, camera, player, get cur() { return cur; }, get gameT() { return gameT + sigOff; }, took: (id) => NET.send('take', { id }), get night() { return night; }, get wet() { return wet; }, get camYaw() { return look.yaw; }, get frame() { return frameN; },
   kick: (k) => (shakeK = Math.max(shakeK, k)), kmReset: () => (kmSafe = 0),
   moved: (d) => { kmAcc += d; kmSafe += d; if (kmAcc > 100) { G.daily('drive', Math.round(kmAcc)); kmAcc = 0; } if (kmSafe > 5000) { G.badge('safe'); S.safety = Math.min(100, S.safety + 10); kmSafe = 0; } } };
 
@@ -446,12 +449,17 @@ function mapNames(g, w, h, X, Y, z, roads) {
   const write = (t, x, y, color, px) => { g.font = '700 ' + px + 'px Cairo, Tahoma'; g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(8,14,28,.85)'; g.strokeText(t, x, y); g.fillStyle = color; g.fillText(t, x, y); };
   const text = (t, x, y, color, px) => { if (!inside(x, y)) return false; g.font = '700 ' + px + 'px Cairo, Tahoma'; const half = g.measureText(t).width / 2 + 3; if (!free(x - half, y - px * 0.65, x + half, y + px * 0.65)) return false; write(t, x, y, color, px); return true; };
   const spot = (x, y, r, color) => { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  const areaNames = () => {
+    for (const a of [...AREAS].sort((p, q) => MINOR.test(p.id) - MINOR.test(q.id))) { const x = X(a.x), y = Y(a.z); if (!inside(x, y)) continue; const on = S.visited.includes(a.id); spot(x, y, 2.5, on ? '#e2e8f0' : '#8290a8'); text(L(a.ar, a.en), x, y - 9, z < 1.8 ? '#ffffff' : on ? '#e2e8f0' : '#94a3b8', fs + (z < 1.8 ? 2 : z >= 2 ? 1 : 0)); }
+  };
+  const far = z < 1.2; /* الخريطة البعيدة: أسماء المناطق أولاً وبدون زحمة أيقونات */
+  if (z < 1.8) areaNames();
   { const x = X(1215.6), y = Y(495.2); if (inside(x, y)) { const fw = w < 500 ? 18 : 26, fh = fw * 0.55, fx = x - fw / 2, fy = y - fh - 4; g.fillStyle = '#e2e8f0'; g.fillRect(fx - 1.5, fy, 1.5, fh + 6); ['#111', '#fff', '#0b7a3b'].forEach((c, i) => { g.fillStyle = c; g.fillRect(fx, fy + i * fh / 3, fw, fh / 3 + 0.5); }); g.fillStyle = '#c8102e'; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + fw * 0.45, fy + fh / 2); g.lineTo(fx, fy + fh); g.fill(); spot(fx + fw * 0.13, fy + fh / 2, fw * 0.045, '#fff'); free(fx - 2, fy, fx + fw, fy + fh); if (z >= 2) text(L('علم الأردن', 'Jordan Flag'), x, y + 8, '#fca5a5', 11); } }
   { const x = X(player.pos.x), y = Y(player.pos.z); free(x - 9, y - 9, x + 9, y + 9); } /* لا يغطي سهم اللاعب أي اسم */
   for (const k in PLACES) { const p = PLACES[k], x = X(p.x), y = Y(p.z); if (!inside(x, y)) continue; g.font = '17px sans-serif'; g.fillStyle = '#fff'; g.fillText(p.icon, x, y); free(x - 10, y - 10, x + 10, y + 10); if (z >= 3) tags.push([L(p.ar, p.en), x, y, '#7dd3fc']); }
-  for (const q of SCI) { const x = X(q.x), y = Y(q.z); if (!inside(x, y)) continue; g.fillStyle = '#' + PLACES[q.sub].color.toString(16).padStart(6, '0'); g.beginPath(); g.arc(x, y, 11, 0, 6.2832); g.fill(); g.font = '14px sans-serif'; g.fillStyle = '#fff'; g.fillText(PLACES[q.sub].icon, x, y); free(x - 8, y - 8, x + 8, y + 8); tags.unshift([L(PLACES[q.sub].ar, PLACES[q.sub].en), x, y, '#fde68a']); }
+  for (const q of SCI) { const x = X(q.x), y = Y(q.z); if (!inside(x, y)) continue; if (far) { spot(x, y, 3, '#c084fc'); continue; } g.fillStyle = '#' + PLACES[q.sub].color.toString(16).padStart(6, '0'); g.beginPath(); g.arc(x, y, 11, 0, 6.2832); g.fill(); g.font = '14px sans-serif'; g.fillStyle = '#fff'; g.fillText(PLACES[q.sub].icon, x, y); free(x - 8, y - 8, x + 8, y + 8); tags.unshift([L(PLACES[q.sub].ar, PLACES[q.sub].en), x, y, '#fde68a']); }
   for (const s of STORES) { /* المحلات التي تشتري منها */
-    if (s.x === undefined) continue; const x = X(s.x), y = Y(s.z); if (!inside(x, y)) continue; spot(x, y, 11, '#fff'); spot(x, y, 9.5, '#16a34a'); g.font = '12px sans-serif'; g.fillStyle = '#fff'; g.fillText('🛒', x, y + 1); free(x - 9, y - 9, x + 9, y + 9); if (z >= 0.55) tags.unshift([L(s.ar, s.en), x, y, '#86efac']);
+    if (s.x === undefined) continue; const x = X(s.x), y = Y(s.z); if (!inside(x, y)) continue; if (far) { spot(x, y, 3, '#22c55e'); continue; } spot(x, y, 11, '#fff'); spot(x, y, 9.5, '#16a34a'); g.font = '12px sans-serif'; g.fillStyle = '#fff'; g.fillText('🛒', x, y + 1); free(x - 9, y - 9, x + 9, y + 9); if (z >= 0.55) tags.unshift([L(s.ar, s.en), x, y, '#86efac']);
   }
   for (const o of helpers) {
     const x = X(o.x), y = Y(o.z), done = S.helped[o.d.id]; if (!inside(x, y) || (done && z < 3)) continue;
@@ -459,20 +467,22 @@ function mapNames(g, w, h, X, Y, z, roads) {
     spot(x, y, 10, done ? '#166534' : '#c2410c'); g.font = '13px sans-serif'; g.fillStyle = '#fff'; g.fillText(o.d.icon, x, y + 1); free(x - 10, y - 10, x + 10, y + 10); if (z >= 4) tags.push([nameOf(o), x, y, '#fdba74']);
   }
   for (const [t, x, y, color] of tags) if (!text(t, x, y + 18, color, fs)) text(t, x, y - 18, color, fs);
-  for (const a of [...AREAS].sort((p, q) => MINOR.test(p.id) - MINOR.test(q.id))) { const x = X(a.x), y = Y(a.z); if (!inside(x, y)) continue; const on = S.visited.includes(a.id); spot(x, y, 2.5, on ? '#e2e8f0' : '#8290a8'); text(L(a.ar, a.en), x, y - 9, on ? '#e2e8f0' : '#94a3b8', fs + (z >= 2 ? 1 : 0)); }
+  if (z >= 1.8) areaNames();
   if (z >= 2.2) for (const l of W.labels) { if (!l.userData.name) continue; const x = X(l.position.x), y = Y(l.position.z); if (!inside(x, y)) continue; spot(x, y, 3, '#fde68a'); text(l.userData.name, x, y + 10, '#fde68a', fs - 1); }
   for (const p of POIS) if (p.k === 'flag' || p.k === 'secret') { const x = X(p.x), y = Y(p.z); if (inside(x, y, -4)) text(POI_ICON[p.k] + ' ' + poiName(p), x, y, '#fde68a', fs); }
-  if (z >= 0.55 && z < 5) for (const p of POIS) if (p.k === 'hood') text(poiName(p), X(p.x), Y(p.z), '#94a3b8', fs);
-  if (z >= 2.6) { let n = 0; for (const p of POIS) { if (p.k === 'flag' || p.k === 'secret' || p.k === 'hood' || (z < 5 && p.k !== 'old' && p.k !== 'museum' && p.k !== 'uni' && p.k !== 'mall' && p.k !== 'air')) continue; const x = X(p.x), y = Y(p.z); if (!inside(x, y, -4)) continue; if (text(POI_ICON[p.k] + ' ' + poiName(p), x, y, '#e2e8f0', fs - 1) && ++n >= 60) break; } }
-  if (z < 4) return;
-  const best = new Map(); /* أسماء الشوارع: أطول قطعة ظاهرة من كل شارع، مكتوبة بميلانه */
-  for (const e of roads) { if (e.c > 3 || e.tunnel) continue; const name = streetName(e); if (!name) continue; const x = X((e.a.x + e.b.x) / 2), y = Y((e.a.z + e.b.z) / 2); if (!inside(x, y, -12)) continue; const o = best.get(name); if (!o || e.len > o.e.len) best.set(name, { e, x, y }); }
+  if (z >= 0.45 && z < 5) for (const p of POIS) if (p.k === 'hood') text(poiName(p), X(p.x), Y(p.z), '#94a3b8', fs);
+  if (z >= 2.6) { let n = 0; for (const p of POIS) { if (p.k === 'flag' || p.k === 'secret' || p.k === 'hood' || (z < 4 && p.k !== 'old' && p.k !== 'museum' && p.k !== 'uni' && p.k !== 'mall' && p.k !== 'air')) continue; const x = X(p.x), y = Y(p.z); if (!inside(x, y, -4)) continue; if (text(POI_ICON[p.k] + ' ' + poiName(p), x, y, '#e2e8f0', fs - 1) && ++n >= 60) break; } }
+  /* أسماء الشوارع تدريجياً: الرئيسية أولاً، ثم الفرعية، ثم كل شارع ظاهر كلما قرّبنا */
+  if (z < 1.8) return;
+  const maxC = z < 2.8 ? 1 : z < 4.5 ? 3 : 9, lim = z < 2.8 ? 14 : z < 4.5 ? 34 : 90;
+  const best = new Map(); /* لكل شارع قطعة في كل مربع من الشاشة حتى يتكرر اسم الشارع الطويل */
+  for (const e of roads) { if (e.c > maxC || e.tunnel) continue; const name = streetName(e); if (!name) continue; const x = X((e.a.x + e.b.x) / 2), y = Y((e.a.z + e.b.z) / 2); if (!inside(x, y, -12)) continue; const k = name + '|' + Math.floor(x / 260) + ',' + Math.floor(y / 260), o = best.get(k); if (!o || e.len > o.e.len) best.set(k, { e, x, y, name }); }
   let count = 0;
-  for (const [name, o] of best) {
+  for (const o of [...best.values()].sort((p, q) => p.e.c - q.e.c || q.e.len - p.e.len)) {
     let ang = Math.atan2(o.e.b.z - o.e.a.z, o.e.b.x - o.e.a.x); if (ang > Math.PI / 2) ang -= Math.PI; if (ang < -Math.PI / 2) ang += Math.PI;
-    g.font = '700 ' + (fs - 1) + 'px Cairo, Tahoma'; const half = g.measureText(name).width / 2 + 3, c = Math.abs(Math.cos(ang)), sn = Math.abs(Math.sin(ang)), hx = half * c + 7 * sn, hy = half * sn + 7 * c;
+    g.font = '700 ' + (fs - 1) + 'px Cairo, Tahoma'; const half = g.measureText(o.name).width / 2 + 3, c = Math.abs(Math.cos(ang)), sn = Math.abs(Math.sin(ang)), hx = half * c + 7 * sn, hy = half * sn + 7 * c;
     if (!free(o.x - hx, o.y - hy, o.x + hx, o.y + hy)) continue;
-    g.save(); g.translate(o.x, o.y); g.rotate(ang); write(name, 0, 0, '#cbd5e1', fs - 1); g.restore(); if (++count >= 28) break;
+    g.save(); g.translate(o.x, o.y); g.rotate(ang); write(o.name, 0, 0, '#cbd5e1', fs - 1); g.restore(); if (++count >= lim) break;
   }
 }
 /* big = 0 للخريطة الصغيرة، وللكبيرة = مقدار التكبير (1 = المدينة كلها) */
@@ -523,11 +533,39 @@ function drawPeers(g, w, h, X, Y, big) {
 }
 /* مقياس مرجعي (بكسل/متر) حتى تظهر الأسماء بنفس درجة التكبير على الهاتف والحاسوب */
 const MAPREF = 0.09;
+/* ---------- البحث في الخريطة: مناطق وأماكن ومحلات وشوارع ---------- */
+const arNorm = (t) => String(t || '').toLowerCase().replace(/[\u064B-\u0652\u0640]/g, '').replace(/[أإآ]/g, 'ا').replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي').replace(/[^0-9a-z\u0621-\u064A]+/g, ' ').trim();
+let searchIdx = null;
+function searchList() {
+  if (searchIdx) return searchIdx;
+  const out = [], seen = new Set(), add = (ar, en, x, z, icon, extra) => { if (!(ar || en) || !Number.isFinite(x)) return; const k = arNorm(ar || en) + '|' + Math.round(x / 150) + '|' + Math.round(z / 150); if (seen.has(k)) return; seen.add(k); out.push(Object.assign({ ar: ar || en, en: en || ar, x, z, icon, q: (arNorm(ar) + ' ' + arNorm(en)).trim() }, extra)); };
+  for (const a of AREAS) add(a.ar, a.en, a.x, a.z, '🏘️', { id: a.id });
+  for (const id in PLACES) add(PLACES[id].ar, PLACES[id].en, PLACES[id].x, PLACES[id].z + doorZ(id), '📍', { id, place: 1 });
+  for (const q of SCI) add(q.ar, q.en, q.door.x, q.door.z, '🔬', { id: q.sub, place: 1 });
+  for (const p of POIS) add(p.ar, p.en, p.x, p.z, POI_ICON[p.k] || '📍');
+  for (const t of STORES) add(t.ar, t.en, t.x, t.z, '🛒');
+  for (const l of W.labels) add(l.userData.name, '', l.position.x, l.position.z, '📍');
+  const st = new Map(); for (const e of EDGES) { if (!e.name || e.tunnel) continue; let a = st.get(e.name); if (!a) st.set(e.name, (a = [])); a.push(e); }
+  for (const [n, list] of st) {
+    const nm = META.names[n]; if (!nm) continue;
+    let cx = 0, cz = 0; for (const e of list) { cx += (e.a.x + e.b.x) / 2; cz += (e.a.z + e.b.z) / 2; } cx /= list.length; cz /= list.length;
+    const d = (e) => Math.hypot((e.a.x + e.b.x) / 2 - cx, (e.a.z + e.b.z) / 2 - cz), m = list.reduce((b, e) => (d(e) < d(b) ? e : b));
+    add(nm[0], nm[1], (m.a.x + m.b.x) / 2, (m.a.z + m.b.z) / 2, '🛣️', { street: 1 });
+  }
+  return (searchIdx = out);
+}
+function searchPlaces(text) {
+  const words = arNorm(text).split(' ').filter((w) => w && w !== 'شارع' && w !== 'منطقه' && w !== 'حي').map((w) => (w.length > 3 && w.startsWith('ال') ? w.slice(2) : w));
+  if (!words.length || words.join('').length < 2) return [];
+  const wantStreet = /شارع/.test(text), rank = (t) => (/^(جامع|مسجد)$/.test(words[0]) && t.q.includes('مسجد') ? -2 : t.q.split(' ').some((w) => w.replace(/^ال/, '').startsWith(words[0])) ? 0 : 2) + (wantStreet ? (t.street ? 0 : 1) : t.street ? 1 : 0);
+  const has = (t, w) => t.q.includes(w) || (w === 'جامع' && t.q.includes('مسجد')) || (w === 'مسجد' && t.q.includes('جامع '));
+  return searchList().filter((t) => words.every((w) => has(t, w))).sort((a, b) => rank(a) - rank(b) || a.q.length - b.q.length).slice(0, 8);
+}
 function openMap() {
   if (cur) return UI.toast(L('الخريطة تعمل في المدينة', 'The map works outdoors'));
   let off = () => {};
   UI.panel('🗺️ ' + L('خريطة عمّان', 'Amman map'), (el, close) => {
-    el.innerHTML = '<div class="mapbox"><canvas class="bigmap"></canvas><div class="mapcredit">© OpenStreetMap contributors</div><div class="mapctl"><button class="btn sm" data-zin aria-label="' + L('تكبير', 'Zoom in') + '">+</button><button class="btn sm" data-zout aria-label="' + L('تصغير', 'Zoom out') + '">−</button><button class="btn sm" data-me aria-label="' + L('مكاني', 'My location') + '">◎</button><button class="btn sm pri" data-shops style="font-size:13px;padding:6px 4px">' + L('المحلات', 'Shops') + '</button></div><div class="mapdest" data-dest></div></div><p class="hint maphint">' + L('قرّب بإصبعين أو بالأزرار، واسحب للتحريك، واضغط مكاناً ليصير وجهتك. 🟠 ناس بحاجة مساعدتك. 🛒 محلات بتشتري منها.', 'Pinch or use the buttons to zoom, drag to move, tap a spot to set your destination. 🟠 People who need help. 🛒 Shops you can buy from.') + '</p>';
+    el.innerHTML = '<div class="mapfind"><input type="search" data-find autocomplete="off" enterkeyhint="search" placeholder="' + L('ابحث: مكان أو شارع أو منطقة', 'Search: place, street or area') + '"><div class="mapres" data-res hidden></div></div><div class="mapbox"><canvas class="bigmap"></canvas><div class="mapcredit">© OpenStreetMap contributors</div><div class="mapctl"><button class="btn sm" data-zin aria-label="' + L('تكبير', 'Zoom in') + '">+</button><button class="btn sm" data-zout aria-label="' + L('تصغير', 'Zoom out') + '">−</button><button class="btn sm" data-me aria-label="' + L('مكاني', 'My location') + '">◎</button><button class="btn sm pri" data-shops style="font-size:13px;padding:6px 4px">' + L('المحلات', 'Shops') + '</button></div><div class="mapdest" data-dest></div></div><p class="hint maphint">' + L('قرّب بإصبعين أو بالأزرار، واسحب للتحريك، واضغط مكاناً ليصير وجهتك. 🟠 ناس بحاجة مساعدتك. 🛒 محلات بتشتري منها.', 'Pinch or use the buttons to zoom, drag to move, tap a spot to set your destination. 🟠 People who need help. 🛒 Shops you can buy from.') + '</p>';
     const box = el.querySelector('.mapbox'), cv = el.querySelector('canvas'), g = cv.getContext('2d');
     let w = box.clientWidth || 320, h = box.clientHeight || 320, pin = null, raf = 0;
     const v = makeView(w, h, BOUNDS);
@@ -547,16 +585,28 @@ function openMap() {
       let t = all.reduce((m, a) => (Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(m.x - p.x, m.z - p.z) ? a : m));
       /* عند التكبير يمكن اختيار أي نقطة على الشارع */
       if (Math.hypot(t.x - p.x, t.z - p.z) * v.s > 26) { const r = nearestRoad(p.x, p.z); t = { x: r.x, z: r.z, name: streetName(r.e) || L('النقطة المحددة', 'Dropped pin') }; }
+      choose(t);
+    };
+    const choose = (t) => {
       pin = t; redraw();
       const bar = el.querySelector('[data-dest]');
       bar.innerHTML = '<b>' + esc(t.name) + '</b><button class="btn pri" data-f>⚡ ' + L('انقلني فوراً', 'Go now') + '</button><button class="btn" data-g>🧭 ' + L('دلّني بالأسهم', 'Show the way') + '</button>';
       bar.querySelector('[data-g]').onclick = () => { dest.set = t; routeT = 0; close(); };
-      bar.querySelector('[data-f]').onclick = () => { close(); stopAuto(); dest.set = null; if (t.place) teleport(t.x, t.z + 2); else goTo(t.x + (t.id ? 10 : 0), t.z + (t.id ? 10 : 0)); };
+      bar.querySelector('[data-f]').onclick = () => { close(); stopAuto(); dest.set = null; if (t.place) teleport(t.x, t.z + 2); else if (t.street) goTo(t.x, t.z); else goTo(t.x + (t.id ? 10 : 0), t.z + (t.id ? 10 : 0)); };
     };
+    const find = el.querySelector('[data-find]'), res = el.querySelector('[data-res]');
+    const show = () => {
+      const list = searchPlaces(find.value); res.hidden = !find.value.trim();
+      res.innerHTML = list.length ? list.map((t, i) => '<button data-i="' + i + '"><span>' + t.icon + '</span><b>' + esc(L(t.ar, t.en)) + '</b><small>' + Math.round(Math.hypot(t.x - player.pos.x, t.z - player.pos.z) / 100) / 10 + ' ' + L('كم', 'km') + '</small></button>').join('') : '<p>' + L('ما لقيت هالاسم. جرّب كلمة منه.', 'Nothing found. Try part of the name.') + '</p>';
+      res.querySelectorAll('[data-i]').forEach((b) => (b.onclick = () => { const t = list[+b.dataset.i]; res.hidden = true; find.blur(); v.s = Math.max(v.s, 0.35); v.cx = t.x; v.cz = t.z; clampView(v); choose(Object.assign({}, t, { name: L(t.ar, t.en) })); }));
+    };
+    find.oninput = show; find.onfocus = () => { if (find.value.trim()) show(); };
+    find.onkeydown = (e) => { e.stopPropagation(); if (e.key === 'Enter') { const b = res.querySelector('[data-i]'); if (b) b.click(); } };
+    find.onkeyup = (e) => e.stopPropagation();
     gestures(cv, (e) => { const r = cv.getBoundingClientRect(); return { x: (e.clientX - r.left) * w / r.width, y: (e.clientY - r.top) * h / r.height }; }, { pan: (dx, dy) => { panBy(v, dx, dy); redraw(); }, zoom, tap: pick });
     const me = () => { v.s = Math.max(v.s, 0.4); v.cx = player.pos.x; v.cz = player.pos.z; clampView(v); redraw(); };
     el.querySelector('[data-zin]').onclick = () => zoom(1.7); el.querySelector('[data-zout]').onclick = () => zoom(1 / 1.7); el.querySelector('[data-me]').onclick = me; el.querySelector('[data-shops]').onclick = () => { close(); market.openList(); };
-    const key = (e) => { if (e.key === '+' || e.key === '=') zoom(1.4); else if (e.key === '-' || e.key === '_') zoom(1 / 1.4); else if (e.key.startsWith('Arrow')) { panBy(v, e.key === 'ArrowLeft' ? 80 : e.key === 'ArrowRight' ? -80 : 0, e.key === 'ArrowUp' ? 80 : e.key === 'ArrowDown' ? -80 : 0); redraw(); } };
+    const key = (e) => { if (e.target && e.target.tagName === 'INPUT') return; if (e.key === '+' || e.key === '=') zoom(1.4); else if (e.key === '-' || e.key === '_') zoom(1 / 1.4); else if (e.key.startsWith('Arrow')) { panBy(v, e.key === 'ArrowLeft' ? 80 : e.key === 'ArrowRight' ? -80 : 0, e.key === 'ArrowUp' ? 80 : e.key === 'ArrowDown' ? -80 : 0); redraw(); } };
     const turn = () => { size(); redraw(); };
     addEventListener('keydown', key); addEventListener('resize', turn);
     off = () => { removeEventListener('keydown', key); removeEventListener('resize', turn); if (raf) cancelAnimationFrame(raf); };
@@ -696,7 +746,25 @@ const net = { race: null, ch: null, remotes: {}, board: {} };
 const myName = () => nick(S.char, parseInt(NET.me.slice(-3), 36) || 7);
 const ride = createRide({ NET, player, look, L, UI, prepare: () => { if (cur) exitLab(); stopFlight(); auto = null; leaveAll(); }, place: (x, z) => { W.warm(x, z); const r = nearestRoad(x, z), on = roadDist(x, z) > 12; player.pos.set(on ? r.x : x, 0, on ? r.z : z); player.pos.y = groundY(player.pos.x, player.pos.z) + 0.3; collide(player.pos, 1); player.model.position.copy(player.pos); } });
 const Voice = createVoice({ NET, L, toast: (t) => UI.toast(t), changed: () => { micHud(); if (multiDraw) multiDraw(); } });
-NET.info = () => ({ name: myName(), char: S.char, coat: S.coat, car: S.car, paint: S.paint, team: net.team || 'r', vc: NET.host ? Voice.room : undefined });
+NET.info = () => ({ name: myName(), char: S.char, coat: S.coat, car: S.car, paint: S.paint, team: net.team || 'r', vc: NET.host ? Voice.room : undefined, w: NET.host ? { d: +dayT.toFixed(4), x: forced || weather, s: S.season, g: +gameT.toFixed(2) } : undefined });
+const WX = ['clear', 'cloudy', 'rain', 'snow', 'fog', 'dust'];
+function netWorld(w) {
+  if (!w) return; const d = +w.d; if (!(d >= 0 && d < 1)) return;
+  netW = { d, x: WX.includes(w.x) ? w.x : 'clear' }; sigOff = (+w.g || 0) - gameT;
+  if (['summer', 'winter', 'spring', 'autumn'].includes(w.s) && w.s !== S.season) { if (ownSeason === null) ownSeason = S.season; S.season = w.s; }
+}
+function netLeaveWorld() { netW = null; sigOff = 0; trAt = -1e9; if (ownSeason !== null) { S.season = ownSeason; ownSeason = null; } setNetClient(false); }
+/* كل إطار: من يقود العالم؟ صاحب الغرفة يرسل، والباقي يعرضون ما يصلهم */
+function netFrame() {
+  const now = performance.now();
+  if (!NET.room || NET.host) { if (netW || trAt > 0) netLeaveWorld(); }
+  else if (now - trAt > 6000) setNetClient(false);
+  const ids = NET.room && NET.host ? Object.keys(NET.peers) : [];
+  if (!ids.length) return setAnchors([]);
+  const me = cur ? player.back : player.pos;
+  setAnchors([NET.me].concat(ids).sort().map((id) => (id === NET.me ? me : NET.peers[id])).filter((q) => q && q.x !== undefined && !q.lab && !q.fly).map((q) => ({ x: q.x, z: q.z })));
+  if (!cur && now - trSent >= Math.max(250, (ids.length + 1) * 70)) { trSent = now; NET.send('tr', Object.assign({ ts: Math.round(now) }, netSnapshot())); }
+}
 function micHud() { const b = $('#mic'); b.hidden = !(NET.room && Voice.room); b.classList.toggle('on', Voice.on); b.textContent = Voice.on ? L('المايك شغال', 'Mic on') : L('شغّل المايك', 'Mic off'); }
 $('#mic').onclick = () => Voice.toggle();
 const MSG = { hi: ['👋 مرحباً', '👋 Hello'], come: ['📍 تعالوا إليّ', '📍 Come to me'], lab: ['🧪 إلى المختبر', '🧪 To the lab'], nice: ['👏 أحسنت', '👏 Well done'], wait: ['✋ انتظروني', '✋ Wait for me'], go: ['🏁 هيا ننطلق', "🏁 Let's go"] };
@@ -705,6 +773,9 @@ NET.on = (m, p) => {
   if (m.t === 'status' || m.t === 'hostnow') return refreshMulti();
   if (m.t === 'claimed') { Voice.setRoom(true); teamHud(); return refreshMulti(); }
   if (!p) return;
+  if (m.t === 'tr') { if (!NET.host && m.from === NET.hostId) { const now = performance.now(); trAt = now; setNetClient(true); netApply(m, now); } return; }
+  if (m.t === 'take') { if (NET.host) netRemove(m.id | 0); return; }
+  if (m.t === 'hello' && m.from === NET.hostId && !NET.host) netWorld(m.w);
   if (m.t === 'rtc') return Voice.signal(m);
   if (m.t === 'micoff' && m.from === NET.hostId) { if (Voice.on) { Voice.off(); UI.toast(L('المضيف أطفأ المايكات', 'The host turned microphones off')); } return; }
   if (m.t === 'hello' && m.host && typeof m.vc === 'boolean') Voice.setRoom(m.vc);
@@ -755,7 +826,7 @@ function sendPos() {
   const now = performance.now(), p = cur ? player.back : player.pos, y = player.inCar ? player.car.position.y : p.y, h = flying() ? flyYaw() : player.inCar ? player.carH : player.h;
   const moving = !sent || Math.hypot(p.x - sent.x, p.z - sent.z) > 0.04 || Math.abs(y - sent.y) > 0.04 || Math.abs(h - sent.h) > 0.02;
   const ids = Object.keys(NET.peers), movers = 1 + ids.filter((id) => NET.peers[id].mv && !NET.peers[id].r).length;
-  const every = sendEvery({ riding: ride.on, moving, movers, players: ids.length + 1 });
+  const every = sendEvery({ riding: ride.on, moving, movers: movers + (ids.length ? 1 : 0), players: ids.length + 1 });
   if (now - sentAt < every - 8 && sentRide === ride.driver) return;
   sentAt = now; sent = { x: p.x, y, z: p.z, h }; sentRide = ride.driver;
   NET.send('pos', { ts: Math.round(now), x: +p.x.toFixed(2), y: +y.toFixed(2), z: +p.z.toFixed(2), h: +h.toFixed(2), mv: moving ? 1 : 0, c: player.inCar ? 1 : 0, l: cur ? cur.id : 0, f: flying() ? 1 : 0, v: player.inCar && player.veh ? player.veh.type : '', k: player.inCar && player.veh ? player.veh.color : 0, r: ride.driver, rt: ride.since });
@@ -945,7 +1016,7 @@ function step(dt) {
   if (cur) { for (const f of cur.anim) f(gameT, dt); }
   else { updateVehicles(dt); law.update(dt, !!auto); updateNpcs(dt); updateHelpers(dt); updateCrowd(dt); updatePickups(dt); updateRace(); delivery.update(); jobs.update(dt); updateRoute(dt); if (W.portals.sea) W.portals.sea.material.opacity = 0.4 + Math.sin(gameT * 3) * 0.12; cullT -= dt; if (cullT < 0) { cullT = 0.07; cull(); } }
   if (!cur) { cullStores(player.pos); updateBrt(dt, player.pos); }
-  updateSky(dt); updateRemotes(dt); sendPos(); updateHud(dt);
+  updateSky(dt); updateRemotes(dt); sendPos(); netFrame(); updateHud(dt);
   if (lights) lights.update(dt, night, !!cur);
   streetLife(dt);
   ambience(cur ? 0.15 : player.inCar ? 0.7 : 0.45, cur ? 0 : rainK);
@@ -969,7 +1040,7 @@ function loop(now) {
 }
 
 /* ---------- الإقلاع ---------- */
-const law = createLaw({ player, S, save, UI, L, W, POIS, signalGreen, gameT: () => gameT, sfx, busy: () => !!cur || ride.on || flying(), goTo: (x, z) => goTo(x, z), repair: () => { repairOwn(); if (player.veh) repairCar(player.veh.m); }, stop: () => { stopAuto(); if (player.inCar) { player.veh.vx = player.veh.vz = player.veh.w = 0; player.carV = 0; } } });
+const law = createLaw({ player, S, save, UI, L, W, POIS, signalGreen, gameT: () => gameT + sigOff, sfx, busy: () => !!cur || ride.on || flying(), goTo: (x, z) => goTo(x, z), repair: () => { repairOwn(); if (player.veh) repairCar(player.veh.m); }, stop: () => { stopAuto(); if (player.inCar) { player.veh.vx = player.veh.vz = player.veh.w = 0; player.carV = 0; } } });
 $('#obj b').onclick = () => $('#obj').classList.toggle('min');
 $('#obj').addEventListener('click', (e) => { if (e.target.closest('#bAuto,#bGo,#bFree')) $('#obj').classList.add('min'); });
 const market = createMarket({ pos: () => (cur ? player.back : player.pos), redress: () => { setModel(); player.model.visible = !player.inCar; }, guide: (d) => { if (cur) exitLab(); dest.set = d; routeT = 0; UI.toast(L('اتبع الأسهم إلى ', 'Follow the arrows to ') + d.name); } });

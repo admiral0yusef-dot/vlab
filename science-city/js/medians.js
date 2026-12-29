@@ -3,10 +3,10 @@
 const YEL = [0.93, 0.74, 0.16], BLK = [0.13, 0.13, 0.14], PAVE = [0.8, 0.76, 0.68], GRASS = [0.3, 0.5, 0.2], CONC = [0.72, 0.72, 0.7];
 const MAX_GAP = 13;
 
-export function createMedians({ edgesNear, terrainH, roundAt }) {
+export function createMedians({ edgesNear, terrainH, roundAt, surfY }) {
   const dirOf = (e) => [(e.b.x - e.a.x) / e.len, (e.b.z - e.a.z) / e.len];
   const lerpY = (e, t) => e.a.y + (e.b.y - e.a.y) * t;
-  const hAt = (e, s, x, z) => { const h = terrainH(x, z); return e.el ? Math.max(h, lerpY(e, s / e.len)) : h; };
+  const hAt = (e, s, x, z) => { const h = terrainH(x, z); return surfY(x, z, e.el ? Math.max(h, lerpY(e, s / e.len)) : h, e); };
   const proj = (x, z, e) => { const dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, t = Math.max(0, Math.min(1, ((x - e.a.x) * dx + (z - e.a.z) * dz) / (dx * dx + dz * dz || 1))); const px = e.a.x + dx * t, pz = e.a.z + dz * t; return { t, x: px, z: pz, d: Math.hypot(x - px, z - pz) }; };
   const twoWay = (e) => !e.one && !e.ring && e.c <= 2 && e.w >= 8;
 
@@ -28,6 +28,8 @@ export function createMedians({ edgesNear, terrainH, roundAt }) {
   }
   /* هل يقطع هذه النقطةَ شارعٌ آخر؟ (فتحة في الجزيرة) */
   function crossed(x, z, e, other, half) {
+    const t = ((x - e.a.x) * (e.b.x - e.a.x) + (z - e.a.z) * (e.b.z - e.a.z)) / (e.len * e.len), own = e.el ? Math.max(terrainH(x, z), lerpY(e, t)) : terrainH(x, z);
+    if (surfY(x, z, own, e) - own > 0.25) return true; /* التحام مع مسار آخر: لا جزيرة داخله */
     for (const q of edgesNear(x, z, 16)) {
       if (q === e || q === other || !!q.el !== !!e.el || q.c > 5) continue;
       const [ux, uz] = dirOf(q), [dx, dz] = dirOf(e); if (Math.abs(ux * dx + uz * dz) > 0.9) continue;

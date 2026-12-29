@@ -84,7 +84,21 @@ export function roadDist(x, z) { let m = 40; const i = Math.floor(x / IC), j = M
   }
 }
 /* كل جسور عمّان تبقى مرفوعة كما هي في الواقع */
+/* لا قطعة مرتفعة بميل حاد (كأنها درج): تُرفع العقدة الأدنى حتى ينزل المسار بميل 20٪ على أكثر */
+{ const lift = (n) => n.off > 0.3 ? n.y - terrainH(n.x, n.z) : 0, H = new Map();
+  let q = []; for (const e of EDGES) for (const n of [e.a, e.b]) if (!H.has(n)) { H.set(n, lift(n)); if (n.off > 0.3) q.push(n); }
+  for (let it = 0; q.length && it < 40; it++) { const nx = []; for (const n of q) for (const e of n.e) { if (e.tunnel) continue; const m = e.a === n ? e.b : e.a, need = H.get(n) - 0.2 * e.len; if (need > 0.3 && need > (H.get(m) || 0) + 0.01) { H.set(m, need); m.off = need; m.y = terrainH(m.x, m.z) + need; nx.push(m); } } q = nx; }
+}
 for (const e of EDGES) { e.el = e.a.off > 0.3 || e.b.off > 0.3; if (!e.el) e.bridge = false; }
+/* تداخل المسارات المتوازية: عروض شوارع اللعبة أوسع من الواقع فيتراكب مساران على ارتفاعين مختلفين ويقطع أحدهما الآخر.
+   يضيق عرضهما (لا يقل عن 5 م) حتى لا يتراكبا. */
+{ const overlaps = (cb) => { for (const e of EDGES) { if (e.tunnel || e.len < 1) continue; const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len;
+      for (let s = 0.5; s < e.len; s += 3) { const x = e.a.x + dx * s, z = e.a.z + dz * s;
+        for (const f of edgesNear(x, z, 14)) { if (f === e || f.tunnel || f.len < 1 || !(e.el || f.el)) continue; const fx = (f.b.x - f.a.x) / f.len, fz = (f.b.z - f.a.z) / f.len; if (Math.abs(dx * fx + dz * fz) < 0.85) continue;
+          const t = (x - f.a.x) * fx + (z - f.a.z) * fz; if (t < 0 || t > f.len) continue; const d = Math.hypot(x - f.a.x - fx * t, z - f.a.z - fz * t); if (d > (e.w + f.w) / 2 - 0.3) continue;
+          const dy = edgeY(e, s / e.len) - edgeY(f, t / f.len); if (dy > 0.35 && dy < 3.6) cb(e, f, d, dy, t / f.len); } } } };
+  overlaps((e, f, d) => { if (d > 4.8) { const m = Math.max(5, d - 0.2); e.w = Math.min(e.w, m); f.w = Math.min(f.w, m); } });
+}
 /* دواوير حقيقية: أي شارع يمرّ من نص جزيرة دوار يُقصّ عند محيطها، ويُبنى حولها مسار دائري بعكس عقارب الساعة */
 { const gone = new Set(), added = [];
   const node = (x, z) => { const n = { i: NODES.length, x, z, off: 0, y: terrainH(x, z), e: [], ring: true }; NODES.push(n); return n; };
@@ -117,11 +131,44 @@ for (const e of EDGES) { e.el = e.a.off > 0.3 || e.b.off > 0.3; if (!e.el) e.bri
   }
 }
 export function edgeY(e, t) { const h = terrainH(lerp(e.a.x, e.b.x, t), lerp(e.a.z, e.b.z, t)); return e.el ? Math.max(h, lerp(e.a.y, e.b.y, t)) : h; }
+/* توحيد سطح الأسفلت: حين يتراكب مساران (منزل جسر أو التحام) بفارق ارتفاع صغير يُرفع الأسفل تدريجياً إلى الأعلى
+   فيصيران سطحاً واحداً بدل جسر يخترق جسراً. الجسور العالية (3 م فأكثر) لا تتأثر */
+const sfc = new Map(), SF_C = 16, SF_R = 24;
+function elNear(x, z) {
+  const i = Math.floor(x / SF_C), j = Math.floor(z / SF_C), k = i * 100000 + j;
+  let l = sfc.get(k);
+  if (!l) { l = [...edgesNear((i + 0.5) * SF_C, (j + 0.5) * SF_C, SF_R + SF_C * 0.75)].filter((f) => f.el && !f.tunnel && f.len > 0.3); sfc.set(k, l); }
+  return l;
+}
+export function surfY(x, z, own, self) {
+  const L = elNear(x, z); if (!L.length) return own;
+  let y = own;
+  for (let it = 0; it < 2; it++) {
+    let ny = y;
+    for (const f of L) {
+      if (f === self) continue;
+      const fx = f.b.x - f.a.x, fz = f.b.z - f.a.z, tt = ((x - f.a.x) * fx + (z - f.a.z) * fz) / (fx * fx + fz * fz), t = clamp(tt, 0, 1);
+      const d = Math.hypot(x - f.a.x - fx * t, z - f.a.z - fz * t); if (d > f.w / 2 + 10.5) continue;
+      const q = lerp(f.a.y, f.b.y, t); if (q - y <= 0.02 || q - y >= 3) continue;
+      if (self && (tt <= 0 || tt >= 1) && d < 0.01) { const nd = tt <= 0 ? f.a : f.b; if (nd === self.a || nd === self.b) continue; }
+      const dy = q - y, v0 = 1 - (d - f.w / 2 - 0.3) / (dy / 0.3 + 0.1); if (v0 <= 0) continue;
+      const v = y + dy * Math.min(1, v0) * clamp((3 - dy) / 0.4, 0, 1);
+      if (v > ny) ny = v;
+    }
+    ny = Math.min(ny, own + 3);
+    if (ny - y < 0.005) break;
+    y = ny;
+  }
+  return y;
+}
 /* ارتفاع الأرض مع الجسور. yRef يمنع القفز إلى جسر من تحته */
 export function groundY(x, z, yRef) {
   let y = terrainH(x, z); const h = y, l = idx.get(ik(Math.floor(x / IC), Math.floor(z / IC)));
-  if (l) for (const e of l) if (e.el && segD(x, z, e) < e.w / 2 + 0.8) { const q = lerp(e.a.y, e.b.y, sT); if (q > y && (yRef === undefined ? q - h < 2 : q < yRef + 1.6)) y = q; }
-  return y;
+  if (yRef === undefined) { if (l) for (const e of l) if (e.el && segD(x, z, e) < e.w / 2 + 0.8) { const q = lerp(e.a.y, e.b.y, sT); if (q > y && q - h < 2) y = q; } return surfY(x, z, y); }
+  /* الطبقة تُختار بارتفاعها الموحد، حتى لا يصعد الواقف درجة بعد درجة إلى مسار أعلى */
+  let top = surfY(x, z, h);
+  if (l) for (const e of l) if (e.el && segD(x, z, e) < e.w / 2 + 0.8) { const q = lerp(e.a.y, e.b.y, sT); if (q > y && q < yRef + 1.6) { const c = surfY(x, z, q); if (c > top && c < yRef + 0.6) top = c; } }
+  return top;
 }
 /* سطح الإسفلت كما هو مرسوم (الشريط كل 7 م تقريباً ودوائر التقاطعات): عليه تقف العجلات */
 export function roadY(x, z, yRef) {
@@ -448,14 +495,14 @@ export function buildWorld(scene, quality) {
     for (const e of EDGES) if (e.c <= 3 && !e.tunnel && R() < e.len / (low ? 60 : 32)) { const t = R(), x = lerp(e.a.x, e.b.x, t), z = lerp(e.a.z, e.b.z, t); P.push(x, edgeY(e, t) + 5.5, z); C.push(1, 0.68, 0.3); }
     W.lights = { P, C };
   }
-  const medians = createMedians({ edgesNear, terrainH, roundAt });
+  const medians = createMedians({ edgesNear, terrainH, roundAt, surfY });
   /* تفاصيل قريبة: شوارع وأرصفة ومحال وأشجار وسيارات مركونة */
   function detail(t) {
     const g = new THREE.Group(), R = rng(t.j * 131 + t.i * 17 + 3), road = Builder(), walk = Builder(), mark = Builder(), roof = Builder(), shop = Builder(), door = Builder(), step = Builder(), tank = [], sol = [], pine = [], leaf = [], palm = [], cyp = [], pole = [], head = [], car = [];
     const tileTypes = ['sedan', weigh(PT, R()), weigh(PT, R()), weigh(PT, R())];
     const strip = (B, e, off, wid, lift, c, tile, dash, t0, t1, cuts) => {
-      const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len, a0 = t0 || 0, a1 = t1 === undefined ? e.len : t1; if (a1 - a0 < 0.6) return; const n = Math.max(1, Math.ceil((a1 - a0) / (dash ? 3 : 7))), m = cuts || 1;
-      const pt = (s, q) => { const x = e.a.x + dx * s - dz * q, z = e.a.z + dz * s + dx * q, h = terrainH(x, z); return [x, (e.el ? Math.max(h, lerp(e.a.y, e.b.y, s / e.len)) : h) + lift, z]; };
+      const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len, a0 = t0 || 0, a1 = t1 === undefined ? e.len : t1; if (a1 - a0 < 0.6) return; const nb = e.el || elNear(e.a.x + dx * e.len / 2, e.a.z + dz * e.len / 2).length > 0, n = Math.max(1, Math.ceil((a1 - a0) / (dash ? 3 : nb ? 3 : 7))), m = nb && wid > 3 ? Math.max(2, cuts || 1) : cuts || 1;
+      const pt = (s, q) => { const x = e.a.x + dx * s - dz * q, z = e.a.z + dz * s + dx * q, h = terrainH(x, z); return [x, surfY(x, z, e.el ? Math.max(h, lerp(e.a.y, e.b.y, s / e.len)) : h, e) + lift, z]; };
       for (let i = 0; i < n; i++) { if (dash && i % 3) continue; const s0 = a0 + (a1 - a0) * i / n, s1 = a0 + (a1 - a0) * (i + 1) / n; for (let k = 0; k < m; k++) { const q0 = off - wid / 2 + wid * k / m, q1 = off - wid / 2 + wid * (k + 1) / m, A = pt(s0, q1), D = pt(s1, q1), E = pt(s1, q0), F = pt(s0, q0), _ = 0; void _; B.quadT(A, D, E, F, tile, c); } }
     };
     dk = new THREE.Group(); g.add(dk);
@@ -479,7 +526,7 @@ export function buildWorld(scene, quality) {
     }
     mergeStatic(dk, new Set());
     for (const e of t.p) strip(walk, e, 0, e.w, e.c === 7 ? 0.35 : 0.22, e.c === 7 ? [0.8, 0.74, 0.62] : [0.92, 0.88, 0.8], 4);
-    for (const n of t.n) { let w = 0, c = 5; for (const e of n.e) { if (e.w > w) w = e.w; if (e.c < c) c = e.c; } road.fan(n.x, (n.off > 0.3 ? n.y : terrainH(n.x, n.z)) + 0.245 + (5 - c) * 0.022, n.z, w / 2, w > 8 ? 12 : 9, 9, [0.4, 0.42, 0.45]); }
+    for (const n of t.n) { let w = 0, c = 5; for (const e of n.e) { if (e.w > w) w = e.w; if (e.c < c) c = e.c; } road.fan(n.x, surfY(n.x, n.z, n.off > 0.3 ? n.y : terrainH(n.x, n.z)) + 0.245 + (5 - c) * 0.022, n.z, w / 2, w > 8 ? 12 : 9, 9, [0.4, 0.42, 0.45]); }
     /* هوية الحي: محال وبلكونات وأثاث شارع */
     const idn = identity.build(t, (v, sc, rot) => leaf.push([v[0], v[1] + 3 * sc, v[2], rot, sc])); g.add(idn.group);
     for (const b of t.b) {
@@ -565,25 +612,38 @@ export function buildWorld(scene, quality) {
   surf(deckM, 'wall');
   let dk = null;
   /* لا حاجز يقطع شارعاً أرضياً يمر تحت المنحدر بارتفاع قليل */
-  const roadUnder = (x, z, py) => { const l = idx.get(ik(Math.floor(x / IC), Math.floor(z / IC))); return !!l && l.some((r) => !r.el && !r.tunnel && segD(x, z, r) < r.w / 2 && py - terrainH(x, z) < 3.6); };
+  const roadUnder = (x, z, py, self) => [...edgesNear(x, z, 14)].some((r) => { if (r === self || r.tunnel || segD(x, z, r) >= r.w / 2 + 0.2) return false; const d = py - surfY(x, z, edgeY(r, sT), r); return d > -2.5 && d < (r.el ? 2.5 : 3.6); });
+  /* يطابق جسم الجسر وحواجزه مع السطح الموحد */
+  function lift(c, e) {
+    c.geometry.applyMatrix4(c.matrix); c.position.set(0, 0, 0); c.rotation.set(0, 0, 0); c.scale.set(1, 1, 1); c.updateMatrix();
+    const p = c.geometry.attributes.position, ex = e.b.x - e.a.x, ez = e.b.z - e.a.z, ll = ex * ex + ez * ez; let moved = false; const memo = new Map();
+    for (let i = 0; i < p.count; i++) {
+      const x = p.getX(i), z = p.getZ(i), t = clamp(((x - e.a.x) * ex + (z - e.a.z) * ez) / ll, 0, 1), key = x.toFixed(2) + ',' + z.toFixed(2);
+      let d = memo.get(key); if (d === undefined) { const base = edgeY(e, t); memo.set(key, d = surfY(x, z, base, e) - base); }
+      if (d > 0.01) { p.setY(i, p.getY(i) + d); moved = true; }
+    }
+    if (moved) { c.geometry.computeVertexNormals(); c.geometry.computeBoundingSphere(); c.geometry.computeBoundingBox(); }
+  }
   function deck(e) {
     const ang = Math.atan2(e.b.x - e.a.x, e.b.z - e.a.z), dy = e.b.y - e.a.y, L3 = Math.hypot(e.len, dy), tilt = -Math.atan2(dy, e.len), q = new THREE.Group(); q.position.set((e.a.x + e.b.x) / 2, (e.a.y + e.b.y) / 2, (e.a.z + e.b.z) / 2); q.rotation.order = 'YXZ'; q.rotation.y = ang; q.rotation.x = tilt;
-    box(e.w + 0.6, 0.45, L3, deckM, 0, -0.1, 0, q); for (const s of [-0.32, 0.32]) box(0.7, 0.7, L3, deckM, s * e.w, -0.65, 0, q);
+    const ls = Math.max(1, Math.ceil(L3 / 3)), slab = (w, h, x, y, ws) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, L3, ws, 1, ls), deckM); m.position.set(x, y, 0); q.add(m); };
+    slab(e.w + 0.6, 0.45, 0, -0.1, 3); for (const s of [-0.32, 0.32]) slab(0.7, 0.7, s * e.w, -0.65, 1);
     /* الحاجز: قاعدة خرسانية ثم درابزين معدني بأعمدة، ويُفتح حيث يلتحم مسار آخر */
     const ux = (e.b.x - e.a.x) / e.len, uz = (e.b.z - e.a.z) / e.len, n = Math.max(1, Math.round(L3 / 2.4)), piece = L3 / n;
     for (const s of [-1, 1]) for (let i = 0; i < n; i++) {
-      const f = (i + 0.5) / n, off = s * (e.w / 2 + 0.2), px = lerp(e.a.x, e.b.x, f) + uz * off, pz = lerp(e.a.z, e.b.z, f) - ux * off, py = lerp(e.a.y, e.b.y, f);
-      if (py - terrainH(px, pz) < 0.8 || deckUnder(px, pz, py, -0.15, e) || roadUnder(px, pz, py)) continue;
+      const f = (i + 0.5) / n, off = s * (e.w / 2 + 0.2), px = lerp(e.a.x, e.b.x, f) + uz * off, pz = lerp(e.a.z, e.b.z, f) - ux * off, py = surfY(px, pz, lerp(e.a.y, e.b.y, f), e);
+      const hx = ux * piece * 0.55, hz = uz * piece * 0.55;
+      if (py - terrainH(px, pz) < 0.8 || roadUnder(px, pz, py, e) || roadUnder(px - hx, pz - hz, py, e) || roadUnder(px + hx, pz + hz, py, e)) continue;
       const lz = (f - 0.5) * L3; box(0.34, 0.6, piece + 0.02, deckM, off, 0.4, lz, q); box(0.1, 0.12, piece + 0.02, railM, off, 1.14, lz, q); box(0.07, 0.07, piece + 0.02, railM, off, 0.9, lz, q); box(0.1, 0.5, 0.1, railM, off, 0.92, lz - piece / 2 + 0.05, q);
     }
-    mergeStatic(q, new Set()); q.updateMatrix(); while (q.children.length) { const c = q.children[0]; c.applyMatrix4(q.matrix); dk.add(c); }
+    mergeStatic(q, new Set()); q.updateMatrix(); while (q.children.length) { const c = q.children[0]; c.applyMatrix4(q.matrix); c.updateMatrix(); lift(c, e); dk.add(c); }
     if (e.bridge && !e.cable && e.len > 8) for (let s = 6; s < e.len - 3; s += 16) {
       const x = lerp(e.a.x, e.b.x, s / e.len), z = lerp(e.a.z, e.b.z, s / e.len), y = lerp(e.a.y, e.b.y, s / e.len), h = y - terrainH(x, z); if (h < 2.4 || onRoadBelow(x, z, y)) continue;
       cyl(Math.min(1.1, e.w * 0.14), Math.min(1.3, e.w * 0.17), h - 1, deckM, x, y - h / 2 - 0.9, z, dk, 14); box(e.w * 0.9, 0.55, 1.5, deckM, x, y - 1.15, z, dk).rotation.y = ang; addPillar(x, z, Math.min(1.2, e.w * 0.16), y - 2);
     }
   }
   const once = new Set(); const addPillar = (x, z, r, top_) => { const k = (x * 2 | 0) + ',' + (z * 2 | 0); if (!once.has(k)) { once.add(k); gridAdd({ x, z, r, top: top_ }, r + 2.2); } };
-  const onRoadBelow = (x, z, y) => { const l = idx.get(ik(Math.floor(x / IC), Math.floor(z / IC))); return !!l && l.some((e) => !e.el && segD(x, z, e) < e.w / 2 + 0.6 && terrainH(x, z) < y - 2); };
+  const onRoadBelow = (x, z, y) => { const l = idx.get(ik(Math.floor(x / IC), Math.floor(z / IC))); return [...edgesNear(x, z, 14)].some((e) => { if (e.tunnel || segD(x, z, e) >= e.w / 2 + 1.4) return false; return edgeY(e, sT) < y - 1.5; }); };
   const drop = (g, kind) => { scene.remove(g); g.traverse((m) => { if (m.isInstancedMesh) m.dispose(); if (m.geometry && !own.has(m.geometry)) m.geometry.dispose(); if (m.userData && m.userData.tx) { m.material.map.dispose(); m.material.dispose(); } }); void kind; };
 
   /* بناء تدريجي حول اللاعب: قطعة في كل مرة حتى لا تتقطع الحركة */

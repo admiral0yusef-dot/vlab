@@ -1,12 +1,13 @@
 /* المركبات: حركة السير، فيزياء الصدمات، أخذ أي سيارة والنزول منها، ردّة فعل السائقين،
    شرطة السير، المشاة، أغراض الرصيف التي تتكسر، والجزيئات. لا دهس ولا أسلحة: المشاة يبتعدون دائماً. */
 import { THREE, S, save, L, clamp, lerp, angLerp, rng, labelSprite } from './core.js';
-import { terrainH, groundY, roadY, edgeY, edgesNear, nearestRoad, roadDist, collide, signalGreen, obstacles, takeParked, shake, smash, animateShakes, BOUNDS, roundAt, deckUnder, deckNear } from './world.js';
+import { terrainH, groundY, roadY, edgeY, edgesNear, nearestRoad, roadDist, collide, signalGreen, obstacles, takeParked, shake, smash, animateShakes, BOUNDS, roundAt, deckUnder, deckNear, surfY } from './world.js';
 import { makeCar, setDriver, openDoor, dentCar, repairCar, ownLights, spec, GB, bodyMat, setCarNight, setCarQuality, setDetail, useHi } from './cars.js';
 import { makePerson, drive, preload } from './people.js';
 import { area, geo } from './data.js';
 import { sfx, voice, line, speak, impact, scrape, siren, engine, skid, carHorn } from './audio.js';
 import { UI } from './ui.js';
+import { pushSnap, samplePeer } from './sync.js';
 
 const R = rng(99);
 const fwd = (a) => [Math.sin(a), Math.cos(a)], lft = (a) => [Math.cos(a), -Math.sin(a)];
@@ -156,7 +157,7 @@ function hitGhost(v, g) {
 }
 /* المركبات الساكنة المتداخلة (مركونة أو استُدعيت فوق غيرها) تنفصل بهدوء */
 function separate(me) {
-  const near = vehicles.filter((v) => v.state !== 'ai' && v.state !== 'held' && !v.out && Math.abs(v.x - me.x) < 60 && Math.abs(v.z - me.z) < 60);
+  const near = vehicles.filter((v) => v.state !== 'ai' && v.state !== 'net' && v.state !== 'held' && !v.out && Math.abs(v.x - me.x) < 60 && Math.abs(v.z - me.z) < 60);
   for (let i = 0; i < near.length; i++) for (let j = i + 1; j < near.length; j++) {
     const a = near[i], b = near[j], pen = overlap(a, b); if (pen <= 0.03) continue;
     let dx = a.x - b.x, dz = a.z - b.z, d = Math.hypot(dx, dz); if (d < 0.05) { dx = Math.cos(a.yaw); dz = -Math.sin(a.yaw); d = 1; }
@@ -277,7 +278,7 @@ const lane = (c) => (c.e.one ? (c.e.w > 8.5 ? (c.lane || 1) * c.e.w * 0.18 : 0) 
 function placeAgent(c, near, clear, rmin = 45, rmax = 260) {
   for (let i = 0; i < 40; i++) { const e = nearEdges(near)[R() * nearList.length | 0]; if (!e) break; const t = R(); const x = lerp(e.a.x, e.b.x, t), z = lerp(e.a.z, e.b.z, t), d = Math.hypot(x - near.x, z - near.z); if (i < 39 && (d > rmax || d < rmin || (clear && vehicles.some((o) => Math.hypot(o.x - x, o.z - z) < 24)))) continue; c.wait = 0; c.ghost = 0; c.e = e; c.dir = e.one || R() < 0.5 ? 1 : -1; c.lane = R() < 0.5 ? -1 : 1; c.s = e.len * (c.dir > 0 ? t : 1 - t); return; }
 }
-const edgeAt = (c, off) => { const e = c.e, a = c.dir > 0 ? e.a : e.b, b = c.dir > 0 ? e.b : e.a, dx = (b.x - a.x) / e.len, dz = (b.z - a.z) / e.len; return { x: a.x + dx * c.s - dz * off, z: a.z + dz * c.s + dx * off, dx, dz, end: b, y: edgeY(e, c.dir > 0 ? c.s / e.len : 1 - c.s / e.len) }; };
+const edgeAt = (c, off) => { const e = c.e, a = c.dir > 0 ? e.a : e.b, b = c.dir > 0 ? e.b : e.a, dx = (b.x - a.x) / e.len, dz = (b.z - a.z) / e.len; return { x: a.x + dx * c.s - dz * off, z: a.z + dz * c.s + dx * off, dx, dz, end: b, get y() { return surfY(this.x, this.z, edgeY(e, c.dir > 0 ? c.s / e.len : 1 - c.s / e.len), e); } }; };
 function advance(c, d) {
   c.s += d; if (c.s < c.e.len) return;
   const at = c.dir > 0 ? c.e.b : c.e.a, back = c.dir > 0 ? c.e.a : c.e.b, hx = at.x - back.x, hz = at.z - back.z; let opts = at.e.filter((e) => e !== c.e && (c.ped || !e.one || e.a === at)); if (!c.ped) { const f = opts.filter((e) => { const m = e.a === at ? e.b : e.a; return (hx * (m.x - at.x) + hz * (m.z - at.z)) / (c.e.len * e.len) > -0.6; }); if (f.length) opts = f; const same = opts.filter((e) => e.c <= c.e.c + 1); if (same.length) opts = same; }
@@ -336,7 +337,7 @@ function rejoin(v) {
 function coast(v, dt) {
   const [fx, fz] = fwd(v.yaw), [lx, lz] = lft(v.yaw); let vf = v.vx * fx + v.vz * fz, vl = v.vx * lx + v.vz * lz;
   vf -= Math.sign(vf) * Math.min(Math.abs(vf), (v.driver >= 0 || v.out ? 8 : 3.2) * dt); vl *= Math.exp(-4.5 * dt); v.w *= Math.exp(-2 * dt); v.yaw += v.w * dt;
-  const [nx, nz] = fwd(v.yaw), [mx, mz] = lft(v.yaw); v.vx = nx * vf + mx * vl; v.vz = nz * vf + mz * vl; v.x += v.vx * dt; v.z += v.vz * dt; v.y = lerp(v.y, groundY(v.x, v.z, v.y) + 0.3, Math.min(1, dt * 14));
+  const [nx, nz] = fwd(v.yaw), [mx, mz] = lft(v.yaw); v.vx = nx * vf + mx * vl; v.vz = nz * vf + mz * vl; v.x += v.vx * dt; v.z += v.vz * dt; v.y += clamp(lerp(v.y, groundY(v.x, v.z, v.y) + 0.3, Math.min(1, dt * 14)) - v.y, -13 * dt, 13 * dt);
   if (Math.abs(vl) > 3 && R() < dt * 8) skid(Math.min(1, Math.abs(vl) / 12) * ears(v.x, v.z)[0]);
   spin(v, vf, dt, 0); pose(v, dt, vl * 0.006);
 }
@@ -438,7 +439,7 @@ export function playerDrive(dt, inp, keys) {
   stuck = Math.abs(inp.y) > 0.3 && Math.hypot(v.x - ox, v.z - oz) < 2 * dt ? stuck + dt : 0;
   if (stuck > 2) { stuck = 0; const r = nearestRoad(v.x, v.z); if (r) { v.x = r.x; v.z = r.z; v.yaw = Math.abs(angDiff(r.h, v.yaw)) < Math.PI / 2 ? r.h : r.h + Math.PI; v.vx = v.vz = v.w = 0; UI.toast(L('🔧 أعدناك إلى الشارع', '🔧 Back on the road')); } }
   /* لا تصحيح تلقائي للاتجاه: السيارة تمشي مستقيمة ما دام اللاعب لا يلف */
-  if (!v.fall) v.y = lerp(v.y, groundY(v.x, v.z, v.y) + 0.3, Math.min(1, dt * 14));
+  if (!v.fall) v.y += clamp(lerp(v.y, groundY(v.x, v.z, v.y) + 0.3, Math.min(1, dt * 14)) - v.y, -13 * dt, 13 * dt); // بلا رجّة عند التحام المسارات
   if (Math.abs(inp.x) < 0.12 && vf > 2) aroundIsland(v, vf, dt); /* فقط عندما تكون جزيرة الدوار أمامك */
   pose(v, dt, steer * vf * 0.0022 + vl * 0.004);
   spin(v, vf, dt, -inp.x * 0.45);
@@ -455,7 +456,7 @@ let scrapeT = 0;
 function fx_scrape(h) { if (E.gameT - scrapeT < 0.09) return; scrapeT = E.gameT; scrape(0.8); fx.sparks(h.x, E.player.veh.y + 0.55, h.z, h.nx, h.nz, 6); }
 const flash = (siren_) => siren_.forEach((s, i) => (s.material.emissiveIntensity = (Math.floor(E.gameT * 5) + i) % 2 ? 2.6 : 0.25));
 /* القيادة التلقائية تحرّك السيارة مباشرة */
-export function autoMove(x, z, yaw, dt, vf = 26) { const v = E.player.veh; v.x = x; v.z = z; v.yaw = yaw; v.y = groundY(x, z, v.y) + 0.3; v.vx = v.vz = v.w = 0; pose(v, dt); spin(v, vf, dt, 0); v.m.rotation.x = 0; E.player.pos.set(v.x, v.y, v.z); E.player.h = yaw; }
+export function autoMove(x, z, yaw, dt, vf = 26) { const v = E.player.veh; v.x = x; v.z = z; v.yaw = yaw; const gy = groundY(x, z, v.y) + 0.3; v.y = Math.abs(gy - v.y) > 3 ? gy : v.y + clamp(gy - v.y, -13 * dt, 13 * dt); v.vx = v.vz = v.w = 0; pose(v, dt); spin(v, vf, dt, 0); v.m.rotation.x = 0; E.player.pos.set(v.x, v.y, v.z); E.player.h = yaw; }
 export function slow(k) { const v = E.player.veh; if (v) { v.vx *= k; v.vz *= k; v.w *= k; } E.player.carV *= k; }
 
 /* ---------- أخذ السيارة والنزول منها ---------- */
@@ -480,7 +481,7 @@ export function carAction() {
 function beginTake(t) {
   let v = t;
   if (t.kind === 'car') { v = promote(t); v.state = 'parked'; }
-  if (v.state === 'ai') v.state = 'held';
+  if (v.state === 'ai' || v.state === 'net') v.state = 'held';
   v.vx = v.vz = v.w = 0; pose(v, 1);
   if (v.out) removeOwner(v.out);
   const side = blocked(doorPoint(v, 1)) ? -1 : 1;
@@ -524,7 +525,7 @@ function seqStep(dt) {
 function finishEnter(v) {
   const P = E.player; openDoor(v.m, 0); P.veh = v; P.car = v.m; P.inCar = true; P.model.visible = false; P.carH = v.yaw; P.carV = 0; v.warned = false;
   ownLights(v.m); setDriver(v.m, 3); for (const q of v.m.userData.pax || []) q.visible = false; sfx('door'); seq = null;
-  if (v.traffic) { v.traffic = false; v.ai = null; E.later(() => addTraffic(1 + (R() * 9 | 0)), 4); }
+  if (v.traffic) { v.traffic = false; v.ai = null; E.later(() => { if (!netClient) addTraffic(1 + (R() * 9 | 0)); }, 4); }
   v.state = 'player';
   if (!v.own && !v.secret) { S.safety = Math.max(0, S.safety - 2); save(); UI.toast(L('⚠️ هاي مش سيارتك! (السلامة ‎−2) — سوق بأمان وإلا بتيجي الشرطة', '⚠️ Not your car! (safety −2) — drive safely or the police will come'), 4200); }
 }
@@ -613,7 +614,7 @@ function drivePolice(dt) {
   }
   const want = Math.atan2(tx - v.x, tz - v.z), yaw = angLerp(v.yaw, want, Math.min(1, dt * 4));
   const steer = clamp(angDiff(yaw, v.yaw) * 4, -0.5, 0.5); v.yaw = yaw; v.vx = Math.sin(yaw) * sp; v.vz = Math.cos(yaw) * sp; v.w = 0;
-  v.x += v.vx * dt; v.z += v.vz * dt; v.y = lerp(v.y, groundY(v.x, v.z, v.y) + 0.3, Math.min(1, dt * 10));
+  v.x += v.vx * dt; v.z += v.vz * dt; v.y += clamp(lerp(v.y, groundY(v.x, v.z, v.y) + 0.3, Math.min(1, dt * 10)) - v.y, -13 * dt, 13 * dt);
   const q = { x: v.x, z: v.z }; if (collide(q, 1.1)) { v.x = q.x; v.z = q.z; }
   pose(v, dt); spin(v, sp, dt, steer);
 }
@@ -704,7 +705,7 @@ function updateProps(dt) {
 /* قاعدة المشاة: على الرصيف دائماً، والقطع فقط من ممر المشاة عند الإشارة وهي حمراء للسيارات */
 const sideOff = (p) => (p.e.w / 2 + 0.95) * p.side;
 function onWalk(x, z) { return roadDist(x, z) >= 0.3; }
-function spawnPed(p, rmin = 35) { for (let i = 0; i < 12; i++) { placeAgent(p, E.player.pos, false, rmin, 150); if (!p.e) break; const a = edgeAt(p, sideOff(p)); if (onWalk(a.x, a.z)) break; } p.off = 0; p.dodge = 0; p.cross = null; p.cool = 0; }
+function spawnPed(p, rmin = 35) { const c = anchorOf(peds.indexOf(p) < 0 ? peds.length : peds.indexOf(p), E.player.pos); for (let i = 0; i < 12; i++) { placeAgent(p, c, false, rmin, 150); if (!p.e) break; const a = edgeAt(p, sideOff(p)); if (onWalk(a.x, a.z)) break; } p.off = 0; p.dodge = 0; p.cross = null; p.cool = 0; }
 function turnBack(p) { p.dir = -p.dir; p.side = -p.side; p.s = Math.max(0, p.e.len - p.s); }
 /* مكان ممر المشاة يبعد 6.4 م عن عقدة الإشارة */
 function walkPed(p, dt) {
@@ -732,10 +733,11 @@ function updatePeds(dt) {
     n++; if (!p.e) { spawnPed(p); continue; }
     let a = edgeAt(p, sideOff(p));
     /* أثناء القيادة يخفّ عدد المشاة إلى النصف */
-    if (E.player.inCar && !p.cross && n % 2 === 0) { p.g.visible = false; continue; } const d = Math.hypot(a.x - me.x, a.z - me.z);
-    if (d > 180) { spawnPed(p); continue; }
+    if (E.player.inCar && !anchors.length && !p.cross && n % 2 === 0) { p.g.visible = false; continue; } const d = Math.hypot(a.x - me.x, a.z - me.z);
+    const dA = anchors.length ? farAll(a.x, a.z, me) : d;
+    if (dA > 180) { spawnPed(p); continue; }
     let threat = null; const g = p.g.position;
-    if (d < 130) for (const v of vehicles) if (Math.abs(v.x - g.x) < 7 && Math.abs(v.z - g.z) < 7 && Math.hypot(v.vx, v.vz) > 3 && (v.state !== 'ai' || boxDist(v, g) < 0.8)) { threat = v; break; }
+    if (d < 130) for (const v of vehicles) if (Math.abs(v.x - g.x) < 7 && Math.abs(v.z - g.z) < 7 && Math.hypot(v.vx, v.vz) > 3 && ((v.state !== 'ai' && v.state !== 'net') || boxDist(v, g) < 0.8)) { threat = v; break; }
     if (threat) { if (p.dodge <= 0 && threat === E.player.veh && R() < 0.6 && E.gameT - (p.shoutAll || shout.t) > 8) { shout.t = E.gameT; const [vol, pan] = ears(g.x, g.z); line(['h-1', 'h-2', 'h-3', 'h-4'], vol, pan); } p.dodge = 1.3; }
     let state = 'walk', speed = p.v;
     if (p.dodge > 0) { p.dodge -= dt; p.off = lerp(p.off, 1.7, Math.min(1, dt * 7)); state = p.dodge > 0.75 ? 'run' : 'wave'; speed = p.dodge > 0.75 ? 4 : 0; }
@@ -752,7 +754,7 @@ function updatePeds(dt) {
     if (d < 130) for (const v of vehicles) if (Math.abs(v.x - x) < 7 && Math.abs(v.z - z) < 7) for (const q of probes(v)) { const dx = x - q.x, dz = z - q.z, dd = Math.hypot(dx, dz), min = q.r + 0.32; if (dd < min && dd > 1e-4) { x = q.x + dx / dd * min; z = q.z + dz / dd * min; } }
     g.set(x, a.y + 0.22, z);
     p.g.rotation.y = p.dodge > 0 && threat ? Math.atan2(threat.x - x, threat.z - z) : p.dodge > 0 ? p.g.rotation.y : face !== null ? face : Math.atan2(a.dx, a.dz);
-    p.g.visible = d < (Q.q === 'low' ? 90 : 120) && !E.cur && (!!p.cross || p.dodge > 0 || roadDist(x, z) >= 0); /* لا أحد يتمشّى على الإسفلت */
+    p.st = state; p.g.visible = (anchors.length ? farAll(x, z, me) : d) < (Q.q === 'low' ? 90 : 120) && !E.cur && (!!p.cross || p.dodge > 0 || roadDist(x, z) >= 0); /* لا أحد يتمشّى على الإسفلت */
     /* تقليل تحديث الحركة للبعيدين */
     p.skip = (p.skip || 0) + dt; if (p.g.visible && (d < 45 || (n + E.frame) % 3 === 0)) { drive(p.g, state, p.skip, speed); p.skip = 0; }
   }
@@ -807,11 +809,79 @@ const BUSY = [
 const extra = []; let busyT = 0, baseCars = 0;
 export function busyAt(x, z) { let k = 0; for (const b of BUSY) { const d = Math.hypot(b.x - x, b.z - z); if (d < 750) k = Math.max(k, b.w * clamp((750 - d) / 400, 0, 1)); } return k; }
 function crowdTraffic(dt, me) {
+  if (netClient) return;
   if ((busyT -= dt) > 0) return; busyT = 0.7;
   for (let i = extra.length - 1; i >= 0; i--) if (!extra[i].traffic || vehicles.indexOf(extra[i]) < 0) extra.splice(i, 1);
-  const want = Math.round(baseCars * 0.8 * busyAt(me.x, me.z));
+  const want = anchors.length ? Math.max(0, Math.min(ROOM_CARS, baseCars + 6) - baseCars) : Math.round(baseCars * (Q.q === 'low' ? 0.4 : 0.55) * busyAt(me.x, me.z));
   if (extra.length < want) { const v = addTraffic(vehicles.length); extra.push(v); busyT = 0.25; }
   else if (extra.length > want) { const i = extra.findIndex((v) => !v.out && v !== E.player.veh && Math.hypot(v.x - me.x, v.z - me.z) > 170); if (i >= 0) { dispose(extra[i]); extra.splice(i, 1); } }
+}
+
+/* ---------- توحيد اللعب الجماعي: سيارات ومشاة صاحب الغرفة تظهر نفسها عند الجميع ---------- */
+let anchors = [], netClient = false, netSeq = 0, trAt = -1e9, balT = 0;
+const netCars = new Map(), netPeds = new Map(), ROOM_CARS = 22;
+export function setAnchors(list) { anchors = list || []; }
+export function setNetClient(on) {
+  if (on === netClient) return; netClient = on; const P = E.player;
+  if (on) {
+    for (let i = vehicles.length - 1; i >= 0; i--) { const v = vehicles[i]; if (v.traffic && v !== P.veh && v.state !== 'held' && !v.out) dispose(v); }
+    extra.length = 0; netCars.clear(); netPeds.clear(); trAt = performance.now();
+    for (const p of peds) p.g.visible = false;
+  } else {
+    /* صرتُ أنا صاحب الغرفة أو خرجت منها: سيارات الشبكة تكمل كسير عادي */
+    for (const v of netCars.values()) { if (v.state !== 'net') continue; v.ai = { e: null, dir: 1, lane: 1, s: 0, wait: 0, ghost: 0, v: 0, max: 11 }; if (!rejoin(v)) dispose(v); }
+    netCars.clear(); netPeds.clear(); for (const p of peds) p.e = null;
+    let n = vehicles.filter((v) => v.traffic).length; while (n++ < baseCars) addTraffic(n);
+  }
+}
+/* صاحب الغرفة: لقطة لكل ما يتحرك قرب أي لاعب */
+export function netSnapshot() {
+  const c = [], p = [], near = (x, z, r) => anchors.some((a) => Math.abs(a.x - x) < r && Math.abs(a.z - z) < r), r1 = (x) => Math.round(x * 10);
+  for (const v of vehicles) { if (!v.traffic || v === E.player.veh || v.state === 'held' || !near(v.x, v.z, 210)) continue; v.nid = v.nid || ++netSeq; c.push([v.nid, v.type, v.color, v.driver, r1(v.x), r1(v.y), r1(v.z), Math.round(v.yaw * 100)]); if (c.length >= 40) break; }
+  peds.forEach((q, i) => { const g = q.g.position; if (q.g.visible && near(g.x, g.z, 130)) p.push([i, r1(g.x), r1(g.y), r1(g.z), Math.round(q.g.rotation.y * 100), q.st || 'walk']); });
+  return { c, p };
+}
+export function netApply(m, now) {
+  if (!netClient) return; trAt = now; const ts = +m.ts || now, seen = new Set();
+  for (const a of (m.c || []).slice(0, 40)) {
+    const [id, type, color, driver, x, y, z, h] = a; if (netTaken.has(id)) continue; seen.add(id);
+    let v = netCars.get(id);
+    if (!v) { if (!STATS[type] && !spec(type)) continue; v = veh(type, color | 0, { state: 'net', driver: driver | 0, traffic: true, nid: id, buf: {}, x: x / 10, y: y / 10, z: z / 10, yaw: h / 100 }); netCars.set(id, v); pose(v, 1); }
+    pushSnap(v.buf, { ts, x: x / 10, y: y / 10, z: z / 10, h: h / 100 }, now);
+  }
+  for (const [id, v] of netCars) if (!seen.has(id)) { if (v.state === 'net') dispose(v); netCars.delete(id); }
+  const ps = new Set();
+  for (const a of (m.p || []).slice(0, 80)) { const [i, x, y, z, h, st] = a; if (!peds[i]) continue; ps.add(i); let b = netPeds.get(i); if (!b) netPeds.set(i, (b = {})); b.st = String(st).slice(0, 10); pushSnap(b, { ts, x: x / 10, y: y / 10, z: z / 10, h: h / 100 }, now); }
+  for (const i of netPeds.keys()) if (!ps.has(i)) netPeds.delete(i);
+}
+const netTaken = new Set();
+/* زميل أخذ سيارة من الشارع: تختفي من سير صاحب الغرفة */
+export function netRemove(id) { const v = vehicles.find((q) => q.nid === id && q.traffic && q !== E.player.veh && q.state !== 'held'); if (v && !v.out) { dispose(v); addTraffic(vehicles.length); } }
+function netStep(dt) {
+  const now = performance.now();
+  if (now - trAt > 5000) { for (const v of netCars.values()) if (v.state === 'net') dispose(v); netCars.clear(); netPeds.clear(); }
+  for (const [id, v] of netCars) {
+    if (v.state !== 'net') { netCars.delete(id); netTaken.add(id); v.traffic = v.state === 'held'; if (E.took) E.took(id); continue; }
+    const b = v.buf; if (!samplePeer(b, now)) continue;
+    const vf = b.vs || 0; v.x = b.x; v.y = b.y; v.z = b.z; v.yaw = b.h; v.vx = Math.sin(v.yaw) * vf; v.vz = Math.cos(v.yaw) * vf; v.w = 0; pose(v, dt); spin(v, vf, dt, clamp((b.yr || 0) * 0.35, -0.5, 0.5));
+  }
+  let n = 0;
+  peds.forEach((p, i) => {
+    const b = netPeds.get(i); if (!b || !samplePeer(b, now) || E.cur) { p.g.visible = false; return; }
+    p.g.visible = true; p.g.position.set(b.x, b.y, b.z); p.g.rotation.y = b.h; p.skip = (p.skip || 0) + dt;
+    if ((++n + E.frame) % 2 === 0) { drive(p.g, b.st, p.skip, b.sp || 0); p.skip = 0; }
+  });
+}
+/* المرساة: كل سيارة ومشاة موزّعة على أماكن اللاعبين */
+const anchorOf = (i, me) => (anchors.length ? anchors[i % anchors.length] : me);
+const farAll = (x, z, me) => (anchors.length ? Math.min(...anchors.map((a) => Math.hypot(x - a.x, z - a.z))) : Math.hypot(x - me.x, z - me.z));
+function balance(dt, me) {
+  if (anchors.length < 2 || (balT -= dt) > 0) return; balT = 1.5;
+  for (const a of anchors) {
+    if (vehicles.filter((v) => v.state === 'ai' && Math.hypot(v.x - a.x, v.z - a.z) < 230).length >= 8) continue;
+    const v = vehicles.find((q) => q.state === 'ai' && q.traffic && farAll(q.x, q.z, me) > 160) || (vehicles.filter((q) => q.traffic).length < ROOM_CARS + 10 ? addTraffic(vehicles.length) : null);
+    if (v) spawnTraffic(v, a);
+  }
 }
 
 /* ---------- المؤجلات ---------- */
@@ -834,21 +904,22 @@ export function updateVehicles(dt) {
   setCarNight(E.night);
   const me = P.inCar ? P.veh : P.pos;
   crowdTraffic(dt, me);
+  if (netClient) netStep(dt); else balance(dt, me);
   if (P.inCar) { const v = P.veh, q = trail[trail.length - 1]; if (!q || Math.hypot(q.x - v.x, q.z - v.z) > 3) { trail.push({ x: v.x, z: v.z }); if (trail.length > 60) { trail.shift(); if (police) police.i = Math.max(0, police.i - 1); } } }
   for (let i = vehicles.length - 1; i >= 0; i--) {
     const v = vehicles[i]; if (!v) continue; const d = Math.hypot(v.x - me.x, v.z - me.z);
-    if (v.state === 'ai') { driveAI(v, dt); if (d > 340) spawnTraffic(v, me); }
+    if (v.state === 'ai') { driveAI(v, dt); if (farAll(v.x, v.z, me) > 340) spawnTraffic(v, anchorOf(i, me)); }
     else if (v.state === 'loose') {
       const sp = Math.hypot(v.vx, v.vz);
       if (sp > 0.05 || Math.abs(v.w) > 0.05) { coast(v, dt); const h = hitWorld(v); if (h) onImpact(v, null, h); }
       v.stopT = sp < 0.4 && Math.abs(v.w) < 0.25 ? v.stopT + dt : 0;
       if (v.wantOut && v.stopT > 0.3 && !v.out && v.driver >= 0) { v.wantOut = false; stepOut(v, 'angry'); }
       if (v.traffic && !v.out && v.stopT > 4.5 && v.driver >= 0 && v.m.userData.dmg < 0.95 && Math.hypot(P.pos.x - v.x, P.pos.z - v.z) > 6) { if (!rejoin(v)) v.stopT = -20; }
-      if (v.traffic && d > 170 && !v.out) { if (v.m.userData.shared || v.m.userData.dmg) repairCar(v.m); setDriver(v.m, v.driver < 0 ? 0 : v.driver); if (v.driver < 0) v.driver = 0; spawnTraffic(v, me); }
+      if (v.traffic && farAll(v.x, v.z, me) > 170 && !v.out) { if (v.m.userData.shared || v.m.userData.dmg) repairCar(v.m); setDriver(v.m, v.driver < 0 ? 0 : v.driver); if (v.driver < 0) v.driver = 0; spawnTraffic(v, anchorOf(i, me)); }
     }
     if (v !== (police && police.v) && v !== own && !v.traffic && v !== P.veh && v.state !== 'held' && d > 200 && !v.out) { dispose(v); continue; }
     if (d < 70) damageSmoke(v, dt);
-    v.m.visible = d < 330;
+    v.m.visible = d < (Q.q === 'low' ? 210 : 280);
     const u = v.m.userData; u.driven = P.inCar && v === P.veh;
     if (u.model) { if (u.driven) { if (u.model.level !== 'hi') useHi(v.m); } else setDetail(v.m, 'lo'); }
   }
@@ -859,10 +930,10 @@ export function updateVehicles(dt) {
   const ghosts = E.ghosts ? E.ghosts() : [];
   for (const a of active) for (const g of ghosts) hitGhost(a, g);
   /* سيارة السير أو المركونة لا تبقى داخل سيارة الزميل: تنصدم وتنزاح */
-  for (const v of vehicles) { if (active.includes(v) || v.state === 'held' || v.state === 'police') continue; for (const g of ghosts) if (overlap(v, g) > 0.06) { wake(v); hitGhost(v, g); if (v.state === 'parked' || v.state === 'loose') pose(v, 1); } }
+  for (const v of vehicles) { if (active.includes(v) || v.state === 'held' || v.state === 'police' || v.state === 'net') continue; for (const g of ghosts) if (overlap(v, g) > 0.06) { wake(v); hitGhost(v, g); if (v.state === 'parked' || v.state === 'loose') pose(v, 1); } }
   separate(me);
   for (const v of active) { hitProps(v); if (v.state === 'player') { pose(v, 0); P.pos.set(v.x, v.y, v.z); } }
-  updateProps(dt); manageProps(dt); updateOwners(dt); updatePeds(dt); updateBubbles(dt); animateShakes(dt);
+  updateProps(dt); manageProps(dt); updateOwners(dt); if (!netClient) updatePeds(dt); updateBubbles(dt); animateShakes(dt);
   const h = (innerHeight * (window.devicePixelRatio || 1)) / (2 * Math.tan((E.camera.fov * Math.PI) / 360));
   puffs.update(dt, Math.min(h, 1400)); glow.update(dt, Math.min(h, 1400));
 }
@@ -871,7 +942,7 @@ export function stepAside(x, z) {
   let threat = null; const at = { x, z };
   for (const v of vehicles) {
     if (Math.abs(v.x - at.x) > 7 || Math.abs(v.z - at.z) > 7) continue;
-    if (Math.hypot(v.vx, v.vz) > 3 && (v.state !== 'ai' || boxDist(v, at) < 0.8)) threat = v;
+    if (Math.hypot(v.vx, v.vz) > 3 && ((v.state !== 'ai' && v.state !== 'net') || boxDist(v, at) < 0.8)) threat = v;
     for (const q of probes(v)) { const dx = at.x - q.x, dz = at.z - q.z, dd = Math.hypot(dx, dz), min = q.r + 0.34; if (dd < min && dd > 1e-4) { at.x = q.x + dx / dd * min; at.z = q.z + dz / dd * min; } }
   }
   at.threat = threat; return at;
