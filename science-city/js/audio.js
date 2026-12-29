@@ -1,10 +1,12 @@
 /* كل الأصوات مولّدة داخل المتصفح (أصلية، بلا ملفات) */
 import { S, clamp } from './core.js';
-let bus, voiceG, crowdG, guideEnd = 0, ac, master, eng, engG, engF, ambG, rainG, musG, musTimer, step = 0, drive = false;
+import { createMotors } from './motors.js';
+let motors, bus, voiceG, crowdG, guideEnd = 0, ac, master, eng, engG, engF, ambG, rainG, musG, musTimer, step = 0, drive = false;
 export function initAudio() {
   if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
   ac = new C(); master = ac.createGain(); master.connect(ac.destination); bus = ac.createGain(); bus.connect(master); voiceG = ac.createGain(); voiceG.connect(master); levels(S.sound);
+  motors = createMotors(ac, bus);
   engF = ac.createBiquadFilter(); engF.type = 'lowpass'; engF.frequency.value = 300; engG = ac.createGain(); engG.gain.value = 0; engF.connect(engG); engG.connect(bus);
   eng = [ac.createOscillator(), ac.createOscillator()]; eng[0].type = 'sawtooth'; eng[1].type = 'square'; for (const o of eng) { o.connect(engF); o.start(); }
   const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = buf.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = (l + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.5; }
@@ -35,7 +37,7 @@ function music() {
     step++; nextT += s16;
   }
 }
-const ENG_OF = { prius: 'hybrid', lc70: 'diesel', cyber: 'ev', p911: 'sport', ev: 'ev', evx: 'ev', evpick: 'ev', hybrid: 'hybrid', hatch: 'small', sport: 'sport', race: 'sport', super: 'sport', muscle: 'v8', box4: 'v8', bigsuv: 'v8', coaster: 'diesel', citybus: 'diesel', tank: 'diesel', x4: 'v8', pickup: 'diesel' };
+const ENG_OF = { prius: 'hybrid', lc70: 'diesel', cyber: 'ev', p911: 'sport', ev: 'ev', evx: 'ev', evpick: 'ev', hybrid: 'hybrid', hatch: 'small', sport: 'sport', race: 'race', super: 'sport', muscle: 'v8', box4: 'v8', bigsuv: 'v8', coaster: 'diesel', citybus: 'diesel', tank: 'tank', plane: 'plane', x4: 'v8', pickup: 'diesel' };
 let engKind = '';
 /* تسجيلات محركات سيارات حقيقية (CC0، انظر audio/sfx/CREDITS.md): [الملف، دورات التسجيل، الشدة] */
 const REAL = { idle: ['i4s_idle', 877], rev: ['i4_rev', 2274], diesel: ['diesel', 1400] };
@@ -50,8 +52,10 @@ function loop(k) {
 }
 export function engine(on, speed, throttle, type) {
   if (!ac) return; drive = on && Math.abs(speed) > 2; const t = ac.currentTime, sp = Math.abs(speed), k = ENG_OF[type] || 'car';
+  const own = k === 'race' || k === 'tank' || k === 'plane';
+  motors(on && own ? k : null, sp, throttle, t);
   const span = k === 'v8' || k === 'diesel' ? 9 : 11, gear = (sp % span) / span, want = {};
-  if (on && k !== 'ev') {
+  if (on && k !== 'ev' && !own) {
     const rpm = sp < 0.6 && !throttle ? 877 : 1500 + gear * 1500 + Math.min(sp, 36) * 22 + (throttle ? 300 : 0), mix = clamp((rpm - 1000) / 900, 0, 1), loud = 1 + (throttle ? 0.35 : 0);
     if (k === 'diesel') want.diesel = [clamp(0.8 + (rpm - 877) / 4200, 0.8, 1.5), 0.3 * loud];
     else {
