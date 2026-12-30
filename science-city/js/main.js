@@ -400,7 +400,7 @@ let kmAcc = 0, kmSafe = 0;
 function moveInput() {
   let x = 0, y = 0;
   if (keys.KeyW || keys.ArrowUp) y += 1; if (keys.KeyS || keys.ArrowDown) y -= 1; if (keys.KeyD || keys.ArrowRight) x += 1; if (keys.KeyA || keys.ArrowLeft) x -= 1;
-  x += joy.x; y -= joy.y; if (keys.TouchLeft) x = -0.62; if (keys.TouchRight) x = 0.62; if (keys.TouchGas || (keys.TouchDrift && player.inCar)) y = 1; if (keys.TouchBrake) y = -1;
+  x += joy.x; y -= joy.y; if (keys.TouchLeft) x = -0.62; if (keys.TouchRight) x = 0.62; if (keys.TouchGas || (keys.TouchDrift && player.inCar) || (player.inCar && (keys.ShiftLeft || keys.ShiftRight) && y >= 0)) y = 1; if (keys.TouchBrake) y = -1;
   return { x: clamp(x, -1, 1), y: clamp(y, -1, 1) };
 }
 function updateCar(dt, inp) {
@@ -480,7 +480,7 @@ function updateCamera(dt) {
     const q = NET.peers[ride.driver], air = !!(q && q.fly), fx = Math.sin(look.yaw), fz = Math.cos(look.yaw), d = (air ? 19 : 7.4) * zoom, h = (air ? 8 : 2.5) + look.pitch * 3;
     camPos.lerp(new THREE.Vector3(p.x - fx * d, p.y + h, p.z - fz * d), 1 - Math.pow(0.0002, dt)); camT.set(p.x + fx * 3, p.y + 1.3, p.z + fz * 3);
   } else if (player.inCar) {
-    if (look.t <= 0) look.yaw = angLerp(look.yaw, player.carH, Math.min(1, dt * 3));
+    if (look.t <= 0) look.yaw = angLerp(look.yaw, player.carH - (player.veh.slip || 0) * 0.85, Math.min(1, dt * 3));
     const fx = Math.sin(look.yaw), fz = Math.cos(look.yaw);
     if (camMode === 2) { const tallV = player.veh.type === 'tank' || player.veh.L > 3, ey = tallV ? 2.35 : /sport|super|p911|race|muscle/.test(player.veh.type) ? 1.52 : /suv|x4|box4|lc70|rover|pickup|rescue/.test(player.veh.type) ? 2.0 : 1.75; camPos.set(p.x + Math.sin(player.carH) * 0.35, p.y + ey, p.z + Math.cos(player.carH) * 0.35); camT.set(camPos.x + fx * 20, p.y + ey - 1.9 + look.pitch * 4, camPos.z + fz * 20); }
     else if (camMode === 3) { const long = player.veh.type === 'tank' || player.veh.L > 3, f = long ? Math.max(0.5, player.veh.L - 1.6) : -0.2, hy = long ? 2.6 : /suv|x4|box4|lc70|rover|pickup|bigsuv/.test(player.veh.type) ? 2.2 : 1.8; camPos.set(p.x + Math.sin(player.carH) * f, p.y + hy, p.z + Math.cos(player.carH) * f); camT.set(camPos.x + fx * 20, camPos.y - (long ? 1.7 : 3.5) + look.pitch * 4, camPos.z + fz * 20); }

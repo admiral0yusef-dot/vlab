@@ -50,13 +50,30 @@ function loop(k) {
     const s = ac.createBufferSource(); s.buffer = out; s.loop = true; s.connect(g); s.start(); q.src = s; });
   return q;
 }
+/* التفحيط: صرير عجلات مستمر + محرك يزأر عالي الدورات */
+let sq = null, rev = 0;
+export function drifting(slip, speed, held) {
+  if (!ac) return; const t = ac.currentTime, on = slip > 0;
+  rev += ((held ? 1 : 0) - rev) * 0.12;
+  if (!sq) {
+    if (!on) return;
+    const len = ac.sampleRate, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const g = ac.createGain(); g.gain.value = 0; g.connect(bus);
+    const n = ac.createBufferSource(); n.buffer = b; n.loop = true;
+    const f = [[1050, 14, 1.3], [1720, 18, 0.9], [2650, 9, 0.35]].map(([hz, q, k]) => { const fl = ac.createBiquadFilter(), w = ac.createGain(); fl.type = 'bandpass'; fl.frequency.value = hz; fl.Q.value = q; w.gain.value = k; n.connect(fl); fl.connect(w); w.connect(g); return fl; });
+    const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = 880; og.gain.value = 0.05; o.connect(og); og.connect(g);
+    const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 9; lg.gain.value = 70; lfo.connect(lg); lg.connect(o.frequency); for (const fl of f) lg.connect(fl.frequency);
+    n.start(); o.start(); lfo.start(); sq = { g, f };
+  }
+  sq.g.gain.setTargetAtTime(on ? clamp(0.12 + slip * 0.32, 0, 0.36) * clamp(speed / 7, 0.4, 1) : 0, t, on ? 0.04 : 0.09);
+}
 export function engine(on, speed, throttle, type) {
-  if (!ac) return; drive = on && Math.abs(speed) > 2; const t = ac.currentTime, sp = Math.abs(speed), k = ENG_OF[type] || 'car';
+  if (!ac) return; if (!on) { rev = 0; drifting(0, 0, false); } drive = on && Math.abs(speed) > 2; const t = ac.currentTime, sp = Math.abs(speed), k = ENG_OF[type] || 'car';
   const own = k === 'race' || k === 'tank' || k === 'plane' || k === 'jet';
-  motors(on && own ? k : null, sp, throttle, t);
+  motors(on && own ? k : null, sp + rev * 14, throttle, t);
   const span = k === 'v8' || k === 'diesel' ? 9 : 11, gear = (sp % span) / span, want = {};
   if (on && k !== 'ev' && !own) {
-    const rpm = sp < 0.6 && !throttle ? 877 : 1500 + gear * 1500 + Math.min(sp, 36) * 22 + (throttle ? 300 : 0), mix = clamp((rpm - 1000) / 900, 0, 1), loud = 1 + (throttle ? 0.35 : 0);
+    const rpm0 = sp < 0.6 && !throttle ? 877 : 1500 + gear * 1500 + Math.min(sp, 36) * 22 + (throttle ? 300 : 0), rpm = rpm0 + rev * (1900 + 350 * Math.sin(t * 13) - rpm0 * 0.15), mix = clamp((rpm - 1000) / 900, 0, 1), loud = 1 + (throttle ? 0.35 : 0) + rev * 0.6;
     if (k === 'diesel') want.diesel = [clamp(0.8 + (rpm - 877) / 4200, 0.8, 1.5), 0.3 * loud];
     else {
       const tune = k === 'small' ? 1.12 : k === 'v8' ? 0.72 : k === 'sport' ? 1.22 : 1, soft = k === 'hybrid' ? 0.6 : 1;
