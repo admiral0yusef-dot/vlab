@@ -299,8 +299,28 @@ function addTraffic(i) {
   const v = veh(type, color, { state: 'ai', driver, traffic: true, ai: { e: null, dir: 1, lane: 1, s: 0, wait: 0, ghost: 0, v: 0, max: type === 'coaster' || type === 'citybus' ? 8 : 9 + R() * 6 } });
   spawnTraffic(v, E.player.pos); return v;
 }
+/* الزامور: سيارات السير القريبة أمام المزمّر بنفس الاتجاه توسّع له (نحو اليمين، ولا تدخل الاتجاه المعاكس) */
+export function honkYield(x, z, yaw) {
+  const fx = Math.sin(yaw), fz = Math.cos(yaw); let n = 0;
+  for (const v of vehicles) {
+    if (v.state !== 'ai' || !v.ai.e) continue;
+    const dx = v.x - x, dz = v.z - z, f = dx * fx + dz * fz, s = -dx * fz + dz * fx; /* s موجب = على يمين المزمّر */
+    if (f < 1 || f > 45 || Math.abs(s) > 6 || Math.sin(v.yaw) * fx + Math.cos(v.yaw) * fz < 0.5) continue;
+    const a = v.ai, e = a.e, edge = e.w / 2 + 0.4 - v.W / 2; /* أقصى إزاحة: كتف الشارع */
+    let side = s < -0.8 && e.one ? -1 : 1; /* في الاتجاه الواحد: من على يساري يبتعد لليسار */
+    let room = side > 0 ? edge - lane(a) : edge + lane(a);
+    if (room < 0.6 && e.one) { side = -side; room = side > 0 ? edge - lane(a) : edge + lane(a); }
+    a.sideTo = side * Math.max(0, Math.min(2.6, room)); a.yield = 3.5; n++;
+  }
+  return n;
+}
+const laneNow = (a) => lane(a) + (a.side || 0);
 function driveAI(v, dt) {
-  const a = v.ai, P = E.player; let p = edgeAt(a, lane(a)), stop = false; const rem = a.e.len - a.s, sig = E.W.signals.find((s) => s.n === p.end);
+  const a = v.ai, P = E.player;
+  const wasSide = a.side || 0;
+  if (a.yield > 0) a.yield -= dt;
+  { const want = a.yield > 0 ? a.sideTo : 0, rate = (0.6 + Math.min(a.v, 7) * 0.35) * dt; a.side = wasSide + clamp(want - wasSide, -rate, rate); }
+  let p = edgeAt(a, laneNow(a)), stop = false; const rem = a.e.len - a.s, sig = E.W.signals.find((s) => s.n === p.end);
   if (sig && rem < 13 && rem > 6 && !signalGreen(sig, Math.abs(p.dx) > Math.abs(p.dz) ? 0 : 1, E.gameT)) stop = true;
   const ahead = (x, z, r) => { const rx = x - p.x, rz = z - p.z, f = rx * p.dx + rz * p.dz, s = Math.abs(rx * -p.dz + rz * p.dx); return f > 0 && f < r && s < 2.2; };
   a.ghost = Math.max(0, (a.ghost || 0) - dt);
@@ -315,12 +335,13 @@ function driveAI(v, dt) {
   if (a.wait > 3 && far > 25 && vehicles.some((o) => o !== v && Math.abs(o.x - v.x) < 14 && Math.abs(o.z - v.z) < 14 && overlap(v, o) > 0.3)) { a.wait = 0; spawnTraffic(v, P.pos); return; }
   if (a.wait > 7 && far > 70) { a.wait = 0; a.ghost = 4; } else if (a.wait > 16 && far > 30) { a.wait = 0; spawnTraffic(v, P.pos); return; }
   a.v = clamp(a.v + (stop ? -22 : 5) * dt, 0, a.max);
-  const was = { e: a.e, s: a.s, dir: a.dir }; advance(a, a.v * dt); p = edgeAt(a, lane(a));
+  if (a.yield > 0) a.v = Math.min(a.v, 6.5); /* يهدّئ وهو يوسّع */
+  const was = { e: a.e, s: a.s, dir: a.dir }; advance(a, a.v * dt); p = edgeAt(a, laneNow(a));
   /* لا تتقدم إذا كانت الخطوة تُدخلها في سيارة أخرى */
   if (!a.ghost && a.v > 0 && far < 110) {
     const next = { x: p.x, z: p.z, y: p.y + 0.3, yaw: Math.atan2(p.dx, p.dz), L: v.L, W: v.W };
     const bad = (o) => { const n = overlap(next, o); return n > 0.08 && n > overlap(v, o) + 0.005; };
-    if (vehicles.some((o) => o !== v && Math.abs(o.x - v.x) < 14 && Math.abs(o.z - v.z) < 14 && bad(o)) || ghosts.some(bad)) { a.e = was.e; a.s = was.s; a.dir = was.dir; a.v = 0; p = edgeAt(a, lane(a)); }
+    if (vehicles.some((o) => o !== v && Math.abs(o.x - v.x) < 14 && Math.abs(o.z - v.z) < 14 && bad(o)) || ghosts.some(bad)) { a.e = was.e; a.s = was.s; a.dir = was.dir; a.v = 0; a.side = wasSide; p = edgeAt(a, laneNow(a)); }
   }
   const jump = Math.hypot(v.x - p.x, v.z - p.z) > 14, k = jump ? 1 : 1 - Math.pow(0.0008, dt);
   v.x = lerp(v.x, p.x, k); v.z = lerp(v.z, p.z, k); const ty = p.y + 0.3; v.y = Math.abs(v.y - ty) < 1.2 ? ty : lerp(v.y, ty, k); /* على الطلعة لا تتأخر فتغوص */

@@ -5,7 +5,7 @@ import { buildWorld, BOUNDS, EDGES, terrainH, groundY, edgesNear, nearestRoad, s
 import { makeHuman, animHuman, CHAR_KEYS } from './actors.js';
 import { makeCar, repairCar, setDetail } from './cars.js';
 import { initRadio, STATIONS, setInCar as radioInCar, show as radioShow, seek as radioSeek, syncSound } from './radio.js';
-import { initVehicles, updateVehicles, playerDrive, carAction, nearTarget, summon, setOwn, repairOwn, leaveAll, busy, slow, autoMove, hopIn, ejectDriver, pushOut, vehicles, peds, trafficNear, ownCar, propList, spawnAt, rollWheels, setAnchors, setNetClient, netSnapshot, netApply, netRemove } from './vehicles.js';
+import { initVehicles, updateVehicles, playerDrive, carAction, nearTarget, summon, setOwn, repairOwn, leaveAll, busy, slow, autoMove, hopIn, ejectDriver, pushOut, vehicles, peds, trafficNear, ownCar, propList, spawnAt, rollWheels, setAnchors, setNetClient, netSnapshot, netApply, netRemove, honkYield } from './vehicles.js';
 import { loadModels } from './models.js';
 import { initSecrets, updateSecrets, secretNear, secretUse, flying, flyStep, flyCamera, stopFlight, makePlane, flyYaw, flyKind } from './secret.js';
 import { makeEnv } from './gfx.js';
@@ -201,7 +201,9 @@ hold('#bGas', 'TouchGas'); hold('#bBrake', 'TouchBrake'); hold('#bDrift', 'Touch
 $('#bJump').onclick = () => (jumpReq = true); $('#bUse').onclick = () => interact(); $('#bCar').onclick = () => toggleCar(); $('#bMap').onclick = () => openMap(); $('#bMenu').onclick = () => menuInGame(); $('#bCam').onclick = () => nextCam(); $('#bHorn').onclick = () => honk();
 const nextCam = () => { camMode = (camMode + 1) % 5; look.t = 0; if (player.inCar) UI.toast([L('منظور قريب', 'Close view'), L('منظور بعيد', 'Far view'), L('من جوّا السيارة', 'Inside the car'), L('من فوق غطاء المحرك', 'Hood view'), L('منظور سينمائي', 'Cinematic view')][camMode], 1400); };
 let hornN = 0;
-const honk = () => { if (sfxHook.fn) sfxHook.fn('horn'); const ht = (player.veh || ownCar() || {}).type; if (player.inCar && ht === 'police') { airHorn(1); setTimeout(() => { const t = policeShout(1, [7, 2, 0, 1, 6][hornN++ % 5]); if (t) UI.toast(t, 1800); }, 850); } else carHorn(ht); }; $('#prompt').onclick = () => interact();
+let hornNet = 0;
+const honk = () => { if (sfxHook.fn) sfxHook.fn('horn'); const ht = (player.veh || ownCar() || {}).type;
+  if (player.inCar && player.veh) { honkYield(player.veh.x, player.veh.z, player.veh.yaw); if (performance.now() - hornNet > 1500) { hornNet = performance.now(); NET.send('horn', { x: Math.round(player.veh.x), z: Math.round(player.veh.z), h: Math.round(player.veh.yaw * 100) }); } } /* السيارات توسّع */ if (player.inCar && ht === 'police') { airHorn(1); setTimeout(() => { const t = policeShout(1, [7, 2, 0, 1, 6][hornN++ % 5]); if (t) UI.toast(t, 1800); }, 850); } else carHorn(ht); }; $('#prompt').onclick = () => interact();
 
 let gameT = 0;
 /* ما تحتاجه المركبات من اللعبة */
@@ -827,6 +829,7 @@ NET.on = (m, p) => {
   if (m.t === 'status' || m.t === 'hostnow') return refreshMulti();
   if (m.t === 'claimed') { Voice.setRoom(true); teamHud(); return refreshMulti(); }
   if (!p) return;
+  if (m.t === 'horn') { if (NET.host && m.from !== NET.me && Number.isFinite(m.x + m.z + m.h)) honkYield(m.x, m.z, m.h / 100); return; }
   if (m.t === 'tr') { if (!NET.host && m.from === NET.hostId) { const now = performance.now(); trAt = now; setNetClient(true); netApply(m, now); } return; }
   if (m.t === 'take') { if (NET.host) netRemove(m.id | 0); return; }
   if (m.t === 'hello' && m.from === NET.hostId && !NET.host) netWorld(m.w);
