@@ -1,7 +1,7 @@
 /* السرعة والكاميرات وحزام الأمان: إشارات حد السرعة، كاميرا سرعة، كاميرا حزام، والمخالفة فورية */
 import { THREE } from './core.js';
 import { EDGES, terrainH, roadDist, edgesNear } from './world.js';
-import { chime, shutter, buckle } from './audio.js';
+import { chime, shutter, buckle, line } from './audio.js';
 
 const limitOf = (e) => (e.c <= 1 ? 80 : e.c === 2 ? 60 : e.c === 3 ? 50 : 40);
 const TOL = 5;
@@ -113,7 +113,7 @@ export function createRadar({ scene, player, L, UI, violation, started, paused }
   const fl = document.createElement('div'); fl.id = 'flash'; document.body.appendChild(fl);
   const flash = () => { shutter(); fl.style.transition = 'none'; fl.style.opacity = '0.95'; setTimeout(() => { fl.style.transition = 'opacity .7s'; fl.style.opacity = '0'; }, 120); };
 
-  let belted = false, wasVeh = null, ring = 0, placeT = 0, cool = 0, limit = 40, limT = 0;
+  let camSay = 0, belted = false, wasVeh = null, ring = 0, placeT = 0, cool = 0, limit = 40, limT = 0;
   const seen = new Map();
   const needBelt = (v) => v && !v.secret && v.type !== 'tank';
   const fasten = () => { if (belted || !needBelt(wasVeh)) return; belted = true; btn.hidden = true; buckle(); UI.toast(L('ربطت حزام الأمان، سوق بالسلامة', 'Seatbelt fastened, drive safe'), 2000); };
@@ -145,6 +145,13 @@ export function createRadar({ scene, player, L, UI, violation, started, paused }
     lim.classList.toggle('over', kmh > limit + TOL);
     if (v.secret || v.type === 'ambulance' || v.type === 'police' || v.type === 'tank') return;
     const hx = Math.sin(v.yaw), hz = Math.cos(v.yaw);
+    /* صاحبك بنبّهك: كاميرا قدّامك (تسجيل الأستاذ c-9)، مش أكثر من مرة كل دقيقة ونص */
+    camSay -= dt;
+    if (camSay <= 0 && kmh > 15) for (const c of P.cams) {
+      const ax = c.x - v.x, az = c.z - v.z, d = Math.hypot(ax, az);
+      if (d < 30 || d > 120 || (ax * hx + az * hz) / d < 0.97 || Math.abs(hx * c.dx + hz * c.dz) < 0.7 || Math.abs(v.y - c.y) > 3) continue;
+      if (line(['c-9'], 0.9, 0)) camSay = 90; break;
+    }
     for (const c of P.cams) {
       const gx = v.x - c.x, gz = v.z - c.z; if (Math.abs(gx) > 24 || Math.abs(gz) > 24) { seen.delete(c); continue; }
       const f = gx * c.dx + gz * c.dz, side = Math.abs(gx * c.dz - gz * c.dx), was = seen.get(c); seen.set(c, f);

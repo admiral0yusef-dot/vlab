@@ -13,10 +13,11 @@ const near = (list, p) => { let best = 1e9, at = null; for (const q of list) { c
 const heard = {};
 const met = new Map();
 const HELLO = ['g-1', 'g-2', 'g-3', 'g-4', 'g-6', 's-3', 's-4', 's-5', 'b-5'];
-const SHOP = ['g-4', 'g-6', 's-5', 'b-5', 'v-2', 'v-4'];
+const SHOP = ['g-4', 'g-6', 'g-7', 's-5', 'b-5', 'v-2', 'v-4'];
 const STALL = ['v-1', 'v-2', 'v-3', 'v-4', 'v-5', 'v-6', 'b-1', 'b-2'];
 let greetT = 4, pushT = 0, blockT = 0, last = null;
   let kidT = 12;
+let prevYaw = null, turn = 0, blinkT = 0, beamT = 0;
 let murmurT = -30, hornT = 40, birdT = 8, lifeT = 20, bellT = 1, adhanT = 2, busT = 1, taxiT = 15;
 
 export function soundscape(dt, o) {
@@ -35,7 +36,7 @@ export function soundscape(dt, o) {
       for (const l of loiterers) { const d = Math.hypot(l.spot.x - p.x, l.spot.z - p.z); if (d < wd) { wd = d; who = l.spot; ped = null; } }
       if (who && moved > 0.8 && moved < 30 && pushT < 0) {
         pushT = 5; if (ped) ped.dodge = 0.7; /* ينزاح جانباً */
-        if (line(['u-1', 'u-2', 'u-3'], ...ears(who.x, who.z)) && Math.random() < 0.4) setTimeout(() => line(['u-4'], ...ears(who.x, who.z)), 3200);
+        if (line(['u-1', 'u-2', 'u-3', 'u-5'], ...ears(who.x, who.z)) && Math.random() < 0.4) setTimeout(() => line(['u-4'], ...ears(who.x, who.z)), 3200);
       }
     }
     /* أصوات أطفال الحارة (يمان ورياض): من بعيد على الرصيف، كل نصف دقيقة تقريباً */
@@ -62,8 +63,21 @@ export function soundscape(dt, o) {
       if (d > 1.5 && d < 11 && (dx * Math.sin(v.yaw) + dz * Math.cos(v.yaw)) / d > 0.8) { stuck = v; break; }
     }
     blockT = stuck ? blockT + dt : Math.min(0, blockT + dt);
-    if (blockT > 2.5 && line(['x-1', 'x-2', 'x-3', 'x-4', 'x-5'], ...ears(stuck.x, stuck.z))) { blockT = -18; farHorn(0.8); }
+    if (blockT > 2.5 && line(player.inCar ? ['x-1', 'x-2', 'x-3', 'x-4', 'x-5', 'x-6'] : ['x-1', 'x-3', 'x-4', 'x-7'], ...ears(stuck.x, stuck.z))) { blockT = -18; farHorn(0.8); }
   }
+
+  /* من سيارة لسيارة: لفّة حادّة جنب سيارة (الغمّاز)، وبالليل وأنت مسرع قبال سيارة جاي (الضو العالي) */
+  if (talk && player.inCar && player.veh) {
+    const me = player.veh, hx = Math.sin(me.yaw), hz = Math.cos(me.yaw), kmh = Math.abs(player.carV) * 3.6;
+    const dy = prevYaw === null ? 0 : Math.atan2(Math.sin(me.yaw - prevYaw), Math.cos(me.yaw - prevYaw)); prevYaw = me.yaw;
+    turn = kmh > 18 ? turn * Math.max(0, 1 - dt * 1.2) + dy : 0; blinkT -= dt; beamT -= dt;
+    for (const v of vehicles) {
+      if (v === me || v.state !== 'ai') continue;
+      const dx = v.x - p.x, dz = v.z - p.z, d = Math.hypot(dx, dz); if (d > 35 || d < 2) continue;
+      if (blinkT <= 0 && Math.abs(turn) > 0.55 && d < 16 && line(['c-7'], ...ears(v.x, v.z))) { blinkT = 70; turn = 0; }
+      else if (beamT <= 0 && night > 0.6 && kmh > 45 && d > 8 && (dx * hx + dz * hz) / d > 0.9 && Math.sin(v.yaw) * hx + Math.cos(v.yaw) * hz < -0.8 && line(['c-8'], ...ears(v.x, v.z))) beamT = 120;
+    }
+  } else { prevYaw = null; turn = 0; }
 
   /* همهمة الناس: فقط وأنت قريب من تجمّع، دقّة قصيرة (7 ثوانٍ) ثم هدوء طويل */
   let folk = 0; for (const l of loiterers) if (Math.hypot(l.spot.x - p.x, l.spot.z - p.z) < 12) folk++;

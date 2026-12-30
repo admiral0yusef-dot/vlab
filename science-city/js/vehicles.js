@@ -227,7 +227,7 @@ function ears(x, z) { const p = E.camera.position, dx = x - p.x, dz = z - p.z, d
 function react(o, imp) {
   if (E.gameT - o.sayT < 6) return; o.sayT = E.gameT;
   bubble(o, imp > 7 ? L('شو هاد يا زلمة! خرّبت السيارة!', 'My car! Watch where you go!') : L('على مهلك يا زلمة!', 'Slow down, man!'));
-  line(imp > 7 ? ['c-2', 'c-3', 'c-4'] : ['c-1', 'c-3'], ...ears(o.x, o.z), 250); if (imp < 6) carHorn(o.type);
+  line(imp > 7 ? ['c-2', 'c-3', 'c-4', 'c-5', 'c-6'] : ['c-1', 'c-3', 'c-5', 'c-6'], ...ears(o.x, o.z), 250); if (imp < 6) carHorn(o.type);
   if (imp > 6.5 && !o.out) o.wantOut = true; /* ينزل بعد أن تقف السيارة */
 }
 /* السائق ينزل من سيارته */
@@ -769,7 +769,7 @@ function updatePeds(dt) {
     if (dA > 180) { spawnPed(p); continue; }
     let threat = null; const g = p.g.position;
     if (d < 130) for (const v of vehicles) if (Math.abs(v.x - g.x) < 7 && Math.abs(v.z - g.z) < 7 && Math.hypot(v.vx, v.vz) > 3 && ((v.state !== 'ai' && v.state !== 'net') || boxDist(v, g) < 0.8)) { threat = v; break; }
-    if (threat) { if (p.dodge <= 0 && threat === E.player.veh && R() < 0.6 && E.gameT - (p.shoutAll || shout.t) > 8) { shout.t = E.gameT; const [vol, pan] = ears(g.x, g.z); line(['h-1', 'h-2', 'h-3', 'h-4'], vol, pan); } p.dodge = 1.3; }
+    if (threat) { if (p.dodge <= 0 && threat === E.player.veh && R() < 0.6 && E.gameT - (p.shoutAll || shout.t) > 8) { shout.t = E.gameT; const [vol, pan] = ears(g.x, g.z); line(['h-1', 'h-2', 'h-3', 'h-4', 'h-5'], vol, pan); } p.dodge = 1.3; }
     let state = 'walk', speed = p.v;
     if (p.dodge > 0) { p.dodge -= dt; p.off = lerp(p.off, 1.7, Math.min(1, dt * 7)); state = p.dodge > 0.75 ? 'run' : 'wave'; speed = p.dodge > 0.75 ? 4 : 0; }
     else if (!p.cross) { p.off = lerp(p.off, 0, Math.min(1, dt * 1.4)); walkPed(p, dt); a = edgeAt(p, sideOff(p)); }

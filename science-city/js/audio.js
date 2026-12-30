@@ -124,7 +124,7 @@ export function voice(id, vol, pan, isGuide) {
   if (!ac || !S.sound) return; if (!isGuide && ac.currentTime < guideEnd) return;
   load(id).then((b) => { if (!b || !S.sound) return; const t = ac.currentTime, s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = (vol === undefined ? 1 : vol) * 1.1; timbre(s, g, id); let end = g; if (ac.createStereoPanner) { end = ac.createStereoPanner(); end.pan.value = clamp(pan || 0, -0.9, 0.9); g.connect(end); } end.connect(voiceG);
     if (isGuide) { if (guide) try { guide.stop(); } catch (e) {} guide = s; s.clip = id; guideEnd = t + b.duration; if (S.music) { musG.gain.cancelScheduledValues(t); musG.gain.setTargetAtTime(0.035 * S.vol.music * duck, t, 0.08); musG.gain.setTargetAtTime(0.13 * S.vol.music * duck, guideEnd, 0.4); } }
-    s.start(); });
+    s.start(); if (!isGuide) talkEnd = Math.max(talkEnd, performance.now() / 1000 + b.duration / s.playbackRate.value); }); /* لا يركب كلام على كلام */
 }
 /* يقطع تسجيلاً شغالاً (مثلاً لما يبعد الزائر) ويرجّع الموسيقى */
 export function hush(id) { if (!guide || guide.clip !== id || ac.currentTime >= guideEnd) return; try { guide.stop(); } catch (e) {} guide = null; guideEnd = 0; if (S.music) { musG.gain.cancelScheduledValues(ac.currentTime); musG.gain.setTargetAtTime(0.13 * S.vol.music * duck, ac.currentTime, 0.4); } }
