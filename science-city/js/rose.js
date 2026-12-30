@@ -1,8 +1,12 @@
-/* عمارة «الوردة البيضاء للرعاية الصحية والتمريض المنزلي» على شارع الملكة علياء مقابل المكتبة الوطنية.
-   الموقع من خرائط جوجل (31.97861, 35.90206)، واللافتة مرسومة حسب صورة واجهتهم التي أرسلها الأستاذ. */
+/* عمارة «الوردة البيضاء للرعاية الصحية والتمريض المنزلي» على الدخلة الموازية خلف شارع الملكة علياء.
+   الموقع من خرائط جوجل (31.97861, 35.90206): الدبوس على الدخلة، والعمارة على طرفها الغربي وبابها عليها، واللافتة مرسومة حسب صورة واجهتهم التي أرسلها الأستاذ. */
 import * as THREE from '../lib/three.module.min.js';
+import { buildNurse } from './nurse.js';
 
-export const ROSE_AT = { x: -341, z: 102, yaw: 1.99, w: 17, d: 8.6 };
+export const ROSE_AT = { x: -383.5, z: 74.7, yaw: 1.3, w: 17, d: 8.6 };
+/* نقطة الوصول أمام الباب: يستخدمها البحث والخريطة، وface تجعل اللاعب ينظر إلى الباب */
+export const ROSE_SPOT = { ar: 'شركة الوردة البيضاء للرعاية الصحية والتمريض المنزلي', en: 'White Rose Healthcare and Home Nursing', x: -375.7, z: 78.5, face: -1.45, exact: true,
+  keys: 'تمريض منزلي ممرض ممرضه ممرضين رعايه صحيه احمد القاق الممرض nurse nursing' };
 
 const NAVY = '#2a2a86';
 function texture(w, h, draw) {
@@ -74,5 +78,6 @@ export function buildRose(scene, { terrainH, addSolid }) {
   const roof = new THREE.MeshBasicMaterial({ map: texture(1536, 420, roofDraw), color: 0xdcdcdc });
   for (const [dz, r] of [[0.1, 0], [-0.1, Math.PI]]) { const q = new THREE.Mesh(new THREE.PlaneGeometry(rw, rh), roof); q.position.set(0, ry, F - 1.2 + dz); q.rotation.y = r; root.add(q); }
   addSolid(x, z, w / 2, d / 2, yaw);
+  buildNurse(root, -3.55, F + 0.95);   /* بجانب الباب */
   return { ar: 'الوردة البيضاء للتمريض المنزلي', en: 'White Rose Home Nursing', x: Math.round(x + s * (d / 2 + 3)), z: Math.round(z + c * (d / 2 + 3)), k: 'sight' };
 }

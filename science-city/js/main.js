@@ -12,6 +12,8 @@ import { makeEnv } from './gfx.js';
 import { makePost } from './post.js';
 import { createCockpit } from './cockpit.js';
 import { nearPump, updateGas } from './gas.js';
+import { updateNurse } from './nurse.js';
+import { ROSE_SPOT } from './rose.js';
 import { nearShowroom, cullShowrooms, sellPrice } from './showroom.js';
 const EVS = ['ev', 'evx', 'evpick', 'cyber'];
 import { WET, WETSKY } from './surface.js';
@@ -572,6 +574,10 @@ function drawMap(g, w, h, cx, cz, scale, big) {
     for (const s of STORES) if (s.x !== undefined && Math.hypot(X(s.x) - w / 2, Y(s.z) - h / 2) < w / 2) { g.fillStyle = '#22c55e'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(X(s.x), Y(s.z), 4.5, 0, 7); g.fill(); g.stroke(); }
     for (const q of SCI) { if (Math.hypot(X(q.x) - w / 2, Y(q.z) - h / 2) < w / 2) { g.font = '13px sans-serif'; g.fillStyle = '#fff'; g.fillText(PLACES[q.sub].icon, X(q.x), Y(q.z)); } }
   }
+  { const x = X(ROSE_SPOT.x), y = Y(ROSE_SPOT.z); if (x > 8 && y > 8 && x < w - 8 && y < h - 8) { /* علامة شركة الوردة البيضاء */
+    g.fillStyle = '#2b2a86'; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, big ? 8 : 5.5, 0, 7); g.fill(); g.stroke();
+    g.fillStyle = '#fff'; const a = big ? 4.5 : 3; g.fillRect(x - a, y - 1.2, a * 2, 2.4); g.fillRect(x - 1.2, y - a, 2.4, a * 2);
+    if (big >= 1) { const n = L('الوردة البيضاء', 'White Rose'); g.font = '800 12px Cairo, Tahoma, sans-serif'; const tw = g.measureText(n).width + 8; g.fillStyle = '#000c'; g.fillRect(x - tw / 2, y - 27, tw, 16); g.fillStyle = '#fff'; g.fillText(n, x, y - 19); } } }
   const o = objective(); g.fillStyle = '#fde047'; g.beginPath(); if (!o.free) g.arc(clamp(X(o.x), 6, w - 6), clamp(Y(o.z), 6, h - 6), 5, 0, 7); g.fill();
   drawPeers(g, w, h, X, Y, big);
   g.save(); g.translate(X(player.pos.x), Y(player.pos.z)); g.rotate(Math.PI - player.h); g.fillStyle = '#facc15'; g.strokeStyle = '#000'; g.lineWidth = 1; g.beginPath(); g.moveTo(0, -8); g.lineTo(6, 7); g.lineTo(0, 4); g.lineTo(-6, 7); g.closePath(); g.fill(); g.stroke(); g.restore();
@@ -611,7 +617,8 @@ function searchList() {
   for (const q of SCI) add(q.ar, q.en, q.door.x, q.door.z, '🔬', { id: q.sub, place: 1 });
   for (const p of POIS) add(p.ar, p.en, p.x, p.z, POI_ICON[p.k] || '📍');
   for (const t of STORES) add(t.ar, t.en, t.x, t.z, '🛒');
-  for (const l of W.labels) add(l.userData.name, '', l.position.x, l.position.z, '📍');
+  add(ROSE_SPOT.ar, ROSE_SPOT.en, ROSE_SPOT.x, ROSE_SPOT.z, '🏥', { exact: true, face: ROSE_SPOT.face, q: arNorm(ROSE_SPOT.ar + ' ' + ROSE_SPOT.en + ' ' + ROSE_SPOT.keys) });
+  for (const l of W.labels) if (Math.hypot(l.position.x - ROSE_SPOT.x, l.position.z - ROSE_SPOT.z) > 18) add(l.userData.name, '', l.position.x, l.position.z, '📍');
   const st = new Map(); for (const e of EDGES) { if (!e.name || e.tunnel) continue; let a = st.get(e.name); if (!a) st.set(e.name, (a = [])); a.push(e); }
   for (const [n, list] of st) {
     const nm = META.names[n]; if (!nm) continue;
@@ -619,7 +626,7 @@ function searchList() {
     const d = (e) => Math.hypot((e.a.x + e.b.x) / 2 - cx, (e.a.z + e.b.z) / 2 - cz), m = list.reduce((b, e) => (d(e) < d(b) ? e : b));
     add(nm[0], nm[1], (m.a.x + m.b.x) / 2, (m.a.z + m.b.z) / 2, '🛣️', { street: 1 });
   }
-  return (searchIdx = out);
+  return (searchIdx = out.filter((t) => t.exact || !arNorm(t.ar).includes('ورده البيضا'))); /* نتيجة واحدة للشركة تصل إلى بابها */
 }
 function searchPlaces(text) {
   const words = arNorm(text).split(' ').filter((w) => w && w !== 'شارع' && w !== 'منطقه' && w !== 'حي').map((w) => (w.length > 3 && w.startsWith('ال') ? w.slice(2) : w));
@@ -646,9 +653,10 @@ function openMap() {
     const pick = (sx, sy) => {
       const p = toWorld(v, sx, sy), z = v.s / MAPREF;
       const all = AREAS.map((a) => ({ x: a.x, z: a.z, name: L(a.ar, a.en), id: a.id })).concat(Object.keys(PLACES).map((id) => ({ x: PLACES[id].x, z: PLACES[id].z + doorZ(id), name: L(PLACES[id].ar, PLACES[id].en), id, place: 1 })), SCI.map((q) => ({ x: q.door.x, z: q.door.z, name: L(q.ar, q.en), id: q.sub, place: 1 })));
-      if (z >= 2) { for (const o of helpers) if (!S.helped[o.d.id]) all.push({ x: o.x, z: o.z, name: o.d.icon + ' ' + nameOf(o) }); for (const l of W.labels) if (l.userData.name) all.push({ x: l.position.x, z: l.position.z, name: l.userData.name }); }
-      if (z >= 2) for (const p of POIS) if (p.k !== 'hood') all.push({ x: p.x, z: p.z, name: POI_ICON[p.k] + ' ' + poiName(p) });
+      if (z >= 2) { for (const o of helpers) if (!S.helped[o.d.id]) all.push({ x: o.x, z: o.z, name: o.d.icon + ' ' + nameOf(o) }); for (const l of W.labels) if (l.userData.name && Math.hypot(l.position.x - ROSE_SPOT.x, l.position.z - ROSE_SPOT.z) > 18) all.push({ x: l.position.x, z: l.position.z, name: l.userData.name }); }
+      if (z >= 2) for (const p of POIS) if (p.k !== 'hood' && !arNorm(p.ar).includes('ورده البيضا')) all.push({ x: p.x, z: p.z, name: POI_ICON[p.k] + ' ' + poiName(p) });
       for (const s of STORES) if (s.x !== undefined) all.push({ x: s.x, z: s.z, name: '🛒 ' + L(s.ar, s.en) });
+      all.push(Object.assign({ name: L(ROSE_SPOT.ar, ROSE_SPOT.en) }, ROSE_SPOT));
       let t = all.reduce((m, a) => (Math.hypot(a.x - p.x, a.z - p.z) < Math.hypot(m.x - p.x, m.z - p.z) ? a : m));
       /* عند التكبير يمكن اختيار أي نقطة على الشارع */
       if (Math.hypot(t.x - p.x, t.z - p.z) * v.s > 26) { const r = nearestRoad(p.x, p.z); t = { x: r.x, z: r.z, name: streetName(r.e) || L('النقطة المحددة', 'Dropped pin') }; }
@@ -659,7 +667,7 @@ function openMap() {
       const bar = el.querySelector('[data-dest]');
       bar.innerHTML = '<b>' + esc(t.name) + '</b><button class="btn pri" data-f>⚡ ' + L('انقلني فوراً', 'Go now') + '</button><button class="btn" data-g>🧭 ' + L('دلّني بالأسهم', 'Show the way') + '</button>';
       bar.querySelector('[data-g]').onclick = () => { dest.set = t; routeT = 0; close(); };
-      bar.querySelector('[data-f]').onclick = () => { close(); stopAuto(); dest.set = null; if (t.place) teleport(t.x, t.z + 2); else if (t.street) goTo(t.x, t.z); else goTo(t.x + (t.id ? 10 : 0), t.z + (t.id ? 10 : 0)); };
+      bar.querySelector('[data-f]').onclick = () => { close(); stopAuto(); dest.set = null; if (t.exact) { teleport(t.x, t.z); player.h = look.yaw = t.face; player.model.rotation.y = t.face; } else if (t.place) teleport(t.x, t.z + 2); else if (t.street) goTo(t.x, t.z); else goTo(t.x + (t.id ? 10 : 0), t.z + (t.id ? 10 : 0)); };
     };
     const find = el.querySelector('[data-find]'), res = el.querySelector('[data-res]');
     const show = () => {
@@ -1058,7 +1066,7 @@ function updateHud(dt) {
   hudT -= dt; if (hudT > 0) return; hudT = 0.1;
   const lv = level(), a = levelFloor(lv), b = levelFloor(lv + 1); UI.text('#lv', 'LV ' + lv); $('#xpbar').style.width = ((S.xp - a) / (b - a) * 100).toFixed(1) + '%'; UI.text('#coins', '🪙 ' + S.coins); UI.text('#stars', '⭐ ' + G.totalStars());
   const o = objective(); UI.text('#objText', o.text); UI.text('#bFree', S.free ? L('📋 بدي المهمات', '📋 Missions') : L('🕊️ لعب حر', '🕊️ Free play')); if (S.free === undefined && started && !UI.open && !cur && gameT > 6) askMode(); UI.text('#objDist', cur || o.free ? '' : Math.round(Math.hypot(o.x - player.pos.x, o.z - player.pos.z) * 2) + ' m');
-  greetHisas(dt); lines(0.1); updateSecrets(dt, started && !ride.on); locT -= 0.1; if (locT <= 0) { locT = 0.5; UI.text('#locText', cur ? '' : placeNow()); }
+  greetHisas(dt); updateNurse(dt, player.pos, !!cur, sfx); lines(0.1); updateSecrets(dt, started && !ride.on); locT -= 0.1; if (locT <= 0) { locT = 0.5; UI.text('#locText', cur ? '' : placeNow()); }
   near = UI.open ? null : findNear(); const pr = $('#prompt'); pr.hidden = !near || (TOUCH && !!near.car); /* أمر السيارة له زر خاص، فلا نكرره بصندوق وسط الشاشة */ if (near) UI.text('#prompt', (TOUCH ? '✋ ' : 'E · ') + near.label); $('#bUse').classList.toggle('ready', !!near && !player.inCar); if (controls) controls(near);
   document.body.classList.toggle('driving', player.inCar && !cur); radioInCar(player.inCar && !cur); document.body.classList.toggle('indoor', !!cur);
   if (player.inCar) { const kmh = Math.round(Math.abs(player.carV) * 3.6); UI.text('#kmh', String(kmh)); $('#needle').style.transform = 'rotate(' + (-120 + Math.min(1, kmh / 200) * 240) + 'deg)'; const d = player.car.userData.dmg || 0; UI.text('#dmg', d > 0.05 ? '🔧 ' + L('ضرر ', 'damage ') + Math.round(Math.min(1, d / 1.2) * 100) + '%' : ''); }

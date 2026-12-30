@@ -3,6 +3,7 @@
 import { THREE, rng, canvasTex } from './core.js';
 import { area } from './data.js';
 import { SHOPLIST } from './shops.js';
+import { ROSE_AT } from './rose.js';
 
 /* ---------- الأحياء ---------- */
 const ZONES = [['balad', 'balad', 430], ['balad', 'theatre', 300], ['balad', 'citadel', 220], ['rainbow', 'jabal', 260], ['jabal', 'c1', 320], ['jabal', 'c2', 330], ['jabal', 'c3', 330], ['weibdeh', 'weibdeh', 430], ['abdali', 'boulevard', 340], ['west', 'sweifieh', 560], ['west', 'khalda', 620], ['west', 'mecca', 420], ['west', 'gardens', 420], ['west', 'tlaa', 420], ['west', 'abdoun', 380]]
@@ -253,7 +254,7 @@ export function makeIdentity(env) {
         if (p.wires && (e.c === 5 || e.c === 3) && e.len > 20) {
           const off = -(e.w / 2 + sw * 0.75) * (e.one ? 1 : (e.a.i % 2 ? 1 : -1)); let prev = null;
           for (let s = 3; s < e.len - 2; s += Math.max(12, Math.min(26, e.len - 7))) {
-            const [x, z] = at(s, off); if (roadDist(x, z) < 0.3 || !free(x, z, 0.4)) { prev = null; continue; }
+            const [x, z] = at(s, off); if (roadDist(x, z) < 0.3 || !free(x, z, 0.4) || Math.hypot(x - ROSE_AT.x, z - ROSE_AT.z) < ROSE_AT.w * 0.5 + 4) { prev = null; continue; }
             const y = terrainH(x, z); P.wpole.push([x, y, z, ry, 1]); addObst(t, { kind: 'pole', x, y, z, r: 0.16 });
             if (prev) for (const [side, top] of [[-0.55, 7.15], [0.55, 7.15], [0, 6.1]]) { const ax = -dz * side, az = dx * side; let last = [prev[0] + ax, prev[1] + top, prev[2] + az]; for (let k = 1; k <= 6; k++) { const f = k / 6, nxt = [prev[0] + (x - prev[0]) * f + ax, prev[1] + (y - prev[1]) * f + top - Math.sin(Math.PI * f) * 0.45, prev[2] + (z - prev[2]) * f + az]; wires.push(...last, ...nxt); last = nxt; } }
             prev = [x, y, z];
