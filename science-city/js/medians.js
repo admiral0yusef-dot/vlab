@@ -11,7 +11,7 @@ export function createMedians({ edgesNear, terrainH, roundAt, surfY }) {
   const twoWay = (e) => !e.one && !e.ring && e.c <= 2 && e.w >= 8;
 
   /* المسرب المعاكس على يسار السائق عند النقطة s */
-  function partner(e, s) {
+  function partner(e, s, elGap) {
     if (!e.one || e.c > 3 || e.a.ring && e.b.ring) return null;
     const [dx, dz] = dirOf(e), x = e.a.x + dx * s, z = e.a.z + dz * s, y = e.el ? lerpY(e, s / e.len) : 0;
     let best = null;
@@ -21,7 +21,7 @@ export function createMedians({ edgesNear, terrainH, roundAt, surfY }) {
       const p = proj(x, z, q); if (p.t <= 0.001 || p.t >= 0.999) { if (p.d > 0.5 && Math.abs((p.x - x) * dx + (p.z - z) * dz) > 1.5) continue; }
       const left = (p.x - x) * dz - (p.z - z) * dx, gap = left - e.w / 2 - q.w / 2;
       if (left < 3.2 || gap > MAX_GAP || (best && left >= best.D)) continue;
-      if (e.el && (Math.abs(lerpY(q, p.t) - y) > 1.2 || gap > 1.2)) continue; /* جسران منفصلان: لا جزيرة في الهواء */
+      if (e.el && (Math.abs(lerpY(q, p.t) - y) > 1.2 || gap > (elGap || 1.2))) continue; /* جسران منفصلان: لا جزيرة في الهواء */
       best = { q, D: left, gap };
     }
     return best;

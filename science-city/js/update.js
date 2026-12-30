@@ -1,6 +1,6 @@
 /* تنبيه النسخة الجديدة: الهاتف يُبقي الصفحة القديمة مفتوحة طويلاً، فنقارن رقم النسخة ونعرض زر تحديث */
 import { L } from './core.js';
-export const BUILD = '1230-1620';
+export const BUILD = '1230-1810';
 let shown = false;
 async function check() {
   if (shown) return;

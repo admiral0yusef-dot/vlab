@@ -661,6 +661,12 @@ export function buildWorld(scene, quality) {
       if (e.el) deck(e, g);
       const s0 = j0 ? near(e.a) : 0, s1 = e.len - (j1 ? near(e.b) : 0), sw = main ? 1.9 : 1.1;
       if (!e.ab) medians.build(e, medB, s0, s1, medT, road);
+      /* منحدران متعاكسان على جسر بينهما شق ضيق: يُسفلت حتى ما يبين فراغ تحت الشارع */
+      if (e.el && e.one && !e.tunnel) for (let i = 0, n = Math.max(1, Math.ceil(e.len / 3)); i < n; i++) {
+        const u = e.len * i / n, v = e.len * (i + 1) / n, p = medians.partner(e, (u + v) / 2, 5); if (!p || p.gap < 0.05) continue;
+        const pt = (s, q) => { const [x, z] = edgePoint(e, s, q), h = terrainH(x, z); return [x, surfY(x, z, Math.max(h, lerp(e.a.y, e.b.y, s / e.len)), e) + 0.236 + k, z]; };
+        const i0 = -e.w / 2 + 0.1, i1 = -e.w / 2 - p.gap / 2 - 0.1; road.quadT(pt(u, i0), pt(v, i0), pt(v, i1), pt(u, i1), 9, [0.4, 0.42, 0.45]);
+      }
       const inner = e.one && (e.c < 2 || (e.c <= 3 && medians.partner(e, e.len / 2)));
       if (e.c !== 4 && !e.el) for (const q of inner ? [1] : [-1, 1]) { strip(walk, e, q * (e.w / 2 + sw / 2), sw, 0.19, [0.86, 0.82, 0.74], 4, false, s0, s1); strip(mark, e, q * (e.w / 2 + 0.1), 0.22, 0.27, main && (e.name + e.a.i) % 3 === 0 ? [0.95, 0.8, 0.2] : [0.9, 0.9, 0.88], 4, false, s0, s1); }
       if (main) { if (!e.one && !medians.twoWay(e)) strip(mark, e, 0, 0.18, 0.29 + k, [0.95, 0.78, 0.25], 4, false, s0, s1); for (const q of e.one ? (e.w > 9 ? [-1 / 6, 1 / 6] : [0]) : e.w > 10 ? [-0.25, 0.25] : []) strip(mark, e, q * e.w, 0.16, 0.29 + k, [0.95, 0.95, 0.95], 4, true, s0, s1); }
@@ -804,7 +810,10 @@ export function buildWorld(scene, quality) {
     for (let i = 0; i < p.count; i++) {
       const E = p.getZ(i) < 0 ? A : B, lx = -p.getX(i);
       const x = E.c[0] + E.m[0] * lx, z = E.c[1] + E.m[1] * lx;
-      p.setXYZ(i, x, surfY(x, z, E.b, e) + yo + p.getY(i) * h, z);
+      const own = surfY(x, z, E.b, e); let y = own + yo + p.getY(i) * h;
+      /* ولا يطلع أي جزء من البلاطة أو الحاجز فوق إسفلت شارع ثانٍ ملتحم بنفس المستوى تقريباً */
+      for (const r of edgesNear(x, z, 8)) { if (r === e || r.tunnel || segD(x, z, r) >= halfW(r, sT) + 0.1) continue; const t = terrainH(x, z), rs = surfY(x, z, r.el ? Math.max(t, lerp(r.a.y, r.b.y, sT)) : t, r); if (Math.abs(rs - own) < 1.8) y = Math.min(y, rs - 0.05); }
+      p.setXYZ(i, x, y, z);
     }
     geo.computeVertexNormals(); geo.computeBoundingSphere(); g.add(new THREE.Mesh(geo, mat));
   }
@@ -824,13 +833,13 @@ export function buildWorld(scene, quality) {
       const s0 = e.len * i / ls, s1 = e.len * (i + 1) / ls;
       /* لا بلاطة حيث يمر تحتها أو معها شارع آخر ملتحم: كانت حافتها تطلع فوق إسفلته كشظايا بيضا */
       if (buried(e, (s0 + s1) / 2)) continue;
-      beam(q, e, s0, s1, 0, e.w, 0.45, -0.26, deckM, e.w > 3 ? 2 : 1); for (const k of [-0.32, 0.32]) beam(q, e, s0, s1, k * e.w, 0.7, 0.7, -0.65, deckM);
+      beam(q, e, s0, s1, 0, e.w, 0.45, -0.62, deckM, e.w > 3 ? 2 : 1); for (const k of [-0.32, 0.32]) beam(q, e, s0, s1, k * e.w, 0.7, 0.7, -0.98, deckM);
     }
     /* الحاجز: قاعدة خرسانية ثم درابزين معدني بأعمدة، ويُفتح حيث يلتحم مسار آخر */
     for (const p of railsOf(e)) {
       if (!railLong(p)) continue;
       const { off, piece } = p, u = piece / L3 * e.len, s0 = Math.max(0, p.f * e.len - u / 2), s1 = Math.min(e.len, p.f * e.len + u / 2), k = -off;
-      beam(q, e, s0, s1, k, 0.34, 0.76, 0.32, deckM); beam(q, e, s0, s1, k, 0.1, 0.12, 1.14, railM); beam(q, e, s0, s1, k, 0.07, 0.07, 0.9, railM); beam(q, e, s0, Math.min(s1, s0 + 0.1), k, 0.1, 0.5, 0.92, railM);
+      beam(q, e, s0, s1, k, 0.34, 1.1, 0.15, deckM); beam(q, e, s0, s1, k, 0.1, 0.12, 1.14, railM); beam(q, e, s0, s1, k, 0.07, 0.07, 0.9, railM); beam(q, e, s0, Math.min(s1, s0 + 0.1), k, 0.1, 0.5, 0.92, railM);
     }
     mergeStatic(q, new Set()); while (q.children.length) dk.add(q.children[0]);
     if (e.bridge && !e.cable && e.len > 8) for (let s = 6; s < e.len - 3; s += 16) {
