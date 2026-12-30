@@ -391,6 +391,7 @@ const T = 200, TX = Math.ceil((NX - 1) * STEP / T), TZ = Math.ceil((NZ - 1) * ST
 const tileAt = (x, z) => { const i = clamp(Math.floor((x - X0) / T), 0, TX - 1), j = clamp(Math.floor((z - Z0) / T), 0, TZ - 1), k = j * TX + i; let t = tiles.get(k); if (!t) tiles.set(k, (t = { i, j, cx: X0 + (i + 0.5) * T, cz: Z0 + (j + 0.5) * T, b: [], e: [], p: [], n: [], m: [], base: null, det: null })); return t; };
 const APT = META.apt, AIRS = (META.air || []).concat(APT ? APT.parks.map((p) => ['a', p, 0, 'park']).concat(APT.terminals.map((t) => ['x', t.p]), APT.hangars.map((p) => ['x', p])) : []).map(([k, pts, w, tag]) => { let ax = 1e9, az = 1e9, bx = -1e9, bz = -1e9; for (const [x, z] of pts) { ax = Math.min(ax, x); az = Math.min(az, z); bx = Math.max(bx, x); bz = Math.max(bz, z); } const m = (w || 0) / 2 + 3; return { k, pts, park: tag === 'park', w: w || 0, ax: ax - m, az: az - m, bx: bx + m, bz: bz + m }; });
 export function onAir(x, z, pad = 1) {
+  if (Math.abs(x - (35.82633 - 35.91) * 47244) < 25 + pad && Math.abs(z + (31.98307 - 31.98) * 55450 - 5) < 18 + pad) return true; /* ساحة متحف السيارات */
   if (showPad(x, z, pad)) return true; /* وساحات معارض السيارات */
   if (gasPad(x, z, pad)) return true; /* ساحات محطات الوقود تبقى فاضية مثل ساحات المطار */
   for (const s of AIRS) {

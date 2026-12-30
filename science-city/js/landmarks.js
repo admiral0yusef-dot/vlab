@@ -142,7 +142,49 @@ export function buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES, c
     ujmosque(g, a) { box(16, 7, 14, pale, 0, 3.5, 0, g); dome(5, white, 0, 7, 0, g); for (let i = -2; i <= 2; i++) arch(g, 1.8, 4.6, 0.3, blue, i * 3, 0, 7); minaret(g, 9.6, 5, 23, 0.95, white, blue); addSolid(a.x, a.z, 8, 7, 0); },
     kcancer(g, a) { block(g, 14, 40, 12, -9, 0, white, glassD, 2.8); tower(g, 46, () => [7, 6.4], glass, 9, 0, 2.8, 2.8); box(8, 3, 6, glass, 0, 24, 0, g); box(34, 6, 16, pale, 0, 3, 1, g); addSolid(a.x, a.z + 1, 17, 8, 0); },
     fourseasons(g, a) { block(g, 15, 43, 11, 0, 0, stone, glassD, 2.8); box(9, 5, 7, stone, 0, 45, 0, g); addSolid(a.x, a.z, 7.5, 5.5, 0); },
-    autom(g, a) { const c = std(0xc9b48a, { roughness: 0.7 }); for (let i = 0; i < 4; i++) box(27 - i * 2, 1.9, 11, c, i * 0.8, 1 + i * 1.9, 0, g); box(16, 3, 0.3, glassD, -2, 2.6, 5.7, g); sign(g, L('متحف السيارات الملكي', 'ROYAL AUTOMOBILE MUSEUM'), 11, 6, 5.72, '#5b1a1a'); addSolid(a.x, a.z, 13.5, 5.6, 0); },
+    autom(g, a) {
+      const sand = std(0xd8c39a, { roughness: 0.8 }), band = std(0xefe4c8, { roughness: 0.7 }), pave = std(0xb9b4a8, { roughness: 0.9 }), chrome = std(0xd9dee4, { metalness: 0.9, roughness: 0.2 }), tyre = std(0x17181b, { roughness: 0.85 }), pane = std(0x9fd0e8, { roughness: 0.05, metalness: 0.6, transparent: true, opacity: 0.22, depthWrite: false });
+      const solid = (x, z, hw, hd) => addSolid(a.x + x, a.z + z, hw, hd, 0);
+      /* سيارات كلاسيكية عامة (ليست نسخاً عن قطع بعينها): جانب مرسوم ومبثوق على عرض السيارة */
+      const side = (cg, pts, w, m, y0) => { const sh = new THREE.Shape(); sh.moveTo(pts[0][0], pts[0][1]); for (let k = 1; k < pts.length; k++) { const q = pts[k]; if (q.length === 4) sh.quadraticCurveTo(q[2], q[3], q[0], q[1]); else sh.lineTo(q[0], q[1]); } const m3 = new THREE.Mesh(new THREE.ExtrudeGeometry(sh, { depth: w - 0.16, bevelEnabled: true, bevelSize: 0.08, bevelThickness: 0.08, bevelSegments: 2, curveSegments: 10 }), m); m3.position.set(0, y0 || 0, -(w - 0.16) / 2); cg.add(m3); return m3; };
+      const wheel = (cg, x, z, r, thin) => { const t = new THREE.Mesh(new THREE.TorusGeometry(r - (thin ? 0.06 : 0.1), thin ? 0.065 : 0.11, 10, 24), tyre); t.position.set(x, r, z); cg.add(t); const h = cyl(r * (thin ? 0.16 : 0.55), r * (thin ? 0.16 : 0.55), 0.14, chrome, x, r, z, cg, 14); h.rotation.x = Math.PI / 2; if (thin) for (let k = 0; k < 4; k++) { const sp = box(2 * r - 0.2, 0.045, 0.045, chrome, x, r, z, cg); sp.rotation.z = k * Math.PI / 4; } };
+      const car = (kind, color, x, z, ry, y0) => {
+        const cg = new THREE.Group(); cg.position.set(x, y0, z); cg.rotation.y = ry; g.add(cg); const paint = std(color, { roughness: 0.25, metalness: 0.45 }), hide = std(0x4a2f1f, { roughness: 0.7 });
+        if (kind === 'tourer') { /* مكشوفة من بدايات القرن العشرين */
+          side(cg, [[0.45, 0.6], [1.85, 0.6], [1.85, 1.15], [0.55, 1.22]], 0.95, paint); box(0.12, 0.66, 0.9, chrome, 1.95, 0.88, 0, cg);
+          side(cg, [[-1.75, 0.6], [0.45, 0.6], [0.45, 1.18], [0.05, 1.18], [-0.1, 0.95], [-1.0, 0.95], [-1.15, 1.3], [-1.75, 1.25, -1.6, 1.38]], 1.35, paint);
+          box(0.5, 0.5, 1.15, hide, -1.2, 1.3, 0, cg); box(0.05, 0.7, 1.3, chrome, 0.45, 1.52, 0, cg).scale.set(0.5, 1, 1); box(0.02, 0.56, 1.16, pane, 0.47, 1.55, 0, cg); const sw = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.03, 8, 20), tyre); sw.position.set(0.1, 1.38, -0.32); sw.rotation.y = Math.PI / 2; cg.add(sw);
+          for (const k of [-1, 1]) { box(1.5, 0.08, 0.34, black, 0, 0.52, k * 0.82, cg); for (const fx of [1.35, -1.25]) { const f = new THREE.Mesh(new THREE.TorusGeometry(0.56, 0.07, 6, 16, Math.PI), black); f.position.set(fx, 0.5, k * 0.82); f.scale.z = 2.4; cg.add(f); wheel(cg, fx, k * 0.82, 0.48, true); } const l = ball(0.14, chrome, 2.0, 1.02, k * 0.5, cg); l.scale.x = 0.7; }
+        } else {
+          const road = kind === 'roadster';
+          side(cg, road ? [[-2.2, 0.42], [2.25, 0.42], [2.2, 0.78, 2.4, 0.62], [0.55, 1.0, 1.6, 1.02], [-0.3, 0.86], [-1.2, 0.86], [-2.2, 0.72, -1.8, 1.02]] : [[-2.45, 0.45], [2.4, 0.45], [2.35, 1.0, 2.55, 0.75], [0.95, 1.15, 1.8, 1.2], [-1.45, 1.15], [-2.5, 1.18, -2.0, 1.15], [-2.45, 0.45]], road ? 1.6 : 1.8, paint);
+          if (road) { box(0.04, 0.42, 1.4, pane, 0.55, 1.2, 0, cg); box(0.07, 0.06, 1.48, chrome, 0.55, 1.42, 0, cg); box(0.7, 0.2, 1.2, hide, -0.75, 0.95, 0, cg); box(0.16, 0.55, 1.2, hide, -1.15, 1.05, 0, cg); }
+          else { side(cg, [[-1.5, 1.14], [1.0, 1.14], [0.45, 1.74, 0.8, 1.72], [-0.85, 1.76, -0.2, 1.84], [-1.5, 1.14, -1.35, 1.7]], 1.62, paint); side(cg, [[-1.2, 1.2], [0.72, 1.2], [0.38, 1.62, 0.6, 1.6], [-0.82, 1.64], [-1.2, 1.2, -1.1, 1.58]], 1.74, black); box(0.08, 0.5, 1.76, paint, -0.25, 1.42, 0, cg); for (const k of [-1, 1]) side(cg, [[-2.6, 1.1], [-1.7, 1.12], [-2.62, 1.48]], 0.14, paint).position.z = k * 0.78 - 0.07; }
+          for (const e of [-1, 1]) box(0.14, 0.14, road ? 1.55 : 1.85, chrome, e * (road ? 2.3 : 2.5), 0.55, 0, cg);
+          for (const k of [-1, 1]) { box(road ? 3.6 : 4.2, 0.04, 0.03, chrome, 0, road ? 0.74 : 0.9, k * (road ? 0.82 : 0.92), cg); for (const fx of road ? [1.45, -1.4] : [1.55, -1.5]) wheel(cg, fx, k * (road ? 0.76 : 0.86), 0.4); ball(0.11, gold, road ? 2.24 : 2.38, road ? 0.72 : 0.85, k * 0.55, cg); }
+        }
+      };
+      box(48, 0.5, 34, pave, 0, -0.14, 5, g); /* ساحة المتحف */
+      /* جناحان من الحجر وصالة زجاجية في الوسط */
+      for (const [x, h] of [[-13.5, 6.6], [13.5, 7.6]]) { box(11, h, 14, sand, x, h / 2, -2, g); box(11.4, 0.45, 14.4, band, x, h + 0.1, -2, g); for (let y = 1.6; y < h - 0.6; y += 1.6) box(11.1, 0.12, 14.1, band, x, y, -2, g); for (const k of [-3, 0, 3]) box(1.1, h - 2.4, 0.1, glassD, x + k, h / 2 - 0.2, 5.06, g); solid(x, -2, 5.5, 7); }
+      box(16, 6.4, 0.5, sand, 0, 3.2, -8.75, g); box(17, 0.5, 16, band, 0, 6.6, -1, g); box(16, 0.16, 14, white, 0, 0.19, -1.5, g);
+      for (const x of [-8, -4.8, -1.6, 1.6, 4.8, 8]) box(0.16, 6.2, 0.2, chrome, x, 3.2, 5.6, g);
+      for (const x of [-6.4, -3.2, 3.2, 6.4]) box(3.06, 6.1, 0.05, pane, x, 3.2, 5.6, g);
+      for (const k of [-1, 1]) { box(0.7, 7.8, 1.6, band, k * 8.4, 3.9, 6.2, g); } box(17.5, 2.1, 1.4, band, 0, 7.6, 6.2, g); box(3.3, 4.4, 0.18, black, 0, 2.3, 5.62, g); box(3, 4.1, 0.2, glassD, 0, 2.2, 5.66, g); box(0.09, 4.1, 0.05, chrome, 0, 2.2, 5.78, g); box(3, 0.09, 0.05, chrome, 0, 3.2, 5.78, g); for (const k of [-0.22, 0.22]) box(0.07, 0.8, 0.09, gold, k, 1.7, 5.8, g);
+      sign(g, L('متحف السيارات الملكي', 'ROYAL AUTOMOBILE MUSEUM'), 13, 7.6, 6.93, '#5b1a1a');
+      solid(0, -1.6, 8, 7.4);
+      for (const [kind, color, x, ry] of [['tourer', 0x1f3d2b, -5.2, 0.45], ['sedan', 0x111827, 0, -1.2], ['roadster', 0x9b1c1c, 5.2, 2.6]]) { cyl(2.5, 2.6, 0.3, black, x, 0.4, -2.5, g, 24); car(kind, color, x, -2.5, ry, 0.55); }
+      /* في الساحة: سيارتان مكشوفتان للزوار وطائرة صغيرة كالمعروضة أمام المتحف */
+      for (const [kind, color, x, z, ry] of [['sedan', 0xe8e2d0, 9, 13.5, -0.5], ['roadster', 0x1d4ed8, 17, 12, -2.3]]) { car(kind, color, x, z, ry, 0.12); solid(x, z, 2.2, 1.7); }
+      { const pl = new THREE.Group(); pl.position.set(-15, 0.12, 14); pl.rotation.y = 0.5; g.add(pl);
+        const body = new THREE.Mesh(new THREE.CapsuleGeometry(0.85, 8, 8, 18), white); body.rotation.z = Math.PI / 2; body.position.y = 2.2; pl.add(body);
+        box(7.2, 0.14, 0.08, blue, 0, 2.25, 0.84, pl); box(7.2, 0.14, 0.08, blue, 0, 2.25, -0.84, pl); box(0.9, 0.5, 1.45, glassD, 3.9, 2.75, 0, pl);
+        box(2, 0.18, 14, white, 0.4, 2.05, 0, pl); box(1.1, 0.14, 5, white, -4.3, 2.7, 0, pl); const fin = box(1.2, 2.2, 0.14, white, -4.6, 3.6, 0, pl); fin.rotation.z = 0.35;
+        for (const k of [-1, 1]) { const en = cyl(0.42, 0.5, 2.1, white, 1.2, 2.05, k * 3, pl, 16); en.rotation.z = -Math.PI / 2; box(0.08, 2.1, 0.16, black, 2.35, 2.05, k * 3, pl); ball(0.18, chrome, 2.34, 2.05, k * 3, pl); box(0.14, 1.5, 0.14, chrome, 0.6, 0.85, k * 3, pl); const w = cyl(0.36, 0.36, 0.24, tyre, 0.6, 0.36, k * 3, pl, 16); w.rotation.x = Math.PI / 2; }
+        box(0.12, 1.2, 0.12, chrome, 3.6, 0.85, 0, pl); const nw = cyl(0.26, 0.26, 0.2, tyre, 3.6, 0.26, 0, pl, 14); nw.rotation.x = Math.PI / 2; }
+      solid(-15, 14, 3.4, 2.6);
+      for (let x = -9; x <= 3; x += 3) { cyl(0.09, 0.09, 0.9, chrome, x, 0.55, 10.5, g, 8); ball(0.13, gold, x, 1.05, 10.5, g); }
+    },
     children(g, a) { const cs = [0xef4444, 0xf59e0b, 0x22c55e, 0x3b82f6]; cs.forEach((c, i) => box(5.4, 6 + (i % 2) * 2.4, 10, std(c, { roughness: 0.55 }), -8.4 + i * 5.6, 3 + (i % 2) * 1.2, 0, g)); cyl(0, 4, 5, std(0xfacc15), 0, 11, 0, g, 5); sign(g, L('متحف الأطفال', "CHILDREN'S MUSEUM"), 9, 5, 5.1, '#1e3a8a'); addSolid(a.x, a.z, 11.2, 5, 0); }
   };
   Object.assign(B, towerBuilders({ W, addSolid, quality, EDGES })); // الأبراج والمساجد المشهورة بأشكالها الحقيقية

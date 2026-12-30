@@ -24,7 +24,7 @@ export function buildPlazas(scene, W, { terrainH, roadDist, addSolid, quality })
 
   const make = (cx, cz, build) => {
     const g = new THREE.Group(); g.position.set(cx, 0, cz); g.userData = { cx, cz };
-    const Y = (x, z) => terrainH(cx + x, cz + z), ok = (x, z, m = 1.2) => roadDist(cx + x, cz + z) > m;
+    const Y = (x, z) => terrainH(cx + x, cz + z), ok = (x, z, m = 1.2) => roadDist(cx + x, cz + z) > m && !(Math.abs(cx + x - (35.82633 - 35.91) * 47244) < 24.5 && Math.abs(cz + z + (31.98307 - 31.98) * 55450 - 5) < 17.5); /* ساحة متحف السيارات تبقى خالية */
     /* أرضية من مربعات صغيرة تتبع الميل، وتُترك فارغة فوق الشارع */
     const floor = (x0, x1, z0, z1, mat, lift, keep, cell = 2) => {
       const P = [], U = [], I = [], nx = Math.ceil((x1 - x0) / cell), nz = Math.ceil((z1 - z0) / cell);

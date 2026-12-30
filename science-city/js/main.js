@@ -362,6 +362,7 @@ function findNear() {
   if (ride.on) return ride.prompt();
   if (!cur) { const sn = secretNear(p, player.inCar); if (sn) return sn; }
   if (cur) { let best = null, bd = 1e9; for (const s of cur.stations) { if (s.done) continue; const d = Math.hypot(p.x - s.x, p.z - s.z); if (d < s.r && d < bd) { bd = d; best = s; } } return best ? { label: T(best.label), st: best } : null; }
+  if ((!player.inCar || Math.abs(player.carV) < 3) && Math.abs(p.x - AUTOM.x) < 9 && p.z - AUTOM.z > 6 && p.z - AUTOM.z < 14) return { label: L('🏛️ متحف السيارات الملكي: تعرّف عليه', '🏛️ Royal Automobile Museum'), autom: 1 };
   if (!player.inCar || Math.abs(player.carV) < 3) { const sr = nearShowroom(p); if (sr) return { label: L('🚘 معرض السيارات: شراء وبيع', '🚘 Car showroom: buy & sell'), showroom: sr }; }
   if (player.inCar && Math.abs(player.carV) < 3) { const gs = nearPump(p); if (gs && player.veh) { const ev = EVS.includes(player.veh.type), full = cockpit.fuelOf(player.veh) > 0.97; return { label: full ? (ev ? L('🔋 البطارية مليانة', '🔋 Battery full') : L('⛽ الخزان مليان', '⛽ Tank is full')) : ev ? L('🔌 اشحن السيارة (5 عملات)', '🔌 Charge (5 coins)') : L('⛽ عبّي وقود (5 عملات)', '⛽ Fill up (5 coins)'), gas: gs }; } }
   if (player.inCar) { if (Math.abs(player.carV) >= 3) return null; const st = nearStore(p, 11); return { label: st ? L('انزل واشتري من ', 'Get out to shop at ') + L(st.ar, st.en) : L('انزل من السيارة', 'Get out'), car: 1 }; }
@@ -381,6 +382,7 @@ function interact() {
   if (n.ride) return n.ride === 'off' ? ride.leave() : ride.join(n.ride); if (n.fly) return secretUse(n.fly); if (n.car) return toggleCar(); if (n.place) return enter(n.place); if (n.npc) return talk(n.npc);
   if (n.shop) return market.open(n.shop);
   if (n.showroom) return openShowroom(n.showroom);
+  if (n.autom) return openAutom();
   if (n.brt) return openBrt(n.brt);
   if (n.gas) { const v = player.veh; if (!v || cockpit.fuelOf(v) > 0.97) return UI.toast(L('مليانة، ما بدها', 'Already full')); const pay = Math.min(5, Math.max(0, S.coins | 0)); S.coins -= pay; save(true); cockpit.refuel(v); sfx('coin'); return UI.toast(pay === 5 ? L('⛽ تعبّت 100% — دفعت 5 عملات', '⛽ Filled to 100% — 5 coins') : L('⛽ تعبّت 100% — هاي المرة على حسابنا', '⛽ Filled to 100% — on us')); }
   if (n.help) { player.emote = 'interact'; player.emoteT = 1.5; return helpTalk(n.help); }
@@ -717,6 +719,13 @@ function openShowroom(sr) {
     draw();
   });
 }
+function openAutom() {
+  UI.panel('🏛️ ' + L('متحف السيارات الملكي', 'Royal Automobile Museum'), (el) => {
+    const facts = [['افتتحه الملك عبدالله الثاني سنة 2003 تكريماً للملك الحسين.', 'Opened in 2003 by King Abdullah II in tribute to King Hussein.'], ['أول متحف عام للسيارات في المنطقة العربية.', 'The first public car museum in the Arab region.'], ['يعرض أكثر من 80 مركبة من سيارات ودراجات، أقدمها من أوائل القرن العشرين.', 'It shows over 80 cars and motorcycles, the oldest from the early 1900s.'], ['موقعه داخل حدائق الحسين في عمّان.', 'It stands inside Al Hussein Public Parks in Amman.']];
+    el.innerHTML = '<ul>' + facts.map((f) => '<li class="li">' + L(f[0], f[1]) + '</li>').join('') + '</ul><p class="qq">' + L('السيارات والمبنى باللعبة تصميم تقريبي من عندنا، مش نسخة عن القطع الحقيقية. زور المتحف وشوفها على الطبيعة.', 'The cars and building in the game are our own approximation. Visit the real museum to see the collection.') + '</p>';
+  });
+}
+const AUTOM = { x: (35.82633 - 35.91) * 47244, z: -(31.98307 - 31.98) * 55450 };
 function openProfile() {
   UI.panel('🏅 ' + L('ملفي العلمي', 'My science profile'), (el) => {
     const SUB = [['chem', 'الكيمياء', 'Chemistry'], ['phys', 'الفيزياء', 'Physics'], ['bio', 'الأحياء', 'Biology'], ['earth', 'علوم الأرض', 'Earth science'], ['sea', 'مشروع البحر الميت', 'Dead Sea']];
