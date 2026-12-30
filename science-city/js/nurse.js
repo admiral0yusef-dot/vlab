@@ -1,7 +1,8 @@
 /* الممرض أحمد القاق (المدير التنفيذي) واقف على باب «الوردة البيضاء» ويرحّب بالزوار */
 import * as THREE from '../lib/three.module.min.js';
-import { $, L, labelSprite, canvasTex } from './core.js';
+import { $, S, L, labelSprite, canvasTex } from './core.js';
 import { makePerson, attach, drive, BONE } from './people.js';
+import { voice, hush } from './audio.js';
 
 const Y0 = 0.14;                 /* فوق درجة الباب */
 let N = null;
@@ -22,7 +23,7 @@ export function buildNurse(root, lx, lz) {
   root.updateMatrixWorld(true);
   const at = new THREE.Vector3(lx, 0, lz).applyMatrix4(root.matrixWorld);
   N = { h, tag, x: at.x, z: at.z, yaw: root.rotation.y, near: false, t: 0, pop: 0 };
-  const el = $('#rose'); if (el) el.addEventListener('click', () => { N.pop = 0; el.hidden = true; });
+  const el = $('#rose'); if (el) el.addEventListener('click', (e) => { N.pop = 0; el.hidden = true; if (e.target.closest('button')) hush('nurse-1'); });
 }
 
 /* تُستدعى كل إطار: يلتفت للزائر القريب، يلوّح ثم يتكلم، وتظهر بطاقة الترحيب مرة لكل زيارة */
@@ -31,15 +32,17 @@ export function updateNurse(dt, pos, inside, sfx) {
   const el = $('#rose'), dx = pos.x - N.x, dz = pos.z - N.z, d = inside ? 1e9 : Math.hypot(dx, dz);
   N.h.visible = d < 220; N.tag.visible = d < 45;
   if (!N.near && d < 16) {
-    N.near = true; N.t = 0; N.pop = 7; if (sfx) sfx('coin');
+    N.near = true; N.t = 0; N.pop = 14;
+    if (S.lang === 'ar' && S.sound) voice('nurse-1', 1, 0, true); else if (sfx) sfx('coin');   /* بصوت أحمد نفسه */
     if (el) { el.querySelector('b').textContent = L('أهلاً وسهلاً بشركة الوردة البيضاء', 'Welcome to White Rose'); el.querySelector('p').textContent = L('أنا الممرض أحمد القاق، المدير التنفيذي. بنوفر ممرضين وممرضات لرعاية المرضى بالبيت على مدار الساعة، ومرخصين من وزارة الصحة.', 'I am nurse Ahmad Al-Qaq, the executive director. We provide licensed home nursing around the clock.'); el.hidden = false; }
-  } else if (N.near && d > 30) N.near = false;
+  } else if (N.near && d > 30) { N.near = false; hush('nurse-1'); N.pop = 0; if (el) el.hidden = true; }
   if (N.pop > 0) { N.pop -= dt; if ((N.pop <= 0 || inside) && el) { N.pop = 0; el.hidden = true; } }
   if (!N.h.visible) return;
   N.t += dt;
   let turn = 0;
   if (d < 25) { turn = Math.atan2(dx, dz) - N.yaw; turn = Math.atan2(Math.sin(turn), Math.cos(turn)); turn = Math.max(-1.3, Math.min(1.3, turn)); }
   N.h.rotation.y += (turn - N.h.rotation.y) * Math.min(1, dt * 4);
-  const c = N.t % 11;   /* طول ما الزائر قريب: يلوّح بإيده، يحكي، ويرجع يلوّح */
-  drive(N.h, N.near ? (c < 4.5 ? 'wave' : c < 8 ? 'talk' : 'wave') : 'idle', dt, 0);
+  /* يلوّح مع «أهلاً وسهلاً»، يحكي مع باقي تسجيله (13 ثانية)، ثم يرجع يلوّح ويحكي */
+  const c = N.t % 17;
+  drive(N.h, N.near ? (c < 4 ? 'wave' : c < 13 ? 'talk' : 'wave') : 'idle', dt, 0);
 }

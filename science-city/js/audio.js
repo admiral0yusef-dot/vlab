@@ -123,9 +123,11 @@ let guide = null;
 export function voice(id, vol, pan, isGuide) {
   if (!ac || !S.sound) return; if (!isGuide && ac.currentTime < guideEnd) return;
   load(id).then((b) => { if (!b || !S.sound) return; const t = ac.currentTime, s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = (vol === undefined ? 1 : vol) * 1.1; timbre(s, g, id); let end = g; if (ac.createStereoPanner) { end = ac.createStereoPanner(); end.pan.value = clamp(pan || 0, -0.9, 0.9); g.connect(end); } end.connect(voiceG);
-    if (isGuide) { if (guide) try { guide.stop(); } catch (e) {} guide = s; guideEnd = t + b.duration; if (S.music) { musG.gain.cancelScheduledValues(t); musG.gain.setTargetAtTime(0.035 * S.vol.music * duck, t, 0.08); musG.gain.setTargetAtTime(0.13 * S.vol.music * duck, guideEnd, 0.4); } }
+    if (isGuide) { if (guide) try { guide.stop(); } catch (e) {} guide = s; s.clip = id; guideEnd = t + b.duration; if (S.music) { musG.gain.cancelScheduledValues(t); musG.gain.setTargetAtTime(0.035 * S.vol.music * duck, t, 0.08); musG.gain.setTargetAtTime(0.13 * S.vol.music * duck, guideEnd, 0.4); } }
     s.start(); });
 }
+/* يقطع تسجيلاً شغالاً (مثلاً لما يبعد الزائر) ويرجّع الموسيقى */
+export function hush(id) { if (!guide || guide.clip !== id || ac.currentTime >= guideEnd) return; try { guide.stop(); } catch (e) {} guide = null; guideEnd = 0; if (S.music) { musG.gain.cancelScheduledValues(ac.currentTime); musG.gain.setTargetAtTime(0.13 * S.vol.music * duck, ac.currentTime, 0.4); } }
 export function crowd(v) { if (crowdG) crowdG.gain.setTargetAtTime(clamp(v, 0, 1) * 0.5, ac.currentTime, 0.8); }
 let nz = null;
 function burst(freq, q, dur, vol, pan, type, at) { if (!ac || !S.sound) return; if (!nz) { nz = ac.createBuffer(1, ac.sampleRate, ac.sampleRate); const d = nz.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1; } const t = (at || ac.currentTime), s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain(); s.buffer = nz; f.type = type || 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.004); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); s.connect(f); f.connect(g); g.connect(bus); s.start(t, Math.random() * 0.6); s.stop(t + dur + 0.02); void pan; }
