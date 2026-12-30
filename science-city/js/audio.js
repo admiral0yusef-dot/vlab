@@ -52,9 +52,9 @@ function loop(k) {
 }
 /* التفحيط: صرير عجلات مستمر + محرك يزأر عالي الدورات */
 let sq = null, rev = 0;
-export function drifting(slip, speed, held) {
-  if (!ac) return; const t = ac.currentTime, on = slip > 0;
-  rev += ((held ? 1 : 0) - rev) * 0.12;
+export function drifting(slip, speed, load) {
+  if (!ac) return; const t = ac.currentTime, on = slip > 0.02;
+  rev += (clamp(load || 0, 0, 1) - rev) * 0.12; /* دورات المحرك من الحمل الفعلي */
   if (!sq) {
     if (!on) return;
     const len = ac.sampleRate, b = ac.createBuffer(1, len, ac.sampleRate), d = b.getChannelData(0); for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
@@ -63,9 +63,15 @@ export function drifting(slip, speed, held) {
     const f = [[1050, 14, 1.3], [1720, 18, 0.9], [2650, 9, 0.35]].map(([hz, q, k]) => { const fl = ac.createBiquadFilter(), w = ac.createGain(); fl.type = 'bandpass'; fl.frequency.value = hz; fl.Q.value = q; w.gain.value = k; n.connect(fl); fl.connect(w); w.connect(g); return fl; });
     const o = ac.createOscillator(), og = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = 880; og.gain.value = 0.05; o.connect(og); og.connect(g);
     const lfo = ac.createOscillator(), lg = ac.createGain(); lfo.frequency.value = 9; lg.gain.value = 70; lfo.connect(lg); lg.connect(o.frequency); for (const fl of f) lg.connect(fl.frequency);
-    n.start(); o.start(); lfo.start(); sq = { g, f };
+    /* احتكاك الإطار بالإسفلت: هدير منخفض تحت الصرير */
+    const lp = ac.createBiquadFilter(), rg = ac.createGain(); lp.type = 'lowpass'; lp.frequency.value = 420; rg.gain.value = 0; n.connect(lp); lp.connect(rg); rg.connect(bus);
+    n.start(); o.start(); lfo.start(); sq = { g, f, o, rg, lp };
   }
-  sq.g.gain.setTargetAtTime(on ? clamp(0.12 + slip * 0.32, 0, 0.36) * clamp(speed / 7, 0.4, 1) : 0, t, on ? 0.04 : 0.09);
+  /* الحدة والنبرة من شدة الانزلاق والسرعة */
+  const fast = clamp(speed / 28, 0, 1), tone = 0.82 + slip * 0.24 + fast * 0.12;
+  [1050, 1720, 2650].forEach((hz, i) => sq.f[i].frequency.setTargetAtTime(hz * tone, t, 0.08)); sq.o.frequency.setTargetAtTime(880 * tone, t, 0.08);
+  sq.g.gain.setTargetAtTime(on ? clamp(0.03 + slip * 0.34, 0, 0.36) * clamp(speed / 7, 0.4, 1) : 0, t, on ? 0.06 : 0.14);
+  sq.lp.frequency.setTargetAtTime(260 + speed * 14, t, 0.1); sq.rg.gain.setTargetAtTime(on ? clamp(slip * 0.22 + fast * 0.06, 0, 0.26) : 0, t, on ? 0.06 : 0.16);
 }
 export function engine(on, speed, throttle, type) {
   if (!ac) return; if (!on) { rev = 0; drifting(0, 0, false); } drive = on && Math.abs(speed) > 2; const t = ac.currentTime, sp = Math.abs(speed), k = ENG_OF[type] || 'car';

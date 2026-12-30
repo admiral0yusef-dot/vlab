@@ -6,6 +6,7 @@ import { makeCar, setDriver, openDoor, dentCar, repairCar, ownLights, spec, GB, 
 import { makePerson, drive, preload } from './people.js';
 import { area, geo } from './data.js';
 import { sfx, voice, line, speak, impact, scrape, siren, engine, skid, drifting, carHorn, policeShout, airHorn } from './audio.js';
+import { driveStep, newState, physOf, newScore, scoreStep } from './drive.js';
 import { UI } from './ui.js';
 import { pushSnap, samplePeer } from './sync.js';
 import { AB, abLoc, abClamp, AB_NORMAL } from './abdoun.js';
@@ -18,7 +19,7 @@ const PEOPLE = ['thobe', 'm1', 'm2', 'f1', 'hj'], DRIVER_BODY = ['m1', 'thobe', 
 const KINDS = [['sedan', 28], ['hybrid', 20], ['taxi', 14], ['suv', 9], ['pickup', 9], ['x4', 6], ['servees', 6], ['ev', 5], ['coaster', 3], ['hatch', 14], ['evx', 9], ['lux', 6], ['box4', 5], ['bigsuv', 5], ['muscle', 3], ['evpick', 3], ['super', 1], ['prius', 16], ['lc70', 7], ['cyber', 1], ['p911', 2]];
 const COLORS = [[0xf4f4f2, 40], [0xc3c7cc, 18], [0x14161a, 14], [0x6e747c, 12], [0x8e1b1b, 6], [0x1d3f72, 6], [0xc9b892, 4]];
 /* [السرعة القصوى، التسارع، الفرملة، التماسك الجانبي، حدة المقود] */
-const STATS = { lux: [40, 12, 24, 11, 0.95], hatch: [27, 10.5, 23, 11, 1.12], box4: [31, 10, 19, 9, 0.85], bigsuv: [32, 10, 19, 8.5, 0.82], muscle: [44, 15, 21, 7, 1], super: [55, 20, 30, 14, 1.12], evx: [34, 13, 24, 10.5, 1], evpick: [35, 14, 20, 9, 0.85], citybus: [20, 4.5, 14, 9, 0.7], sedan: [30, 10], hybrid: [29, 10], taxi: [30, 10], servees: [29, 9.5], suv: [29, 9.5], x4: [30, 10], pickup: [28, 9], ev: [33, 13], coaster: [22, 6], police: [36, 13], sport: [42, 15], van: [27, 8], rescue: [34, 12], rover: [31, 11], ambulance: [34, 12], race: [52, 19], tank: [14, 7] };
+const STATS = { p911: [44, 15, 23, 11, 1.1], lc70: [29, 9, 20, 9, 0.85], cyber: [36, 14, 20, 9, 0.85], prius: [29, 10], lux: [40, 12, 24, 11, 0.95], hatch: [27, 10.5, 23, 11, 1.12], box4: [31, 10, 19, 9, 0.85], bigsuv: [32, 10, 19, 8.5, 0.82], muscle: [44, 15, 21, 7, 1], super: [55, 20, 30, 14, 1.12], evx: [34, 13, 24, 10.5, 1], evpick: [35, 14, 20, 9, 0.85], citybus: [20, 4.5, 14, 9, 0.7], sedan: [30, 10], hybrid: [29, 10], taxi: [30, 10], servees: [29, 9.5], suv: [29, 9.5], x4: [30, 10], pickup: [28, 9], ev: [33, 13], coaster: [22, 6], police: [36, 13], sport: [42, 15], van: [27, 8], rescue: [34, 12], rover: [31, 11], ambulance: [34, 12], race: [52, 19], tank: [14, 7] };
 const NAME = { ambulance: ['الإسعاف', 'ambulance'], race: ['سيارة السباق', 'race car'], tank: ['الدبابة', 'tank'], police: ['سيارة الشرطة', 'police car'], sedan: ['السيارة', 'car'], hybrid: ['سيارة الهايبرد', 'hybrid'], prius: ['الهايبرد', 'hybrid'], lc70: ['الشاص', 'pickup'], cyber: ['البيك أب الكهربائي', 'electric pickup'], p911: ['السيارة الرياضية', 'sports car'], ev: ['الكهربائية', 'electric car'], suv: ['الجيب', 'SUV'], x4: ['الجيب', '4x4'], pickup: ['البيك أب', 'pickup'], taxi: ['التكسي', 'taxi'], servees: ['السرفيس', 'service taxi'], coaster: ['الكوستر', 'minibus'], police: ['سيارة الشرطة', 'police car'], van: ['الفان', 'van'], sport: ['الرياضية', 'sports car'], rescue: ['سيارة الإنقاذ', 'rescue'], rover: ['المركبة', 'rover'] };
 
 let E = null, Q = null;
@@ -75,7 +76,8 @@ function pose(v, dt, roll) {
     m.position.set(v.x, (yR + yF) / 2 + air, v.z); m.rotation.y = v.yaw; m.rotation.x = lerp(m.rotation.x, pitch, Math.min(1, dt * 8)); m.rotation.z = 0;
   }
   v.roll = lerp(v.roll || 0, roll || 0, Math.min(1, dt * 6)); const t = E.gameT - (v.jt || -9), q = t < 1.3 ? Math.exp(-3.6 * t) * Math.sin(13 * t) * 1.6 : 0;
-  m.userData.tilt.rotation.z = v.roll + q * (v.jr || 0); m.userData.tilt.rotation.x = q * (v.jp || 0);
+  const sk = v.state === 'player' && v.shake ? v.shake : 0;
+  m.userData.tilt.rotation.z = v.roll + q * (v.jr || 0) + sk * Math.sin(E.gameT * 47); m.userData.tilt.rotation.x = q * (v.jp || 0) + (v.state === 'player' ? (v.lean || 0) + sk * 0.7 * Math.sin(E.gameT * 61) : 0);
 }
 function spin(v, vf, dt, steer) { const bm = v.m.userData.blur, fast = Math.min(0.9, Math.max(0, (Math.abs(vf) - 4) / 9)); if (bm) bm.opacity = fast; for (const w of v.m.userData.wheels) { if (w.disc) w.disc.visible = fast > 0.02; w.spin.rotation.x += vf * dt / v.m.userData.r; if (w.front) w.steer.rotation.y = lerp(w.steer.rotation.y, steer || 0, Math.min(1, dt * 10)); } const md = v.m.userData.model; if (md) md.steer.rotation.z = lerp(md.steer.rotation.z, -(steer || 0) * 3, Math.min(1, dt * 10)); }
 
@@ -403,7 +405,7 @@ function falling(v, dt) {
 }
 
 /* ---------- قيادة اللاعب ---------- */
-let redCool = 0, stuck = 0, dSide = 1, dFlip = 0, dT = 0, smk = 0, heat = 0, warned = false;
+let redCool = 0, stuck = 0, smk = 0, heat = 0, warned = false;
 /* كثرة التفحيط مخالفة: تحذير أولاً ثم شرطة السير */
 function driftWatch(v, dt, sliding) {
   heat = sliding ? heat + dt : Math.max(0, heat - dt * 0.35);
@@ -411,6 +413,23 @@ function driftWatch(v, dt, sliding) {
   if (heat < 1) warned = false;
   if (heat > 3 && !warned) { warned = true; UI.toast(L('⚠️ التفحيط بالشارع مخالفة وخطر', '⚠️ Street drifting is illegal and dangerous'), 3000); }
   if (heat > 6.5 && sliding) { heat = 0; wantPolice('drift'); }
+}
+/* نقاط التفحيط: زاوية وسرعة ومدة ومضاعف، تُثبّت بعد الخروج وتضيع بالصدمة */
+let hud = null, hudHide = 0;
+function driftScore(v, info, dt, hit) {
+  if (S.dscore === false) { if (hud) hud.style.display = 'none'; return; }
+  const sc = v.scr, out = scoreStep(sc, info, dt, hit);
+  if (!hud) {
+    if (!sc.live) return;
+    hud = document.createElement('div'); hud.id = 'dscore'; hud.dir = 'rtl';
+    hud.style.cssText = 'position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:20;pointer-events:none;text-align:center;font:900 26px Cairo,Tahoma,sans-serif;color:#facc15;text-shadow:0 2px 6px #000,0 0 2px #000;white-space:nowrap;line-height:1.2';
+    document.body.appendChild(hud);
+  }
+  if (out.bank) { if (out.bank > (S.driftBest || 0)) { S.driftBest = out.bank; save(); } hud.textContent = L('تفحيطة: ', 'Drift: ') + out.bank + (out.bank >= S.driftBest ? L(' · رقم قياسي', ' · best') : ''); hudHide = 2.2; }
+  else if (out.lost !== undefined) { hud.textContent = L('صدمة! راحت النقاط', 'Crash! Points lost'); hudHide = 1.6; }
+  else if (sc.live) { hud.textContent = '\u2066' + Math.round(sc.pts) + (sc.mult > 1 ? '  ×' + sc.mult : '') + '\u2069'; hudHide = 0.3; }
+  else hudHide -= dt;
+  hud.style.display = hudHide > 0 ? 'block' : 'none';
 }
 /* آثار العجلات على الإسفلت أثناء الدرفت */
 const MARKS = 1600, mo = new THREE.Object3D();
@@ -436,34 +455,25 @@ function tyreMarks(v) {
 export function playerDrive(dt, inp, keys) {
   const P = E.player, v = P.veh, u = v.m.userData, brake = keys.Space, dmg = Math.min(1, u.dmg);
   const stats = v.own ? P.stats : v, top = stats.top * (1 - 0.2 * dmg), acc = stats.acc * (1 - 0.18 * dmg);
-  /* slip: زاوية الانزلاق بين مقدمة السيارة واتجاه حركتها */
-  v.slip = v.slip || 0;
-  let [hx, hz] = fwd(v.yaw - v.slip), [lx, lz] = lft(v.yaw - v.slip), vf = v.vx * hx + v.vz * hz, vl = v.vx * lx + v.vz * lz;
-  /* التفحيط: يبدأ من دعسة الزر حتى لو المقود مستقيم؛ يرمي المؤخرة يمين وشمال بالتناوب */
-  const drift = !!(keys.TouchDrift || keys.ShiftLeft || keys.ShiftRight) && vf > 2.5 && !brake && !v.fall;
-  if (drift) { dT += dt; if (Math.abs(inp.x) > 0.15) { dSide = -Math.sign(inp.x); dFlip = 0; } else { dFlip += dt; if (dFlip > 0.75) { dFlip = 0; dSide = -dSide; } } } else { dT = 0; dFlip = 0.3; }
-  if (inp.y > 0.1) vf += (vf < 0 ? 24 : acc * (1 - Math.max(0, vf) / (top * 1.15))) * inp.y * dt;
-  else if (inp.y < -0.1) vf += (vf > 0.5 ? -26 : -6) * -inp.y * dt;
-  else vf -= Math.sign(vf) * Math.min(Math.abs(vf), 3.2 * dt);
-  if (brake) vf -= Math.sign(vf) * Math.min(Math.abs(vf), v.brk * dt);
   if (v.fall) return falling(v, dt);
+  /* حالة الفيزياء لهذه السيارة (تبدأ من جديد بعد النزول أو الانتقال) */
+  if (!v.drv || Math.abs(E.gameT - v.drvT) > 0.3) { v.drv = newState(); v.scr = newScore(); v.st = 0; }
+  v.drvT = E.gameT;
+  const phys = physOf(v.type), drift = !!(keys.TouchDrift || keys.ShiftLeft || keys.ShiftRight) && !brake;
+  const [hx, hz] = fwd(v.yaw), [lx, lz] = lft(v.yaw);
+  const c = { u: v.vx * hx + v.vz * hz, s: v.vx * lx + v.vz * lz, r: v.w };
+  /* مقود أنعم: لا يقفز من صفر إلى آخره، وأسرع وقت التفحيط */
+  v.st = lerp(v.st || 0, inp.x, Math.min(1, dt * (Math.abs(inp.x) > Math.abs(v.st || 0) ? (drift ? 5 : 2.4) : 10)));
+  const steer = -v.st * v.turn * (1.45 - Math.min(1.05, Math.abs(c.u) / 26)) * (E.wet > 0.5 ? 0.88 : 1) * (brake ? 1.35 : 1) * (1 - 0.15 * dmg);
+  const info = driveStep(v.drv, c, { q: -v.st, raw: inp.x, thr: inp.y > 0.1 ? inp.y : 0, rev: inp.y < -0.1 ? -inp.y : 0, brake, drift },
+    { phys, top, acc, brk: v.brk, wet: E.wet, L: v.L, hit: E.gameT - v.hitT < 0.55, rt: steer * clamp(c.u / 7, -1, 1) }, dt);
+  let vf = c.u, vl = c.s;
   const off = roadDist(v.x, v.z) > 3.5; if (off && Math.abs(vf) > 14) vf -= Math.sign(vf) * (/x4|rover|pickup/.test(v.type) ? 2 : 9) * dt;
   vf = clamp(vf, -8, top);
-  if (drift && vf > 15) vf = Math.max(15, vf - (acc + 9) * dt); /* التفحيط بسرعة يمكن التحكم بها */
-  vl *= Math.exp(-(E.gameT - v.hitT < 0.6 ? 2.6 : brake && Math.abs(vf) > 8 ? 1.8 : E.wet > 0.5 ? v.grip * 0.6 : v.grip) * dt);
-  /* مقود أنعم: لا يقفز من صفر إلى آخره */
-  v.st = lerp(v.st || 0, inp.x, Math.min(1, dt * (Math.abs(inp.x) > Math.abs(v.st || 0) ? 2.4 : 10)));
-  const steer = -v.st * v.turn * (1.45 - Math.min(1.05, Math.abs(vf) / 26)) * (E.wet > 0.5 ? 0.88 : 1) * (brake ? 1.35 : 1) * (1 - 0.15 * dmg);
-  v.w *= Math.exp(-(E.gameT - v.hitT < 0.5 ? 2.6 : 6) * dt);
-  v.yaw += (steer * clamp(vf / 7, -1, 1) * (drift ? 1.25 : 1) + v.w) * dt;
-  /* بلا مقود: تمايل يمين/شمال حول اتجاه الشارع؛ مع المقود: انزلاق عميق باتجاه اللفة */
-  const free = Math.abs(inp.x) <= 0.15, pow = clamp((vf - 2.5) / 8, 0, 1);
-  const want = drift ? dSide * (free ? 0.62 : 0.85) * pow : 0;
-  const was = v.slip;
-  v.slip += (want - v.slip) * Math.min(1, dt * (drift ? 7 : 5.5));
-  if (drift && free) v.yaw += v.slip - was; /* المؤخرة تنزاح والمسار يبقى على الشارع */
-  [hx, hz] = fwd(v.yaw - v.slip); [lx, lz] = lft(v.yaw - v.slip);
-  v.vx = hx * vf + lx * vl; v.vz = hz * vf + lz * vl;
+  v.w = c.r; v.yaw += v.w * dt;
+  const [nx_, nz_] = fwd(v.yaw), [mx_, mz_] = lft(v.yaw);
+  v.vx = nx_ * vf + mx_ * vl; v.vz = nz_ * vf + mz_ * vl;
+  v.slip = -info.beta; v.sliding = info.sliding; /* slip: زاوية مقدمة السيارة عن اتجاه حركتها */
   const ox = v.x, oz = v.z; v.x += v.vx * dt; v.z += v.vz * dt;
   const hit = hitWorld(v);
   if (hit) {
@@ -471,28 +481,32 @@ export function playerDrive(dt, inp, keys) {
     if (Math.hypot(v.vx, v.vz) > 6 && hit.imp < 1.5 && R() < dt * 16) { fx_scrape(hit); }
   }
   guardRail(v, ox, oz, dt);
-  const sliding = Math.abs(v.slip) > 0.14 && Math.abs(vf) > 3.5;
-  if (sliding) {
-    tyreMarks(v);
-    const [ex, ez] = fwd(v.yaw), [sx, sz] = lft(v.yaw), low = Q.q === 'low' ? 0.6 : 1;
-    for (smk += dt * 34 * low; smk >= 1; smk--) for (const side of [-1, 1]) fx.tyre(v.x - ex * v.L * 0.68 + sx * side * v.W * 0.45, v.y + 0.05, v.z - ez * v.L * 0.68 + sz * side * v.W * 0.45);
+  /* المؤثرات من حالة الإطارات الفعلية لا من الزر */
+  const smoke = Math.max(info.sliding ? info.slip : 0, info.wheelspin);
+  if (smoke > 0.04) {
+    if (!off) tyreMarks(v);
+    const [ex, ez] = fwd(v.yaw), [sx, sz] = lft(v.yaw), low = Q.q === 'low' ? 0.55 : 1;
+    for (smk += dt * (8 + 40 * smoke) * low; smk >= 1; smk--) for (const side of [-1, 1]) fx.tyre(v.x - ex * v.L * 0.68 + sx * side * v.W * 0.45, v.y + 0.05, v.z - ez * v.L * 0.68 + sz * side * v.W * 0.45, smoke, off, E.night);
   }
-  drifting(sliding ? Math.abs(v.slip) : 0, vf, drift);
-  driftWatch(v, dt, sliding);
+  drifting(smoke, info.V, info.load);
+  driftWatch(v, dt, info.sliding);
+  driftScore(v, info, dt, E.gameT - v.hitT < 0.1);
   v.x = clamp(v.x, BOUNDS.x0 + 6, BOUNDS.x1 - 6); v.z = clamp(v.z, BOUNDS.z0 + 6, BOUNDS.z1 - 6);
   if ((brake || inp.y < -0.5) && vf > 9 && R() < dt * 9) skid(Math.min(1, vf / 22));
-  if (Math.abs(vl) > 4 && R() < dt * 10) { skid(Math.min(1, Math.abs(vl) / 10)); fx.smoke(v.x - hx * v.L * 0.7, v.y + 0.2, v.z - hz * v.L * 0.7, 0.5, 0.6); }
   /* فكّ التعليق: ضغط على البنزين دون حركة يعيد السيارة إلى أقرب شارع */
   stuck = Math.abs(inp.y) > 0.3 && Math.hypot(v.x - ox, v.z - oz) < 2 * dt ? stuck + dt : 0;
   if (stuck > 2) { stuck = 0; const r = nearestRoad(v.x, v.z); if (r) { v.x = r.x; v.z = r.z; v.yaw = Math.abs(angDiff(r.h, v.yaw)) < Math.PI / 2 ? r.h : r.h + Math.PI; v.vx = v.vz = v.w = 0; UI.toast(L('🔧 أعدناك إلى الشارع', '🔧 Back on the road')); } }
   /* لا تصحيح تلقائي للاتجاه: السيارة تمشي مستقيمة ما دام اللاعب لا يلف */
   if (!v.fall) v.y += clamp(lerp(v.y, groundY(v.x, v.z, v.y) + 0.3, Math.min(1, dt * 14)) - v.y, -13 * dt, 13 * dt); // بلا رجّة عند التحام المسارات
-  if (Math.abs(inp.x) < 0.12 && vf > 2) aroundIsland(v, vf, dt); /* فقط عندما تكون جزيرة الدوار أمامك */
-  pose(v, dt, steer * vf * 0.0022 + vl * 0.004);
-  spin(v, vf, dt, -inp.x * 0.45);
+  if (Math.abs(inp.x) < 0.12 && vf > 2 && !drift && !info.sliding) aroundIsland(v, vf, dt); /* فقط عندما تكون جزيرة الدوار أمامك */
+  /* ميلان الهيكل من انتقال الوزن، ورجّة خفيفة وقت الانزلاق */
+  v.lean = -v.drv.ax * 0.0022; v.shake = smoke * 0.011 + info.wheelspin * 0.006;
+  pose(v, dt, clamp(v.drv.ay * 0.0055, -0.085, 0.085));
+  spin(v, vf, dt, info.sliding || v.drv.dg > 0.3 ? clamp(info.delta, -0.6, 0.6) : -inp.x * 0.45);
+  if (info.wheelspin > 0.05) for (const w of u.wheels) if (!w.front) w.spin.rotation.x += info.wheelspin * 30 * dt;
   u.tail.emissiveIntensity = brake || (inp.y < -0.1 && vf > 0.5) ? 2.8 : E.night > 0.5 ? 1.2 : 0.35; u.head.emissiveIntensity = E.night > 0.4 ? 2.4 : 0.3;
   if (u.siren) flash(u.siren);
-  P.carV = vf; P.carH = v.yaw; P.pos.set(v.x, v.y, v.z); P.h = v.yaw;
+  P.carV = vf < -0.5 ? vf : Math.hypot(vf, vl); P.carH = v.yaw; P.pos.set(v.x, v.y, v.z); P.h = v.yaw;
   const moved = Math.hypot(v.x - ox, v.z - oz) * 2; /* مقياس الخريطة 1:2 */
   E.moved(moved);
   /* الإشارة الحمراء */
@@ -847,7 +861,7 @@ function cloud(n, additive) {
   };
 }
 let puffs = null, glow = null;
-const C = (h) => new THREE.Color(h), SPARK = [C(0xfff2a8), C(0xffb52e), C(0xff7a14)], DUST = C(0xb9a98a), LEAF = [C(0x4f7f37), C(0x6b9a40), C(0x8aa84c)], GLASSC = C(0xcfe8f4), TSMOKE = C(0xd9d9d9), FRUIT = [C(0xc8261c), C(0xf08a12), C(0x3f8c2b)];
+const C = (h) => new THREE.Color(h), SPARK = [C(0xfff2a8), C(0xffb52e), C(0xff7a14)], DUST = C(0xb9a98a), LEAF = [C(0x4f7f37), C(0x6b9a40), C(0x8aa84c)], GLASSC = C(0xcfe8f4), TSMOKE = C(0xd9d9d9), TNIGHT = C(0x8b93a8), TTAIL = C(0xc98f8f), FRUIT = [C(0xc8261c), C(0xf08a12), C(0x3f8c2b)];
 const rr = (a) => (R() - 0.5) * a;
 const fx = {
   sparks(x, y, z, nx, nz, n) { for (let i = 0; i < n; i++) glow.add({ x, y: y + rr(0.3), z, vx: nx * R() * 5 + rr(8), vy: R() * 4.5, vz: nz * R() * 5 + rr(8), g: 14, drag: 1.2, life: 0.25 + R() * 0.45, s: 0.07 + R() * 0.07, a: 1, c: SPARK[R() * 3 | 0], floor: y - 0.7 }); },
@@ -856,7 +870,8 @@ const fx = {
   dust(x, y, z, imp) { for (let i = 0; i < Math.min(14, 4 + imp); i++) puffs.add({ x: x + rr(0.6), y: y + rr(0.5), z: z + rr(0.6), vx: rr(2.4), vy: R() * 1.2, vz: rr(2.4), drag: 2, grow: 1.1, life: 0.7 + R() * 0.8, fade: 0.8, s: 0.45 + R() * 0.4, a: 0.55, c: DUST }); },
   leaves(x, y, z, imp) { for (let i = 0; i < Math.min(34, imp * 4); i++) puffs.add({ x: x + rr(2.4), y: y + rr(1.4), z: z + rr(2.4), vx: rr(1.6), vy: R() * 0.6, vz: rr(1.6), g: 1.6, drag: 1.1, life: 2 + R() * 1.6, s: 0.11 + R() * 0.09, a: 1, c: LEAF[R() * 3 | 0], floor: y - 2.9 }); },
   fruit(x, y, z, vx, vz) { for (let i = 0; i < 34; i++) puffs.add({ x: x + rr(1.2), y: y + rr(0.3), z: z + rr(0.8), vx: vx * R() * 0.8 + rr(4), vy: 1.5 + R() * 3.5, vz: vz * R() * 0.8 + rr(4), g: 12, life: 2.5 + R() * 2, s: 0.14, a: 1, c: FRUIT[R() * 3 | 0], floor: y - 0.75 }); },
-  tyre(x, y, z) { puffs.add({ x: x + rr(0.4), y: y + rr(0.15), z: z + rr(0.4), vx: rr(1.6), vy: 0.35 + R() * 0.7, vz: rr(1.6), drag: 1.3, grow: 1.5, life: 0.9 + R() * 0.6, fade: 1, s: 0.38 + R() * 0.28, a: 0.34, c: TSMOKE }); },
+  /* دخان الإطارات: كثافته من شدة الانزلاق، ولونه من الإضاءة (ليلاً أزرق باهت مع وهج الضوء الخلفي)، وعلى التراب غبار */
+  tyre(x, y, z, k, off, night) { const c = off ? DUST : night > 0.5 ? (R() < 0.18 ? TTAIL : TNIGHT) : TSMOKE; puffs.add({ x: x + rr(0.4), y: y + rr(0.15), z: z + rr(0.4), vx: rr(1.6), vy: 0.35 + R() * 0.7, vz: rr(1.6), drag: 1.3, grow: 1.1 + k, life: 0.6 + k * 0.7 + R() * 0.5, fade: 1, s: 0.24 + k * 0.22 + R() * 0.22, a: off ? 0.45 : 0.16 + 0.24 * k, c }); },
   smoke(x, y, z, dark, a, k = 1) { puffs.add({ x: x + rr(0.3), y, z: z + rr(0.3), vx: rr(0.5), vy: 0.9 + R() * 0.8, vz: rr(0.5), grow: 1.3 * k, life: (1.3 + R() * 0.8) * Math.min(1, k + 0.3), fade: 1.2, s: (0.35 + R() * 0.25) * k, a: a || 0.55, c: C(0x9a9a9a).multiplyScalar(1 - dark * 0.85) }); }
 };
 function damageSmoke(v, dt) {
@@ -962,6 +977,7 @@ export function initVehicles(env, qp) {
 }
 const shout = { t: -99 };
 export function updateVehicles(dt) {
+  if (hud && !E.player.inCar) hud.style.display = 'none';
   const P = E.player;
   for (let i = later.length - 1; i >= 0; i--) if ((later[i].t -= dt) < 0) later.splice(i, 1)[0].fn();
   if (seq) seqStep(dt);
