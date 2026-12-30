@@ -27,6 +27,8 @@ export function badge(id) { if (S.badges.includes(id)) return; S.badges.push(id)
 export const totalStars = () => Object.values(S.stars).reduce((a, b) => a + b, 0);
 export const carUnlocked = (c) => !c.req || (S.stars[c.req] || 0) >= 2;
 export const buyCar = (id) => { const c = CARS.find((x) => x.id === id); if (S.owned.includes(id)) return true; if (!carUnlocked(c) || S.coins < c.price) return false; S.coins -= c.price; S.owned.push(id); save(true); return true; };
+/* البيع بالمعرض: 60% من السعر، والسيدان المجانية لا تُباع */
+export const sellCar = (id, price) => { const i = S.owned.indexOf(id), c = CARS.find((x) => x.id === id); if (i < 0 || !c || !c.price) return false; S.owned.splice(i, 1); S.coins += price; save(true); return true; };
 export const missionOpen = (m) => !m.need || Object.keys(S.done).length >= m.need;
 export const nextMission = () => MISSIONS.find((m) => !S.done[m.id] && missionOpen(m));
 export function finishMission(m, misses) {

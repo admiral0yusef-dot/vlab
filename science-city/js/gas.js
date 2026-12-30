@@ -34,7 +34,7 @@ export function nearPump(p) {
   return null;
 }
 
-function label(w, h, draw) {
+export function label(w, h, draw) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
   const paint = () => { const g = c.getContext('2d'); g.textAlign = 'center'; g.textBaseline = 'middle'; g.direction = 'rtl'; draw(g, w, h); t.needsUpdate = true; };

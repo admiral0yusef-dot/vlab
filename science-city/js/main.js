@@ -12,6 +12,7 @@ import { makeEnv } from './gfx.js';
 import { makePost } from './post.js';
 import { createCockpit } from './cockpit.js';
 import { nearPump, updateGas } from './gas.js';
+import { nearShowroom, cullShowrooms, sellPrice } from './showroom.js';
 const EVS = ['ev', 'evx', 'evpick', 'cyber'];
 import { WET, WETSKY } from './surface.js';
 import { soundscape } from './soundscape.js';
@@ -361,6 +362,7 @@ function findNear() {
   if (ride.on) return ride.prompt();
   if (!cur) { const sn = secretNear(p, player.inCar); if (sn) return sn; }
   if (cur) { let best = null, bd = 1e9; for (const s of cur.stations) { if (s.done) continue; const d = Math.hypot(p.x - s.x, p.z - s.z); if (d < s.r && d < bd) { bd = d; best = s; } } return best ? { label: T(best.label), st: best } : null; }
+  if (!player.inCar || Math.abs(player.carV) < 3) { const sr = nearShowroom(p); if (sr) return { label: L('🚘 معرض السيارات: شراء وبيع', '🚘 Car showroom: buy & sell'), showroom: sr }; }
   if (player.inCar && Math.abs(player.carV) < 3) { const gs = nearPump(p); if (gs && player.veh) { const ev = EVS.includes(player.veh.type), full = cockpit.fuelOf(player.veh) > 0.97; return { label: full ? (ev ? L('🔋 البطارية مليانة', '🔋 Battery full') : L('⛽ الخزان مليان', '⛽ Tank is full')) : ev ? L('🔌 اشحن السيارة (5 عملات)', '🔌 Charge (5 coins)') : L('⛽ عبّي وقود (5 عملات)', '⛽ Fill up (5 coins)'), gas: gs }; } }
   if (player.inCar) { if (Math.abs(player.carV) >= 3) return null; const st = nearStore(p, 11); return { label: st ? L('انزل واشتري من ', 'Get out to shop at ') + L(st.ar, st.en) : L('انزل من السيارة', 'Get out'), car: 1 }; }
   for (const k in PLACES) { const pl = PLACES[k]; if (Math.hypot(p.x - pl.x, p.z - (pl.z + doorZ(k))) < 6) return { label: L('ادخل: ' + pl.ar, 'Enter: ' + pl.en), place: k }; }
@@ -378,6 +380,7 @@ function interact() {
   if (UI.open) return; const n = near; if (!n) return;
   if (n.ride) return n.ride === 'off' ? ride.leave() : ride.join(n.ride); if (n.fly) return secretUse(n.fly); if (n.car) return toggleCar(); if (n.place) return enter(n.place); if (n.npc) return talk(n.npc);
   if (n.shop) return market.open(n.shop);
+  if (n.showroom) return openShowroom(n.showroom);
   if (n.brt) return openBrt(n.brt);
   if (n.gas) { const v = player.veh; if (!v || cockpit.fuelOf(v) > 0.97) return UI.toast(L('مليانة، ما بدها', 'Already full')); const pay = Math.min(5, Math.max(0, S.coins | 0)); S.coins -= pay; save(true); cockpit.refuel(v); sfx('coin'); return UI.toast(pay === 5 ? L('⛽ تعبّت 100% — دفعت 5 عملات', '⛽ Filled to 100% — 5 coins') : L('⛽ تعبّت 100% — هاي المرة على حسابنا', '⛽ Filled to 100% — on us')); }
   if (n.help) { player.emote = 'interact'; player.emoteT = 1.5; return helpTalk(n.help); }
@@ -486,7 +489,7 @@ function updateCamera(dt) {
   /* زاوية رؤية كألعاب العالم المفتوح: أضيق ماشياً وأوسع قليلاً مع السرعة */
   const tall = camera.aspect < 1, fov = cur ? 62 : player.inCar && camMode === 2 && !ride.on ? (tall ? 84 : 68) : player.inCar && camMode === 4 && !ride.on ? (tall ? 56 : 44) : player.inCar ? (tall ? 68 : 55) + Math.min(10, Math.abs(player.carV) * 0.3) : tall ? 66 : 52;
   if (Math.abs(camera.fov - fov) > 0.3) { camera.fov += (fov - camera.fov) * Math.min(1, dt * 4); camera.updateProjectionMatrix(); }
-  camera.position.copy(camPos); if (!cur) camera.position.y = Math.max(camera.position.y, terrainH(camPos.x, camPos.z) + 0.8); camera.lookAt(camT); updateGas(camera.position, player.pos);
+  camera.position.copy(camPos); if (!cur) camera.position.y = Math.max(camera.position.y, terrainH(camPos.x, camPos.z) + 0.8); camera.lookAt(camT); updateGas(camera.position, player.pos); cullShowrooms(camera.position);
   if (shakeK > 0.004) { camera.position.x += (Math.random() - 0.5) * shakeK; camera.position.y += (Math.random() - 0.5) * shakeK; camera.position.z += (Math.random() - 0.5) * shakeK; shakeK *= Math.exp(-7 * dt); }
 }
 
@@ -531,7 +534,7 @@ function mapNames(g, w, h, X, Y, z, roads) {
   if (z >= 2.2) for (const l of W.labels) { if (!l.userData.name) continue; const x = X(l.position.x), y = Y(l.position.z); if (!inside(x, y)) continue; spot(x, y, 3, '#fde68a'); text(l.userData.name, x, y + 10, '#fde68a', fs - 1); }
   for (const p of POIS) if (p.k === 'flag' || p.k === 'secret') { const x = X(p.x), y = Y(p.z); if (inside(x, y, -4)) text(POI_ICON[p.k] + ' ' + poiName(p), x, y, '#fde68a', fs); }
   if (z >= 0.45 && z < 5) for (const p of POIS) if (p.k === 'hood') text(poiName(p), X(p.x), Y(p.z), '#94a3b8', fs);
-  if (z >= 2.6) { let n = 0; for (const p of POIS) { if (p.k === 'flag' || p.k === 'secret' || p.k === 'hood' || (z < 4 && p.k !== 'old' && p.k !== 'museum' && p.k !== 'uni' && p.k !== 'mall' && p.k !== 'air' && p.k !== 'fuel')) continue; const x = X(p.x), y = Y(p.z); if (!inside(x, y, -4)) continue; if (text(POI_ICON[p.k] + ' ' + poiName(p), x, y, '#e2e8f0', fs - 1) && ++n >= 60) break; } }
+  if (z >= 2.6) { let n = 0; for (const p of POIS) { if (p.k === 'flag' || p.k === 'secret' || p.k === 'hood' || (z < 4 && p.k !== 'old' && p.k !== 'museum' && p.k !== 'uni' && p.k !== 'mall' && p.k !== 'air' && p.k !== 'fuel' && p.k !== 'cars')) continue; const x = X(p.x), y = Y(p.z); if (!inside(x, y, -4)) continue; if (text(POI_ICON[p.k] + ' ' + poiName(p), x, y, '#e2e8f0', fs - 1) && ++n >= 60) break; } }
   /* أسماء الشوارع تدريجياً: الرئيسية أولاً، ثم الفرعية، ثم كل شارع ظاهر كلما قرّبنا */
   if (z < 1.8) return;
   const maxC = z < 2.8 ? 1 : z < 4.5 ? 3 : 9, lim = z < 2.8 ? 14 : z < 4.5 ? 34 : 90;
@@ -693,6 +696,23 @@ function openGarage() {
       el.insertAdjacentHTML('beforeend', '<button class="btn wide" data-fix>🔧 ' + L('صلّح سيارتي', 'Repair my car') + '</button>'); el.querySelector('[data-fix]').onclick = () => { repairOwn(); sfx('ok'); UI.toast(L('تم إصلاح السيارة', 'Car repaired')); };
       el.querySelectorAll('[data-p]').forEach((b) => (b.onclick = () => { S.paint = +b.dataset.p; save(); setCar(); draw(); }));
       el.querySelectorAll('[data-c]').forEach((b) => (b.onclick = () => { if (!G.buyCar(b.dataset.c)) return UI.toast(L('نقودك لا تكفي', 'Not enough coins')); S.car = b.dataset.c; save(); setCar(); if (!cur && !player.inCar) summon(); sfx('coin'); draw(); }));
+    };
+    draw();
+  });
+}
+function openShowroom(sr) {
+  if (jobs.kind) return UI.toast(L('خلّص شغلك (تاكسي/كوستر) أول', 'Finish your shift first'));
+  UI.panel('🚘 ' + L('معرض سيارات ' + sr.ar, sr.en + ' Showroom'), (el) => {
+    let ask = null; /* البيع على ضغطتين حتى لا تنباع سيارة بالغلط */
+    const draw = () => {
+      const sc = el.parentElement.scrollTop;
+      const order = [...CARS].sort((a, b) => (sr.cars.includes(b.id) - sr.cars.includes(a.id)) || a.price - b.price);
+      el.innerHTML = '<div class="big">🪙 <bdi>' + S.coins + '</bdi></div><p class="qq">' + L('الشراء بسعر السيارة، والبيع بـ60% من سعرها.', 'Buy at list price, sell for 60%.') + '</p><div class="grid">' + order.map((c) => { const own = S.owned.includes(c.id), ok = G.carUnlocked(c), sel = S.car === c.id; const need = c.req ? T(MISSIONS.find((m) => m.id === c.req).title) : ''; return '<div class="card v ' + (sel ? 'sel' : '') + '"><b>' + L(c.ar, c.en) + '</b><small>' + L('السرعة', 'Top') + ' <bdi>' + Math.round(c.top * 3.6) + ' km/h</bdi></small>' + (own ? '<button class="btn pri" data-use="' + c.id + '">' + (sel ? L('معك هسه', 'Driving') : L('اختيار', 'Select')) + '</button>' + (c.price ? '<button class="btn" data-sell="' + c.id + '">' + (ask === c.id ? L('أكيد؟ بيع', 'Sure? Sell') : L('بيع', 'Sell')) + ' <bdi>+' + sellPrice(c) + '</bdi> 🪙</button>' : '') : '<button class="btn ' + (ok ? 'pri' : '') + '" data-buy="' + c.id + '" ' + (ok ? '' : 'disabled') + '>' + (ok ? L('شراء ', 'Buy ') + c.price + ' 🪙' : L('تفتح بمهمة: ', 'Unlock: ') + need) + '</button>') + '</div>'; }).join('') + '</div>';
+      const use = (id) => { S.car = id; save(); setCar(); if (!player.inCar) summon(); };
+      el.querySelectorAll('[data-buy]').forEach((b) => (b.onclick = () => { if (!G.buyCar(b.dataset.buy)) return UI.toast(L('نقودك لا تكفي', 'Not enough coins')); use(b.dataset.buy); sfx('coin'); ask = null; draw(); UI.toast(L('مبروك السيارة الجديدة', 'Enjoy your new car')); }));
+      el.querySelectorAll('[data-use]').forEach((b) => (b.onclick = () => { if (S.car === b.dataset.use) return; use(b.dataset.use); ask = null; draw(); }));
+      el.querySelectorAll('[data-sell]').forEach((b) => (b.onclick = () => { const c = CARS.find((q) => q.id === b.dataset.sell); if (ask !== c.id) { ask = c.id; return draw(); } ask = null; const was = S.car === c.id; if (!G.sellCar(c.id, sellPrice(c))) return draw(); if (was) use('sedan'); sfx('coin'); draw(); UI.toast(L('انباعت، وصلك ' + sellPrice(c) + ' عملة', 'Sold for ' + sellPrice(c) + ' coins')); }));
+      el.parentElement.scrollTop = sc;
     };
     draw();
   });
