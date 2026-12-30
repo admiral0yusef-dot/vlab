@@ -56,6 +56,7 @@ export function createCockpit() {
   let built = '', P = PROFILES.eco, Q = 'med', wheel = null, pedals = [], belt = null, shift = null, mirrors = [], lightbar = [], arms = [], hands = null, ang = 0, tick = 0, t = 0, frame = 0, envOK = false, pitch = 0, bump = 0, lastV = 0, acc = 0;
   let owned = [];
   const car = new WeakMap(); /* حالة كل سيارة: وقود ورحلة وحرارة محسوبة من القيادة نفسها */
+  const state = (v, dmg = 0) => { let c = car.get(v); if (!c) car.set(v, (c = { fuel: 0.55 + Math.random() * 0.4, trip: 0, temp: 55, dmg })); return c; };
 
   /* ——— خامات مولّدة: حبيبات الجلد والبلاستيك، كربون، خشب، معدن مصقول ——— */
   const tex = (w, h, draw, rep, linear) => { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d'), w, h); const x = new THREE.CanvasTexture(c); if (!linear) x.colorSpace = THREE.SRGBColorSpace; if (rep) { x.wrapS = x.wrapT = THREE.RepeatWrapping; x.repeat.set(rep, rep); x.anisotropy = 8; } return x; };
@@ -453,6 +454,8 @@ export function createCockpit() {
 
   return {
     get quality() { return Q; },
+    fuelOf: (v) => state(v).fuel,
+    refuel: (v) => { state(v).fuel = 1; },
     /* d: type, paint, quality, steer(-1..1 الموجب يمين), speed م/ث, pos, h, yawOff, place, night, belted, braking, gas, dmg, drift, radio, clock, dest, destDist, amb(لون السماء), v(السيارة) */
     update(dt, camera, d) {
       t += dt; frame++; const fov = camera.fov, aspect = camera.aspect;
@@ -475,7 +478,7 @@ export function createCockpit() {
       hemi.intensity = 0.28 + day * 1.05; key.intensity = 0.12 + day * 1.7; if (d.amb) hemi.color.copy(d.amb).lerp(new THREE.Color(0xffffff), 0.55);
       scene.environmentIntensity = 0.18 + day * 0.82; fill.color.set(P.accent); fill.intensity = d.night ? 0.25 + P.ambient * 0.5 : 0;
       /* بيانات السيارة */
-      let c = car.get(d.v); if (!c) car.set(d.v, (c = { fuel: 0.55 + Math.random() * 0.4, trip: 0, temp: 55, dmg: d.dmg }));
+      const c = state(d.v, d.dmg);
       const dist = Math.abs(v) * dt; c.trip += dist / 1000; c.fuel = Math.max(0.04, c.fuel - dist / 45000 - dt / 90000); if (d.dmg < c.dmg - 0.2) c.fuel = 1; c.dmg = d.dmg;
       c.temp += ((88 + Math.max(0, d.dmg - 0.45) * 60 + (d.gas ? 4 : 0)) - c.temp) * Math.min(1, dt * 0.04);
       tick -= dt; if (tick <= 0) {
