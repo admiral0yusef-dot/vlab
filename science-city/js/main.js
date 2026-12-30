@@ -433,6 +433,8 @@ function cabHud(on) {
   const o = $('#obj'); if (on) { cabObjWas = o.classList.contains('min'); o.classList.add('min'); } else if (!cabObjWas) o.classList.remove('min');
 }
 let cabCar = null;
+/* شاشة السيارة: خريطة اللعبة نفسها (شوارع وأماكن وموقعك) */
+const cabMap = (g, w, h) => drawMap(g, w, h, player.pos.x, player.pos.z, miniScale, false);
 function cabin(dt) {
   inCab = started && !preview && !cur && !ride.on && !flying() && player.inCar && !!player.veh && camMode === 2;
   const v = inCab ? player.veh : null;
@@ -440,6 +442,8 @@ function cabin(dt) {
   cabHud(inCab);
   if (!v && cabCar) { cabCar.cabView = false; cabCar = null; }
   if (!v) { cabYaw = player.carH || 0; cabPrevV = player.carV || 0; if (camera.view) camera.clearViewOffset(); cockpit.reset(); return; }
+  /* داخل المقصورة يلتصق النظر بمقدمة السيارة (ميلان خفيف فقط) حتى تبقى المقصورة كاملة أثناء اللف */
+  if (look.t <= 0) { const off = Math.atan2(Math.sin(v.yaw - look.yaw), Math.cos(v.yaw - look.yaw)); look.yaw = v.yaw - clamp(off * Math.exp(-dt * 8), -0.03, 0.03); }
   if (cabCar && cabCar !== v) cabCar.cabView = false; cabCar = v; v.cabView = true; cabHid = v.m; v.m.visible = false;
   /* رفع الأفق قليلاً حتى يبقى الشارع مكشوفاً فوق التابلوه */
   const lift = camera.aspect < 0.9 ? 0.045 : 0.06; camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(innerHeight * lift), innerWidth, innerHeight);
@@ -448,7 +452,7 @@ function cabin(dt) {
   cabSteer = auto ? clamp(-turn * 1.2, -1, 1) : clamp(v.st || 0, -1, 1);
   const dv = (Math.abs(player.carV) - Math.abs(cabPrevV)) / Math.max(dt, 0.001); cabPrevV = player.carV; cabBrakeT = keys.Space || joy.y < -0.3 || keys.KeyS || keys.ArrowDown || dv < -9 ? 0.25 : cabBrakeT - dt;
   const st = S.radioOn ? STATIONS.find((s) => Math.abs(s.f - (S.radio || 95.3)) < 0.06) : null;
-  cockpit.update(dt, camera, { v, type: v.type, paint: v.color, quality: cabQ(), steer: cabSteer, speed: player.carV, pos: player.car.position, h: player.carH, yawOff: Math.atan2(Math.sin(v.yaw - look.yaw), Math.cos(v.yaw - look.yaw)),
+  cockpit.update(dt, camera, { map: cabMap, v, type: v.type, paint: v.color, quality: cabQ(), steer: cabSteer, speed: player.carV, pos: player.car.position, h: player.carH, yawOff: Math.atan2(Math.sin(v.yaw - look.yaw), Math.cos(v.yaw - look.yaw)),
     place: String(placeNow() || 'عمّان').replace(/^\s*أنت في:/, '').replace(/[\p{Extended_Pictographic}\uFE0F]/gu, '').split('·')[0].trim(), night: dayT < 0.23 || dayT > 0.79, amb: scene.fog.color, belted: !!(radar && radar.belted), braking: cabBrakeT > 0, gas: dv > 0.6 && !(cabBrakeT > 0),
     dmg: Math.min(1, v.m.userData.dmg || 0), drift: !!(keys.TouchDrift || keys.ShiftLeft) && Math.abs(player.carV) > 5, siren: v.type === 'police', radio: st ? L(st.ar, st.en) : '', clock: clockText(), dest: dest.set ? dest.set.name : '', destDist: dest.set ? Math.hypot(dest.set.x - player.pos.x, dest.set.z - player.pos.z) : 0 });
 }

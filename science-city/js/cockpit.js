@@ -1,6 +1,7 @@
 /* مقصورة القيادة ثلاثية الأبعاد: تُرسم فوق المشهد بكاميرا وإضاءة مستقلة، فلا تخترقها المباني.
    القياسات بوحدات الشاشة: u من -1 (يسار) إلى 1 (يمين)، v من -1 (أسفل) إلى 1 (أعلى)، d عمق بالأمتار تقريباً،
    حتى تبقى المقصورة كاملة بالطول وبالعرض وهي مجسمة بعمق حقيقي. */
+import { HANDS } from './handgeo.js';
 import { THREE } from './core.js';
 import { mergeStatic } from './loft.js';
 
@@ -8,8 +9,23 @@ const KIND = { sport: 'sport', super: 'sport', muscle: 'sport', p911: 'sport', r
 
 /* ملف كل فئة: أشكال مختلفة فعلاً وليس ألواناً فقط */
 const BASE = { dash: 0x34363b, soft: 0x45474d, seat: 0x45474f, trim: 'metal', accent: '#38bdf8', line: 'flat', wheel: 'round', spokes: 3, grip: 0.105, gauges: 'analog', screen: 'small', vents: 'slot', shifter: 'manual', stitch: 0x8d949e, hood: 1.5, roof: 0.64, ambient: 0 };
+/* شعار VLab (الدورق) كما في favicon.svg، ومعه الاسم */
+function drawVLab(g) {
+  const bg = g.createLinearGradient(0, 0, 512, 512); bg.addColorStop(0, '#143c5c'); bg.addColorStop(0.55, '#3b3a8f'); bg.addColorStop(1, '#7c3aed');
+  g.beginPath(); g.moveTo(112, 6); g.arcTo(506, 6, 506, 506, 106); g.arcTo(506, 506, 6, 506, 106); g.arcTo(6, 506, 6, 6, 106); g.arcTo(6, 6, 506, 6, 106); g.closePath();
+  g.fillStyle = bg; g.fill(); g.lineWidth = 12; g.strokeStyle = '#e6e9f2'; g.stroke();
+  g.save(); g.translate(72, -20); g.scale(0.72, 0.72);
+  const fl = new Path2D('M205 120h102v110l82 138c14 24-3 54-31 54H154c-28 0-45-30-31-54l82-138z');
+  g.save(); g.clip(fl); const lq = g.createLinearGradient(0, 300, 0, 425); lq.addColorStop(0, '#22d3ee'); lq.addColorStop(1, '#a78bfa'); g.fillStyle = lq; g.fillRect(100, 300, 320, 200); g.restore();
+  g.fillStyle = 'rgba(255,255,255,.12)'; g.fill(fl); g.lineWidth = 20; g.lineJoin = 'round'; g.strokeStyle = '#fff'; g.stroke(fl);
+  g.fillStyle = '#fff'; g.fillRect(190, 100, 132, 28);
+  for (const [x, y, r] of [[232, 350, 16], [288, 318, 11], [262, 395, 10]]) { g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); }
+  g.restore();
+  g.fillStyle = '#fff'; g.font = 'bold 150px Arial, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'alphabetic'; g.fillText('VLab', 256, 448);
+}
+
 export const PROFILES = {
-  eco: { ...BASE },
+  eco: { ...BASE, dash: 0x26282f, soft: 0x353842, seat: 0x262830, accent: '#ff4d5e', trim: 'carbon', line: 'sport', wheel: 'flat', grip: 0.13, gauges: 'sport', screen: 'angled', vents: 'round', shifter: 'sport', stitch: 0xd11f2f, roof: 0.62, ambient: 0.6, paddles: true, mark: true, bolsters: true },
   taxi: { ...BASE, dash: 0x252220, seat: 0x3a3127, accent: '#facc15', trim: 'yellow', meter: true },
   sport: { ...BASE, dash: 0x121214, soft: 0x1b1b1f, seat: 0x17171a, accent: '#ff4d5e', trim: 'carbon', line: 'sport', wheel: 'flat', grip: 0.135, gauges: 'sport', screen: 'angled', vents: 'round', shifter: 'sport', stitch: 0xd11f2f, roof: 0.6, ambient: 0.7, paddles: true, mark: true, bolsters: true },
   race: { ...BASE, dash: 0x0e0f12, soft: 0x141519, seat: 0x101114, accent: '#fbbf24', trim: 'carbon', line: 'sport', wheel: 'flat', grip: 0.15, gauges: 'sport', screen: 'angled', vents: 'round', shifter: 'sport', stitch: 0xf59e0b, roof: 0.58, ambient: 0.5, paddles: true, mark: true, bolsters: true, cage: true },
@@ -21,11 +37,23 @@ export const PROFILES = {
 };
 export const cockpitKind = (type) => KIND[type] || 'eco';
 
+/* فكّ بيانات الإيد المضغوطة إلى شكل ثلاثي الأبعاد */
+function handGeometry(h) {
+  const bytes = (t) => Uint8Array.from(atob(t), (c) => c.charCodeAt(0)).buffer;
+  const p = Float32Array.from(new Int16Array(bytes(h.p)), (v) => v / 8000), col = new Uint8Array(bytes(h.c)), lin = new Float32Array(col.length), c = new THREE.Color();
+  for (let i = 0; i < col.length; i += 3) { c.setRGB(col[i] / 255, col[i + 1] / 255, col[i + 2] / 255, THREE.SRGBColorSpace); lin[i] = c.r; lin[i + 1] = c.g; lin[i + 2] = c.b; }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(bytes(h.n)), 3, true)); g.setAttribute('color', new THREE.BufferAttribute(lin, 3));
+  g.setAttribute('uv', new THREE.BufferAttribute(Float32Array.from({ length: p.length / 3 * 2 }, (_, i) => p[Math.floor(i / 2) * 3 + (i % 2)] * 3), 2));
+  g.setIndex(new THREE.BufferAttribute(new Uint16Array(bytes(h.i)), 1));
+  return g;
+}
+
 export function createCockpit() {
   const scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(70, 1, 0.03, 20), root = new THREE.Group(); scene.add(root);
   const hemi = new THREE.HemisphereLight(0xdce8ff, 0x3a342c, 1.1), key = new THREE.DirectionalLight(0xfff2dd, 1.6), fill = new THREE.PointLight(0x38bdf8, 0, 3, 1.5);
   key.position.set(0.4, 1.2, -0.8); fill.position.set(0, -0.35, -0.75); scene.add(hemi, key, fill);
-  let built = '', P = PROFILES.eco, Q = 'med', wheel = null, pedals = [], belt = null, shift = null, mirrors = [], lightbar = [], ang = 0, tick = 0, t = 0, frame = 0, envOK = false, pitch = 0, bump = 0, lastV = 0, acc = 0;
+  let built = '', P = PROFILES.eco, Q = 'med', wheel = null, pedals = [], belt = null, shift = null, mirrors = [], lightbar = [], arms = [], hands = null, ang = 0, tick = 0, t = 0, frame = 0, envOK = false, pitch = 0, bump = 0, lastV = 0, acc = 0;
   let owned = [];
   const car = new WeakMap(); /* حالة كل سيارة: وقود ورحلة وحرارة محسوبة من القيادة نفسها */
 
@@ -56,7 +84,7 @@ export function createCockpit() {
   }
 
   function build(type, fov, aspect, paint) {
-    for (const o of owned) o.dispose && o.dispose(); owned = []; root.clear(); wheel = null; pedals = []; belt = null; shift = null; mirrors.forEach((m) => m.rt.dispose()); mirrors = []; lightbar = [];
+    for (const o of owned) o.dispose && o.dispose(); owned = []; root.clear(); wheel = null; hands = null; pedals = []; belt = null; shift = null; mirrors.forEach((m) => m.rt.dispose()); mirrors = []; lightbar = [];
     const kind = cockpitKind(type); P = PROFILES[kind] || PROFILES.eco;
     const H = Math.tan(fov * Math.PI / 360), A = aspect, tall = A < 0.9, hi = Q === 'high' || Q === 'ultra', seg = Q === 'low' ? 24 : hi ? 72 : 48, M = textures();
     const own = (x) => (owned.push(x), x);
@@ -105,8 +133,8 @@ export function createCockpit() {
 
     /* القياسات حسب اتجاه الشاشة */
     const L = tall
-      ? { dash: -0.25, wu: -0.3, wv: -0.69, wr: 0.58 * A, cv: -0.475, cw: 0.86 * A, su: 0.63, sv: -0.47, sw: 0.66 * A, ru: -0.02, rv: P.roof + 0.02, rw: 0.56 * A, mu: 0.82, mv: -0.125, mw: 0.3 * A, roof: P.roof + 0.16, pil: 0.04 }
-      : { dash: -0.3, wu: -0.28, wv: -0.85, wr: 0.54, cv: -0.53, cw: 0.66, su: 0.27, sv: -0.51, sw: 0.56, ru: 0.08, rv: P.roof - 0.02, rw: 0.46, mu: 0.86, mv: -0.19, mw: 0.25, roof: P.roof + 0.25, pil: 0.03 };
+      ? { dash: -0.2, wu: -0.29, wv: -0.43, wr: 0.47 * A, cv: -0.315, cw: 0.63 * A, su: 0.64, sv: -0.335, sw: 0.6 * A, ru: -0.02, rv: P.roof + 0.02, rw: 0.56 * A, mu: 0.76, mv: -0.11, mw: 0.3 * A, roof: P.roof + 0.16, pil: 0.04 }
+      : { dash: -0.2, wu: -0.24, wv: -0.54, wr: 0.47, cv: -0.375, cw: 0.55, su: 0.33, sv: -0.375, sw: 0.66, ru: 0.08, rv: P.roof - 0.02, rw: 0.46, mu: 0.85, mv: -0.18, mw: 0.25, roof: P.roof + 0.25, pil: 0.03 };
     if (P.big) { L.wr *= 1.08; L.wv -= 0.04; L.rv = Math.min(L.rv, tall ? 0.64 : L.rv); }
     if (P.screen === 'tablet') { L.sw *= tall ? 1.06 : 1.12; L.sv -= 0.03; }
     if (P.screen === 'wide') L.sw *= tall ? 1.04 : 1.16;
@@ -144,7 +172,7 @@ export function createCockpit() {
     /* فتحات التكييف */
     const vent = (u, v, k) => {
       const d = 0.985, g = new THREE.Group(); at(g, u, v, d); root.add(g); const r = S(k, d);
-      if (P.vents === 'round') { add(new THREE.TorusGeometry(r, r * 0.17, 10, seg), mat.metal, g); add(new THREE.CircleGeometry(r * 0.95, seg), mat.gloss, g).position.z = -0.008; for (let i = 0; i < 6; i++) { const b = slab(r * 0.82, r * 0.13, 0.008, r * 0.05, mat.plastic, g); b.position.set(Math.cos(i * 1.047) * r * 0.45, Math.sin(i * 1.047) * r * 0.45, 0); b.rotation.z = i * 1.047; b.rotation.x = 0.5; } add(new THREE.TorusGeometry(r * 0.3, r * 0.06, 6, 24), mat.glow, g).position.z = 0.008; add(new THREE.SphereGeometry(r * 0.2, 14, 10), mat.metal, g); }
+      if (P.vents === 'round') { add(new THREE.TorusGeometry(r, r * 0.17, 10, seg), mat.metal, g); add(new THREE.CircleGeometry(r * 0.95, seg), mat.gloss, g).position.z = -0.008; if (P.line === 'sport') add(new THREE.TorusGeometry(r * 0.78, r * 0.055, 8, seg), mat.red, g).position.z = 0.002; for (let i = 0; i < 6; i++) { const b = slab(r * 0.82, r * 0.13, 0.008, r * 0.05, mat.plastic, g); b.position.set(Math.cos(i * 1.047) * r * 0.45, Math.sin(i * 1.047) * r * 0.45, 0); b.rotation.z = i * 1.047; b.rotation.x = 0.5; } add(new THREE.TorusGeometry(r * 0.3, r * 0.06, 6, 24), mat.glow, g).position.z = 0.008; add(new THREE.SphereGeometry(r * 0.2, 14, 10), mat.metal, g); }
       else { const w = r * (P.vents === 'square' ? 2.1 : 2.7), h = r * (P.vents === 'square' ? 1.6 : 1.0); slab(w, h, 0.02, r * 0.25, mat.metal, g); slab(w * 0.86, h * 0.76, 0.02, r * 0.18, mat.gloss, g).position.z = 0.004; for (let i = -1; i <= 1; i++) { const b = slab(w * 0.8, h * 0.11, 0.012, r * 0.03, mat.plastic, g); b.position.set(0, i * h * 0.22, 0.014); b.rotation.x = 0.45; } slab(r * 0.14, h * 0.5, 0.012, r * 0.05, mat.metal, g).position.z = 0.02; }
     };
     const vv = L.dash - (tall ? 0.085 : 0.1);
@@ -163,16 +191,18 @@ export function createCockpit() {
       stitch(top.map((p) => new THREE.Vector3(p.x * 0.98, p.y - ch * 0.02, p.z + ch * 0.09)), ch * 0.025, cg);
     }
     /* ——— الشاشة الوسطية ——— */
-    const sd = 0.945, sw = S(L.sw, sd), sh = P.screen === 'tablet' ? sw * 0.74 : P.screen === 'wide' ? sw * 0.46 : sw * 0.62, sg = new THREE.Group(); at(sg, L.su, L.sv - (P.screen === 'tablet' ? 0.02 : 0), sd); root.add(sg); if (P.screen === 'angled' || P.screen === 'wide') sg.rotation.y = -0.16; if (P.screen === 'tablet') sg.rotation.x = -0.08;
+    const sd = 0.945, sw = S(L.sw, sd), sh = sw * screenRatio(tall), sg = new THREE.Group(); at(sg, L.su, L.sv - (P.screen === 'tablet' ? 0.02 : 0), sd); root.add(sg); if (!tall && (P.screen === 'angled' || P.screen === 'wide')) sg.rotation.y = -0.16; if (P.screen === 'tablet') sg.rotation.x = -0.08;
     slab(sw * 1.08, sh * 1.12, 0.022, sw * 0.04, mat.gloss, sg).position.z = -0.016; slab(sw * 1.11, sh * 1.15, 0.008, sw * 0.045, mat.metal, sg).position.z = -0.03;
     add(new THREE.PlaneGeometry(sw, sh), screenMat(scr.tx), sg).position.z = 0.004;
     /* مقابض وأزرار التكييف أسفل الشاشة */
-    const by = L.sv - (tall ? 0.17 : 0.22);
+    const by = L.sv - (tall ? 0.19 : 0.245);
     if (P.line !== 'ev') {
       at(slab(S(L.sw * 1.05, 1), S(0.075, 1), 0.02, S(0.02, 1), mat.plastic), L.su, by, 0.975);
       for (const k of [-0.38, 0.38]) { const kn = at(cyl(S(0.024, 0.95), S(0.026, 0.95), 0.028, mat.metal), L.su + k * L.sw / A, by, 0.95); kn.rotation.x = Math.PI / 2; const ring = at(add(new THREE.TorusGeometry(S(0.028, 0.95), S(0.003, 0.95), 6, 32), mat.glow), L.su + k * L.sw / A, by, 0.94); ring.visible = true; }
       for (let i = -2; i <= 2; i++) at(slab(S(L.sw * 0.09, 1), S(0.026, 1), 0.012, S(0.006, 1), mat.gloss), L.su + i * L.sw * 0.11 / A, by - 0.012, 0.955);
       at(slab(S(L.sw * 0.09, 1), S(0.022, 1), 0.012, S(0.006, 1), mat.red), L.su, by + 0.022, 0.955);
+      { const ac = tex(340, 40, (g) => { g.fillStyle = '#04060a'; g.fillRect(0, 0, 340, 40); g.fillStyle = '#e8eefc'; g.font = '700 24px Arial'; g.textAlign = 'center'; g.fillText('22.0\u00b0', 40, 29); g.fillText('22.0\u00b0', 300, 29); g.strokeStyle = '#ff5a4a'; g.lineWidth = 3; g.beginPath(); g.moveTo(170, 7); g.lineTo(185, 32); g.lineTo(155, 32); g.closePath(); g.stroke(); g.fillStyle = '#7dd3fc'; g.fillText('A/C', 108, 29); g.fillText('AUTO', 232, 29, 60); }); own(ac);
+        const aw = S(L.sw * 0.6, 0.95); at(add(new THREE.PlaneGeometry(aw, aw * 40 / 340), own(new THREE.MeshBasicMaterial({ map: ac, toneMapped: false }))), L.su, by + 0.022, 0.938); }
     }
     if (P.meter) { at(slab(S(L.sw * 0.6, 1), S(0.075, 1), 0.06, S(0.014, 1), mat.gloss), L.su, L.dash + 0.03, 0.96); at(slab(S(L.sw * 0.3, 1), S(0.026, 1), 0.006, 0.002, mat.glow), L.su - L.sw * 0.1 / A, L.dash + 0.03, 0.92); }
 
@@ -195,21 +225,40 @@ export function createCockpit() {
     for (const k of [-1, 1]) {
       arm([[k * 0.22, 0.14], [k * 0.96, 0.12], [k * 0.96, -0.08], [k * 0.24, -0.2]], mat.plastic, thick * 0.45);
       arm([[k * 0.34, 0.02], [k * 0.84, 0.05], [k * 0.84, -0.02], [k * 0.34, -0.08]], mat.metal, thick * 0.75);
-      for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const b = slab(R * 0.1, R * 0.07, thick * 0.3, R * 0.02, mat.gloss, wheel); b.position.set(k * R * (0.46 + i * 0.13), R * (0.045 - j * 0.085), thick * 0.55); }
-      slab(R * 0.05, R * 0.016, thick * 0.2, R * 0.006, mat.glow, wheel).position.set(k * R * 0.52, R * 0.095, thick * 0.6);
-      if (P.paddles) { const pd = slab(R * 0.16, R * 0.34, thick * 0.3, R * 0.05, mat.metal, wg); pd.position.set(k * R * 0.7, R * 0.26, -thick * 1.3); pd.rotation.z = k * 0.25; }
+      /* عنقود أزرار: قرص اتجاهات وأربعة أزرار وزران مسطحان تحته */
+      { const cx = k * R * 0.52, cy = R * 0.02, z = thick * 0.62;
+        const disc = cyl(R * 0.098, R * 0.104, thick * 0.34, mat.gloss, wheel); disc.rotation.x = Math.PI / 2; disc.position.set(cx, cy, z);
+        add(new THREE.TorusGeometry(R * 0.1, R * 0.008, 6, 32), mat.metal, wheel).position.set(cx, cy, z + thick * 0.18);
+        const ok = cyl(R * 0.03, R * 0.03, thick * 0.22, mat.plastic, wheel); ok.rotation.x = Math.PI / 2; ok.position.set(cx, cy, z + thick * 0.24);
+        for (const [ax, ay] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) slab(R * 0.022, R * 0.022, thick * 0.12, R * 0.008, mat.metal, wheel).position.set(cx + ax * R * 0.065, cy + ay * R * 0.065, z + thick * 0.22);
+        for (let i = 0; i < 2; i++) { const b = slab(R * 0.085, R * 0.05, thick * 0.3, R * 0.016, mat.gloss, wheel); b.position.set(cx + k * R * (-0.06 + i * 0.11), cy - R * 0.14, z - thick * 0.02); slab(R * 0.04, R * 0.008, thick * 0.1, R * 0.003, i ? mat.metal : mat.glow, wheel).position.set(b.position.x, b.position.y, z + thick * 0.16); }
+        slab(R * 0.11, R * 0.016, thick * 0.2, R * 0.006, mat.glow, wheel).position.set(cx, cy + R * 0.125, z); }
+      if (P.paddles) { const pd = slab(R * 0.11, R * 0.3, thick * 0.3, R * 0.045, mat.gloss, wg); pd.position.set(k * R * 0.72, R * 0.24, -thick * 1.3); pd.rotation.z = k * 0.25; }
     }
     if (P.spokes === 4) for (const k of [-1, 1]) arm([[k * 0.12, -0.2], [k * 0.3, -0.18], [k * 0.66, -0.7], [k * 0.52, -0.8]], mat.plastic, thick * 0.4);
     else if (P.spokes === 3) { arm([[-0.16, -0.18], [0.16, -0.18], [0.1, P.wheel === 'flat' ? -0.74 : -0.94], [-0.1, P.wheel === 'flat' ? -0.74 : -0.94]], mat.plastic, thick * 0.4); arm([[-0.05, -0.34], [0.05, -0.34], [0.035, -0.66], [-0.035, -0.66]], mat.metal, thick * 0.65); }
-    const hub = slab(R * 0.58, R * 0.44, thick * 1.1, R * (P.line === 'lux' || P.line === 'ev' ? 0.2 : 0.12), mat.soft, wheel); hub.position.set(0, -R * 0.02, thick * 0.1);
-    add(new THREE.TorusGeometry(R * 0.085, R * 0.011, 8, 36), mat.metal, wheel).position.set(0, -R * 0.01, thick * 0.72); /* مركز محايد */
-    add(new THREE.CircleGeometry(R * 0.045, 24), mat.glow, wheel).position.set(0, -R * 0.01, thick * 0.72);
-    if (Q !== 'low') { const pts = []; const hw = R * 0.25, hh = R * 0.18; for (const [x, y] of [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh], [-hw, -hh]]) pts.push(new THREE.Vector3(x, y - R * 0.02, thick * 0.69)); for (let i = 0; i < 4; i++) stitch([pts[i], pts[i + 1]], thick * 0.09, wheel); }
+    const hub = slab(R * 0.64, R * 0.58, thick * 1.1, R * 0.14, mat.soft, wheel); hub.position.set(0, -R * 0.03, thick * 0.1);
+    { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'); drawVLab(g);
+      const tx = own(new THREE.CanvasTexture(c)); tx.colorSpace = THREE.SRGBColorSpace; tx.anisotropy = 4;
+      add(new THREE.PlaneGeometry(R * 0.5, R * 0.5), own(new THREE.MeshBasicMaterial({ map: tx, color: 0xe4e4e4, transparent: true, toneMapped: false })), wheel).position.set(0, -R * 0.03, thick * 0.82); }
+    if (Q !== 'low') { const pts = []; const hw = R * 0.28, hh = R * 0.265; for (const [x, y] of [[-hw, -hh], [hw, -hh], [hw, hh], [-hw, hh], [-hw, -hh]]) pts.push(new THREE.Vector3(x, y - R * 0.03, thick * 0.69)); for (let i = 0; i < 4; i++) stitch([pts[i], pts[i + 1]], thick * 0.09, wheel); }
+    /* كفّا السائق بقفازين أسودين: مجسم إيد بشرية حقيقي ملتف حول المقود (handgeo.js)، وساعدان يتبعانهما */
+    arms = []; hands = null;
+    if (kind !== 'bus') {
+      const skin = std({ color: 0xffffff, vertexColors: true, roughness: 0.46, side: THREE.FrontSide, ...nm(M.leather, 0.18) }), gaunt = std({ color: 0x282a31, roughness: 0.46 }), sleeve = std({ color: 0x1c1d22, roughness: 0.82, ...nm(M.leather, 0.35) });
+      hands = new THREE.Group(); wg.add(hands);
+      for (const k of [-1, 1]) {
+        const a = k < 0 ? Math.PI : 0, h = HANDS[k < 0 ? 'left' : 'right'], o = add(handGeometry(h), skin, hands); o.position.copy(C(a)); o.scale.setScalar(R); hands.updateWorldMatrix(true, false);
+        const wrist = C(a).add(new THREE.Vector3(h.wrist[0], h.wrist[1], h.wrist[2]).multiplyScalar(R)), elbow = root.worldToLocal(hands.localToWorld(new THREE.Vector3(k * 2.1, -2.3, 1.3).multiplyScalar(R))); /* الساعد امتداد طبيعي للرسغ */
+        arms.push({ r: R, wrist, elbow, fore: cyl(R * 0.19, R * 0.31, 1, sleeve), cuff: cyl(R * 0.197, R * 0.202, 1, mat.red), band: cyl(R * 0.128, R * 0.192, 1, gaunt), pipe: cyl(R * 0.163, R * 0.168, 1, mat.red) });
+      }
+    }
+
     /* عمود المقود وأذرع الإشارة والمساحات */
     { const col = cyl(R * 0.17, R * 0.2, R * 0.7, mat.plastic, wg); col.rotation.x = Math.PI / 2; col.position.z = -R * 0.42; for (const k of [-1, 1]) { const s = tube([new THREE.Vector3(k * R * 0.16, -R * 0.02, -R * 0.25), new THREE.Vector3(k * R * 0.62, R * 0.07, -R * 0.2), new THREE.Vector3(k * R * 0.86, R * 0.12, -R * 0.12)], R * 0.035, mat.plastic, false, wg); s.renderOrder = 0; const tip = cyl(R * 0.05, R * 0.05, R * 0.14, mat.gloss, wg); tip.position.set(k * R * 0.88, R * 0.125, -R * 0.11); tip.rotation.z = Math.PI / 2 - k * 0.18; } }
 
     /* ——— الكونسول وناقل الحركة ——— */
-    const su = tall ? 0.45 : 0.3, sv = tall ? -0.84 : -0.86, gd = 0.82;
+    const su = tall ? 0.5 : 0.3, sv = tall ? -0.74 : -0.86, gd = 0.82;
     { const c = at(slab(S(tall ? 0.6 * A : 0.34, gd), S(0.42, gd), 0.1, S(0.05, gd), mat.soft), su, sv - 0.12, gd + 0.08); c.rotation.x = -0.55; const tp = at(slab(S(tall ? 0.46 * A : 0.26, gd), S(0.24, gd), 0.02, S(0.03, gd), mat.trim), su, sv - 0.03, gd); tp.rotation.x = -0.75;
       shift = new THREE.Group(); at(shift, su, sv, gd - 0.03); root.add(shift); const k = S(0.07, gd);
       if (P.shifter === 'manual') { cyl(k * 0.3, k * 0.7, k * 1.1, mat.rubber, shift).position.y = k * 0.3; cyl(k * 0.14, k * 0.14, k * 1.3, mat.metal, shift).position.y = k * 1.1; add(new THREE.SphereGeometry(k * 0.46, 20, 14), mat.rim, shift).position.y = k * 1.9; }
@@ -219,7 +268,7 @@ export function createCockpit() {
       else { slab(k * 1.2, k * 0.35, k * 0.7, k * 0.1, mat.gloss, shift).position.y = k * 0.2; slab(k * 0.6, k * 0.42, k * 0.3, k * 0.1, mat.metal, shift).position.y = k * 0.55; slab(k * 0.4, k * 0.06, k * 0.32, k * 0.02, mat.glow, shift).position.y = k * 0.8; } }
     /* ——— الأرضية والدواسات ——— */
     { const f = at(slab(S(A * 2.6, 1), 0.03, 0.8, 0.01, mat.rubber), 0, -1.22, 0.9); f.rotation.x = 0.1;
-      for (const [u, w] of [[L.wu - 0.2, 0.05], [L.wu + 0.22, 0.038]]) { const g = new THREE.Group(); at(g, u, -0.97, 0.9); root.add(g); const pl = slab(S(w * (tall ? A * 2 : 1), 0.9), S(0.13, 0.9), 0.02, S(0.012, 0.9), mat.metal, g); pl.position.y = S(0.02, 0.9); for (let i = -2; i <= 2; i++) slab(S(w * (tall ? A * 2 : 1) * 0.8, 0.9), S(0.01, 0.9), 0.008, 0.001, mat.rubber, g).position.set(0, S(0.02 + i * 0.022, 0.9), 0.014); cyl(0.008, 0.008, 0.12, mat.plastic, g).position.set(0, S(0.1, 0.9), -0.03); pedals.push(g); } }
+      for (const [u, w] of [[L.wu - 0.2, 0.05], [L.wu + 0.22, 0.038]]) { const g = new THREE.Group(); at(g, u, -0.97, 0.9); root.add(g); const pl = slab(S(w * (tall ? A * 2 : 1), 0.9), S(0.13, 0.9), 0.02, S(0.012, 0.9), mat.metal, g); for (let i = -1; i <= 1; i += 2) for (let j = -2; j <= 2; j++) { const h_ = add(new THREE.CircleGeometry(S(0.007, 0.9), 10), mat.rubber, g); h_.position.set(i * S(w * (tall ? A * 2 : 1), 0.9) * 0.24, S(0.02, 0.9) + j * S(0.022, 0.9), 0.015); } pl.position.y = S(0.02, 0.9); for (let i = -2; i <= 2; i++) slab(S(w * (tall ? A * 2 : 1) * 0.8, 0.9), S(0.01, 0.9), 0.008, 0.001, mat.rubber, g).position.set(0, S(0.02 + i * 0.022, 0.9), 0.014); cyl(0.008, 0.008, 0.12, mat.plastic, g).position.set(0, S(0.1, 0.9), -0.03); pedals.push(g); } }
 
     /* ——— الأعمدة والسقف والأبواب ——— */
     const roofV = L.roof, pil = L.pil, rk = P.line === 'sport' ? 0.08 : P.line === 'suv' ? 0.01 : 0.05, edge = tall ? 1.14 : 1.08;
@@ -281,7 +330,21 @@ export function createCockpit() {
       for (const [u0, u1] of [[-0.86, -0.2], [0.02, 0.7]]) tube([V(u0, L.dash + 0.015, 1.25), V((u0 + u1) / 2, L.dash + 0.045, 1.25), V(u1, L.dash + 0.052, 1.25)], S(0.004, 1.25), mat.rubber, false); }
 
     if (Q === 'low') scene.environmentIntensity = 0.7; else scene.environmentIntensity = 1;
-    mergeStatic(root, new Set(lightbar));
+    mergeStatic(root, new Set([...lightbar, ...arms.flatMap((m) => [m.fore, m.cuff, m.band, m.pipe]), ...(hands ? hands.children : [])])); placeArms();
+  }
+
+  const AW = new THREE.Vector3(), AD = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0);
+  function placeArms() {
+    if (!hands || !arms.length) return;
+    hands.updateWorldMatrix(true, false);
+    for (const m of arms) {
+      const R0 = m.r;
+      AW.copy(m.wrist).applyMatrix4(hands.matrixWorld); root.worldToLocal(AW); AD.subVectors(AW, m.elbow); const len = AD.length(); AD.normalize();
+      const put = (o, from, size) => { o.position.copy(m.elbow).addScaledVector(AD, from); o.quaternion.setFromUnitVectors(UP, AD); o.scale.set(1, size, 1); };
+      /* نصف القطر العلوي للأسطوانة عند الرسغ */
+      const end = len - R0 * 0.42; /* الكم ثم شريط أحمر ثم رقبة القفاز تضيق حتى فتحة الرسغ */
+      put(m.fore, end / 2, end); put(m.cuff, end, R0 * 0.07); put(m.band, end + R0 * 0.24, R0 * 0.48); put(m.pipe, end + R0 * 0.2, R0 * 0.03);
+    }
   }
 
   /* ——— العدادات ——— */
@@ -338,28 +401,29 @@ export function createCockpit() {
     row.forEach(([id, on, c], i) => lamp(g, id, 160 + i * 32, 202, on, c));
     clu.tx.needsUpdate = true;
   }
-  /* شاشة الوسط: ملاحة، حالة السيارة، الراديو */
+  /* صفحة وضع القيادة: يُضاء الوضع حسب طريقة القيادة الحالية */
+  /* ارتفاع الشاشة نسبةً لعرضها: أطول بالوضع الطولي حتى تبان الخريطة */
+  function screenRatio(tall) { return tall ? 0.86 : P.screen === 'tablet' ? 0.74 : P.screen === 'wide' ? 0.52 : 0.66; }
+  const mapCv = document.createElement('canvas'), mapG = mapCv.getContext('2d');
   function drawScreen(s) {
-    const g = scr.g, W = 512, Ht = P.screen === 'tablet' ? 384 : P.screen === 'wide' ? 236 : 318, k = 384 / Ht;
+    const g = scr.g, W = 512, Ht = Math.round(512 * screenRatio(info && info.tall)), k = 384 / Ht;
     g.setTransform(1, 0, 0, k, 0, 0);
     const bg = g.createLinearGradient(0, 0, W, Ht); bg.addColorStop(0, '#0b1220'); bg.addColorStop(1, '#16264a'); g.fillStyle = bg; g.fillRect(0, 0, W, Ht);
     g.textAlign = 'left'; g.direction = 'ltr'; text(g, s.clock, 18, 36, 28, '#e5e7eb', 700); g.textAlign = 'right'; g.direction = 'rtl'; text(g, s.radio ? s.radio : 'الراديو مطفي', 494, 36, 24, s.radio ? P.accent : '#64748b', 700, 300);
     g.fillStyle = '#ffffff1a'; g.fillRect(14, 50, 484, 2);
-    const page = s.dest ? 0 : Math.floor(t / 7) % 3;
+    /* الشاشة تعرض خريطة اللعبة نفسها دائماً؛ وحالة السيارة تظهر فقط عند ضرر كبير أو نقص وقود */
+    const warn = (s.dmg > 0.55 || s.fuel < 0.15) && Math.floor(t / 4) % 3 === 2;
     g.textAlign = 'center';
-    if (page === 0) {
-      /* خريطة صغيرة من اتجاه السيارة الحقيقي */
-      const cx = 256, cy = Ht * 0.5; g.save(); g.beginPath(); g.rect(14, 60, 484, Ht - 130); g.clip(); g.translate(cx, cy + 6); g.rotate(s.heading); g.strokeStyle = '#1e3a5f'; g.lineWidth = 7; const off = (s.trip * 1000 * 1.6) % 70;
-      for (let i = -5; i <= 5; i++) { g.beginPath(); g.moveTo(i * 70, -380); g.lineTo(i * 70, 380); g.stroke(); g.beginPath(); g.moveTo(-380, i * 70 + off); g.lineTo(380, i * 70 + off); g.stroke(); }
-      g.restore(); g.fillStyle = P.accent; g.beginPath(); g.moveTo(cx, cy - 22); g.lineTo(cx + 16, cy + 18); g.lineTo(cx, cy + 8); g.lineTo(cx - 16, cy + 18); g.fill();
-      g.fillStyle = '#05070ccc'; g.fillRect(0, Ht - 68, W, 68); g.direction = 'rtl'; text(g, s.dest ? 'وجهتك: ' + s.dest : 'أنت في', 256, Ht - 42, 24, P.accent, 700, 480); text(g, s.dest ? (s.destDist > 1000 ? (s.destDist / 1000).toFixed(1) + ' كم' : Math.round(s.destDist) + ' م') : s.place, 256, Ht - 12, 28, '#fff', 800, 480);
-    } else if (page === 1) {
+    if (!warn && s.map) {
+      const mw = 256, mh = Math.max(40, Math.round((Ht - 56) / 2)); if (mapCv.width !== mw || mapCv.height !== mh) { mapCv.width = mw; mapCv.height = mh; }
+      s.map(mapG, mw, mh); g.drawImage(mapCv, 0, 56, W, Ht - 56);
+      const mode = s.drift || s.kmh > 70 ? 'Sport' : s.kmh > 30 ? 'Normal' : 'Eco';
+      g.direction = 'ltr'; g.fillStyle = '#05070cd0'; g.fillRect(8, 62, 112, 34); text(g, mode, 64, 87, 24, mode === 'Sport' ? '#ff5a5a' : mode === 'Eco' ? '#4ade80' : '#e5e7eb', 800);
+      g.fillStyle = '#05070cd8'; g.fillRect(0, Ht - 74, W, 74); g.direction = 'rtl'; text(g, s.dest ? 'وجهتك: ' + s.dest + '  ' + (s.destDist > 1000 ? (s.destDist / 1000).toFixed(1) + ' كم' : Math.round(s.destDist) + ' م') : s.place, 256, Ht - 26, 34, '#fff', 800, 490);
+    } else {
       g.direction = 'rtl'; text(g, 'حالة السيارة', 256, 90, 30, '#fff', 800);
       const rows = [[P.gauges === 'ev' ? 'البطارية' : 'الوقود', s.fuel, s.fuel < 0.15 ? '#ef4444' : '#4ade80', Math.round(s.fuel * 100) + '%'], ['سلامة الهيكل', 1 - s.dmg, s.dmg > 0.5 ? '#ef4444' : '#38bdf8', Math.round((1 - s.dmg) * 100) + '%'], ['حرارة المحرك', (s.temp - 40) / 90, s.temp > 108 ? '#ef4444' : '#facc15', Math.round(s.temp) + '°']];
       rows.forEach(([name, v, c, val], i) => { const y = 128 + i * (Ht - 150) / 3; g.textAlign = 'right'; g.direction = 'rtl'; text(g, name, 488, y, 24, '#cbd5e1'); g.textAlign = 'left'; g.direction = 'ltr'; text(g, val, 24, y, 24, '#fff', 800); g.fillStyle = '#1f2937'; g.fillRect(24, y + 9, 464, 11); g.fillStyle = c; g.fillRect(24, y + 9, 464 * Math.max(0, Math.min(1, v)), 11); });
-    } else {
-      g.strokeStyle = P.accent; g.lineWidth = 3; g.globalAlpha = 0.5; for (let r = 0; r < 3; r++) { g.beginPath(); g.ellipse(256, Ht * 0.42, 82, 28, r * Math.PI / 3 + t * 0.5, 0, 7); g.stroke(); } g.globalAlpha = 1; g.fillStyle = P.accent; g.beginPath(); g.arc(256, Ht * 0.42, 12, 0, 7); g.fill();
-      g.direction = 'rtl'; text(g, 'مختبر العلوم الافتراضي', 256, Ht - 62, 36, '#fff', 800, 480); g.direction = 'ltr'; text(g, 'vlabjo.com', 256, Ht - 24, 28, P.accent, 700); g.direction = 'rtl'; text(g, 'الرحلة ' + s.trip.toFixed(1) + ' كم', 256, 84, 22, '#94a3b8');
     }
     g.setTransform(1, 0, 0, 1, 0, 0); scr.tx.needsUpdate = true;
   }
@@ -395,8 +459,8 @@ export function createCockpit() {
       if (d.quality !== Q) { Q = d.quality; built = ''; }
       const k = d.type + '|' + d.paint + '|' + Math.round(fov) + '|' + aspect.toFixed(2) + '|' + Q;
       if (k !== built) { built = k; cam.fov = fov; cam.aspect = aspect; cam.updateProjectionMatrix(); P = PROFILES[cockpitKind(d.type)] || PROFILES.eco; build(d.type, Math.round(fov), aspect, d.paint); tick = 0; }
-      info = d; info.tallCar = cockpitKind(d.type) === 'bus';
-      ang += ((-d.steer * 2.1) - ang) * Math.min(1, dt * 14); if (wheel) wheel.rotation.z = ang;
+      d.tall = aspect < 0.9; info = d; info.tallCar = cockpitKind(d.type) === 'bus';
+      ang += ((-d.steer * 2.1) - ang) * Math.min(1, dt * 14); if (wheel) { wheel.rotation.z = ang; if (hands) hands.rotation.z = Math.max(-0.45, Math.min(0.45, ang * 0.4)); placeArms(); }
       const v = d.speed, raw = Math.max(-30, Math.min(30, (v - lastV) / Math.max(dt, 0.001))); lastV = v; acc += (raw * (v < -0.5 ? -1 : 1) - acc) * Math.min(1, dt * 6);
       /* ميل خفيف مع التسارع والفرملة واهتزاز مع الطريق */
       pitch += (Math.max(-0.02, Math.min(0.02, acc * 0.0012)) - pitch) * Math.min(1, dt * 5); bump += dt * (6 + Math.abs(v));
