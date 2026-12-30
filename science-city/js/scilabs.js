@@ -11,7 +11,7 @@ const HEAD_EN = { chem: 'Chemistry building', phys: 'Physics building', bio: 'Bi
 
 let face = null; const waiting = [];
 function portrait(draw) {
-  if (!face) { face = new Image(); face.onload = () => waiting.splice(0).forEach((f) => f()); face.src = 'img/yousef-labcoat.webp'; }
+  if (!face) { face = new Image(); face.onload = () => waiting.splice(0).forEach((f) => f()); face.src = 'img/yousef-labcoat.webp?2'; }
   if (face.complete && face.naturalWidth) draw(); else waiting.push(draw);
 }
 /* يافطة 2:1 على عمودين فوق واجهة المبنى */
