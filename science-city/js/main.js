@@ -5,7 +5,7 @@ import { buildWorld, BOUNDS, EDGES, terrainH, groundY, edgesNear, nearestRoad, s
 import { makeHuman, animHuman, CHAR_KEYS } from './actors.js';
 import { makeCar, repairCar, setDetail } from './cars.js';
 import { initRadio, STATIONS, setInCar as radioInCar, show as radioShow, seek as radioSeek, syncSound } from './radio.js';
-import { initVehicles, updateVehicles, playerDrive, carAction, nearTarget, summon, setOwn, repairOwn, leaveAll, busy, slow, autoMove, hopIn, ejectDriver, pushOut, vehicles, peds, trafficNear, ownCar, propList, spawnAt, rollWheels, setAnchors, setNetClient, netSnapshot, netApply, netRemove, honkYield } from './vehicles.js';
+import { initVehicles, updateVehicles, playerDrive, carAction, nearTarget, summon, setOwn, repairOwn, leaveAll, busy, slow, autoMove, hopIn, ejectDriver, pushOut, vehicles, peds, trafficNear, ownCar, propList, spawnAt, rollWheels, setAnchors, setNetClient, netSnapshot, netApply, netRemove, honkYield, traffic, trafficPrefs } from './vehicles.js';
 import { loadModels } from './models.js';
 import { initSecrets, updateSecrets, secretNear, secretUse, flying, flyStep, flyCamera, stopFlight, makePlane, flyYaw, flyKind } from './secret.js';
 import { makeEnv } from './gfx.js';
@@ -26,7 +26,7 @@ import { createCityLights } from './citylights.js';
 import { installSurfaces } from './surface.js';
 import { Sky } from '../lib/Sky.js';
 import { buildInterior, EXPERIMENTS, quiz, q as mkq } from './labs.js';
-import { initAudio, engine, ambience, sfx, setSound, speak, narrate, playFirst, sfxHook, voice, crowd, footstep, farHorn, bird, cricket, siren, carHorn, airHorn, policeShout } from './audio.js';
+import { engineCam, engineInfo, initAudio, engine, ambience, sfx, setSound, speak, narrate, playFirst, sfxHook, voice, crowd, footstep, farHorn, bird, cricket, siren, carHorn, airHorn, policeShout } from './audio.js';
 import { UI } from './ui.js';
 import { NET, nick } from './net.js';
 import { createRide } from './ride.js';
@@ -51,7 +51,7 @@ import { abClamp } from './abdoun.js';
 const TOUCH = matchMedia('(pointer:coarse)').matches || 'ontouchstart' in window;
 const autoQ = () => (TOUCH ? 'low' : 'med'); // «عالية» تبقى اختياراً يدوياً من الإعدادات
 const Q = () => (S.q === 'auto' ? autoQ() : S.q);
-const QP = { low: { px: 1.75, shadow: 0, far: 460, cars: 9, peds: 11, crowd: 10, see: 70 }, med: { px: 1.4, shadow: 1024, far: 800, cars: 28, peds: 30, crowd: 22, see: 90 }, high: { px: 2, shadow: 2048, far: 1200, cars: 42, peds: 46, crowd: 30, see: 110 } };
+const QP = { low: { px: 1.75, shadow: 0, far: 460, cars: 11, peds: 11, crowd: 10, see: 70 }, med: { px: 1.4, shadow: 1024, far: 800, cars: 28, peds: 30, crowd: 22, see: 90 }, high: { px: 2, shadow: 2048, far: 1200, cars: 42, peds: 46, crowd: 30, see: 110 } };
 const qp = () => QP[Q()];
 
 /* ---------- العارض ---------- */
@@ -212,7 +212,7 @@ const honk = () => { if (sfxHook.fn) sfxHook.fn('horn'); const ht = (player.veh 
 
 let gameT = 0;
 /* ما تحتاجه المركبات من اللعبة */
-const vehEnv = { ghosts: () => ghostCars(), scene, W, camera, player, get cur() { return cur; }, get gameT() { return gameT + sigOff; }, took: (id) => NET.send('take', { id }), get night() { return night; }, get wet() { return wet; }, get camYaw() { return look.yaw; }, get frame() { return frameN; },
+const vehEnv = { ghosts: () => ghostCars(), scene, W, camera, player, get cur() { return cur; }, get gameT() { return gameT + sigOff; }, took: (id) => NET.send('take', { id }), get night() { return night; }, get dayT() { return dayT; }, get wet() { return wet; }, get camYaw() { return look.yaw; }, get perf() { return perfL; }, get frame() { return frameN; },
   kick: (k) => (shakeK = Math.max(shakeK, k)), kmReset: () => (kmSafe = 0),
   moved: (d) => { kmAcc += d; kmSafe += d; if (kmAcc > 100) { G.daily('drive', Math.round(kmAcc)); kmAcc = 0; } if (kmSafe > 5000) { G.badge('safe'); S.safety = Math.min(100, S.safety + 10); kmSafe = 0; } } };
 
@@ -743,13 +743,23 @@ function openProfile() {
     el.innerHTML = '<div class="big">' + L('المستوى ', 'Level ') + level() + ' · <bdi>' + S.xp + ' XP</bdi> · ⭐ ' + G.totalStars() + '</div>' + SUB.map(([k, a, e]) => '<div class="li">' + L(a, e) + '<span class="st">' + '★'.repeat(S.stars[k] || 0) + '<i>' + '★'.repeat(3 - (S.stars[k] || 0)) + '</i></span></div>').join('') + '<div class="li">🚦 ' + L('سلامة القيادة', 'Road safety') + ' <bdi>' + S.safety + '%</bdi></div><h3>' + L('حقيبتي', 'Inventory') + '</h3><div class="li">⚛️ ' + L('ذرات ذهبية', 'Golden atoms') + ' <bdi>' + S.orbs.length + '/20</bdi></div><div class="li">🗺️ ' + L('مناطق مكتشفة', 'Areas found') + ' <bdi>' + S.visited.filter((v) => v[1] !== ':').length + '/' + AREAS.length + '</bdi></div><div class="li">🙋 ' + L('ناس ساعدتهم', 'People helped') + ' <bdi>' + helpedCount() + '/' + helpers.length + '</bdi></div><div class="li">🚗 ' + L('مركبات', 'Vehicles') + ' <bdi>' + S.owned.length + '/' + CARS.length + '</bdi></div><h3>' + L('الشارات', 'Badges') + '</h3><div class="grid">' + Object.keys(G.BADGES).map((k) => { const b = G.BADGES[k], on = S.badges.includes(k); return '<div class="card v ' + (on ? 'sel' : 'locked') + '"><div class="ico">' + (on ? b[0] : '🔒') + '</div><b>' + L(b[1], b[2]) + '</b><small>' + L(b[3], b[4]) + '</small></div>'; }).join('') + '</div>';
   });
 }
+/* إعدادات حركة المرور */
+function trafficUI(seg) {
+  const p = trafficPrefs();
+  return '<h3>' + L('حركة المرور', 'Traffic') + '</h3>' + (traffic.level ? '<p class="hint">' + L('الوضع الآن: ', 'Now: ') + L(traffic.level.ar, traffic.level.en) + ' · <bdi>' + traffic.count + '</bdi> ' + L('مركبة', 'vehicles') + '</p>' : '') +
+    seg(L('كثافة السير', 'Traffic density'), [[0.5, L('قليلة', 'Light')], [1, L('عادية', 'Normal')], [1.5, L('كثيفة', 'Heavy')], [2.6, L('أزمة سير', 'Jam')]], p.d, 'td') +
+    seg(L('سرعة السير', 'Traffic speed'), [[0.8, L('هادئة', 'Calm')], [1, L('عادية', 'Normal')], [1.2, L('سريعة', 'Fast')]], p.sp, 'ts') +
+    seg(L('المشاة', 'Pedestrians'), [[0, L('بدون', 'None')], [0.5, L('قليل', 'Few')], [1, L('عادي', 'Normal')]], p.ped, 'tp') +
+    seg(L('جودة السير', 'Traffic quality'), [['auto', L('تلقائي', 'Auto')], ['low', L('خفيفة', 'Low')], ['high', L('عالية', 'High')]], p.q, 'tq') +
+    '<label>' + L('أصوات السير', 'Traffic sound') + '<input type="range" min="0" max="100" value="' + Math.round(p.au * 100) + '" data-ta></label>';
+}
 function openSettings(stack) {
   UI.panel('⚙️ ' + L('الإعدادات', 'Settings'), (el) => {
     const seg = (name, list, val, on) => '<p>' + name + '</p><div class="row">' + list.map(([k, t]) => '<button class="btn ' + (val === k ? 'on' : '') + '" data-' + on + '="' + k + '">' + t + '</button>').join('') + '</div>';
     const range = (k, name) => '<label>' + name + '<input type="range" min="0" max="100" value="' + Math.round(S.vol[k] * 100) + '" data-v="' + k + '"></label>';
     const extra = () => '<h3>' + L('مستوى الصوت', 'Volume') + '</h3>' + range('master', L('العام', 'Master')) + range('music', L('الموسيقى', 'Music')) + range('sfx', L('المؤثرات', 'Effects')) + range('voice', L('الأصوات المسجلة', 'Voice')) +
       '<h3>' + L('التحكم', 'Controls') + '</h3><label>' + L('حساسية الكاميرا', 'Camera sensitivity') + '<input type="range" min="50" max="200" value="' + Math.round(S.sens * 100) + '" data-sens></label>' +
-      '<div class="row"><button class="btn ' + (S.dscore !== false ? 'on' : '') + '" data-dscore>' + L('نقاط التفحيط', 'Drift score') + '</button></div>' +
+      trafficUI(seg) + '<div class="row"><button class="btn ' + (S.dscore !== false ? 'on' : '') + '" data-dscore>' + L('نقاط التفحيط', 'Drift score') + '</button></div>' +
       (navigator.vibrate ? '<div class="row"><button class="btn ' + (S.vibe ? 'on' : '') + '" data-vibe>' + L('الاهتزاز عند الصدمات', 'Vibration on crashes') + '</button></div>' : '') +
       '<div class="row">' + (document.fullscreenEnabled ? '<button class="btn" data-full>' + L('ملء الشاشة', 'Fullscreen') + '</button>' : '') + '<button class="btn" data-def>' + L('الإعدادات الافتراضية', 'Restore defaults') + '</button>' + (menu.hasBackup() ? '<button class="btn" data-bk>' + L('استرجاع التقدم السابق', 'Restore previous progress') + '</button>' : '') + '</div><p class="hint">' + L('لجهاز ضعيف اختر جودة الرسوم «خفيفة».', 'On a weak device choose Low graphics.') + '</p>';
     const draw = () => {
@@ -759,10 +769,12 @@ function openSettings(stack) {
       el.querySelectorAll('[data-v]').forEach((r) => (r.oninput = () => { S.vol[r.dataset.v] = r.value / 100; save(); setSound(S.sound, S.music); syncSound(); }));
       el.querySelector('[data-sens]').oninput = (e) => { S.sens = e.target.value / 100; save(); };
       const q = (s) => el.querySelector(s);
+      el.querySelectorAll('[data-td],[data-ts],[data-tp],[data-tq]').forEach((b) => (b.onclick = () => { const pr = trafficPrefs(), ds = b.dataset; if (ds.td) pr.d = +ds.td; if (ds.ts) pr.sp = +ds.ts; if (ds.tp) pr.ped = +ds.tp; if (ds.tq) pr.q = ds.tq; S.trf = pr; save(); draw(); }));
+      q('[data-ta]').oninput = (e) => { const pr = trafficPrefs(); pr.au = e.target.value / 100; S.trf = pr; save(); };
       q('[data-dscore]').onclick = () => { S.dscore = S.dscore === false; save(); draw(); };
       if (q('[data-vibe]')) q('[data-vibe]').onclick = () => { S.vibe = !S.vibe; save(); draw(); };
       if (q('[data-full]')) q('[data-full]').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
-      q('[data-def]').onclick = () => { Object.assign(S, { vol: { master: 1, music: 1, sfx: 1, voice: 1 }, sens: 1, vibe: true, sound: true, music: true }); save(); setSound(true, true); syncSound(); draw(); };
+      q('[data-def]').onclick = () => { Object.assign(S, { vol: { master: 1, music: 1, sfx: 1, voice: 1 }, sens: 1, vibe: true, sound: true, music: true, trf: null }); save(); setSound(true, true); syncSound(); draw(); };
       if (q('[data-bk]')) q('[data-bk]').onclick = () => menu.restore();
       el.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { forced = b.dataset.w === 'auto' ? null : b.dataset.w; draw(); }));
       el.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { S.tm = b.dataset.t; save(); if (S.tm !== 'auto') dayT = +S.tm; draw(); }));
@@ -1123,7 +1135,7 @@ function step(dt) {
   updateSky(dt); updateRemotes(dt); sendPos(); netFrame(); updateHud(dt);
   if (lights) lights.update(dt, night, !!cur);
   streetLife(dt);
-  ambience(cur ? 0.15 : player.inCar ? 0.7 : 0.45, cur ? 0 : rainK);
+  ambience(cur ? 0.15 : player.inCar ? 0.7 : 0.45, cur ? 0 : rainK); engineCam(player.inCar && !cur ? camMode : 0);
 }
 const fx0 = { sunDir, fogCol, sunCol: sunFog, fogDens: 0, baseY: 0, time: 0, ssr: true, exposure: 1, bloom: 0.3, shutter: 0, subject: null, subjectR: 0 };
 function render() {
@@ -1178,7 +1190,7 @@ function boot() {
 }
 /* خطّاف للاختبار الآلي */
 controls = setupControls({ keys, L, player }); controls(null);
-window.SC = { get radar() { return radar; }, get perf() { return { level: perfL, fps, post: !!post }; }, ease, jobs, startJob, delivery, dest, setTime: (v) => { S.tm = String(v); dayT = v; }, setWeather: (v) => { forced = v; rainK = v === 'rain' ? 1 : 0; snowK = v === 'snow' ? 1 : 0; }, get law() { return law; }, get lights() { return lights; }, get night() { return night; }, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
+window.SC = { traffic, get engineInfo() { return engineInfo(); }, get radar() { return radar; }, get perf() { return { level: perfL, fps, post: !!post }; }, ease, jobs, startJob, delivery, dest, setTime: (v) => { S.tm = String(v); dayT = v; }, setWeather: (v) => { forced = v; rainK = v === 'rain' ? 1 : 0; snowK = v === 'snow' ? 1 : 0; }, get law() { return law; }, get lights() { return lights; }, get night() { return night; }, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
 window.ldSet(90, 99, 'جارٍ رسم الحي حولك…');
 await new Promise((r) => setTimeout(r, 60)); /* نرسم العداد قبل تجهيز الحي */
 boot();
@@ -1242,7 +1254,7 @@ function autoStep(dt) {
   A.s += A.v * dt; A.pass = Math.max(0, (A.pass || 0) - A.v * dt); A.side = lerp(A.side || 0, A.pass > 6 ? 3 : 0, Math.min(1, dt * 1.8));
   const [px, pz] = along(d, A.s), h = headAt(d, A.s), [x, z] = A.side > 0.2 ? offIsland(px + Math.cos(h) * A.side, pz - Math.sin(h) * A.side, v.y > terrainH(px, pz) + 1.5 ? { el: true } : null) : [px, pz], yaw = v.yaw + angDiff(h, v.yaw) * Math.min(1, dt * (2.5 + A.v * 0.25));
   const done = A.s >= d.len - 0.8 || Math.hypot(A.t.x - x, A.t.z - z) < 14;
-  autoMove(x, z, yaw, dt, A.v); player.carH = yaw; player.carV = A.v; engine(true, A.v, true, v.type);
+  autoMove(x, z, yaw, dt, A.v); player.carH = yaw; player.carV = A.v; engine(true, A.v, true, v.type, v.top);
   if (done) { stopAuto(); UI.coach('happy', L('وصلنا! يلا نبلّش التجربة.', 'We are here. Let us start the experiment!'), 'ar-6'); }
 }
 function autoUi() {

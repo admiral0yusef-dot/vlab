@@ -5,9 +5,11 @@ import { terrainH, groundY, roadY, edgeY, edgesNear, nearestRoad, roadDist, coll
 import { makeCar, setDriver, openDoor, dentCar, repairCar, ownLights, spec, GB, bodyMat, setCarNight, setCarQuality, setDetail, useHi } from './cars.js';
 import { makePerson, drive, preload } from './people.js';
 import { area, geo } from './data.js';
-import { sfx, voice, line, speak, impact, scrape, siren, engine, skid, drifting, carHorn, policeShout, airHorn } from './audio.js';
+import { sfx, voice, line, speak, impact, scrape, siren, engine, skid, drifting, carHorn, policeShout, airHorn, trafficSound, airBrakeSound } from './audio.js';
 import { driveStep, newState, physOf, newScore, scoreStep } from './drive.js';
 import { UI } from './ui.js';
+import { driverFor, roadSpeed, lanes, idm, density, trafficCount, makeGrid, gapTo, lightState, mustStop, curveSpeed } from './traffic.js';
+import { createTrafficFx } from './trafficfx.js';
 import { pushSnap, samplePeer } from './sync.js';
 import { AB, abLoc, abClamp, AB_NORMAL } from './abdoun.js';
 
@@ -277,29 +279,121 @@ function updateBubbles(dt) {
 /* ---------- السير على الشوارع ---------- */
 let nearList = [], nearAt = null;
 function nearEdges(p) { if (!nearAt || Math.hypot(nearAt.x - p.x, nearAt.z - p.z) > 60) { nearAt = { x: p.x, z: p.z }; nearList = []; for (const e of edgesNear(p.x, p.z, 260)) { const k = e.tunnel || e.len < 5 ? 0 : e.c <= 1 ? 6 : e.c === 2 ? 5 : e.c === 3 ? 4 : e.c === 4 ? 0 : 1; for (let i = 0; i < k; i++) nearList.push(e); } } return nearList; }
-const lane = (c) => (c.e.one ? (c.e.w > 8.5 ? (c.lane || 1) * c.e.w * 0.18 : 0) : c.e.w / 4);
+/* إزاحة السيارة عن منتصف الشارع (الموجب يمين السائق) */
+const lane = (c) => c.off || 0;
+const laneAt = (e, i) => { const l = lanes(e); return l[Math.min(i || 0, l.length - 1)]; };
 function placeAgent(c, near, clear, rmin = 45, rmax = 260) {
-  for (let i = 0; i < 40; i++) { const e = nearEdges(near)[R() * nearList.length | 0]; if (!e) break; const t = R(); const x = lerp(e.a.x, e.b.x, t), z = lerp(e.a.z, e.b.z, t), d = Math.hypot(x - near.x, z - near.z); if (i < 39 && (d > rmax || d < rmin || (clear && vehicles.some((o) => Math.hypot(o.x - x, o.z - z) < 24)))) continue; c.wait = 0; c.ghost = 0; c.e = e; c.dir = e.one || R() < 0.5 ? 1 : -1; c.lane = R() < 0.5 ? -1 : 1; c.s = e.len * (c.dir > 0 ? t : 1 - t); return; }
+  const gap = c.ped ? 24 : traffic.clear, cy = E.camYaw || 0;
+  if (!c.ped) rmax = Math.min(rmax, traffic.rmax);
+  for (let i = 0; i < 40; i++) {
+    let e = nearEdges(near)[R() * nearList.length | 0]; if (!e) break;
+    /* وقت الزحمة: معظم السيارات على الشوارع الرئيسية القريبة */
+    const busyNow = !c.ped && traffic.toSignal > 0.3;
+    if (busyNow && i < 20 && R() < 0.75 && e.c > 2) continue;
+    const t = R(); const x = lerp(e.a.x, e.b.x, t), z = lerp(e.a.z, e.b.z, t), d = Math.hypot(x - near.x, z - near.z);
+    if (i < 39 && (d > rmax || d < rmin || (clear && vehicles.some((o) => Math.hypot(o.x - x, o.z - z) < gap)))) continue;
+    /* لا تظهر فجأة أمام عين اللاعب */
+    if (i < 25 && !c.ped && d < (busyNow ? 75 : 110) && ((x - near.x) * Math.sin(cy) + (z - near.z) * Math.cos(cy)) / (d || 1) > 0.45) continue;
+    c.wait = 0; c.ghost = 0; c.e = e; const toward = (near.x - x) * (e.b.x - e.a.x) + (near.z - z) * (e.b.z - e.a.z) >= 0 ? 1 : -1;
+    c.dir = e.one ? 1 : c.ped ? (R() < 0.5 ? 1 : -1) : R() < 0.65 ? toward : -toward; c.lane = R() * lanes(e).length | 0; c.off = laneAt(e, c.lane); c.path = []; c.s = e.len * (c.dir > 0 ? t : 1 - t); return;
+  }
+}
+/* في الزحمة: ضع السيارة على ذراع إشارة قريبة وهي متجهة إليها، فيتكوّن الطابور */
+function placeAtSignal(c, near) {
+  const list = E.W.signals.filter((q) => { const d = Math.hypot(q.n.x - near.x, q.n.z - near.z); return d < traffic.rmax; }).sort((a, b) => Math.hypot(a.n.x - near.x, a.n.z - near.z) - Math.hypot(b.n.x - near.x, b.n.z - near.z)).slice(0, 4); if (!list.length) return false;
+  for (let tries = 0; tries < 6; tries++) {
+    const node = list[R() * list.length | 0].n, arms = node.e.filter((e) => !(e.one && e.a === node) && !e.tunnel); if (!arms.length) continue;
+    let e = arms[R() * arms.length | 0], end = node, back = 9 + R() * 55; const path = [];
+    for (let k = 0; k < 5 && back > e.len; k++) {
+      const start = e.a === end ? e.b : e.a, hx = end.x - start.x, hz = end.z - start.z;
+      let best = null, bd = 0.6; for (const f of start.e) { if (f === e || (f.one && f.b !== start)) continue; const o = f.a === start ? f.b : f.a, dot = ((start.x - o.x) * hx + (start.z - o.z) * hz) / (f.len * e.len); if (dot > bd) { bd = dot; best = f; } }
+      if (!best) break; back -= e.len; path.unshift({ e, dir: e.b === end ? 1 : -1 }); end = start; e = best;
+    }
+    const dir = e.b === end ? 1 : -1, sAt = Math.max(0.5, e.len - back), start = dir > 0 ? e.a : e.b, stop = dir > 0 ? e.b : e.a, x = lerp(start.x, stop.x, sAt / e.len), z = lerp(start.z, stop.z, sAt / e.len);
+    if (Math.hypot(x - near.x, z - near.z) < 16 || vehicles.some((o) => Math.hypot(o.x - x, o.z - z) < 7.5)) continue;
+    c.wait = 0; c.ghost = 0; c.e = e; c.dir = dir; c.lane = R() * lanes(e).length | 0; c.off = laneAt(e, c.lane); c.path = path; c.s = sAt; return true;
+  }
+  return false;
+}
+/* شارع اللاعب: القطع المتتالية أمامه وخلفه حتى تبقى الزحمة حيث يراها */
+function corridor(at, yaw) {
+  const r = nearestRoad(at.x, at.z); if (!r || r.d > 14 || r.e.tunnel) return [];
+  const fx = Math.sin(yaw), fz = Math.cos(yaw), out = [];
+  for (const sgn of [1, -1]) {
+    let e = r.e, along = ((e.b.x - e.a.x) * fx + (e.b.z - e.a.z) * fz) * sgn >= 0, end = along ? e.b : e.a, D = Math.hypot(end.x - at.x, end.z - at.z);
+    if (sgn === 1) out.push({ e, sgn });
+    for (let k = 0; k < 14 && D < 175; k++) {
+      const start = e.a === end ? e.b : e.a, hx = end.x - start.x, hz = end.z - start.z;
+      let best = null, bd = 0.75; for (const f of end.e) { if (f === e || f.tunnel) continue; const o = f.a === end ? f.b : f.a, dot = ((o.x - end.x) * hx + (o.z - end.z) * hz) / (f.len * e.len); if (dot > bd) { bd = dot; best = f; } }
+      if (!best) break; e = best; end = best.a === end ? best.b : best.a; D += best.len; out.push({ e, sgn });
+    }
+  }
+  return out;
+}
+const corSet = new Set();
+function placeOnCorridor(c, at, yaw, list, hidden) {
+  if (!list.length) return false;
+  let total = 0; for (const q of list) total += q.e.len;
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  for (let i = 0; i < 30; i++) {
+    let L = R() * total, q = list[0]; for (const it of list) { q = it; if ((L -= it.e.len) <= 0) break; }
+    const e = q.e, t = R(), x = lerp(e.a.x, e.b.x, t), z = lerp(e.a.z, e.b.z, t), d = Math.hypot(x - at.x, z - at.z), ahead = (x - at.x) * fx + (z - at.z) * fz;
+    if (d < (hidden ? 22 : 13) || d > traffic.rmax || (i < 18 && (ahead < 0 || d > 110) && R() < 0.75)) continue;
+    /* لا تظهر فجأة على قرب أمام العين */
+    if (hidden && ahead > 0 && d < (traffic.level.id === 'jam' ? 48 : 60)) continue;
+    if (vehicles.some((o) => Math.hypot(o.x - x, o.z - z) < 7.5)) continue;
+    c.wait = 0; c.ghost = 0; c.e = e; c.dir = e.one ? 1 : R() < 0.5 ? 1 : -1; c.lane = R() * lanes(e).length | 0; c.off = laneAt(e, c.lane); c.path = []; c.s = e.len * (c.dir > 0 ? t : 1 - t); return true;
+  }
+  return false;
+}
+let corT = 0, corAt = null, corLvl = '';
+/* كل ثانية: إن خفّ شارع اللاعب والوقت زحمة، انقل إليه سيارات من خلف النظر */
+function feedCorridor(dt, at) {
+  if ((corT -= dt) > 0) return; corT = 0.7;
+  const want = { light: 0, medium: 6, heavy: 14, jam: 22 }[traffic.level.id]; if (!want) return;
+  const yaw = E.camYaw || 0, list = corridor(at, yaw); if (!list.length) return;
+  corSet.clear(); for (const q of list) corSet.add(q.e);
+  const ai = vehicles.filter((v) => v.state === 'ai' && !v.own && v.ai?.e);
+  let have = ai.filter((v) => corSet.has(v.ai.e) && Math.hypot(v.x - at.x, v.z - at.z) < traffic.rmax).length;
+  const fx = Math.sin(yaw), fz = Math.cos(yaw);
+  /* بعد الانتقال من مكان لمكان، أو أول ما تبدأ الزحمة: عبّئ الشارع مباشرة حتى القريب */
+  const fresh = !corAt || Math.hypot(at.x - corAt.x, at.z - corAt.z) > 60 || corLvl !== traffic.level.id; corAt = { x: at.x, z: at.z }; corLvl = traffic.level.id;
+  const spare = ai.filter((v) => { if (corSet.has(v.ai.e) || v.type === 'citybus') return false; if (fresh && Math.hypot(v.x - at.x, v.z - at.z) > 45) return true; const d = Math.hypot(v.x - at.x, v.z - at.z); return d > 200 || (d > 45 && (v.x - at.x) * fx + (v.z - at.z) * fz < -0.2 * d); });
+  for (let k = 0; k < (fresh ? want : 4) && have < want && spare.length; k++) {
+    const v = spare.pop(), a = v.ai; if (!placeOnCorridor(a, at, yaw, list, !fresh)) break;
+    const p = edgeAt(a, lane(a)); v.x = p.x; v.z = p.z; v.y = p.y + 0.3; v.yaw = Math.atan2(p.dx, p.dz); a.v = traffic.level.id === 'jam' ? 0 : 4; v.vx = Math.sin(v.yaw) * a.v; v.vz = Math.cos(v.yaw) * a.v; pose(v, 0.016); have++;
+  }
 }
 const edgeAt = (c, off) => { const e = c.e, a = c.dir > 0 ? e.a : e.b, b = c.dir > 0 ? e.b : e.a, dx = (b.x - a.x) / e.len, dz = (b.z - a.z) / e.len; return { x: a.x + dx * c.s - dz * off, z: a.z + dz * c.s + dx * off, dx, dz, end: b, get y() { return surfY(this.x, this.z, edgeY(e, c.dir > 0 ? c.s / e.len : 1 - c.s / e.len), e); } }; };
+/* القطعة التالية بعد (e, dir): لا رجوع للخلف ولا صعود لشارع أكبر من الفرعي فجأة */
+function nextEdge(cur, dir, ped) {
+  const at = dir > 0 ? cur.b : cur.a, back = dir > 0 ? cur.a : cur.b, hx = at.x - back.x, hz = at.z - back.z; let opts = at.e.filter((e) => e !== cur && (ped || !e.one || e.a === at)); if (!ped) { const f = opts.filter((e) => { const m = e.a === at ? e.b : e.a; return (hx * (m.x - at.x) + hz * (m.z - at.z)) / (cur.len * e.len) > -0.6; }); if (f.length) opts = f; const same = opts.filter((e) => e.c <= cur.c + 1); if (same.length) opts = same; }
+  const e = opts.length ? opts[R() * opts.length | 0] : cur; return { e, dir: e.a === at ? 1 : -1 };
+}
 function advance(c, d) {
-  c.s += d; if (c.s < c.e.len) return;
-  const at = c.dir > 0 ? c.e.b : c.e.a, back = c.dir > 0 ? c.e.a : c.e.b, hx = at.x - back.x, hz = at.z - back.z; let opts = at.e.filter((e) => e !== c.e && (c.ped || !e.one || e.a === at)); if (!c.ped) { const f = opts.filter((e) => { const m = e.a === at ? e.b : e.a; return (hx * (m.x - at.x) + hz * (m.z - at.z)) / (c.e.len * e.len) > -0.6; }); if (f.length) opts = f; const same = opts.filter((e) => e.c <= c.e.c + 1); if (same.length) opts = same; }
-  const e = opts.length ? opts[R() * opts.length | 0] : c.e; c.s -= c.e.len; c.dir = e.a === at ? 1 : -1; c.e = e;
+  c.s += d;
+  for (let i = 0; i < 6 && c.s >= c.e.len; i++) { const n = (c.path && c.path.shift()) || nextEdge(c.e, c.dir, c.ped); c.s -= c.e.len; c.e = n.e; c.dir = n.dir; }
+}
+/* مسار معروف مسبقاً أمام السيارة: منه نعرف الإشارة والمنعطف والسيارة التي بعد التقاطع */
+function plan(a, ahead) {
+  if (!a.path) a.path = [];
+  let total = a.e.len - a.s, last = a; for (const n of a.path) { total += n.e.len; last = n; }
+  while (total < ahead && a.path.length < 6) { const n = nextEdge(last.e, last.dir); a.path.push(n); total += n.e.len; last = n; }
 }
 function spawnTraffic(v, near) {
   const a = v.ai; let p;
   /* لا تولد سيارة داخل سيارة أخرى */
   for (let tries = 0; tries < 24; tries++) {
-    placeAgent(a, near, true); if (!a.e) return; p = edgeAt(a, lane(a));
+    if (!(R() < traffic.toSignal && placeAtSignal(a, near))) placeAgent(a, near, true); if (!a.e) return; p = edgeAt(a, lane(a));
     v.x = p.x; v.z = p.z; v.y = p.y + 0.3; v.yaw = Math.atan2(p.dx, p.dz);
     if (!vehicles.some((o) => o !== v && Math.abs(o.x - v.x) < 14 && Math.abs(o.z - v.z) < 14 && overlap(v, o) > 0.05)) break;
-  } v.state = 'ai'; a.side = 0; a.yield = 0; a.v = a.max * 0.6; v.vx = v.vz = v.w = 0; v.stopT = 0; pose(v, 1);
+  } v.state = 'ai'; a.side = 0; a.yield = 0; a.halt = 0; a.halting = 0; a.blink = 0; a.blinkT = 0; a.brake = false; a.why = ''; a.still = 0; a.v = Math.min(a.max, roadSpeed(a.e.c)) * 0.6; v.vx = v.vz = v.w = 0; v.stopT = 0; pose(v, 1);
 }
-function addTraffic(i) {
-  const type = i % 17 === 9 ? 'citybus' : i % 11 === 5 ? 'coaster' : i % 8 === 3 ? 'taxi' : weigh(KINDS), color = type === 'taxi' ? 0xf5bf00 : type === 'servees' || type === 'coaster' || type === 'citybus' ? 0xf4f4f2 : weigh(COLORS), driver = weigh([[0, 45], [1, 32], [2, 23]]);
-  const v = veh(type, color, { state: 'ai', driver, traffic: true, ai: { e: null, dir: 1, lane: 1, s: 0, wait: 0, ghost: 0, v: 0, max: type === 'coaster' || type === 'citybus' ? 8 : 9 + R() * 6 } });
-  spawnTraffic(v, E.player.pos); return v;
+const newAgent = (type) => { const drv = driverFor(type, R()); return { e: null, dir: 1, lane: 0, off: 0, s: 0, wait: 0, still: 0, ghost: 0, v: 0, acc: 0, drv, path: [], blink: 0, blinkT: 0, brake: false, lcT: 3 + R() * 5, halt: 0, halting: 0, nextHalt: 10 + R() * 50, why: '', max: type === 'coaster' || type === 'citybus' ? 11 : 22 }; };
+function addTraffic(i, near) {
+  const type = i % 17 === 9 ? 'citybus' : i % 11 === 5 ? 'coaster' : i % 8 === 3 ? 'taxi' : i % 13 === 7 ? 'van' : weigh(KINDS), color = type === 'taxi' ? 0xf5bf00 : type === 'servees' || type === 'coaster' || type === 'citybus' ? 0xf4f4f2 : weigh(COLORS), driver = weigh([[0, 45], [1, 32], [2, 23]]);
+  const v = veh(type, color, { state: 'ai', driver, traffic: true, ai: newAgent(type) });
+  spawnTraffic(v, near || E.player.pos); return v;
 }
 /* الزامور: سيارات السير القريبة أمام المزمّر بنفس الاتجاه توسّع له (نحو اليمين، ولا تدخل الاتجاه المعاكس) */
 export function honkYield(x, z, yaw) {
@@ -317,46 +411,153 @@ export function honkYield(x, z, yaw) {
   return n;
 }
 const laneNow = (a) => lane(a) + (a.side || 0);
+/* ---------- حالة السير العامة ---------- */
+const grid = makeGrid(), nb = [], junc = new Map(), sigOf = new Map(), fake = { e: null, dir: 1, s: 0 };
+export const traffic = { level: null, speed: 1, k: 1, target: 0, count: 0, rmax: 260, recycle: 340, clear: 22, toSignal: 0.15 };
+const endNode = (e, dir) => (dir > 0 ? e.b : e.a);
+const dirOf = (e, dir) => { const k = dir / e.len; return { x: (e.b.x - e.a.x) * k, z: (e.b.z - e.a.z) * k }; };
+const onRing = (e) => e.a.ring && e.b.ring;
+/* تقاطع بلا إشارة: الأسبق يمر، والمتقاطع معه ينتظر. الحجز يسقط وحده بعد مغادرة صاحبه */
+function claim(node, v, d, register) {
+  let list = junc.get(node); if (!list) junc.set(node, (list = []));
+  for (let i = list.length - 1; i >= 0; i--) if (E.gameT - list[i].t > 0.6) list.splice(i, 1);
+  let mine = null; for (const h of list) { if (h.v === v) { mine = h; continue; } if (Math.abs(h.x * d.x + h.z * d.z) < 0.75) { if (!mine && !list.some((q) => q.v === v)) return false; } }
+  if (mine) mine.t = E.gameT; else if (register) list.push({ v, x: d.x, z: d.z, t: E.gameT });
+  return true;
+}
+/* هل يلف أحد في الدوار ويقترب من مدخلي؟ */
+function ringBusy(node, v) {
+  grid.near(node.x, node.z, 24, ringList);
+  let halted = 0; for (const o of ringList) { if (o !== v && o.ai?.e && onRing(o.ai.e) && o.ai.v < 0.8 && ++halted >= 2) return true; }
+  for (const o of ringList) { if (o === v) continue; const oa = o.ai; const rx = node.x - o.x, rz = node.z - o.z, d = Math.hypot(rx, rz); if (d > 13) continue;
+    if (oa && oa.e ? !onRing(oa.e) : Math.hypot(o.vx, o.vz) < 2) continue;
+    if (rx * Math.sin(o.yaw) + rz * Math.cos(o.yaw) > 0.5) return true; }
+  return false;
+}
+const ringList = [];
 function driveAI(v, dt) {
-  const a = v.ai, P = E.player;
-  const wasSide = a.side || 0;
+  const a = v.ai, P = E.player, drv = a.drv;
+  const wasSide = a.side || 0, far = Math.hypot(P.pos.x - v.x, P.pos.z - v.z);
   if (a.yield > 0) a.yield -= dt;
-  { const want = a.yield > 0 ? a.sideTo : 0, rate = (0.6 + Math.min(a.v, 7) * 0.35) * dt; a.side = wasSide + clamp(want - wasSide, -rate, rate); }
-  let p = edgeAt(a, laneNow(a)), stop = false; const rem = a.e.len - a.s, sig = E.W.signals.find((s) => s.n === p.end);
-  if (sig && rem < 13 && rem > 6 && !signalGreen(sig, Math.abs(p.dx) > Math.abs(p.dz) ? 0 : 1, E.gameT)) stop = true;
-  const ahead = (x, z, r) => { const rx = x - p.x, rz = z - p.z, f = rx * p.dx + rz * p.dz, s = Math.abs(rx * -p.dz + rz * p.dx); return f > 0 && f < r && s < 2.2; };
-  a.ghost = Math.max(0, (a.ghost || 0) - dt);
-  if (!E.cur && !a.ghost && !P.inCar && ahead(P.pos.x, P.pos.z, v.L + 6)) stop = true;
-  /* السائق يقف لمن يقترب من سيارته ماشياً */
-  if (!E.cur && !P.inCar && Math.hypot(P.pos.x - v.x, P.pos.z - v.z) < v.L + 2.6) { stop = true; a.wait = 0; }
+  if (a.blinkT > 0 && (a.blinkT -= dt) <= 0) a.blink = 0;
+  a.ghost = Math.max(0, (a.ghost || 0) - dt); a.lcT -= dt;
+  plan(a, 48);
+  /* توقف التكسي والسرفيس والباص لركوب ونزول الركاب */
+  const bus = v.type === 'citybus' || v.type === 'coaster', cab = v.type === 'taxi' || v.type === 'servees';
+  if ((bus || cab) && !a.halting && a.halt <= 0 && (a.nextHalt -= dt) < 0 && a.e.len - a.s > 16 && a.e.c >= 1 && !a.e.el && !onRing(a.e)) { a.halting = 13; a.blink = 1; a.blinkT = 0; }
+  const curb = Math.max(0, Math.min(2.2, a.e.w / 2 + 0.3 - v.W / 2 - lane(a)));
+  { const want = a.yield > 0 ? a.sideTo : a.halting || a.halt > 0 ? curb : 0, rate = (0.5 + Math.min(a.v, 7) * 0.3) * dt; a.side = wasSide + clamp(want - wasSide, -rate, rate); }
+  { const t = laneAt(a.e, a.lane), rate = (0.4 + Math.min(a.v, 9) * 0.22) * dt; a.off += clamp(t - a.off, -rate, rate); }
+  let p = edgeAt(a, laneNow(a)); const rem = a.e.len - a.s;
+  let v0 = Math.min(a.max, roadSpeed(a.e.c) * drv.vk * traffic.speed);
+  if (onRing(a.e)) v0 = Math.min(v0, 8);
+  if (traffic.level?.id === 'jam' && a.e.c <= 3) v0 = Math.min(v0, 4.2); /* في الأزمة: زحف */
+  else if (traffic.level?.id === 'heavy' && a.e.c <= 3) v0 = Math.min(v0, 8);
+  let acc = idm(a.v, v0, Infinity, 0, drv), why = '', gapBest = Infinity, lead = null;
+  const hold = (gap, vl, reason) => { const x = idm(a.v, v0, Math.max(0.05, gap), vl, drv); if (x < acc) { acc = x; why = reason; } };
+
+  /* أزمة: موجة توقف وانطلاق على الشوارع الرئيسية، تتحرك مع الوقت فتتكوّن الطوابير وتنفك */
+  if (a.e.c <= 3 && !onRing(a.e) && !a.ghost && (traffic.level?.id === 'jam' || traffic.level?.id === 'heavy')) {
+    const jam = traffic.level.id === 'jam', w = Math.sin((p.x + p.z * 0.83) / 17 + E.gameT * 0.42);
+    if (w < (jam ? -0.35 : -0.72)) { const slow = jam ? 0 : 2.5; if (a.v > slow) { const x = -Math.min(2.4, (a.v - slow) * 1.5); if (x < acc) { acc = x; why = 'queue'; } } else if (jam) { acc = Math.min(acc, 0); why = 'queue'; } }
+  }
+  /* الإشارات والأولويات والمنعطفات على امتداد المسار */
+  let D = rem, seg = a, blink = 0, junctionSeen = false;
+  for (let k = 0; k < 6 && D < 46; k++) {
+    const node = endNode(seg.e, seg.dir), dir = dirOf(seg.e, seg.dir), sig = sigOf.get(node), nx = a.path[k];
+    if (sig) {
+      const stopD = D - 8.2 - v.L, st = lightState(sig.phase, Math.abs(dir.x) > Math.abs(dir.z) ? 0 : 1, E.gameT);
+      if (mustStop(st, stopD, a.v, drv)) hold(stopD + drv.s0, 0, 'light');
+    } else if (node.e.length >= 3 && !node.ring && !a.ghost && !junctionSeen && D < 18) {
+      junctionSeen = true; v0 = Math.min(v0, 4.5 + Math.max(0, D - 6) * 0.6);
+      const stopD = D - 5.5 - v.L; if (!claim(node, v, dir, D < 14) && stopD > -1) hold(stopD + drv.s0, 0, 'junction');
+    }
+    if (nx) {
+      const nd = dirOf(nx.e, nx.dir), ang = Math.acos(clamp(dir.x * nd.x + dir.z * nd.z, -1, 1)), c = curveSpeed(ang);
+      if (c < Infinity) v0 = Math.min(v0, Math.sqrt(c * c + 3.6 * Math.max(0, D - 2)));
+      if (!blink && node.e.length >= 3 && ang > 0.6 && D < 30) blink = -dir.z * nd.x + dir.x * nd.z > 0 ? 1 : -1;
+      if (node.ring && !onRing(seg.e) && D < 22 && !a.ghost) { const stopD = D - 4.5 - v.L; if (stopD > -1 && ringBusy(node, v)) hold(stopD + drv.s0, 0, 'junction'); else v0 = Math.min(v0, 7 + Math.max(0, D - 8) * 0.5); }
+      seg = nx; D += nx.e.len;
+    } else break;
+  }
+
+  /* السيارة التي أمامي (على هذه القطعة والتي بعدها) */
+  const n0 = a.path[0]; let next = null;
+  if (n0) { fake.e = n0.e; fake.dir = n0.dir; fake.s = 0; const q = edgeAt(fake, laneAt(n0.e, a.lane) + (a.side || 0)); next = { x: q.x, z: q.z, dx: q.dx, dz: q.dz }; }
+  const me = { x: p.x, z: p.z, dx: p.dx, dz: p.dz, rem, L: v.L, W: v.W, next };
   const mine = P.inCar ? P.veh : null; /* وضع العبور عند فك الاختناق لا يشمل سيارة اللاعب أبداً */
-  if (!stop) for (const o of a.ghost ? (mine ? [mine] : []) : vehicles) if (o !== v && o.state !== 'police' && Math.abs(o.x - v.x) < 22 && Math.abs(o.z - v.z) < 22 && ahead(o.x, o.z, v.L + o.L + 1.4)) { stop = true; break; }
-  const ghosts = E.ghosts ? E.ghosts() : []; if (!stop) for (const g of ghosts) if (ahead(g.x, g.z, v.L + g.L + 1.4)) { stop = true; break; }
-  a.wait = a.v < 0.5 ? (a.wait || 0) + dt : 0;
-  /* فك الاختناق: العبور من خلال الغير مسموح بعيداً عن اللاعب فقط؛ وقريباً تنتقل السيارة العالقة بعد مدة */
-  const far = Math.hypot(P.pos.x - v.x, P.pos.z - v.z);
-  if (a.wait > 3 && far > 25 && vehicles.some((o) => o !== v && Math.abs(o.x - v.x) < 14 && Math.abs(o.z - v.z) < 14 && overlap(v, o) > 0.3)) { a.wait = 0; spawnTraffic(v, P.pos); return; }
-  if (a.wait > 7 && far > 70) { a.wait = 0; a.ghost = 4; } else if (a.wait > 16 && far > 30) { a.wait = 0; spawnTraffic(v, P.pos); return; }
-  a.v = clamp(a.v + (stop ? -22 : 5) * dt, 0, a.max);
+  grid.near(v.x, v.z, 36, nb);
+  for (const o of nb) {
+    if (o === v || o.state === 'police' || (a.ghost && o !== mine) || Math.abs((o.y || 0) - v.y) > 3) continue;
+    const g = gapTo(me, o); if (g >= gapBest) continue;
+    if (g > 0.3 && onRing(a.e) && o.ai?.e && !onRing(o.ai.e) && endNode(o.ai.e, o.ai.dir).ring) continue; /* الداخل هو الذي ينتظر */
+    gapBest = g; lead = o;
+  }
+  /* حلقة انتظار (كل واحد ينتظر الذي قبله حتى يرجع الدور عليّ): واحد منهم فقط يمشي فتنفك */
+  if (lead && a.v < 0.6) { a.pri ??= R(); let l = lead, top = true; for (let k = 0; k < 10 && l?.ai; k++) { if (l.ai.pri > a.pri) top = false; l = l.ai.wants; if (l === v) { if (top) { a.ghost = 1.8; lead = null; gapBest = Infinity; } break; } } }
+  a.wants = a.v < 0.6 ? lead : null;
+  if (lead) { const vl = Math.max(0, lead.vx * p.dx + lead.vz * p.dz), la = lead.ai; hold(gapBest, vl, la && (la.why === 'light' || la.why === 'queue' || la.why === 'halt' || la.why === 'junction') ? 'queue' : 'car'); }
+  const ghosts = E.ghosts ? E.ghosts() : []; for (const g of ghosts) { const d = gapTo(me, g); if (d < 30) hold(d, 0, 'car'); }
+  if (!E.cur && !P.inCar) {
+    const rx = P.pos.x - p.x, rz = P.pos.z - p.z, f = rx * p.dx + rz * p.dz, sd = Math.abs(rx * -p.dz + rz * p.dx);
+    if (!a.ghost && f > 0 && f < 30 && sd < 2.2) hold(f - v.L - 0.6, 0, 'stop');
+    /* السائق يقف لمن يقترب من سيارته ماشياً */
+    if (Math.hypot(P.pos.x - v.x, P.pos.z - v.z) < v.L + 2.6) { acc = -9; why = 'stop'; a.wait = 0; }
+  }
+  /* موقف الركاب */
+  if (a.halting) { a.halting = Math.max(0.01, a.halting - a.v * dt); hold(a.halting + drv.s0, 0, 'halt'); if (a.v < 0.35 && (why === 'halt' || a.halting < 2)) { a.halting = 0; a.halt = bus ? 6 + R() * 5 : 3 + R() * 4; a.blink = 2; a.blinkT = a.halt; } else if (rem < 6 && a.v > 4) a.halting = 0; }
+  if (a.halt > 0) { a.halt -= dt; acc = -6; why = 'halt'; if (a.halt <= 0) { a.halt = 0; a.nextHalt = 25 + R() * 60; a.blink = -1; a.blinkT = 2.5; } }
+  /* تغيير المسرب لتجاوز البطيء، بعد التأكد أن المسرب الآخر فاضي */
+  const ls = lanes(a.e);
+  if (ls.length > 1 && a.lcT <= 0 && !a.halting && a.halt <= 0 && lead && gapBest < 22 && Math.hypot(lead.vx, lead.vz) < v0 * 0.6 && rem > 18 && R() < drv.lc * dt * 2) {
+    const to = a.lane > 0 ? 0 : 1, q = edgeAt(a, ls[to]);
+    if (!nb.some((o) => { if (o === v) return false; const rx = o.x - q.x, rz = o.z - q.z, f = rx * q.dx + rz * q.dz; return f > -12 && f < 14 && Math.abs(rx * -q.dz + rz * q.dx) < 2.2; })) { a.blink = ls[to] > ls[Math.min(a.lane, ls.length - 1)] ? 1 : -1; a.blinkT = 3; a.lane = to; a.lcT = 7; }
+    else a.lcT = 1.5;
+  }
+  if (!a.blinkT) a.blink = blink;
+
+  /* فك الاختناق: الانتظار عند الإشارة والطابور طبيعي، وغيره إذا طال يُعالَج بعيداً عن اللاعب */
+  const legit = why === 'light' || why === 'queue' || why === 'halt';
+  a.wait = a.v < 0.5 && !legit ? (a.wait || 0) + dt : 0;
+  a.still = a.v < 0.5 && why !== 'halt' ? (a.still || 0) + dt : 0;
+  if (a.wait > 3 && far > 25 && nb.some((o) => o !== v && overlap(v, o) > 0.3)) { a.wait = 0; spawnTraffic(v, P.pos); return; }
+  /* تشابك (دوار أو تقاطع): من هو خلف نظرك يُنقل، والذي أمامك يُفسح له بعد مهلة */
+  if (a.wait > 4 && far > 18 && (v.x - P.pos.x) * Math.sin(E.camYaw || 0) + (v.z - P.pos.z) * Math.cos(E.camYaw || 0) < -0.35 * far) { a.wait = 0; spawnTraffic(v, P.pos); return; }
+  if (a.wait > 11) { a.wait = 0; a.ghost = 2.2; }
+  if (a.wait > 7 && far > 60) { a.wait = 0; a.ghost = 4; } else if (a.wait > 16 && far > 30) { a.wait = 0; spawnTraffic(v, P.pos); return; }
+  if (a.still > 24 && far > 12) { a.still = 0; a.ghost = 2.5; }
+  if (a.still > 6 && onRing(a.e)) { if (far > 55) { a.still = 0; spawnTraffic(v, P.pos); return; } if (a.still > 9) { a.still = 0; a.ghost = 2.5; } }
+
+  const before = a.v;
+  a.v = clamp(a.v + acc * dt, 0, a.max);
   if (a.yield > 0) a.v = Math.min(a.v, 6.5); /* يهدّئ وهو يوسّع */
-  const was = { e: a.e, s: a.s, dir: a.dir }; advance(a, a.v * dt); p = edgeAt(a, laneNow(a));
+  if (a.v < 0.12 && acc < 0.3) a.v = 0;
+  a.acc = dt > 0 ? (a.v - before) / dt : 0; a.why = a.v < 2.5 ? why : '';
+  a.brake = a.acc < -1.3 || (a.v < 0.4 && why !== '');
+  if (bus && before > 0.6 && a.v <= 0.6 && far < 35) airBrakeSound(1 - far / 35, ears(v.x, v.z)[1]);
+  const was = { e: a.e, s: a.s, dir: a.dir, path: a.path.slice() }; advance(a, a.v * dt); p = edgeAt(a, laneNow(a));
   /* لا تتقدم إذا كانت الخطوة تُدخلها في سيارة أخرى */
   if (a.v > 0 && far < 110) {
-    const next = { x: p.x, z: p.z, y: p.y + 0.3, yaw: Math.atan2(p.dx, p.dz), L: v.L, W: v.W };
-    const bad = (o) => { const n = overlap(next, o); return n > 0.08 && n > overlap(v, o) + 0.005; };
-    if ((a.ghost ? (mine ? [mine] : []) : vehicles).some((o) => o !== v && Math.abs(o.x - v.x) < 14 && Math.abs(o.z - v.z) < 14 && bad(o)) || ghosts.some(bad)) { a.e = was.e; a.s = was.s; a.dir = was.dir; a.v = 0; a.side = wasSide; p = edgeAt(a, laneNow(a)); }
+    const next_ = { x: p.x, z: p.z, y: p.y + 0.3, yaw: Math.atan2(p.dx, p.dz), L: v.L, W: v.W };
+    const bad = (o) => { const n = overlap(next_, o); return n > 0.08 && n > overlap(v, o) + 0.005; };
+    const stopper = (a.ghost ? (mine ? [mine] : []) : nb).find((o) => o !== v && Math.abs(o.x - v.x) < 14 && Math.abs(o.z - v.z) < 14 && bad(o));
+    if (stopper) a.wants = stopper;
+    if (stopper || ghosts.some(bad)) { a.e = was.e; a.s = was.s; a.dir = was.dir; a.path = was.path; a.v = 0; a.brake = true; a.side = wasSide; p = edgeAt(a, laneNow(a)); }
   }
   const jump = Math.hypot(v.x - p.x, v.z - p.z) > 14, k = jump ? 1 : 1 - Math.pow(0.0008, dt);
   v.x = lerp(v.x, p.x, k); v.z = lerp(v.z, p.z, k); const ty = p.y + 0.3; v.y = Math.abs(v.y - ty) < 1.2 ? ty : lerp(v.y, ty, k); /* على الطلعة لا تتأخر فتغوص */
   const yaw = angLerp(v.yaw, Math.atan2(p.dx, p.dz), jump ? 1 : 1 - Math.pow(0.004, dt)), steer = clamp(angDiff(yaw, v.yaw) / Math.max(dt, 0.001) * 0.35, -0.5, 0.5);
   v.yaw = yaw; v.vx = Math.sin(yaw) * a.v; v.vz = Math.cos(yaw) * a.v; v.w = 0;
   pose(v, dt); spin(v, a.v, dt, steer);
+  /* دخان عادم خفيف من الباصات والشاحنات عند الانطلاق */
+  if (far < 45 && a.acc > 0.8 && a.v < 6 && (bus || v.type === 'van' || v.type === 'pickup') && R() < dt * 14) { const [fx, fz] = fwd(v.yaw), [lx, lz] = lft(v.yaw); puffs.add({ x: v.x - fx * (v.L + 0.2) + lx * v.W * 0.28, y: v.m.position.y + 0.4, z: v.z - fz * (v.L + 0.2) + lz * v.W * 0.28, vx: -fx * 1.2, vy: 0.5, vz: -fz * 1.2, life: 1.1, fade: 0.9, s: 0.3, grow: 1.1, a: 0.22, drag: 1.4, c: EXH }); }
 }
+const EXH = new THREE.Color(0x4a4a4e);
 /* بعد الصدمة تعود السيارة إلى أقرب شارع */
 function rejoin(v) {
   const a = v.ai, r = nearestRoad(v.x, v.z); if (!r || r.d > 9) return false;
   const e = r.e, fx = Math.sin(v.yaw), fz = Math.cos(v.yaw), along = ((e.b.x - e.a.x) * fx + (e.b.z - e.a.z) * fz) >= 0 ? 1 : -1;
-  a.e = e; a.dir = e.one ? 1 : along; const t = clamp(((v.x - e.a.x) * (e.b.x - e.a.x) + (v.z - e.a.z) * (e.b.z - e.a.z)) / (e.len * e.len), 0, 1); a.s = e.len * (a.dir > 0 ? t : 1 - t); a.v = 0; a.ghost = 3; a.wait = 0; a.side = 0; a.yield = 0;
+  a.e = e; a.path = []; if (!a.drv) Object.assign(a, newAgent(v.type), { e }); a.lane = 0; a.off = laneAt(e, 0); a.halt = 0; a.halting = 0; a.still = 0; a.dir = e.one ? 1 : along; const t = clamp(((v.x - e.a.x) * (e.b.x - e.a.x) + (v.z - e.a.z) * (e.b.z - e.a.z)) / (e.len * e.len), 0, 1); a.s = e.len * (a.dir > 0 ? t : 1 - t); a.v = 0; a.ghost = 3; a.wait = 0; a.side = 0; a.yield = 0;
   v.state = 'ai'; return true;
 }
 function coast(v, dt) {
@@ -401,7 +602,7 @@ function falling(v, dt) {
     onImpact(v, null, { imp, x: v.x, z: v.z, nx: 0, nz: 1, kind: 'wall' }); fx.dust(v.x, v.y, v.z, 14); fx.smoke(v.x, v.y + 0.8, v.z, 1.2, 1.4); v.m.rotation.z = 0;
   }
   pose(v, dt); if (v.fall) { v.m.rotation.x += 0.25; v.m.rotation.z = q.roll * Math.min(1, (q.top - v.y) / 6); }
-  P.carV = Math.hypot(v.vx, v.vz); P.pos.set(v.x, v.y, v.z); engine(true, 0, false, v.type);
+  P.carV = Math.hypot(v.vx, v.vz); P.pos.set(v.x, v.y, v.z); engine(true, 0, false, v.type, v.top);
 }
 
 /* ---------- قيادة اللاعب ---------- */
@@ -511,7 +712,7 @@ export function playerDrive(dt, inp, keys) {
   E.moved(moved);
   /* الإشارة الحمراء */
   redCool -= dt; if (redCool < 0 && Math.abs(vf) > 6) for (const s of E.W.signals) if (Math.hypot(v.x - s.n.x, v.z - s.n.z) < 7) { const ax = Math.abs(Math.sin(v.yaw)) > 0.7 ? 0 : 1; if (!signalGreen(s, ax, E.gameT)) { redCool = 8; S.safety = Math.max(0, S.safety - 5); S.coins = Math.max(0, S.coins - 5); E.kmReset(); sfx('bad'); UI.toast(L('🚦 قطعت الإشارة الحمراء: ‎−5 🪙', '🚦 Red light: −5 🪙')); UI.coach('angry', L('الإشارة حمرا! وقّف وقّف!', 'Red light! Stop!'), 'ar-21'); save(); if (!v.own) wantPolice(); } else redCool = 3; break; }
-  engine(true, vf, inp.y > 0.1, v.type);
+  engine(true, vf, inp.y > 0.1, v.type, v.top);
 }
 let scrapeT = 0;
 function fx_scrape(h) { if (E.gameT - scrapeT < 0.09) return; scrapeT = E.gameT; scrape(0.8); fx.sparks(h.x, E.player.veh.y + 0.55, h.z, h.nx, h.nz, 6); }
@@ -806,8 +1007,10 @@ function walkPed(p, dt) {
 }
 function updatePeds(dt) {
   const me = E.player.inCar ? E.player.veh : E.player.pos; let n = 0;
+  const pedK = trafficPrefs().ped;
   for (const p of peds) {
     n++; if (!p.e) { spawnPed(p); continue; }
+    if (!anchors.length && n > Math.round(peds.length * pedK)) { p.g.visible = false; continue; }
     let a = edgeAt(p, sideOff(p));
     /* أثناء القيادة يخفّ عدد المشاة إلى النصف */
     if (E.player.inCar && !anchors.length && !p.cross && n % 2 === 0) { p.g.visible = false; continue; } const d = Math.hypot(a.x - me.x, a.z - me.z);
@@ -886,15 +1089,27 @@ const BUSY = [
   [31.9516, 35.9355, 1], [31.9537, 35.9106, 0.9], [31.9556, 35.9136, 0.6], [31.9534, 35.9236, 0.7], [31.9565, 35.9010, 0.6], [31.9571, 35.8821, 0.7], [31.9578, 35.8667, 0.8], [31.9600, 35.8500, 0.8],
   [31.9756, 35.8437, 1], [31.9770, 35.9100, 1], [31.9660, 35.9120, 0.8], [31.9880, 35.8990, 0.6], [32.0150, 35.8700, 0.9], [32.0230, 35.8420, 0.8], [31.9950, 35.8620, 0.8], [31.9840, 35.8840, 0.6],
 ].map(([a, b, w]) => { const [x, z] = geo(a, b); return { x, z, w }; });
-const extra = []; let busyT = 0, baseCars = 0;
+const extra = []; let busyT = 0, baseCars = 0, busyK = 0;
 export function busyAt(x, z) { let k = 0; for (const b of BUSY) { const d = Math.hypot(b.x - x, b.z - z); if (d < 750) k = Math.max(k, b.w * clamp((750 - d) / 400, 0, 1)); } return k; }
+/* إعدادات المرور التي يختارها اللاعب */
+export const trafficPrefs = () => Object.assign({ d: 1, sp: 1, au: 0.8, ped: 1, q: 'auto' }, S.trf || {});
+const lowTraffic = () => { const q = trafficPrefs().q; return q === 'low' || (q === 'auto' && Q.q === 'low'); };
+/* مدير الكثافة: عدد السيارات حسب الساعة والمنطقة واختيار اللاعب وقدرة الجهاز */
 function crowdTraffic(dt, me) {
+  if ((busyT -= dt) > 0) return; busyT = 0.6;
+  const pr = trafficPrefs(); busyK = busyAt(me.x, me.z);
+  const d = density(E.dayT === undefined ? 0.5 : E.dayT, busyK, pr.d);
+  traffic.level = d.level; traffic.k = d.k; traffic.speed = d.level.speed * pr.sp;
+  /* كلما ازدحم الوقت اقتربت السيارات من اللاعب ومن الإشارات ومن بعضها */
+  [traffic.rmax, traffic.recycle, traffic.clear, traffic.toSignal] = { light: [260, 340, 24, 0.1], medium: [240, 300, 18, 0.25], heavy: [200, 250, 11, 0.45], jam: [160, 210, 7.5, 0.65] }[d.level.id];
   if (netClient) return;
-  if ((busyT -= dt) > 0) return; busyT = 0.7;
-  for (let i = extra.length - 1; i >= 0; i--) if (!extra[i].traffic || vehicles.indexOf(extra[i]) < 0) extra.splice(i, 1);
-  const want = anchors.length ? Math.max(0, Math.min(ROOM_CARS, baseCars + 6) - baseCars) : Math.round(baseCars * (Q.q === 'low' ? 0.4 : 0.55) * busyAt(me.x, me.z));
-  if (extra.length < want) { const v = addTraffic(vehicles.length); extra.push(v); busyT = 0.25; }
-  else if (extra.length > want) { const i = extra.findIndex((v) => !v.out && v !== E.player.veh && Math.hypot(v.x - me.x, v.z - me.z) > 170); if (i >= 0) { dispose(extra[i]); extra.splice(i, 1); } }
+  if (!anchors.length) feedCorridor(dt, me);
+  const cap = Math.round(baseCars * (pr.q === 'low' || (pr.q === 'auto' && E.perf >= 2) ? 1.4 : 1.9)); /* جهاز ضعيف أو بطيء: سيارات أقل */
+  const want = anchors.length ? Math.max(baseCars, Math.min(ROOM_CARS, baseCars + 6)) : Math.max(3, trafficCount(baseCars * 0.95, d.k, cap));
+  traffic.target = want;
+  let have = 0; for (const v of vehicles) if (v.traffic && v.state !== 'held') have++; traffic.count = have;
+  if (have < want) { addTraffic(netSeq + vehicles.length + (R() * 40 | 0), me); busyT = want - have > 6 ? 0.12 : 0.3; }
+  else if (have > want + 1) { const i = vehicles.findIndex((v) => v.traffic && v.state === 'ai' && !v.out && v !== E.player.veh && Math.hypot(v.x - me.x, v.z - me.z) > 150); if (i >= 0) dispose(vehicles[i]); busyT = 0.25; }
 }
 
 /* ---------- توحيد اللعب الجماعي: سيارات ومشاة صاحب الغرفة تظهر نفسها عند الجميع ---------- */
@@ -909,7 +1124,7 @@ export function setNetClient(on) {
     for (const p of peds) p.g.visible = false;
   } else {
     /* صرتُ أنا صاحب الغرفة أو خرجت منها: سيارات الشبكة تكمل كسير عادي */
-    for (const v of netCars.values()) { if (v.state !== 'net') continue; v.ai = { e: null, dir: 1, lane: 1, s: 0, wait: 0, ghost: 0, v: 0, max: 11 }; if (!rejoin(v)) dispose(v); }
+    for (const v of netCars.values()) { if (v.state !== 'net') continue; v.ai = newAgent(v.type); if (!rejoin(v)) dispose(v); }
     netCars.clear(); netPeds.clear(); for (const p of peds) p.e = null;
     let n = vehicles.filter((v) => v.traffic).length; while (n++ < baseCars) addTraffic(n);
   }
@@ -964,6 +1179,51 @@ function balance(dt, me) {
   }
 }
 
+/* ---------- تفاصيل أقل للبعيد ---------- */
+function carLod(v, d) {
+  const lod = d > 60 ? 1 : 0, u = v.m.userData; if (v.lod === lod) return; v.lod = lod;
+  if (u.parts && u.parts.deco) u.parts.deco.visible = !lod;
+  if (u.pax) for (const m of u.pax) m.visible = !lod;
+  v.m.traverse((o) => { if (o.isMesh) { if (o.userData.cast === undefined) o.userData.cast = o.castShadow; o.castShadow = lod ? false : o.userData.cast; } });
+}
+/* ---------- أضواء السير وأصواته ---------- */
+let tfx = null, sndT = 0, hornT = 6, hcanvas = null; const heard = [];
+function trafficScene(dt, me) {
+  const P = E.player, night = E.night > 0.4;
+  if (!tfx) { tfx = createTrafficFx(E.scene); hcanvas = document.querySelector('canvas'); }
+  const lo = lowTraffic();
+  tfx.begin();
+  for (const v of vehicles) {
+    if ((v.state !== 'ai' && v.state !== 'net') || !v.m.visible) continue;
+    const d = Math.hypot(v.x - me.x, v.z - me.z); if (d > (lo ? 70 : 120)) continue;
+    const a = v.ai;
+    if (v.state === 'net') { const sp = Math.hypot(v.vx, v.vz); v.netBrake = sp < 0.4 || sp < (v.netSp || 0) - 0.04; v.netSp = sp; }
+    tfx.car(v, a ? a.brake : v.netBrake, a ? a.blink : 0, night, night && !lo && d < 65, E.gameT);
+  }
+  tfx.end(hcanvas ? hcanvas.height * 0.9 : 600, E.wet || 0);
+  /* أصوات سيارات الشارع: الأقرب فالأقرب، بالاتجاه والمسافة */
+  if ((sndT -= dt) > 0) return; const step = 0.09 - sndT; sndT = 0.09;
+  heard.length = 0; let moving = 0; const yaw = E.camYaw || 0, mvx = P.inCar ? P.veh.vx : 0, mvz = P.inCar ? P.veh.vz : 0;
+  for (const v of vehicles) {
+    if (v === P.veh && P.inCar) continue; if (v.state !== 'ai' && v.state !== 'net') continue;
+    const dx = v.x - me.x, dz = v.z - me.z, d = Math.hypot(dx, dz); if (d < 90 && Math.abs(v.vx) + Math.abs(v.vz) > 1) moving++;
+    if (d > 48 || Math.abs((v.y || 0) - (P.pos.y || 0)) > 12) continue;
+    const u = d > 0.5 ? 1 / d : 0, radial = -((v.vx - mvx) * dx + (v.vz - mvz) * dz) * u;
+    const front = (dx * Math.sin(yaw) + dz * Math.cos(yaw)) * u;
+    heard.push({ id: v.nid || (v.sid = v.sid || ++soundSeq), type: v.type, d: d + (front < -0.3 ? 5 : 0), pan: clamp((dx * -Math.cos(yaw) + dz * Math.sin(yaw)) * u * 0.9, -0.9, 0.9), v: Math.hypot(v.vx, v.vz), radial, acc: v.ai ? v.ai.acc : 0, ref: v });
+  }
+  heard.sort((x, y) => x.d - y.d);
+  const hidden = E.cur ? 0 : 1;
+  trafficSound(heard, moving, trafficPrefs().au * hidden, lo ? 3 : 6);
+  /* زامور من سائق مستعجل عالق: نادر وغير منتظم */
+  if ((hornT -= step) < 0) {
+    hornT = 2.5;
+    const s = hidden && heard.find((q) => { const a = q.ref.ai; return a && a.v < 0.5 && a.still > 3.5 && a.why !== 'halt' && q.d < 38 && a.drv && a.drv.lc > 0.6; });
+    if (s) { carHorn(s.type, clamp(1 - s.d / 45, 0.2, 0.7) * trafficPrefs().au); hornT = 7 + R() * 12; }
+  }
+}
+let soundSeq = 1e6;
+
 /* ---------- المؤجلات ---------- */
 const later = [];
 
@@ -986,10 +1246,18 @@ export function updateVehicles(dt) {
   const me = P.inCar ? P.veh : P.pos;
   crowdTraffic(dt, me);
   if (netClient) netStep(dt); else balance(dt, me);
+  grid.build(vehicles); sigOf.clear(); for (const s of E.W.signals) sigOf.set(s.n, s);
+  if (junc.size > 400) junc.clear();
   if (P.inCar) { const v = P.veh, q = trail[trail.length - 1]; if (!q || Math.hypot(q.x - v.x, q.z - v.z) > 3) { trail.push({ x: v.x, z: v.z }); if (trail.length > 60) { trail.shift(); if (police) police.i = Math.max(0, police.i - 1); } } }
   for (let i = vehicles.length - 1; i >= 0; i--) {
     const v = vehicles[i]; if (!v) continue; const d = Math.hypot(v.x - me.x, v.z - me.z);
-    if (v.state === 'ai') { driveAI(v, dt); if (farAll(v.x, v.z, me) > 340) spawnTraffic(v, anchorOf(i, me)); }
+    if (v.state === 'ai') {
+      /* البعيدة تُحسب كل ثلاثة إطارات بزمن مجمّع */
+      v.simDt = (v.simDt || 0) + dt;
+      if (d < 130 || anchors.length || (E.frame + i) % 3 === 0 || v.simDt > 0.09) { driveAI(v, Math.min(0.12, v.simDt)); v.simDt = 0; }
+      const gone = farAll(v.x, v.z, me), behind = (v.x - me.x) * Math.sin(E.camYaw || 0) + (v.z - me.z) * Math.cos(E.camYaw || 0) < 0;
+      if (gone > (anchors.length ? 340 : traffic.recycle) && (behind || gone > 270)) spawnTraffic(v, anchorOf(i, me));
+    }
     else if (v.state === 'loose') {
       const sp = Math.hypot(v.vx, v.vz);
       if (sp > 0.05 || Math.abs(v.w) > 0.05) { coast(v, dt); const h = hitWorld(v); if (h) onImpact(v, null, h); }
@@ -1000,11 +1268,13 @@ export function updateVehicles(dt) {
     }
     if (v !== (police && police.v) && v !== own && !v.traffic && v !== P.veh && v.state !== 'held' && d > 200 && !v.out) { dispose(v); continue; }
     if (d < 70) damageSmoke(v, dt);
+    if (v.traffic) carLod(v, d);
     v.m.visible = d < (Q.q === 'low' ? 210 : 280) && !(v.state === 'net' && d < 70 && vehicles.some((o) => o.state === 'parked' && !o.traffic && overlap(v, o) > 0.05)); /* لا تظهر سيارة الشبكة داخل سيارتي المركونة */
     const u = v.m.userData; u.driven = P.inCar && v === P.veh;
     if (u.model) { if (u.driven) { if (u.model.level !== 'hi') useHi(v.m); } else setDetail(v.m, 'lo'); }
   }
   if (police) drivePolice(dt);
+  trafficScene(dt, me);
   /* اصطدام المركبات ببعضها */
   const active = vehicles.filter((v) => v.state === 'player' || v.state === 'police' || (v.state === 'loose' && (Math.abs(v.vx) + Math.abs(v.vz) > 0.2)));
   for (const a of active) for (const b of vehicles) if (a !== b && !(active.includes(b) && vehicles.indexOf(b) < vehicles.indexOf(a))) hitPair(a, b);

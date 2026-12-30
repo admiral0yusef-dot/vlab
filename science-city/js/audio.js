@@ -1,14 +1,13 @@
 /* كل الأصوات مولّدة داخل المتصفح (أصلية، بلا ملفات) */
 import { S, clamp } from './core.js';
 import { createMotors } from './motors.js';
-let motors, bus, voiceG, crowdG, guideEnd = 0, ac, master, eng, engG, engF, ambG, rainG, musG, musTimer, step = 0, drive = false;
+import { createEngines } from './enginesound.js';
+let motors, bus, voiceG, crowdG, guideEnd = 0, ac, master, ambG, rainG, musG, musTimer, step = 0, drive = false;
 export function initAudio() {
   if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
   ac = new C(); master = ac.createGain(); master.connect(ac.destination); bus = ac.createGain(); bus.connect(master); voiceG = ac.createGain(); voiceG.connect(master); levels(S.sound);
   motors = createMotors(ac, bus);
-  engF = ac.createBiquadFilter(); engF.type = 'lowpass'; engF.frequency.value = 300; engG = ac.createGain(); engG.gain.value = 0; engF.connect(engG); engG.connect(bus);
-  eng = [ac.createOscillator(), ac.createOscillator()]; eng[0].type = 'sawtooth'; eng[1].type = 'square'; for (const o of eng) { o.connect(engF); o.start(); }
   const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate), d = buf.getChannelData(0); let l = 0; for (let i = 0; i < d.length; i++) { l = (l + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = l * 3.5; }
   const noise = (type, f) => { const s = ac.createBufferSource(); s.buffer = buf; s.loop = true; const fl = ac.createBiquadFilter(); fl.type = type; fl.frequency.value = f; const g = ac.createGain(); g.gain.value = 0; s.connect(fl); fl.connect(g); g.connect(bus); s.start(); return g; };
   ambG = noise('lowpass', 500); rainG = noise('highpass', 900);
@@ -37,19 +36,14 @@ function music() {
     step++; nextT += s16;
   }
 }
-const ENG_OF = { prius: 'hybrid', lc70: 'diesel', cyber: 'ev', p911: 'sport', ev: 'ev', evx: 'ev', evpick: 'ev', hybrid: 'hybrid', hatch: 'small', sport: 'sport', race: 'race', super: 'sport', muscle: 'v8', box4: 'v8', bigsuv: 'v8', coaster: 'diesel', citybus: 'diesel', tank: 'tank', plane: 'plane', jet: 'jet', x4: 'v8', pickup: 'diesel' };
-let engKind = '';
-/* تسجيلات محركات سيارات حقيقية (CC0، انظر audio/sfx/CREDITS.md): [الملف، دورات التسجيل، الشدة] */
-const REAL = { idle: ['i4s_idle', 877], rev: ['i4_rev', 2274], diesel: ['diesel', 1400] };
-const loops = {};
-function loop(k) {
-  if (loops[k]) return loops[k];
-  const g = ac.createGain(); g.gain.value = 0; g.connect(bus); const q = loops[k] = { g, src: null };
-  load('sfx/' + REAL[k][0]).then((b) => { if (!b) return; const n = Math.floor(b.sampleRate * 0.08), len = b.length - n, out = ac.createBuffer(1, len, b.sampleRate), x = b.getChannelData(0), y = out.getChannelData(0);
-    y.set(x.subarray(0, len)); for (let i = 0; i < n; i++) { const f = i / n; y[i] = x[i] * Math.sqrt(f) + x[len + i] * Math.sqrt(1 - f); } /* وصلة بلا طقّة */
-    const s = ac.createBufferSource(); s.buffer = out; s.loop = true; s.connect(g); s.start(); q.src = s; });
-  return q;
-}
+/* محركات ومشهد صوتي: enginesound.js (عيّنات CC0 من audio/sfx/CREDITS.md) */
+let eng2 = null;
+const engines = () => eng2 || (ac ? (eng2 = createEngines(ac, bus, load)) : null);
+export const engineInfo = () => (eng2 ? eng2.info : null);
+export const engineCam = (mode) => { inCab = mode === 2; if (eng2) eng2.camera(mode); };
+export const trafficSound = (list, moving, vol, max) => { const e = engines(); if (e && S.sound) e.traffic(list, moving, vol, max, inCab); else if (e) e.traffic([], 0, 0, max); };
+export const airBrakeSound = (v, pan) => { if (eng2 && S.sound && v > 0) eng2.airBrake(v, pan); };
+let inCab = false;
 /* التفحيط: صرير عجلات مستمر + محرك يزأر عالي الدورات */
 let sq = null, rev = 0;
 export function drifting(slip, speed, load) {
@@ -73,25 +67,11 @@ export function drifting(slip, speed, load) {
   sq.g.gain.setTargetAtTime(on ? clamp(0.03 + slip * 0.34, 0, 0.36) * clamp(speed / 7, 0.4, 1) : 0, t, on ? 0.06 : 0.14);
   sq.lp.frequency.setTargetAtTime(260 + speed * 14, t, 0.1); sq.rg.gain.setTargetAtTime(on ? clamp(slip * 0.22 + fast * 0.06, 0, 0.26) : 0, t, on ? 0.06 : 0.16);
 }
-export function engine(on, speed, throttle, type) {
-  if (!ac) return; if (!on) { rev = 0; drifting(0, 0, false); } drive = on && Math.abs(speed) > 2; const t = ac.currentTime, sp = Math.abs(speed), k = ENG_OF[type] || 'car';
-  const own = k === 'race' || k === 'tank' || k === 'plane' || k === 'jet';
-  motors(on && own ? k : null, sp + rev * 14, throttle, t);
-  const span = k === 'v8' || k === 'diesel' ? 9 : 11, gear = (sp % span) / span, want = {};
-  if (on && k !== 'ev' && !own) {
-    const rpm0 = sp < 0.6 && !throttle ? 877 : 1500 + gear * 1500 + Math.min(sp, 36) * 22 + (throttle ? 300 : 0), rpm = rpm0 + rev * (1900 + 350 * Math.sin(t * 13) - rpm0 * 0.15), mix = clamp((rpm - 1000) / 900, 0, 1), loud = 1 + (throttle ? 0.35 : 0) + rev * 0.6;
-    if (k === 'diesel') want.diesel = [clamp(0.8 + (rpm - 877) / 4200, 0.8, 1.5), 0.3 * loud];
-    else {
-      const tune = k === 'small' ? 1.12 : k === 'v8' ? 0.72 : k === 'sport' ? 1.22 : 1, soft = k === 'hybrid' ? 0.6 : 1;
-      want.idle = [clamp(rpm / 877, 0.95, 1.8) * tune, 0.55 * (1 - mix) * soft];
-      want.rev = [clamp(rpm / 2274, 0.65, 1.7) * tune, 0.5 * mix * loud * soft];
-    }
-  }
-  for (const n in want) loop(n);
-  for (const n in loops) { const q = loops[n], w = want[n]; if (q.src && w) q.src.playbackRate.setTargetAtTime(w[0], t, 0.08); q.g.gain.setTargetAtTime(w ? w[1] : 0, t, 0.08); }
-  /* الكهربائية: أزيز خافت فقط */
-  eng[0].type = 'sine'; eng[1].type = 'triangle'; eng[0].frequency.setTargetAtTime(90 + sp * 22, t, 0.05); eng[1].frequency.setTargetAtTime((90 + sp * 22) * 2.01, t, 0.05);
-  engF.frequency.setTargetAtTime(420 + sp * 14, t, 0.1); engG.gain.setTargetAtTime(on && k === 'ev' ? 0.025 : 0, t, 0.1);
+const OWN = { race: 'race', tank: 'tank', plane: 'plane', jet: 'jet' };
+export function engine(on, speed, throttle, type, top) {
+  if (!ac) return; if (!on) { rev = 0; drifting(0, 0, false); } drive = on && Math.abs(speed) > 2; const t = ac.currentTime, sp = Math.abs(speed), own = OWN[type];
+  motors(on && own ? own : null, sp + rev * 14, throttle, t);
+  const e = engines(); if (e) e.player(on && !own, sp, throttle, type, top, rev);
 }
 export function ambience(city, rain) { if (!ac) return; ambG.gain.setTargetAtTime(clamp(city, 0, 1) * 0.05, ac.currentTime, 0.5); rainG.gain.setTargetAtTime(rain * 0.16, ac.currentTime, 0.5); }
 export const sfxHook = { fn: null };
