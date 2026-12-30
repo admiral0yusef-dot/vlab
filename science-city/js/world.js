@@ -622,7 +622,7 @@ export function buildWorld(scene, quality) {
       strip(road, e, 0, e.w, 0.24 + k, [0.4, 0.42, 0.45], 9, false, 0, e.len, e.w > 7 ? 2 : 1);
       if (e.el) deck(e, g);
       const s0 = j0 ? near(e.a) : 0, s1 = e.len - (j1 ? near(e.b) : 0), sw = main ? 1.9 : 1.1;
-      if (!e.ab) medians.build(e, medB, s0, s1, medT);
+      if (!e.ab) medians.build(e, medB, s0, s1, medT, road);
       const inner = e.one && (e.c < 2 || (e.c <= 3 && medians.partner(e, e.len / 2)));
       if (e.c !== 4 && !e.el) for (const q of inner ? [1] : [-1, 1]) { strip(walk, e, q * (e.w / 2 + sw / 2), sw, 0.19, [0.86, 0.82, 0.74], 4, false, s0, s1); strip(mark, e, q * (e.w / 2 + 0.1), 0.22, 0.27, main && (e.name + e.a.i) % 3 === 0 ? [0.95, 0.8, 0.2] : [0.9, 0.9, 0.88], 4, false, s0, s1); }
       if (main) { if (!e.one && !medians.twoWay(e)) strip(mark, e, 0, 0.18, 0.29 + k, [0.95, 0.78, 0.25], 4, false, s0, s1); for (const q of e.one ? (e.w > 9 ? [-1 / 6, 1 / 6] : [0]) : e.w > 10 ? [-0.25, 0.25] : []) strip(mark, e, q * e.w, 0.16, 0.29 + k, [0.95, 0.95, 0.95], 4, true, s0, s1); }

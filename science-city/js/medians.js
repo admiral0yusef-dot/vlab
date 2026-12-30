@@ -80,8 +80,42 @@ export function createMedians({ edgesNear, terrainH, roundAt, surfY }) {
       B.curb.quadT(pt(s0, Math.max(q0, i0), lift + 0.02), pt(s1, Math.max(q1, i1), lift + 0.02), pt(s1, Math.min(q1, i1), lift + 0.02), pt(s0, Math.min(q0, i0), lift + 0.02), 2, c);
     }
   }
+  /* فتحات الدوران للخلف: كل ~170 متراً فتحة 16 متراً في الجزيرة، قبلها سهم مدهون على المسرب الأيسر ولافتة زرقاء.
+     الموضع محسوب من إحداثيات الخريطة نفسها حتى يتطابق نصفا الجزيرة من الاتجاهين. */
+  const U_EVERY = 170, U_LEN = 16;
+  const uT = (e, x, z) => (Math.abs(e.b.x - e.a.x) >= Math.abs(e.b.z - e.a.z) ? x : z);
+  const uOpen = (t) => ((t % U_EVERY) + U_EVERY) % U_EVERY < U_LEN;
+  const uCross = (a, b, at) => Math.floor((a - at) / U_EVERY) !== Math.floor((b - at) / U_EVERY);
+  /* sgn: اتجاه السير على هذا المقطع (+1 من a إلى b). r إزاحة عن محور المقطع، موجبها يمين السائق */
+  function uDeco(B, e, t0, t1, sb, sgn, laneR, medR, top) {
+    const inc = (t1 - t0) * sgn > 0, [dx, dz] = dirOf(e);
+    const xz = (l, r) => { const s = sb + sgn * l, q = sgn * r; return [e.a.x + dx * s - dz * q, s, e.a.z + dz * s + dx * q]; };
+    const road = (l, r) => { const [x, s, z] = xz(l, r); return [x, hAt(e, s, x, z) + 0.3 + (5 - e.c) * 0.022, z]; };
+    if (uCross(t0, t1, inc ? U_EVERY - 16 : U_LEN + 16)) {
+      const [px, , pz] = xz(0, laneR);
+      if (!crossed(px, pz, e, null, 0.3)) {
+        const K = 1.5, W = 0.13, quad = (a, b, c, d) => B.top.quadT(road(a[0] * K, laneR + a[1] * K), road(b[0] * K, laneR + b[1] * K), road(c[0] * K, laneR + c[1] * K), road(d[0] * K, laneR + d[1] * K), 2, [0.97, 0.97, 0.95]);
+        const o = 0.55; /* الساق على يمين وسط المسرب والرجوع على يساره */
+        quad([0, o + W], [2.2, o + W], [2.2, o - W], [0, o - W]);
+        for (let i = 0; i < 8; i++) { const A = Math.PI * i / 8, C = Math.PI * (i + 1) / 8, pt = (g, R) => [2.2 + Math.sin(g) * R, o - 0.55 + Math.cos(g) * R]; quad(pt(A, 0.55 + W), pt(C, 0.55 + W), pt(C, 0.55 - W), pt(A, 0.55 - W)); }
+        quad([2.2, o - 1.1 - W], [1.3, o - 1.1 - W], [1.3, o - 1.1 + W], [2.2, o - 1.1 + W]);
+        quad([1.3, o - 1.1 - 0.42], [0.45, o - 1.1], [0.45, o - 1.1], [1.3, o - 1.1 + 0.42]);
+      }
+    }
+    if (uCross(t0, t1, inc ? U_EVERY - 1.5 : U_LEN + 1.5)) {
+      const [x, s, z] = xz(0, medR); if (crossed(x, z, e, null, 0.3)) return;
+      const y = hAt(e, s, x, z) + top;
+      const face = (l, r0, r1, y0, y1, c) => { const P = (r, h) => { const [px, , pz] = xz(l, medR + r); return [px, y + h, pz]; }; B.curb.quad(P(r0, y0), P(r1, y0), P(r1, y1), P(r0, y1), -dx * sgn, 0, -dz * sgn, 0, 0, 1, 1, c[0], c[1], c[2]); };
+      const POLE = [0.45, 0.46, 0.48], BLUE = [0.05, 0.25, 0.72], WHITE = [0.97, 0.97, 0.97];
+      face(0, -0.06, 0.06, 0, 2.1, POLE);
+      face(-0.02, -0.55, 0.55, 2.1, 3.2, WHITE); face(-0.03, -0.49, 0.49, 2.16, 3.14, BLUE);
+      /* سهم الدوران: يطلع من اليمين ويرجع من اليسار */
+      face(-0.04, 0.14, 0.28, 2.28, 2.86, WHITE); face(-0.04, -0.2, 0.28, 2.86, 3.0, WHITE); face(-0.04, -0.2, -0.06, 2.58, 2.86, WHITE);
+      { const P = (r, h) => { const [px, , pz] = xz(-0.04, medR + r); return [px, y + h, pz]; }; B.curb.quad(P(-0.13, 2.34), P(-0.13, 2.34), P(0.08, 2.6), P(-0.34, 2.6), -dx * sgn, 0, -dz * sgn, 0, 0, 1, 1, WHITE[0], WHITE[1], WHITE[2]); }
+    }
+  }
   /* يبني جزيرة هذه القطعة من الشارع. يعيد trees: نقاط الأشجار على الأرض */
-  function build(e, B, s0, s1, trees) {
+  function build(e, B, s0, s1, trees, road) {
     if (e.tunnel || e.c > 3) return false;
     const k = (e.name % 4) * 0.004 + (5 - e.c) * 0.022, [dx, dz] = dirOf(e);
     if (twoWay(e)) {
@@ -90,6 +124,12 @@ export function createMedians({ edgesNear, terrainH, roundAt, surfY }) {
       for (let i = 0; i < n; i++) {
         const u = a + (b - a) * i / n, v = a + (b - a) * (i + 1) / n, m = (u + v) / 2;
         if (crossed(e.a.x + dx * m, e.a.z + dz * m, e, null, half) || onRoad(e, u, v, [-half, -half], [half, half], true)) continue;
+        if (!e.el) {
+          const t = (s) => uT(e, e.a.x + dx * s, e.a.z + dz * s);
+          uDeco(B, e, t(u), t(v), u, 1, e.w / 4, 0, 0.5 + k);
+          uDeco(B, e, t(v), t(u), v, -1, e.w / 4, 0, 0.5 + k);
+          if (uOpen(t(m))) continue;
+        }
         slab(B, e, u, v, [-half, -half], [half, half], { lift: e.el ? 0.75 : 0.5 + k, walls: [-1, 1], n: i, color: e.el ? CONC : PAVE, curb: e.el ? CONC : null });
       }
       return true;
@@ -101,12 +141,22 @@ export function createMedians({ edgesNear, terrainH, roundAt, surfY }) {
       const pa = partner(e, u + 0.05) || p, pb = partner(e, v - 0.05) || p;
       const mid = -p.D / 2, x = e.a.x + dx * m - dz * mid, z = e.a.z + dz * m + dx * mid;
       if (crossed(x, z, e, p.q, 0.3)) continue;
+      if (!e.el) {
+        const t = (s) => uT(e, e.a.x + dx * s - dz * mid, e.a.z + dz * s + dx * mid);
+        uDeco(B, e, t(u), t(v), u, 1, -e.w / 4, mid, 0.5 + k);
+      }
+      const tm = uT(e, e.a.x + dx * m - dz * mid, e.a.z + dz * m + dx * mid), open = !e.el && uOpen(tm);
       /* الجزيرة تملأ الفراغ الحقيقي بين حافتي الأسفلت فقط، ونصف كل جهة يرسمه مسربها */
       const inner = -(e.w / 2 + 0.06), side = (r) => -(e.w / 2 + r.gap / 2);
-      if (p.gap < 0.5) { if (p.gap > -3) paint(B, e, u, v, side(pa) + 0.14, side(pb) + 0.14); continue; }
+      if (p.gap < 0.5) { if (p.gap > -3 && !open) paint(B, e, u, v, side(pa) + 0.14, side(pb) + 0.14); continue; }
       const qa = [inner, inner], qb = [Math.min(inner, side(pa)), Math.min(inner, side(pb))];
       if (onRoad(e, u, v, qa, qb, false)) continue;
       any = true;
+      if (open) { /* الفتحة تُسفلت بين المسربين */
+        const pt = (s, q) => { const x = e.a.x + dx * s - dz * q, z = e.a.z + dz * s + dx * q; return [x, hAt(e, s, x, z) + 0.236 + k, z]; };
+        road.quadT(pt(u, qa[0] + 0.12), pt(v, qa[1] + 0.12), pt(v, qb[1]), pt(u, qb[0]), 9, [0.4, 0.42, 0.45]);
+        continue;
+      }
       const planted = p.gap >= 1.2 && !e.el && e.name % 3 !== 1;
       slab(B, e, u, v, qa, qb, { lift: e.el ? 0.75 : 0.5 + k, walls: [1], n: i, planted, color: e.el ? CONC : PAVE, curb: e.el ? CONC : null });
       /* شجرة كل 9 أمتار تقريباً، من مسرب واحد فقط، وفي منتصف الفراغ */
