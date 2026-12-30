@@ -432,13 +432,15 @@ function cabHud(on) {
   if (on === cabUI) return; cabUI = on; document.body.classList.toggle('cab', on);
   const o = $('#obj'); if (on) { cabObjWas = o.classList.contains('min'); o.classList.add('min'); } else if (!cabObjWas) o.classList.remove('min');
 }
+let cabCar = null;
 function cabin(dt) {
   inCab = started && !preview && !cur && !ride.on && !flying() && player.inCar && !!player.veh && camMode === 2;
   const v = inCab ? player.veh : null;
   if (cabHid && (!v || cabHid !== v.m)) { cabHid.visible = true; cabHid = null; }
   cabHud(inCab);
+  if (!v && cabCar) { cabCar.cabView = false; cabCar = null; }
   if (!v) { cabYaw = player.carH || 0; cabPrevV = player.carV || 0; if (camera.view) camera.clearViewOffset(); cockpit.reset(); return; }
-  cabHid = v.m; v.m.visible = false;
+  if (cabCar && cabCar !== v) cabCar.cabView = false; cabCar = v; v.cabView = true; cabHid = v.m; v.m.visible = false;
   /* رفع الأفق قليلاً حتى يبقى الشارع مكشوفاً فوق التابلوه */
   const lift = camera.aspect < 0.9 ? 0.045 : 0.06; camera.setViewOffset(innerWidth, innerHeight, 0, Math.round(innerHeight * lift), innerWidth, innerHeight);
   /* دوران المقود: من عصا التوجيه، وعند القيادة الآلية من انعطاف السيارة نفسها */

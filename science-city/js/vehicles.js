@@ -807,7 +807,7 @@ const fx = {
 function damageSmoke(v, dt) {
   const d = v.m.userData.dmg; if (d < 0.7) return; v.smokeT -= dt; if (v.smokeT > 0) return; v.smokeT = d > 1.2 ? 0.07 : 0.16;
   const [fx_, fz_] = fwd(v.yaw); const sx = v.x + fx_ * v.L * 0.72, sz = v.z + fz_ * v.L * 0.72, c = E.camera.position; if (Math.hypot(c.x - sx, c.y - v.y - 1, c.z - sz) < 4.5) return;
-  fx.smoke(sx, v.y + 0.95, sz, d > 1.1 ? 0.7 : 0.2, d > 1.1 ? 0.3 : 0.18, 0.4);
+  fx.smoke(sx, v.y + 0.95, sz, d > 1.1 ? 0.7 : 0.2, v.cabView ? 0.09 : d > 1.1 ? 0.3 : 0.18, v.cabView ? 0.2 : 0.4); /* من داخل المقصورة: دخان خفيف لا يحجب الشارع (لمبة المحرك تنبّه) */
 }
 
 /* ---------- زحمة عمّان: الدواوير والشوارع التجارية فيها سيارات أكثر من الأحياء ---------- */
