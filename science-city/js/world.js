@@ -11,6 +11,7 @@ import { inMall } from './mallshapes.js';
 import { inPlaza } from './plazas.js';
 import { geo } from './data.js';
 import { pickBuilding, hisasSign, HISAS_AT } from './hisas.js';
+import { buildRose, ROSE_AT } from './rose.js';
 import { buildScience, SCI } from './scilabs.js';
 import { parkedGeometry, parkedMat, parkedPlates, plateMat } from './cars.js';
 import { broadTree, pineTree, cypressTree, treeMats } from './trees.js';
@@ -435,7 +436,7 @@ export function onAir(x, z, pad = 1) {
 for (let j = 0; j < TZ; j++) for (let i = 0; i < TX; i++) tileAt(X0 + (i + 0.5) * T, Z0 + (j + 0.5) * T);
 {
   const p = pos(6), v = u8(7), r = rng(5);
-  for (let i = 0; i < p.length / 2; i++) { const x = X0 + p[i * 2] * QS, z = Z0 + p[i * 2 + 1] * QS, lv = v[i * 4 + 3] & 63, w = v[i * 4] / 4, d = v[i * 4 + 1] / 4, a = v[i * 4 + 2] / 256 * Math.PI; if (onAir(x, z, Math.min(w, d) / 2)) continue; if ([[-1326, 1055, 14], [-1361, 1116, 20], [1242, 1638, 17] /* سبيل الحوريات */, ...SCI.map((q) => [q.x, q.z, 11])].some(([px, pz, pr]) => Math.hypot(x - px, z - pz) < pr + Math.max(w, d) / 2) || inMall(x, z, Math.min(w, d) * 0.55 + 2) || inPlaza(x, z, Math.min(w, d) * 0.5) || (Math.abs(x + 203) < 74 + w / 2 && Math.abs(z - 860) < 17 + d / 2)) continue; const b = { x, z, w, d, a, h: lv * 3.1 + 0.5, lv, shop: false, s: r() }; b.shop = v[i * 4 + 3] > 63 && lv > 1 && (b.s * 997) % 1 < 0.3; if (lv > 1) { const g = { ...b, w: w * 1.18, d: d * 1.18 }; if ([[-1, -1], [-1, 1], [1, -1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]].every(([p, q]) => { const C = Math.cos(a), S = Math.sin(a), u = p * g.w / 2, v = q * g.d / 2; return roadDist(x + u * C + v * S, z - u * S + v * C) > 0.7; })) { b.w = g.w; b.d = g.d; } } tileAt(x, z).b.push(b); addSolid(x, z, b.w / 2, b.d / 2, a); }
+  for (let i = 0; i < p.length / 2; i++) { const x = X0 + p[i * 2] * QS, z = Z0 + p[i * 2 + 1] * QS, lv = v[i * 4 + 3] & 63, w = v[i * 4] / 4, d = v[i * 4 + 1] / 4, a = v[i * 4 + 2] / 256 * Math.PI; if (onAir(x, z, Math.min(w, d) / 2)) continue; if ([[-1326, 1055, 14], [-1361, 1116, 20], [1242, 1638, 17] /* سبيل الحوريات */, [ROSE_AT.x, ROSE_AT.z, 11], ...SCI.map((q) => [q.x, q.z, 11])].some(([px, pz, pr]) => Math.hypot(x - px, z - pz) < pr + Math.max(w, d) / 2) || inMall(x, z, Math.min(w, d) * 0.55 + 2) || inPlaza(x, z, Math.min(w, d) * 0.5) || (Math.abs(x + 203) < 74 + w / 2 && Math.abs(z - 860) < 17 + d / 2)) continue; const b = { x, z, w, d, a, h: lv * 3.1 + 0.5, lv, shop: false, s: r() }; b.shop = v[i * 4 + 3] > 63 && lv > 1 && (b.s * 997) % 1 < 0.3; if (lv > 1) { const g = { ...b, w: w * 1.18, d: d * 1.18 }; if ([[-1, -1], [-1, 1], [1, -1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]].every(([p, q]) => { const C = Math.cos(a), S = Math.sin(a), u = p * g.w / 2, v = q * g.d / 2; return roadDist(x + u * C + v * S, z - u * S + v * C) > 0.7; })) { b.w = g.w; b.d = g.d; } } tileAt(x, z).b.push(b); addSolid(x, z, b.w / 2, b.d / 2, a); }
   for (const t of TOWNS) for (const b of townHouses(t, roadDist, nearestRoad, (x, z) => onAir(x, z, 1) || collide({ x, z }, 0.3), rng(t.seed))) { tileAt(b.x, b.z).b.push(b); addSolid(b.x, b.z, b.w / 2, b.d / 2, b.a); }
   const m = pos(8); for (let i = 0; i < m.length; i += 5) { const q = { x: X0 + m[i] * QS, z: Z0 + m[i + 1] * QS, w: m[i + 2] / 100, d: m[i + 3] / 100, a: m[i + 4] / 1000 }; if (gasPad(q.x, q.z, Math.min(q.w, q.d) / 2) || showPad(q.x, q.z, Math.min(q.w, q.d) / 2)) continue; tileAt(q.x, q.z).m.push(q); addSolid(q.x, q.z, q.w / 2, q.d / 2, q.a); }
   for (const e of EDGES) tileAt((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2).e.push(e);
@@ -874,6 +875,7 @@ export function buildWorld(scene, quality) {
   buildGas(scene, { terrainH, addSolid });
   buildShowrooms(scene, { terrainH, addSolid });
   buildPlaces(scene, { terrainH, addSolid, roadDist, nearestRoad });
+  POIS.push(buildRose(scene, { terrainH, addSolid }));
   buildScience(scene, W, { terrainH, addSolid, collide, nearestRoad, roadDist });
   const green = std(0x3f7d3a, { roughness: 1 }), stone = std(0xd8c7a3, { roughness: 0.9 }); void green; void stone;
   /* مباني الأماكن العلمية */
