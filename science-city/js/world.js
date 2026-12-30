@@ -18,6 +18,7 @@ import { postSign, directionBoard, island } from './streets.js';
 import { createMedians } from './medians.js';
 import { GAS, gasPad, buildGas } from './gas.js';
 import { SHOWROOMS, showPad, buildShowrooms } from './showroom.js';
+import { PLACE_POIS, FOREST, inForest, campHouses, buildPlaces } from './places.js';
 import { buildAirports } from './airport.js';
 import { AB, abShape, abLevel, abWalk } from './abdoun.js';
 
@@ -37,7 +38,7 @@ export function terrainH(x, z) {
   const h00 = HG[k], h10 = HG[k + 1], h01 = HG[k + NX], h11 = HG[k + NX + 1];
   return a + b <= 1 ? h00 + (h10 - h00) * a + (h01 - h00) * b : h11 + (h01 - h11) * (1 - a) + (h10 - h11) * (1 - b);
 }
-const greenAt = (x, z) => GREEN[clamp(Math.round((z - Z0) / STEP), 0, NZ - 1) * NX + clamp(Math.round((x - X0) / STEP), 0, NX - 1)];
+const greenAt = (x, z) => inForest(x, z) ? 2 : GREEN[clamp(Math.round((z - Z0) / STEP), 0, NZ - 1) * NX + clamp(Math.round((x - X0) / STEP), 0, NX - 1)];
 
 /* ---------- شبكة الشوارع ---------- */
 /* c: 0 سريع، 1 رئيسي، 2 ثانوي، 3 فرعي، 4 وصلة، 5 سكني، 6 مشاة، 7 أدراج */
@@ -47,6 +48,7 @@ export const POIS = META.pois.map(([ar, en, x, z, k]) => ({ ar, en, x, z, k }));
 /* علم الأردن في حديقة الراية */
 for (const s of GAS) POIS.push({ ar: 'محطة وقود ' + s.ar, en: s.en + ' Fuel', x: Math.round(s.x + s.vx * 6), z: Math.round(s.z + s.vz * 6), k: 'fuel' });
 for (const s of SHOWROOMS) POIS.push({ ar: 'معرض سيارات ' + s.ar, en: s.en + ' Car Showroom', x: Math.round(s.x + s.vx * 6), z: Math.round(s.z + s.vz * 6), k: 'cars' });
+POIS.push(...PLACE_POIS);
 POIS.push({ ar: 'علم الأردن', en: 'Jordan Flag', x: Math.round((35.93573 - 35.91) * 47244), z: Math.round(-(31.97107 - 31.98) * 55450), k: 'flag' });
 export const POI_ICON = { museum: '🏛️', hotel: '🏨', fun: '🎡', uni: '🎓', hosp: '🏥', mall: '🛍️', old: '🏺', park: '🌳', air: '✈️', tower: '🗼', sight: '📸', gov: '🏢', secret: '🔓', flag: '🇯🇴', fuel: '⛽', cars: '🚘' };
 export const poiName = (p) => L(p.ar, p.en || p.ar);
@@ -406,6 +408,7 @@ for (let j = 0; j < TZ; j++) for (let i = 0; i < TX; i++) tileAt(X0 + (i + 0.5) 
 {
   const p = pos(6), v = u8(7), r = rng(5);
   for (let i = 0; i < p.length / 2; i++) { const x = X0 + p[i * 2] * QS, z = Z0 + p[i * 2 + 1] * QS, lv = v[i * 4 + 3] & 63, w = v[i * 4] / 4, d = v[i * 4 + 1] / 4, a = v[i * 4 + 2] / 256 * Math.PI; if (onAir(x, z, Math.min(w, d) / 2)) continue; if ([[-1326, 1055, 14], [-1361, 1116, 20], ...SCI.map((q) => [q.x, q.z, 11])].some(([px, pz, pr]) => Math.hypot(x - px, z - pz) < pr + Math.max(w, d) / 2) || inMall(x, z, Math.min(w, d) * 0.55 + 2) || inPlaza(x, z, Math.min(w, d) * 0.5) || (Math.abs(x + 203) < 74 + w / 2 && Math.abs(z - 860) < 17 + d / 2)) continue; const b = { x, z, w, d, a, h: lv * 3.1 + 0.5, lv, shop: false, s: r() }; b.shop = v[i * 4 + 3] > 63 && lv > 1 && (b.s * 997) % 1 < 0.3; if (lv > 1) { const g = { ...b, w: w * 1.18, d: d * 1.18 }; if ([[-1, -1], [-1, 1], [1, -1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]].every(([p, q]) => { const C = Math.cos(a), S = Math.sin(a), u = p * g.w / 2, v = q * g.d / 2; return roadDist(x + u * C + v * S, z - u * S + v * C) > 0.7; })) { b.w = g.w; b.d = g.d; } } tileAt(x, z).b.push(b); addSolid(x, z, b.w / 2, b.d / 2, a); }
+  for (const b of campHouses(roadDist, nearestRoad, (x, z) => onAir(x, z, 1) || collide({ x, z }, 0.3), rng(77))) { tileAt(b.x, b.z).b.push(b); addSolid(b.x, b.z, b.w / 2, b.d / 2, b.a); }
   const m = pos(8); for (let i = 0; i < m.length; i += 5) { const q = { x: X0 + m[i] * QS, z: Z0 + m[i + 1] * QS, w: m[i + 2] / 100, d: m[i + 3] / 100, a: m[i + 4] / 1000 }; if (gasPad(q.x, q.z, Math.min(q.w, q.d) / 2) || showPad(q.x, q.z, Math.min(q.w, q.d) / 2)) continue; tileAt(q.x, q.z).m.push(q); addSolid(q.x, q.z, q.w / 2, q.d / 2, q.a); }
   for (const e of EDGES) tileAt((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2).e.push(e);
   for (const e of PATHS) tileAt((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2).p.push(e);
@@ -667,6 +670,8 @@ export function buildWorld(scene, quality) {
     for (const [x, y, z, pl] of medT) { const sc = pl ? 0.6 : 0.55; (pl ? palm : leaf).push([x, y + (pl ? 0.1 : 3) * sc, z, x % 6, sc]); }
     /* أشجار: حدائق كثيفة وأشجار متفرقة بين المباني */
     for (let i = 0; i < (low ? 110 : 190); i++) { const x = X0 + (t.i + R()) * T, z = Z0 + (t.j + R()) * T, k = greenAt(x, z), y = terrainH(x, z); if ((k === 1 && R() > 0.32) || (k === 0 && R() > 0.22) || roadDist(x, z) < 2.4 || !free(x, z, 1.2) || inPlaza(x, z, 1)) continue; const s = 0.6 + R() * 0.6; (k === 2 ? R() < 0.7 : R() < 0.35) ? (R() < 0.28 ? cyp : pine).push([x, y + 3 * s, z, R() * 6, s * 1.05]) : leaf.push([x, y + 3 * s, z, R() * 6, s]); }
+    /* غابة وصفي التل: صنوبر كثيف */
+    if (Math.hypot(X0 + (t.i + 0.5) * T - FOREST.x, Z0 + (t.j + 0.5) * T - FOREST.z) < FOREST.r + T) for (let i = 0; i < (low ? 420 : 800); i++) { const x = X0 + (t.i + R()) * T, z = Z0 + (t.j + R()) * T; if (!inForest(x, z) || roadDist(x, z) < 3 || !free(x, z, 1.4)) continue; const s = 0.9 + R() * 0.9; pine.push([x, terrainH(x, z) + 3 * s, z, R() * 6, s * 1.1]); }
     const fx = new THREE.Group(); g.add(fx);
     /* لافتات أسماء الشوارع الحقيقية */
     const seen = new Set(); for (const e of t.e) { if (seen.size > (low ? 2 : 4)) break; if (!e.name || seen.has(e.name) || e.len < 14 || e.el || e.c === 4 || (e.c === 5 && R() < 0.6)) continue; const s = Math.min(9, e.len / 2), dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len, off = e.w / 2 + 0.9, x = e.a.x + dx * s - dz * off, z = e.a.z + dz * s + dx * off; if (roadDist(x, z) < 0.2 || !free(x, z, 0.8)) continue; seen.add(e.name); const y = terrainH(x, z), n = NAMES[e.name], tx = canvasTex(256, 96, (c) => { c.fillStyle = '#12468f'; c.fillRect(0, 0, 256, 96); c.strokeStyle = '#fff'; c.lineWidth = 4; c.strokeRect(5, 5, 246, 86); c.fillStyle = '#fff'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = '800 34px Cairo, Tahoma'; c.fillText(n[0] || n[1], 128, n[1] && n[0] ? 36 : 50, 232); if (n[1] && n[0]) { c.font = '600 19px Arial'; c.fillText(n[1], 128, 70, 232); } });
@@ -831,6 +836,7 @@ export function buildWorld(scene, quality) {
   buildLandmarks(scene, W, { terrainH, addSolid, quality, EDGES, collide });
   buildGas(scene, { terrainH, addSolid });
   buildShowrooms(scene, { terrainH, addSolid });
+  buildPlaces(scene, { terrainH, addSolid, roadDist, nearestRoad });
   buildScience(scene, W, { terrainH, addSolid, collide, nearestRoad, roadDist });
   const green = std(0x3f7d3a, { roughness: 1 }), stone = std(0xd8c7a3, { roughness: 0.9 }); void green; void stone;
   /* مباني الأماكن العلمية */
