@@ -239,18 +239,34 @@ html[dir] #team{top:calc(34px + env(safe-area-inset-top))}
 <canvas id="gl" aria-label="Science City 3D"></canvas>
 <div id="loading" role="status"><div>يلا نلف عمّان<div id="ldPct">0%</div><div id="ldBar"><i></i></div><div id="ldTxt">جارٍ تحميل اللعبة… انتظر قليلاً</div></div></div>
 <script>
-/* عداد التحميل: 0–40 ملفات اللعبة، 40–80 السيارات، 80–100 بناء المدينة */
+/* عداد التحميل: 0–5 ملفات اللعبة، 5–33 تنزيل الخريطة (نسبة حقيقية)، 40–80 السيارات، 80–99 بناء المدينة */
 (function () {
-  var shown = 0, target = 2, cap = 40, pct = document.getElementById('ldPct'), bar = document.querySelector('#ldBar i'), txt = document.getElementById('ldTxt');
+  var shown = 0, target = 2, cap = 5, moved = Date.now(), last = -1, pct = document.getElementById('ldPct'), bar = document.querySelector('#ldBar i'), txt = document.getElementById('ldTxt'), box = document.getElementById('loading');
   function draw() { pct.textContent = Math.floor(shown) + '%'; bar.style.width = shown + '%'; }
+  function retry(msg) {
+    if (msg) txt.textContent = msg;
+    if (document.getElementById('ldRetry')) return;
+    var b = document.createElement('button'); b.id = 'ldRetry'; b.type = 'button'; b.textContent = 'أعد المحاولة';
+    b.style.cssText = 'margin-top:14px;padding:12px 26px;border:0;border-radius:24px;background:#facc15;color:#111827;font:900 16px inherit;cursor:pointer';
+    b.onclick = function () { b.textContent = '…'; location.reload(); };
+    txt.parentNode.appendChild(b);
+  }
   var t = setInterval(function () {
-    if (cap === 40 && window.performance) target = Math.max(target, Math.min(38, performance.getEntriesByType('resource').length * 0.75));
-    target = Math.min(cap - 1, target + 0.25); /* يتقدّم ببطء حتى لا يبدو عالقاً */
+    target = Math.min(cap - 1, target + 0.25);
     if (shown < target) shown = Math.min(target, shown + Math.max(0.5, (target - shown) * 0.2));
     draw();
+    /* لا شاشة عالقة بلا تفسير: إن لم تتغير النسبة 45 ثانية نعرض زر إعادة المحاولة (والتحميل مستمر) */
+    if (Math.floor(shown) !== last) { last = Math.floor(shown); moved = Date.now(); }
+    else if (Date.now() - moved > 45000) retry('التحميل بطيء على هذا الجهاز أو الشبكة. انتظر قليلاً أو أعد المحاولة.');
   }, 100);
-  window.ldSet = function (v, max, label) { target = Math.max(target, v); shown = Math.max(shown, v); cap = max; if (label) txt.textContent = label; draw(); if (v >= 100) clearInterval(t); };
-  window.addEventListener('error', function () { if (shown < 100) txt.textContent = 'تأخر التحميل. تأكد من الإنترنت ثم حدّث الصفحة.'; }, true);
+  window.ldSet = function (v, max, label) { var r = document.getElementById('ldRetry'); if (r && v > shown) r.remove(); target = Math.max(target, v); shown = Math.max(shown, v); cap = max; if (label) txt.textContent = label; draw(); if (v >= 100) clearInterval(t); };
+  var failed = false; window.ldFail = function (m) { failed = true; retry(m); };
+  window.addEventListener('error', function (e) {
+    if (failed || shown >= 100 || !box || box.hidden) return;
+    if (e.target && e.target.tagName) { if (e.target.tagName === 'SCRIPT' && e.target.type === 'module') retry('لم تكتمل ملفات اللعبة. تأكد من الإنترنت.'); }
+    else if (e.message) retry('تعذّر تشغيل اللعبة: ' + String(e.message).slice(0, 90));
+  }, true);
+  window.addEventListener('unhandledrejection', function (e) { if (!failed && shown < 100) retry('تعذّر تشغيل اللعبة: ' + String((e.reason && e.reason.message) || e.reason).slice(0, 90)); });
 })();
 </script>
 <div id="start" hidden></div>
@@ -272,8 +288,8 @@ html[dir] #team{top:calc(34px + env(safe-area-inset-top))}
 <div id="panels"></div>
 <div id="toasts" aria-live="polite"></div>
 <div id="banner"></div>
-<script>window.addEventListener('error',function(e){var l=document.getElementById('loading');if(l&&!l.hidden&&e.message)l.textContent='تعذّر تشغيل اللعبة على هذا الجهاز. حدّث المتصفح ثم أعد المحاولة.'});</script>
-<script type="module" src="js/main.js"></script>
+<!--mods--><script type="importmap">{"imports":{"./js/abdoun.js":"./js/abdoun.js?v=1230-0920","./js/actors.js":"./js/actors.js?v=1230-0920","./js/aircraft.js":"./js/aircraft.js?v=1230-0920","./js/airport.js":"./js/airport.js?v=1230-0920","./js/amman.js":"./js/amman.js?v=1230-0920","./js/audio.js":"./js/audio.js?v=1230-0920","./js/brt.js":"./js/brt.js?v=1230-0920","./js/cars.js":"./js/cars.js?v=1230-0920","./js/citylights.js":"./js/citylights.js?v=1230-0920","./js/cockpit.js":"./js/cockpit.js?v=1230-0920","./js/controls.js":"./js/controls.js?v=1230-0920","./js/core.js":"./js/core.js?v=1230-0920","./js/crowd.js":"./js/crowd.js?v=1230-0920","./js/data.js":"./js/data.js?v=1230-0920","./js/delivery.js":"./js/delivery.js?v=1230-0920","./js/emblem.js":"./js/emblem.js?v=1230-0920","./js/fronts.js":"./js/fronts.js?v=1230-0920","./js/game.js":"./js/game.js?v=1230-0920","./js/gfx.js":"./js/gfx.js?v=1230-0920","./js/helpers.js":"./js/helpers.js?v=1230-0920","./js/hisas.js":"./js/hisas.js?v=1230-0920","./js/identity.js":"./js/identity.js?v=1230-0920","./js/jobs.js":"./js/jobs.js?v=1230-0920","./js/labs.js":"./js/labs.js?v=1230-0920","./js/landmarks.js":"./js/landmarks.js?v=1230-0920","./js/landmarks2.js":"./js/landmarks2.js?v=1230-0920","./js/law.js":"./js/law.js?v=1230-0920","./js/lmshapes.js":"./js/lmshapes.js?v=1230-0920","./js/loft.js":"./js/loft.js?v=1230-0920","./js/main.js":"./js/main.js?v=1230-0920","./js/mallshapes.js":"./js/mallshapes.js?v=1230-0920","./js/mapload.js":"./js/mapload.js?v=1230-0920","./js/mapview.js":"./js/mapview.js?v=1230-0920","./js/market.js":"./js/market.js?v=1230-0920","./js/medians.js":"./js/medians.js?v=1230-0920","./js/menu.js":"./js/menu.js?v=1230-0920","./js/models.js":"./js/models.js?v=1230-0920","./js/motors.js":"./js/motors.js?v=1230-0920","./js/net.js":"./js/net.js?v=1230-0920","./js/nightlights.js":"./js/nightlights.js?v=1230-0920","./js/noemoji.js":"./js/noemoji.js?v=1230-0920","./js/npcs.js":"./js/npcs.js?v=1230-0920","./js/people.js":"./js/people.js?v=1230-0920","./js/plazas.js":"./js/plazas.js?v=1230-0920","./js/post.js":"./js/post.js?v=1230-0920","./js/radar.js":"./js/radar.js?v=1230-0920","./js/radio.js":"./js/radio.js?v=1230-0920","./js/ride.js":"./js/ride.js?v=1230-0920","./js/scienceq.js":"./js/scienceq.js?v=1230-0920","./js/scilabs.js":"./js/scilabs.js?v=1230-0920","./js/secret.js":"./js/secret.js?v=1230-0920","./js/shops.js":"./js/shops.js?v=1230-0920","./js/soundscape.js":"./js/soundscape.js?v=1230-0920","./js/streets.js":"./js/streets.js?v=1230-0920","./js/surface.js":"./js/surface.js?v=1230-0920","./js/sync.js":"./js/sync.js?v=1230-0920","./js/towers.js":"./js/towers.js?v=1230-0920","./js/trees.js":"./js/trees.js?v=1230-0920","./js/ui.js":"./js/ui.js?v=1230-0920","./js/update.js":"./js/update.js?v=1230-0920","./js/vehicles.js":"./js/vehicles.js?v=1230-0920","./js/voice.js":"./js/voice.js?v=1230-0920","./js/world.js":"./js/world.js?v=1230-0920","./js/worship.js":"./js/worship.js?v=1230-0920"}}</script>
+<script type="module" src="js/main.js?v=1230-0920"></script><!--/mods-->
 <script src="/js/yq-xp.js" defer></script>
 <script src="/statesm.js" defer></script><script src="/vstat.js" defer></script><script data-goatcounter="https://yousef-alqaq.goatcounter.com/count" async src="https://gc.zgo.at/count.js"></script><script src="/js/yq-noemoji.js?v=160680b0" defer></script></body>
 </html>

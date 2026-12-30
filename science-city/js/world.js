@@ -21,7 +21,7 @@ import { AB, abShape, abLevel, abWalk } from './abdoun.js';
 
 /* ---------- فك البيانات ---------- */
 const { x0: X0, z0: Z0, step: STEP, nx: NX, nz: NZ, q: QS, sec: SEC, names: NAMES } = META;
-const raw = (() => { const s = atob(DATA), a = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) a[i] = s.charCodeAt(i); return a.buffer; })();
+const raw = DATA;
 const u16 = (i) => new Uint16Array(raw, SEC[i][0], SEC[i][1] / 2), u8 = (i) => new Uint8Array(raw, SEC[i][0], SEC[i][1]), u32 = (i) => new Uint32Array(raw, SEC[i][0], SEC[i][1] / 4);
 const pos = META.wide ? u32 : u16; /* مواضع النقاط والمباني */
 export const BOUNDS = { x0: X0, z0: Z0, x1: X0 + (NX - 1) * STEP, z1: Z0 + (NZ - 1) * STEP };
@@ -97,7 +97,10 @@ abLevel(terrainH);
 for (const e of EDGES) { e.el = e.a.off > 0.3 || e.b.off > 0.3; if (!e.el) e.bridge = false; }
 /* تداخل المسارات المتوازية: عروض شوارع اللعبة أوسع من الواقع فيتراكب مساران على ارتفاعين مختلفين ويقطع أحدهما الآخر.
    يضيق عرضهما (لا يقل عن 5 م) حتى لا يتراكبا. */
-{ const overlaps = (cb) => { for (const e of EDGES) { if (e.tunnel || e.len < 1) continue; const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len;
+/* خلايا فيها شوارع مرتفعة: التراكب لا يهم إلا قربها، فنتجاوز باقي المدينة بلا فحص (يوفر ثواني عند التحميل) */
+function elCells() { const S = new Set(); for (const f of EDGES) if (f.el) for (let i = Math.floor((Math.min(f.a.x, f.b.x) - 60) / IC); i <= Math.floor((Math.max(f.a.x, f.b.x) + 60) / IC); i++) for (let j = Math.floor((Math.min(f.a.z, f.b.z) - 60) / IC); j <= Math.floor((Math.max(f.a.z, f.b.z) + 60) / IC); j++) S.add(ik(i, j)); return S; }
+function nearEl(S, e) { if (e.el) return true; for (let i = Math.floor(Math.min(e.a.x, e.b.x) / IC); i <= Math.floor(Math.max(e.a.x, e.b.x) / IC); i++) for (let j = Math.floor(Math.min(e.a.z, e.b.z) / IC); j <= Math.floor(Math.max(e.a.z, e.b.z) / IC); j++) if (S.has(ik(i, j))) return true; return false; }
+{ const overlaps = (cb) => { const cells = elCells(); for (const e of EDGES) { if (e.tunnel || e.len < 1 || !nearEl(cells, e)) continue; const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len;
       for (let s = 0.5; s < e.len; s += 3) { const x = e.a.x + dx * s, z = e.a.z + dz * s;
         for (const f of edgesNear(x, z, 14)) { if (f === e || f.tunnel || f.len < 1 || !(e.el || f.el)) continue; const fx = (f.b.x - f.a.x) / f.len, fz = (f.b.z - f.a.z) / f.len; if (Math.abs(dx * fx + dz * fz) < 0.85) continue;
           const t = (x - f.a.x) * fx + (z - f.a.z) * fz; if (t < 0 || t > f.len) continue; const d = Math.hypot(x - f.a.x - fx * t, z - f.a.z - fz * t); if (d > (e.w + f.w) / 2 - 0.3) continue;
@@ -106,12 +109,14 @@ for (const e of EDGES) { e.el = e.a.off > 0.3 || e.b.off > 0.3; if (!e.el) e.bri
 }
 /* دواوير حقيقية: أي شارع يمرّ من نص جزيرة دوار يُقصّ عند محيطها، ويُبنى حولها مسار دائري بعكس عقارب الساعة */
 { const gone = new Set(), added = [];
+  const order = new Map(); let seq = 0; for (const e of EDGES) order.set(e, seq++);
+  const around = (cx, cz, q) => [...edgesNear(cx, cz, q)].filter((e) => !gone.has(e)).sort((a, b) => order.get(a) - order.get(b));
   const node = (x, z) => { const n = { i: NODES.length, x, z, off: 0, y: terrainH(x, z), e: [], ring: true }; NODES.push(n); return n; };
   const drop = (e) => { gone.add(e); for (const n of [e.a, e.b]) { const i = n.e.indexOf(e); if (i >= 0) n.e.splice(i, 1); } };
-  const link = (a, b, proto) => { const len = Math.hypot(b.x - a.x, b.z - a.z); if (len < 0.2) return; const E = { ...proto, a, b, len, el: false, bridge: false, tunnel: false }; a.e.push(E); b.e.push(E); added.push(E); };
+  const link = (a, b, proto) => { const len = Math.hypot(b.x - a.x, b.z - a.z); if (len < 0.2) return; const E = { ...proto, a, b, len, el: false, bridge: false, tunnel: false }; a.e.push(E); b.e.push(E); added.push(E); order.set(E, seq++); addIdx(E); };
   for (const [cx, cz, r] of META.rounds) {
     const seg = (e) => { const dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, t = clamp(((cx - e.a.x) * dx + (cz - e.a.z) * dz) / (dx * dx + dz * dz || 1), 0, 1); return Math.hypot(cx - e.a.x - dx * t, cz - e.a.z - dz * t); };
-    const all = EDGES.concat(added).filter((e) => !gone.has(e) && !e.el && Math.abs((e.a.x + e.b.x) / 2 - cx) < r + e.len / 2 + 14 && Math.abs((e.a.z + e.b.z) / 2 - cz) < r + e.len / 2 + 14);
+    const all = around(cx, cz, r + 16).filter((e) => !e.el && Math.abs((e.a.x + e.b.x) / 2 - cx) < r + e.len / 2 + 14 && Math.abs((e.a.z + e.b.z) / 2 - cz) < r + e.len / 2 + 14);
     if (!all.some((e) => seg(e) < r + e.w / 2 - 0.8)) continue;
     const R0 = r + 4.6, inside = (n) => Math.hypot(n.x - cx, n.z - cz) < R0 - 0.05, ports = [];
     let cls = 3, name = 0;

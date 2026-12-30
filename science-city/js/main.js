@@ -74,7 +74,7 @@ else { const v = document.createElement('div'); v.style.cssText = 'position:fixe
 
 window.ldSet(40, 80, 'جارٍ تجهيز السيارات…');
 await loadModels(20000, (k, n) => window.ldSet(40 + 40 * k / n, 80));
-window.ldSet(80, 99, 'جارٍ بناء مدينة عمّان…');
+window.ldSet(80, 90, 'جارٍ بناء مدينة عمّان…');
 await new Promise((r) => setTimeout(r, 60)); /* نرسم العداد قبل البناء */
 const W = buildWorld(scene, Q());
 
@@ -1126,6 +1126,8 @@ function boot() {
 /* خطّاف للاختبار الآلي */
 controls = setupControls({ keys, L, player }); controls(null);
 window.SC = { get radar() { return radar; }, get perf() { return { level: perfL, fps, post: !!post }; }, ease, jobs, startJob, delivery, dest, setTime: (v) => { S.tm = String(v); dayT = v; }, setWeather: (v) => { forced = v; rainK = v === 'rain' ? 1 : 0; snowK = v === 'snow' ? 1 : 0; }, get law() { return law; }, get lights() { return lights; }, get night() { return night; }, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
+window.ldSet(90, 99, 'جارٍ رسم الحي حولك…');
+await new Promise((r) => setTimeout(r, 60)); /* نرسم العداد قبل تجهيز الحي */
 boot();
 
 /* المرشد يعلّق بتعابير وجهه على ما يحدث */
