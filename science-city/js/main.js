@@ -514,13 +514,14 @@ function mapNames(g, w, h, X, Y, z, roads) {
   const write = (t, x, y, color, px) => { g.font = '700 ' + px + 'px Cairo, Tahoma'; g.lineJoin = 'round'; g.lineWidth = 3; g.strokeStyle = 'rgba(8,14,28,.85)'; g.strokeText(t, x, y); g.fillStyle = color; g.fillText(t, x, y); };
   const text = (t, x, y, color, px) => { if (!inside(x, y)) return false; g.font = '700 ' + px + 'px Cairo, Tahoma'; const half = g.measureText(t).width / 2 + 3; if (!free(x - half, y - px * 0.65, x + half, y + px * 0.65)) return false; write(t, x, y, color, px); return true; };
   const spot = (x, y, r, color) => { g.fillStyle = color; g.beginPath(); g.arc(x, y, r, 0, 7); g.fill(); };
+  const onTop = []; /* بالخريطة البعيدة أسماء المناطق تنرسم فوق النقاط */
   const areaNames = () => {
-    for (const a of [...AREAS].sort((p, q) => MINOR.test(p.id) - MINOR.test(q.id))) { const x = X(a.x), y = Y(a.z); if (!inside(x, y)) continue; const on = S.visited.includes(a.id); spot(x, y, 2.5, on ? '#e2e8f0' : '#8290a8'); text(L(a.ar, a.en), x, y - 9, z < 1.8 ? '#ffffff' : on ? '#e2e8f0' : '#94a3b8', fs + (z < 1.8 ? 2 : z >= 2 ? 1 : 0)); }
+    for (const a of [...AREAS].sort((p, q) => MINOR.test(p.id) - MINOR.test(q.id))) { const x = X(a.x), y = Y(a.z); if (!inside(x, y)) continue; const on = S.visited.includes(a.id), t = L(a.ar, a.en), c = z < 1.8 ? '#ffffff' : on ? '#e2e8f0' : '#94a3b8', px = fs + (z < 1.8 ? 2 : z >= 2 ? 1 : 0); spot(x, y, 2.5, on ? '#e2e8f0' : '#8290a8'); const ty = text(t, x, y - 9, c, px) ? y - 9 : text(t, x, y + 15, c, px) ? y + 15 : null; if (ty !== null && far) onTop.push([t, x, ty, c, px]); }
   };
   const far = z < 1.2; /* الخريطة البعيدة: أسماء المناطق أولاً وبدون زحمة أيقونات */
+  { const x = X(player.pos.x), y = Y(player.pos.z); free(x - 9, y - 9, x + 9, y + 9); } /* لا يغطي سهم اللاعب أي اسم */
   if (z < 1.8) areaNames();
   { const x = X(1215.6), y = Y(495.2); if (inside(x, y)) { const fw = w < 500 ? 18 : 26, fh = fw * 0.55, fx = x - fw / 2, fy = y - fh - 4; g.fillStyle = '#e2e8f0'; g.fillRect(fx - 1.5, fy, 1.5, fh + 6); ['#111', '#fff', '#0b7a3b'].forEach((c, i) => { g.fillStyle = c; g.fillRect(fx, fy + i * fh / 3, fw, fh / 3 + 0.5); }); g.fillStyle = '#c8102e'; g.beginPath(); g.moveTo(fx, fy); g.lineTo(fx + fw * 0.45, fy + fh / 2); g.lineTo(fx, fy + fh); g.fill(); spot(fx + fw * 0.13, fy + fh / 2, fw * 0.045, '#fff'); free(fx - 2, fy, fx + fw, fy + fh); if (z >= 2) text(L('علم الأردن', 'Jordan Flag'), x, y + 8, '#fca5a5', 11); } }
-  { const x = X(player.pos.x), y = Y(player.pos.z); free(x - 9, y - 9, x + 9, y + 9); } /* لا يغطي سهم اللاعب أي اسم */
   for (const k in PLACES) { const p = PLACES[k], x = X(p.x), y = Y(p.z); if (!inside(x, y)) continue; g.font = '17px sans-serif'; g.fillStyle = '#fff'; g.fillText(p.icon, x, y); free(x - 10, y - 10, x + 10, y + 10); if (z >= 3) tags.push([L(p.ar, p.en), x, y, '#7dd3fc']); }
   for (const q of SCI) { const x = X(q.x), y = Y(q.z); if (!inside(x, y)) continue; if (far) { spot(x, y, 3, '#c084fc'); continue; } g.fillStyle = '#' + PLACES[q.sub].color.toString(16).padStart(6, '0'); g.beginPath(); g.arc(x, y, 11, 0, 6.2832); g.fill(); g.font = '14px sans-serif'; g.fillStyle = '#fff'; g.fillText(PLACES[q.sub].icon, x, y); free(x - 8, y - 8, x + 8, y + 8); tags.unshift([L(PLACES[q.sub].ar, PLACES[q.sub].en), x, y, '#fde68a']); }
   for (const s of STORES) { /* المحلات التي تشتري منها */
@@ -537,6 +538,7 @@ function mapNames(g, w, h, X, Y, z, roads) {
   for (const p of POIS) if (p.k === 'flag' || p.k === 'secret') { const x = X(p.x), y = Y(p.z); if (inside(x, y, -4)) text(POI_ICON[p.k] + ' ' + poiName(p), x, y, '#fde68a', fs); }
   if (z >= 0.45 && z < 5) for (const p of POIS) if (p.k === 'hood') text(poiName(p), X(p.x), Y(p.z), '#94a3b8', fs);
   if (z >= 2.6) { let n = 0; for (const p of POIS) { if (p.k === 'flag' || p.k === 'secret' || p.k === 'hood' || (z < 4 && p.k !== 'old' && p.k !== 'museum' && p.k !== 'uni' && p.k !== 'mall' && p.k !== 'air' && p.k !== 'fuel' && p.k !== 'cars')) continue; const x = X(p.x), y = Y(p.z); if (!inside(x, y, -4)) continue; if (text(POI_ICON[p.k] + ' ' + poiName(p), x, y, '#e2e8f0', fs - 1) && ++n >= 60) break; } }
+  for (const q of onTop) write(...q);
   /* أسماء الشوارع تدريجياً: الرئيسية أولاً، ثم الفرعية، ثم كل شارع ظاهر كلما قرّبنا */
   if (z < 1.8) return;
   const maxC = z < 2.8 ? 1 : z < 4.5 ? 3 : 9, lim = z < 2.8 ? 14 : z < 4.5 ? 34 : 90;

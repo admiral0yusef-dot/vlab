@@ -18,8 +18,9 @@ import { postSign, directionBoard, island } from './streets.js';
 import { createMedians } from './medians.js';
 import { GAS, gasPad, buildGas } from './gas.js';
 import { SHOWROOMS, showPad, buildShowrooms } from './showroom.js';
-import { PLACE_POIS, FOREST, inForest, campHouses, buildPlaces } from './places.js';
+import { PLACE_POIS, FOREST, inForest, townHouses, TOWNS, MADABA, buildPlaces } from './places.js';
 import { buildAirports } from './airport.js';
+import { EXTRA } from './extra.js';
 import { AB, abShape, abLevel, abWalk } from './abdoun.js';
 
 /* ---------- فك البيانات ---------- */
@@ -49,6 +50,7 @@ export const POIS = META.pois.map(([ar, en, x, z, k]) => ({ ar, en, x, z, k }));
 for (const s of GAS) POIS.push({ ar: 'محطة وقود ' + s.ar, en: s.en + ' Fuel', x: Math.round(s.x + s.vx * 6), z: Math.round(s.z + s.vz * 6), k: 'fuel' });
 for (const s of SHOWROOMS) POIS.push({ ar: 'معرض سيارات ' + s.ar, en: s.en + ' Car Showroom', x: Math.round(s.x + s.vx * 6), z: Math.round(s.z + s.vz * 6), k: 'cars' });
 POIS.push(...PLACE_POIS);
+for (const p of POIS) if (p.ar === 'مادبا') Object.assign(p, MADABA); /* وسط البلد الفعلي */
 POIS.push({ ar: 'علم الأردن', en: 'Jordan Flag', x: Math.round((35.93573 - 35.91) * 47244), z: Math.round(-(31.97107 - 31.98) * 55450), k: 'flag' });
 export const POI_ICON = { museum: '🏛️', hotel: '🏨', fun: '🎡', uni: '🎓', hosp: '🏥', mall: '🛍️', old: '🏺', park: '🌳', air: '✈️', tower: '🗼', sight: '📸', gov: '🏢', secret: '🔓', flag: '🇯🇴', fuel: '⛽', cars: '🚘' };
 export const poiName = (p) => L(p.ar, p.en || p.ar);
@@ -59,6 +61,32 @@ export const poiName = (p) => L(p.ar, p.en || p.ar);
     const a = NODES[e[i * 2]], b = NODES[e[i * 2 + 1]], k = c[i] & 7, one = !!(c[i] & 8), len = Math.hypot(b.x - a.x, b.z - a.z); if (len < 0.2) continue;
     const E = { a, b, c: k, one, bridge: !!(c[i] & 16), tunnel: !!(c[i] & 32), w: (one ? W1 : W2)[k], len, name: nm[i], el: a.off > 0.3 || b.off > 0.3 };
     if (k < 6) { EDGES.push(E); a.e.push(E); b.e.push(E); } else PATHS.push(E);
+  }
+}
+/* شوارع مادبا: تُضاف للشبكة، وتلتحم مع الشوارع الموجودة بدل ما تتكرر فوقها */
+{
+  const [mx, mz] = [MADABA.x, MADABA.z], old = EDGES.filter((e) => Math.abs(e.a.x - mx) < 1500 && Math.abs(e.a.z - mz) < 1500), base = NAMES.length;
+  NAMES.push(...EXTRA.n);
+  const hit = (x, z, r) => { let best = null; for (const e of old) { const dx = e.b.x - e.a.x, dz = e.b.z - e.a.z, t = clamp(((x - e.a.x) * dx + (z - e.a.z) * dz) / (e.len * e.len), 0, 1), d = Math.hypot(x - e.a.x - dx * t, z - e.a.z - dz * t); if (d < r && (!best || d < best.d)) best = { e, t, d }; } return best; };
+  const link = (E) => { EDGES.push(E); E.a.e.push(E); E.b.e.push(E); };
+  const node = (x, z) => { const n = { i: NODES.length, x, z, off: 0, y: terrainH(x, z), e: [] }; NODES.push(n); return n; };
+  const snap = (x, z) => {
+    const h = hit(x, z, 7); if (!h) return node(x, z);
+    const { e, t } = h; if (t * e.len < 7) return e.a; if ((1 - t) * e.len < 7) return e.b;
+    const n = node(e.a.x + (e.b.x - e.a.x) * t, e.a.z + (e.b.z - e.a.z) * t), b = e.b, rest = { ...e, a: n, b, len: e.len * (1 - t) };
+    b.e.splice(b.e.indexOf(e), 1); e.b = n; e.len *= t; n.e.push(e); link(rest); old.push(rest); return n;
+  };
+  const made = new Map(), at = (i) => { let n = made.get(i); if (!n) made.set(i, (n = snap(...EXTRA.p[i]))); return n; };
+  for (const [c, one, nm, ids] of EXTRA.w) for (let k = 1; k < ids.length; k++) {
+    const p = EXTRA.p[ids[k - 1]], q = EXTRA.p[ids[k]], h = hit((p[0] + q[0]) / 2, (p[1] + q[1]) / 2, 8);
+    if (h && Math.abs((q[0] - p[0]) * (h.e.b.x - h.e.a.x) + (q[1] - p[1]) * (h.e.b.z - h.e.a.z)) > 0.85 * Math.hypot(q[0] - p[0], q[1] - p[1]) * h.e.len) continue;
+    const a = at(ids[k - 1]), b = at(ids[k]); if (a === b) continue;
+    const parts = Math.max(1, Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / 25));
+    for (let j = 0, u = a; j < parts; j++) {
+      const v = j === parts - 1 ? b : node(a.x + (b.x - a.x) * (j + 1) / parts, a.z + (b.z - a.z) * (j + 1) / parts), len = Math.hypot(v.x - u.x, v.z - u.z);
+      if (len > 0.2 && !u.e.some((e) => e.a === v || e.b === v)) link({ a: u, b: v, c, one: !!one, bridge: false, tunnel: false, w: (one ? W1 : W2)[c], len, name: nm < 0 ? 0 : base + nm, el: false });
+      u = v;
+    }
   }
 }
 export const streetName = (e) => { const n = NAMES[e.name]; return n ? L(n[0] || n[1], n[1] || n[0]) : ''; };
@@ -408,7 +436,7 @@ for (let j = 0; j < TZ; j++) for (let i = 0; i < TX; i++) tileAt(X0 + (i + 0.5) 
 {
   const p = pos(6), v = u8(7), r = rng(5);
   for (let i = 0; i < p.length / 2; i++) { const x = X0 + p[i * 2] * QS, z = Z0 + p[i * 2 + 1] * QS, lv = v[i * 4 + 3] & 63, w = v[i * 4] / 4, d = v[i * 4 + 1] / 4, a = v[i * 4 + 2] / 256 * Math.PI; if (onAir(x, z, Math.min(w, d) / 2)) continue; if ([[-1326, 1055, 14], [-1361, 1116, 20], ...SCI.map((q) => [q.x, q.z, 11])].some(([px, pz, pr]) => Math.hypot(x - px, z - pz) < pr + Math.max(w, d) / 2) || inMall(x, z, Math.min(w, d) * 0.55 + 2) || inPlaza(x, z, Math.min(w, d) * 0.5) || (Math.abs(x + 203) < 74 + w / 2 && Math.abs(z - 860) < 17 + d / 2)) continue; const b = { x, z, w, d, a, h: lv * 3.1 + 0.5, lv, shop: false, s: r() }; b.shop = v[i * 4 + 3] > 63 && lv > 1 && (b.s * 997) % 1 < 0.3; if (lv > 1) { const g = { ...b, w: w * 1.18, d: d * 1.18 }; if ([[-1, -1], [-1, 1], [1, -1], [1, 1], [0, -1], [0, 1], [-1, 0], [1, 0]].every(([p, q]) => { const C = Math.cos(a), S = Math.sin(a), u = p * g.w / 2, v = q * g.d / 2; return roadDist(x + u * C + v * S, z - u * S + v * C) > 0.7; })) { b.w = g.w; b.d = g.d; } } tileAt(x, z).b.push(b); addSolid(x, z, b.w / 2, b.d / 2, a); }
-  for (const b of campHouses(roadDist, nearestRoad, (x, z) => onAir(x, z, 1) || collide({ x, z }, 0.3), rng(77))) { tileAt(b.x, b.z).b.push(b); addSolid(b.x, b.z, b.w / 2, b.d / 2, b.a); }
+  for (const t of TOWNS) for (const b of townHouses(t, roadDist, nearestRoad, (x, z) => onAir(x, z, 1) || collide({ x, z }, 0.3), rng(t.seed))) { tileAt(b.x, b.z).b.push(b); addSolid(b.x, b.z, b.w / 2, b.d / 2, b.a); }
   const m = pos(8); for (let i = 0; i < m.length; i += 5) { const q = { x: X0 + m[i] * QS, z: Z0 + m[i + 1] * QS, w: m[i + 2] / 100, d: m[i + 3] / 100, a: m[i + 4] / 1000 }; if (gasPad(q.x, q.z, Math.min(q.w, q.d) / 2) || showPad(q.x, q.z, Math.min(q.w, q.d) / 2)) continue; tileAt(q.x, q.z).m.push(q); addSolid(q.x, q.z, q.w / 2, q.d / 2, q.a); }
   for (const e of EDGES) tileAt((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2).e.push(e);
   for (const e of PATHS) tileAt((e.a.x + e.b.x) / 2, (e.a.z + e.b.z) / 2).p.push(e);
