@@ -1,4 +1,5 @@
 import { noEmoji } from './noemoji.js';
+import { createNewYear } from './newyear.js';
 import { THREE, $, S, save, resetSave, L, T, level, levelFloor, clamp, lerp, angLerp, rng, std, labelSprite, canvasTex, esc } from './core.js';
 import { AREAS, PLACES, CHARS, CARS, PAINTS, NPCS, MISSIONS, area } from './data.js';
 import { buildWorld, BOUNDS, EDGES, terrainH, groundY, edgesNear, nearestRoad, sidewalk, streetName, roadDist, route, collide, signalGreen, obstacles, POIS, POI_ICON, poiName, roundAt } from './world.js';
@@ -122,7 +123,9 @@ const clockTick = (d) => {
   clockEl.className = 'hud ' + (up ? 'day' : 'night');
   clockEl.innerHTML = '<i></i><bdi dir="ltr">' + (h % 12 || 12) + ':' + String(min % 60).padStart(2, '0') + '</bdi> ' + (h < 12 ? L('ص', 'AM') : L('م', 'PM')) + ' · ' + part;
 };
-const dayStep = (dt) => { if (netW) { dayT = netW.d; weather = netW.x; forced = null; weatherT = 30; } else if ((S.tm || 'auto') === 'auto') dayT = (dayT + dt / (dayT < 0.24 || dayT > 0.8 ? 420 : 840)) % 1; else dayT = +S.tm; };
+let ny = null, nyKeep = null;
+const dayStep = (dt) => { if (ny && ny.dark) { if (nyKeep === null) nyKeep = dayT; dayT = 0.93; return; } if (nyKeep !== null) { dayT = nyKeep; nyKeep = null; }
+  if (netW) { dayT = netW.d; weather = netW.x; forced = null; weatherT = 30; } else if ((S.tm || 'auto') === 'auto') dayT = (dayT + dt / (dayT < 0.24 || dayT > 0.8 ? 420 : 840)) % 1; else dayT = +S.tm; };
 function updateSky(dt) {
   dayStep(dt); const winter = S.season === 'winter';
     weatherT -= dt; if (weatherT < 0) { weatherT = 100 + Math.random() * 90; const r = Math.random(); weather = S.season === 'winter' ? (r < 0.3 ? 'clear' : r < 0.6 ? 'cloudy' : r < 0.82 ? 'rain' : r < 0.9 ? 'snow' : 'fog') : r < 0.94 ? 'clear' : 'cloudy'; }
@@ -759,6 +762,7 @@ function openSettings(stack) {
     const range = (k, name) => '<label>' + name + '<input type="range" min="0" max="100" value="' + Math.round(S.vol[k] * 100) + '" data-v="' + k + '"></label>';
     const extra = () => '<h3>' + L('مستوى الصوت', 'Volume') + '</h3>' + range('master', L('العام', 'Master')) + range('music', L('الموسيقى', 'Music')) + range('sfx', L('المؤثرات', 'Effects')) + range('voice', L('الأصوات المسجلة', 'Voice')) +
       '<h3>' + L('التحكم', 'Controls') + '</h3><label>' + L('حساسية الكاميرا', 'Camera sensitivity') + '<input type="range" min="50" max="200" value="' + Math.round(S.sens * 100) + '" data-sens></label>' +
+      (ny ? '<h3>' + L('رأس السنة', 'New Year') + '</h3><div class="row">' + [['nyFx', L('الألعاب النارية', 'Fireworks'), S.nyFx !== false], ['nySnd', L('أصوات الاحتفال', 'Celebration sounds'), S.nySnd !== false], ['nyLow', L('مؤثرات مخففة', 'Reduced effects'), !!S.nyLow]].map(([k, n, on]) => '<button class="btn ' + (on ? 'on' : '') + '" data-ny="' + k + '">' + n + '</button>').join('') + '</div>' : '') +
       trafficUI(seg) + '<div class="row"><button class="btn ' + (S.dscore !== false ? 'on' : '') + '" data-dscore>' + L('نقاط التفحيط', 'Drift score') + '</button></div>' +
       (navigator.vibrate ? '<div class="row"><button class="btn ' + (S.vibe ? 'on' : '') + '" data-vibe>' + L('الاهتزاز عند الصدمات', 'Vibration on crashes') + '</button></div>' : '') +
       '<div class="row">' + (document.fullscreenEnabled ? '<button class="btn" data-full>' + L('ملء الشاشة', 'Fullscreen') + '</button>' : '') + '<button class="btn" data-def>' + L('الإعدادات الافتراضية', 'Restore defaults') + '</button>' + (menu.hasBackup() ? '<button class="btn" data-bk>' + L('استرجاع التقدم السابق', 'Restore previous progress') + '</button>' : '') + '</div><p class="hint">' + L('لجهاز ضعيف اختر جودة الرسوم «خفيفة».', 'On a weak device choose Low graphics.') + '</p>';
@@ -767,6 +771,7 @@ function openSettings(stack) {
       el.querySelectorAll('[data-l],[data-q],[data-cq]').forEach((b) => (b.onclick = () => { if (b.dataset.cq) { S.cq = b.dataset.cq; save(true); openSettings(stack); return; } if (b.dataset.l) S.lang = b.dataset.l; else { S.q = b.dataset.q; S.perf = 0; } save(true); location.reload(); }));
       el.querySelectorAll('[data-s],[data-m]').forEach((b) => (b.onclick = () => { if (b.dataset.s) S.sound = b.dataset.s === 'true'; else S.music = b.dataset.m === 'true'; save(); setSound(S.sound, S.music); syncSound(); draw(); }));
       el.querySelectorAll('[data-v]').forEach((r) => (r.oninput = () => { S.vol[r.dataset.v] = r.value / 100; save(); setSound(S.sound, S.music); syncSound(); }));
+      el.querySelectorAll('[data-ny]').forEach((b) => (b.onclick = () => { const k = b.dataset.ny; S[k] = k === 'nyLow' ? !S[k] : S[k] === false; save(); draw(); }));
       el.querySelector('[data-sens]').oninput = (e) => { S.sens = e.target.value / 100; save(); };
       const q = (s) => el.querySelector(s);
       el.querySelectorAll('[data-td],[data-ts],[data-tp],[data-tq]').forEach((b) => (b.onclick = () => { const pr = trafficPrefs(), ds = b.dataset; if (ds.td) pr.d = +ds.td; if (ds.ts) pr.sp = +ds.ts; if (ds.tp) pr.ped = +ds.tp; if (ds.tq) pr.q = ds.tq; S.trf = pr; save(); draw(); }));
@@ -1135,6 +1140,7 @@ function step(dt) {
   updateSky(dt); updateRemotes(dt); sendPos(); netFrame(); updateHud(dt);
   if (lights) lights.update(dt, night, !!cur);
   streetLife(dt);
+  if (ny && !cur) ny.update(dt);
   ambience(cur ? 0.15 : player.inCar ? 0.7 : 0.45, cur ? 0 : rainK); engineCam(player.inCar && !cur ? camMode : 0);
 }
 const fx0 = { sunDir, fogCol, sunCol: sunFog, fogDens: 0, baseY: 0, time: 0, ssr: true, exposure: 1, bloom: 0.3, shutter: 0, subject: null, subjectR: 0 };
@@ -1176,6 +1182,7 @@ function boot() {
   if (S.q === 'auto' && S.perf) ease(S.perf);
   initHelpers({ scene, player, low: Q() === 'low', get time() { return gameT; } }); initCrowd(vehEnv, qp().crowd, qp().see);
   setCar(); summon(); buildStores(scene); initBrt(scene);
+  try { ny = createNewYear({ scene, player, camera, vehicles, area, low: Q() === 'low' }); } catch (e) { console.warn('newyear', e); }
   spotsList = initSecrets({ say: (id, ms) => setTimeout(() => { if (S.lang === 'ar' && (id !== 'ar-18' || flying())) voice(id, 1, 0, true); }, ms || 0), S, W, scene, player, look, save, sfx, engine, siren, UI, area, BOUNDS, terrainH, groundY, nearestRoad, roadDist, collide, obstacles, POIS, vehicles, spawnAt });
   $('#bJump').addEventListener('pointerdown', () => { if (flying()) keys.Space = true; }); for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) $('#bJump').addEventListener(ev, () => { if (flying()) keys.Space = false; });
   $('#toasts').innerHTML = ''; player.h = 0; look.yaw = Math.PI;

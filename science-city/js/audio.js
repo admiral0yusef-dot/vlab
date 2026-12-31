@@ -165,6 +165,8 @@ export function siren(vol) {
   if (!vol) { const x = sir; sir = null; setTimeout(() => { try { x.o.stop(); x.o2.stop(); x.lfo.stop(); } catch (e) {} }, 700); }
 }
 /* بوق الشرطة الغليظ: دفعتان */
+/* فرقعة ألعاب نارية: دويّ بعيد ثم طقطقة */
+export function fireworkSound(v) { if (!ac || !S.sound) return; burst(110, 0.7, 0.5, 0.9 * v, 0, 'lowpass'); for (let i = 0; i < 5; i++) burst(2400 + Math.random() * 2200, 2, 0.05, 0.16 * v, 0, 'bandpass', ac.currentTime + 0.12 + i * 0.07 + Math.random() * 0.05); }
 export function airHorn(v) {
   if (!ac || !S.sound) return;
   for (const [at, d] of [[0, 0.16], [0.24, 0.55]]) for (const fr of [311, 392, 466]) { const t = ac.currentTime + at, o = ac.createOscillator(), g = ac.createGain(); o.type = 'sawtooth'; o.frequency.value = fr; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06 * v, t + 0.02); g.gain.setValueAtTime(0.06 * v, t + d - 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g); g.connect(bus); o.start(t); o.stop(t + d + 0.02); }

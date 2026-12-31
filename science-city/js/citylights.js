@@ -4,16 +4,20 @@ import { THREE, canvasTex } from './core.js';
 export function createCityLights(scene, W) {
   const glow = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 1, 32, 32, 31); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.25, 'rgba(255,255,255,.55)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
   const points = (list, color, size) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(list, 3)); const p = new THREE.Points(geo, new THREE.PointsMaterial({ map: glow, color, size, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); p.visible = false; scene.add(p); return p; };
+  /* النقطة الضوئية للمشهد البعيد فقط: قرب الكاميرا تتحول إلى كرة مغبّشة كبيرة وسط الشارع، فتتلاشى */
+  const farOnly = (p, a, b) => { p.material.onBeforeCompile = (s) => { s.vertexShader = s.vertexShader.replace('#include <fog_vertex>', `#include <fog_vertex>
+    float farK = smoothstep(${a}.0, ${b}.0, -mvPosition.z); gl_PointSize *= farK; if (farK <= 0.0) gl_Position = vec4(2.0, 2.0, 2.0, 1.0);`); }; p.material.customProgramCacheKey = () => 'far' + a + '-' + b; };
   const tops = [], crowns = [], bases = [];
   for (const t of W.towers || []) {
     tops.push(t.x, t.top + 1.2, t.z);
     for (let i = 0; i < 4; i++) { const a = i * 1.5708 + 0.785; crowns.push(t.x + Math.cos(a) * t.r * 0.55, t.top - 2, t.z + Math.sin(a) * t.r * 0.55); bases.push(t.x + Math.cos(a) * t.r, t.y + 2, t.z + Math.sin(a) * t.r); }
   }
   const beacon = points(tops, 0xff2a1a, 9), crown = points(crowns, 0xcfe4ff, 9), flood = points(bases, 0xffb65c, 8);
+  farOnly(crown, 40, 110); farOnly(flood, 60, 150);
   /* أضوية المدينة */
   let carpet = null;
   if (W.lights) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.Float32BufferAttribute(W.lights.P, 3)); geo.setAttribute('color', new THREE.Float32BufferAttribute(W.lights.C, 3));
-    carpet = new THREE.Points(geo, new THREE.PointsMaterial({ map: glow, vertexColors: true, size: 2.6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); carpet.visible = false; scene.add(carpet); }
+    carpet = new THREE.Points(geo, new THREE.PointsMaterial({ map: glow, vertexColors: true, size: 2.6, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); carpet.visible = false; scene.add(carpet); farOnly(carpet, 70, 140); }
   const moon = new THREE.Sprite(new THREE.SpriteMaterial({ map: canvasTex(128, 128, (g) => { const r = g.createRadialGradient(64, 64, 20, 64, 64, 63); r.addColorStop(0, '#fff7df'); r.addColorStop(0.46, '#f4e9c4'); r.addColorStop(0.5, 'rgba(244,233,196,.25)'); r.addColorStop(1, 'rgba(244,233,196,0)'); g.fillStyle = r; g.fillRect(0, 0, 128, 128); g.fillStyle = 'rgba(150,140,110,.35)'; for (const [x, y, q] of [[52, 54, 8], [74, 68, 10], [60, 80, 5], [76, 48, 4]]) { g.beginPath(); g.arc(x, y, q, 0, 6.29); g.fill(); } }), transparent: true, depthWrite: false, fog: false }));
   moon.scale.set(34, 34, 1); moon.visible = false; scene.add(moon);
   /* لو رويال: البرج كله مضوي بلون يتبدّل بين الزهري والبنفسجي والأزرق */

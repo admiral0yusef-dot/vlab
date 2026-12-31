@@ -1,6 +1,7 @@
 /* مدينة عمّان الحقيقية: الشوارع والمباني والتضاريس من بيانات مفتوحة، تُبنى حول اللاعب قطعةً قطعة */
 import { surf } from './surface.js';
 import { makeIdentity, facadeTint, modernGlass } from './identity.js';
+import { makeShowcase } from './showcase.js';
 import { THREE, clamp, lerp, rng, canvasTex, labelSprite, std, box, cyl, ball, L } from './core.js';
 import { PLACES } from './data.js';
 import { META, DATA } from './amman.js';
@@ -609,7 +610,9 @@ export function buildWorld(scene, quality) {
 
   const identity = makeIdentity({ Builder, terrainH, nearestRoad, roadDist, free, addSolid, addObst, low });
   for (const m of identity.shared) own.add(m);
-  W.signMats = identity.mats;
+  const show = makeShowcase({ low, nameOf: (e) => (NAMES[e.name] ? NAMES[e.name][0] : ''), terrainH, roadDist, free, addObst, inst, halfW });
+  for (const m of show.shared) own.add(m);
+  W.signMats = identity.mats.concat(show.mats);
 
   /* سجادة أضوية عمّان: نقاط على أسطح المباني وعلى امتداد الشوارع الرئيسية، تظهر ليلاً */
   {
@@ -655,6 +658,7 @@ export function buildWorld(scene, quality) {
       for (let i = 0; i < n; i++) { if (dash && i % 3) continue; const s0 = a0 + (a1 - a0) * i / n, s1 = a0 + (a1 - a0) * (i + 1) / n; for (let k = 0; k < m; k++) { emit(s0, s1, off - wid / 2 + wid * k / m, off - wid / 2 + wid * (k + 1) / m, 0); } }
     };
     dk = new THREE.Group(); g.add(dk);
+    const pave = Builder();
     const medB = { top: Builder(), green: Builder(), curb: Builder() }, medT = [];
     for (const e of t.e) {
       const k = (5 - e.c) * 0.022 + (e.name % 4) * 0.004, main = e.c <= 3, j0 = e.a.e.length > 2, j1 = e.b.e.length > 2, near = (n) => { let m = 0; for (const q of n.e) if (q !== e && q.w > m) m = q.w; return m / 2 + 1.2; };
@@ -669,7 +673,7 @@ export function buildWorld(scene, quality) {
         const i0 = -e.w / 2 + 0.1, i1 = -e.w / 2 - p.gap / 2 - 0.1; road.quadT(pt(u, i0), pt(v, i0), pt(v, i1), pt(u, i1), 9, [0.4, 0.42, 0.45]);
       }
       const inner = e.one && (e.c < 2 || (e.c <= 3 && medians.partner(e, e.len / 2)));
-      if (e.c !== 4 && !e.el) for (const q of inner ? [1] : [-1, 1]) { strip(walk, e, q * (e.w / 2 + sw / 2), sw, 0.19, [0.86, 0.82, 0.74], 4, false, s0, s1); strip(mark, e, q * (e.w / 2 + 0.1), 0.22, 0.27, main && (e.name + e.a.i) % 3 === 0 ? [0.95, 0.8, 0.2] : [0.9, 0.9, 0.88], 4, false, s0, s1); }
+      if (e.c !== 4 && !e.el) for (const q of inner ? [1] : [-1, 1]) { strip(walk, e, q * (e.w / 2 + sw / 2), sw, 0.19, [0.86, 0.82, 0.74], 4, false, s0, s1); if (show.style(e)) strip(pave, e, q * (e.w / 2 + sw / 2), sw, 0.205, show.pave[show.style(e)], 2, false, s0, s1); strip(mark, e, q * (e.w / 2 + 0.1), 0.22, 0.27, main && (e.name + e.a.i) % 3 === 0 ? [0.95, 0.8, 0.2] : [0.9, 0.9, 0.88], 4, false, s0, s1); }
       if (main) { if (!e.one && !medians.twoWay(e)) strip(mark, e, 0, 0.18, 0.29 + k, [0.95, 0.78, 0.25], 4, false, s0, s1); for (const q of e.one ? (e.w > 9 ? [-1 / 6, 1 / 6] : [0]) : e.w > 10 ? [-0.25, 0.25] : []) strip(mark, e, q * e.w, 0.16, 0.29 + k, [0.95, 0.95, 0.95], 4, true, s0, s1); }
       const dx = (e.b.x - e.a.x) / e.len, dz = (e.b.z - e.a.z) / e.len, ry = Math.atan2(dx, dz);
       if (!e.el && !e.tunnel) {
@@ -750,11 +754,12 @@ export function buildWorld(scene, quality) {
       }
     }
     mergeStatic(fx, new Set()); fx.userData.poles = true;
-    for (const [B, m] of [[road, W.roadMat], [walk, walkMat], [mark, paint], [roof, roofMat], [shop, W.wallMats[3]], [door, doorM], [step, roofMat], [medB.top, walkMat], [medB.green, grassM], [medB.curb, curbM]]) if (B.n) { const q = B.mesh(m); q.receiveShadow = !low; if (B === shop || B === roof) q.castShadow = !low; g.add(q); }
+    for (const [B, m] of [[road, W.roadMat], [walk, walkMat], [mark, paint], [roof, roofMat], [shop, W.wallMats[3]], [door, doorM], [step, roofMat], [medB.top, walkMat], [medB.green, grassM], [medB.curb, curbM], [pave, show.paveMat]]) if (B.n) { const q = B.mesh(m); q.receiveShadow = !low; if (B === shop || B === roof) q.castShadow = !low; g.add(q); }
+    const showLamps = show.build(t, g, leaf, palm);
     inst(g, tankG, tankM, tank); inst(g, solG, solM, sol);
     const trees = (list, meshes, dy, r) => list.forEach((p, i) => addObst(t, { kind: 'tree', x: p[0], z: p[2], y: p[1] - dy * p[4], r, meshes, i }));
     { const a = inst(g, pineG, needleM, pine); if (a) trees(pine, [a], 3, 0.28); const q = inst(g, cypG, needleM, cyp); if (q) trees(cyp, [q], 3, 0.3); const b = inst(g, leafG, leafM, leaf); if (b) trees(leaf, [b], 3, 0.26); const c = inst(g, ptG, ptM, palm), d = inst(g, pfG, pfM, palm); if (c) trees(palm, [c, d], 0.1, 0.3); }
-    if (head.length) { g.userData.lamps = head.map((p) => [p[0], p[1], p[2]]); g.userData.dead = 0; (W.lampGroups || (W.lampGroups = new Set())).add(g); }
+    if (head.length || showLamps.length) { g.userData.lamps = head.map((p) => [p[0], p[1], p[2]]).concat(showLamps); g.userData.dead = 0; (W.lampGroups || (W.lampGroups = new Set())).add(g); }
     { const a = inst(g, poleG, poleM, pole), b = inst(g, headG, W.lampMat, head); if (a) pole.forEach((p, i) => addObst(t, { kind: 'pole', x: p[0], z: p[2], y: p[1] - 3.2, r: 0.17, meshes: [a, b], i })); }
     t.parked = [];
     for (const ty of new Set(car.map((c) => c.type))) {

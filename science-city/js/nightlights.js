@@ -21,7 +21,7 @@ export function createNightLights({ scene, W, player, real }) {
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setIndex(ix);
     const m = new THREE.Mesh(g, mat(map, color, opacity)); m.frustumCulled = false; m.renderOrder = 2; scene.add(m);
     /* c: رقم القطعة، (x,z) مركزها، w عرضها، d طولها، yaw اتجاهها */
-    m.lay = (c, x, z, w, d, yaw, ref) => { const fx = Math.sin(yaw), fz = Math.cos(yaw); for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const u = (i / nx - 0.5) * w, v = (j / nz - 0.5) * d, px = x + fz * u + fx * v, pz = z - fx * u + fz * v, k = (c * per + j * (nx + 1) + i) * 3; pos[k] = px; pos[k + 1] = groundY(px, pz, ref) + 0.12; pos[k + 2] = pz; } };
+    m.lay = (c, x, z, w, d, yaw, ref) => { const fx = Math.sin(yaw), fz = Math.cos(yaw); for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) { const u = (i / nx - 0.5) * w, v = (j / nz - 0.5) * d, px = x + fz * u + fx * v, pz = z - fx * u + fz * v, k = (c * per + j * (nx + 1) + i) * 3; pos[k] = px; pos[k + 1] = groundY(px, pz, ref) + 0.3; pos[k + 2] = pz; } };
     m.done = (n) => { g.setDrawRange(0, n * nx * nz * 6); g.attributes.position.needsUpdate = true; };
     return m;
   };
@@ -37,14 +37,14 @@ export function createNightLights({ scene, W, player, real }) {
   function gather() {
     at = { x: player.pos.x, z: player.pos.z };
     const all = [];
-    for (const g of W.lampGroups) { if (!g.parent) { if (g.userData.dead++ > 3) W.lampGroups.delete(g); continue; } g.userData.dead = 0; if (!g.visible) continue; for (const p of g.userData.lamps) { const d = (p[0] - at.x) ** 2 + (p[2] - at.z) ** 2; if (d < 150 * 150) all.push({ x: p[0], z: p[2], y: p[1], d }); } }
+    for (const g of W.lampGroups) { if (!g.parent) { if (g.userData.dead++ > 3) W.lampGroups.delete(g); continue; } g.userData.dead = 0; if (!g.visible) continue; for (const p of g.userData.lamps) { const d = (p[0] - at.x) ** 2 + (p[2] - at.z) ** 2; if (d < 150 * 150) all.push({ x: p[0], z: p[2], y: p[1], q: p[3], d }); } }
     all.sort((a, b) => a.d - b.d); lamps = all.slice(0, POOLS);
     lamps.forEach((l, i) => pools.lay(i, l.x, l.z, 9, 9, 0, l.y - 6));
     pools.done(lamps.length);
     /* لافتة محل ملوّنة على الرصيف قرب بعض الأعمدة، بعيداً عن جهة الشارع */
     spots = [];
     for (const l of lamps) {
-      const h = Math.abs(Math.round(l.x * 7 + l.z * 3)); if (h % 3) continue;
+      const h = Math.abs(Math.round(l.x * 7 + l.z * 3)); if (h % 3 || l.q) continue;
       const r = nearestRoad(l.x, l.z); if (!r || r.d < 0.5) continue; const dx = l.x - r.x, dz = l.z - r.z, d = Math.hypot(dx, dz) || 1, x = l.x + dx / d * 1.6 + dz / d * 4, z = l.z + dz / d * 1.6 - dx / d * 4;
       spots.push({ x, z, y: groundY(x, z) + 0.45, c: SIGN[h % 4] }); if (spots.length >= 40) break;
     }
