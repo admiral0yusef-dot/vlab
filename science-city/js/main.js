@@ -123,8 +123,8 @@ const clockTick = (d) => {
   clockEl.className = 'hud ' + (up ? 'day' : 'night');
   clockEl.innerHTML = '<i></i><bdi dir="ltr">' + (h % 12 || 12) + ':' + String(min % 60).padStart(2, '0') + '</bdi> ' + (h < 12 ? L('ص', 'AM') : L('م', 'PM')) + ' · ' + part;
 };
-let ny = null, nyKeep = null;
-const dayStep = (dt) => { if (ny && ny.dark) { if (nyKeep === null) nyKeep = dayT; dayT = 0.93; return; } if (nyKeep !== null) { dayT = nyKeep; nyKeep = null; }
+let ny = null;
+const dayStep = (dt) => {
   if (netW) { dayT = netW.d; weather = netW.x; forced = null; weatherT = 30; } else if ((S.tm || 'auto') === 'auto') dayT = (dayT + dt / (dayT < 0.24 || dayT > 0.8 ? 420 : 840)) % 1; else dayT = +S.tm; };
 function updateSky(dt) {
   dayStep(dt); const winter = S.season === 'winter';
@@ -1140,7 +1140,7 @@ function step(dt) {
   updateSky(dt); updateRemotes(dt); sendPos(); netFrame(); updateHud(dt);
   if (lights) lights.update(dt, night, !!cur);
   streetLife(dt);
-  if (ny && !cur) ny.update(dt);
+  if (ny && !cur) ny.update(dt, dayT);
   ambience(cur ? 0.15 : player.inCar ? 0.7 : 0.45, cur ? 0 : rainK); engineCam(player.inCar && !cur ? camMode : 0);
 }
 const fx0 = { sunDir, fogCol, sunCol: sunFog, fogDens: 0, baseY: 0, time: 0, ssr: true, exposure: 1, bloom: 0.3, shutter: 0, subject: null, subjectR: 0 };

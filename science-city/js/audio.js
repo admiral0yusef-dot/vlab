@@ -116,17 +116,34 @@ const ANY = [0.82, 0.9, 1, 1.1, 1.2];
 function timbre(s, to, id) { const [k, n] = id.split('-'), p = /^[guhtcxq]$/.test(k) ? (k === 'q' ? 1.08 : ANY[Math.random() * ANY.length | 0]) : PITCH[k] && PITCH[k][n - 1]; if (!p) return s.connect(to); s.playbackRate.value = p * (0.97 + Math.random() * 0.06); const f = ac.createBiquadFilter(); f.type = 'peaking'; f.Q.value = 0.8; f.frequency.value = p > 1 ? 2600 : 320; f.gain.value = 7; s.connect(f); f.connect(to); }
 /* رد فعل الشارع: عبارة من المجموعة غير التي انقالت قريباً، وبين العبارة والتي بعدها ثلاث ثوانٍ */
 const said = {}; let talkEnd = 0;
-export function line(ids, vol, pan, delay) {
-  if (!ac || !S.sound || S.lang !== 'ar') return false; const now = performance.now() / 1000; if (now < talkEnd) return false;
+/* أصوات الناس القريبين: كل الإعدادات هنا (المسافات بالمتر، والوقت بالثانية) */
+export const NPC_VOICE = { RADIUS: 10, MAX_DISTANCE: 18, MAX_VOICES: 2, COOLDOWN: [10, 22], SPEAKER_COOLDOWN: 150, VOLUME: 0.55 };
+const live = [], ear = { x: 0, z: 0, k: 1 };
+const far = (at) => Math.hypot(at.x - ear.x, at.z - ear.z);
+const fade = (d) => { const a = NPC_VOICE.RADIUS * 0.45, t = clamp((NPC_VOICE.MAX_DISTANCE - d) / (NPC_VOICE.MAX_DISTANCE - a), 0, 1); return t * t * (3 - 2 * t); };
+const level = (v, i) => v.base * fade(far(v.at)) * ear.k * (i ? 0.45 : 1) * (ac.currentTime < guideEnd ? 0.4 : 1); /* الأقرب أولاً، والثاني أخفض */
+const drop = (v) => { const i = live.indexOf(v); if (i >= 0) live.splice(i, 1); };
+export const npcBusy = () => live.length;
+export const npcCooldown = () => NPC_VOICE.COOLDOWN[0] + Math.random() * (NPC_VOICE.COOLDOWN[1] - NPC_VOICE.COOLDOWN[0]);
+export function npcStop() { for (const v of live.splice(0)) try { v.s.stop(); } catch (e) {} }
+/* كل إطار: يعلو الصوت ويخفت حسب المسافة، ويتوقف إذا بعدت */
+export function npcListen(x, z, k) {
+  ear.x = x; ear.z = z; ear.k = k; if (!ac || !live.length) return;
+  live.sort((p, q) => far(p.at) - far(q.at));
+  for (let i = live.length - 1; i >= 0; i--) { const v = live[i]; if (far(v.at) > NPC_VOICE.MAX_DISTANCE) { v.g.gain.setTargetAtTime(0, ac.currentTime, 0.08); try { v.s.stop(ac.currentTime + 0.3); } catch (e) {} live.splice(i, 1); } else v.g.gain.setTargetAtTime(level(v, i), ac.currentTime, 0.15); }
+}
+export function line(ids, vol, pan, delay, at) {
+  if (!ac || !S.sound || S.lang !== 'ar') return false; if (at && (live.length >= NPC_VOICE.MAX_VOICES || far(at) > NPC_VOICE.MAX_DISTANCE)) return false; const now = performance.now() / 1000; if (now < talkEnd) return false;
   const free = ids.filter((i) => !said[i] || now - said[i] > 25); if (!free.length) return false;
-  const id = free[Math.random() * free.length | 0]; said[id] = now; talkEnd = now + 3 + (delay || 0) / 1000; setTimeout(() => voice(id, vol === undefined ? 1 : vol, pan), delay || 0); return true;
+  const id = free[Math.random() * free.length | 0]; said[id] = now; talkEnd = now + 3 + (delay || 0) / 1000; setTimeout(() => voice(id, vol === undefined ? 1 : vol, pan, false, at), delay || 0); return true;
 }
 /* guide: صوت المرشد، يخفض الموسيقى ولا يتداخل مع نفسه */
 let guide = null;
-export function voice(id, vol, pan, isGuide) {
+export function voice(id, vol, pan, isGuide, at) {
   if (!ac || !S.sound) return; if (!isGuide && ac.currentTime < guideEnd) return;
-  load(id).then((b) => { if (!b || !S.sound) return; const t = ac.currentTime, s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = (vol === undefined ? 1 : vol) * 1.1; timbre(s, g, id); let end = g; if (ac.createStereoPanner) { end = ac.createStereoPanner(); end.pan.value = clamp(pan || 0, -0.9, 0.9); g.connect(end); } end.connect(voiceG);
+  load(id).then((b) => { if (!b || !S.sound || (at && (live.length >= NPC_VOICE.MAX_VOICES || far(at) > NPC_VOICE.MAX_DISTANCE))) return; const t = ac.currentTime, s = ac.createBufferSource(), g = ac.createGain(); s.buffer = b; g.gain.value = (vol === undefined ? 1 : vol) * 1.1; timbre(s, g, id); let end = g; if (ac.createStereoPanner) { end = ac.createStereoPanner(); end.pan.value = clamp(pan || 0, -0.9, 0.9); g.connect(end); } end.connect(voiceG);
     if (isGuide) { if (guide) try { guide.stop(); } catch (e) {} guide = s; s.clip = id; guideEnd = t + b.duration; if (S.music) { musG.gain.cancelScheduledValues(t); musG.gain.setTargetAtTime(0.035 * S.vol.music * duck, t, 0.08); musG.gain.setTargetAtTime(0.13 * S.vol.music * duck, guideEnd, 0.4); } }
+    if (at) { const v = { s, g, at, base: NPC_VOICE.VOLUME * 1.1 }; g.gain.value = 0; g.gain.setTargetAtTime(level(v, live.length), t, 0.25); live.push(v); s.onended = () => drop(v); }
     s.start(); if (!isGuide) talkEnd = Math.max(talkEnd, performance.now() / 1000 + b.duration / s.playbackRate.value); }); /* لا يركب كلام على كلام */
 }
 /* يقطع تسجيلاً شغالاً (مثلاً لما يبعد الزائر) ويرجّع الموسيقى */

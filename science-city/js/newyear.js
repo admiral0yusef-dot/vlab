@@ -1,14 +1,12 @@
-/* رأس السنة 2027 في عمّان: عدّ تنازلي وألعاب نارية وزينة. ساعة اللعبة بلا تاريخ، فالموعد بتوقيت عمّان (UTC+3 ثابت). */
-import { THREE, S, save, canvasTex } from './core.js';
+/* رأس السنة 2027 في عمّان: عدّ تنازلي وألعاب نارية وزينة، كل يوم من أيام اللعبة عند الساعة 12 ليلاً بساعة اللعبة. */
+import { THREE, S, canvasTex } from './core.js';
 import { EDGES, streetName, groundY } from './world.js';
 import { carHorn, fireworkSound, sfx } from './audio.js';
 
-const T0 = Date.UTC(2026, 11, 31, 21, 0, 0), DAY = 864e5, SHOW = 75;
+const SHOW = 75, NIGHT = 420; /* NIGHT: ثواني حقيقية ليوم لعبة كامل بسرعة الليل (نفس dayStep) */
 const COL = [[1, 0.76, 0.25], [1, 0.18, 0.15], [0.3, 0.55, 1], [1, 1, 1]];
 
 export function createNewYear({ scene, player, camera, vehicles, area, low }) {
-  const now = () => Date.now(), season = () => now() > T0 - DAY && now() < T0 + 7 * DAY;
-  if (!season()) return null;
   const lite = () => low || S.nyLow, dpr = Math.min(2, window.devicePixelRatio || 1);
   const dot = canvasTex(32, 32, (g) => { const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, '#fff'); r.addColorStop(0.4, 'rgba(255,255,255,.7)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 32, 32); });
   const points = (n, o) => { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); geo.setAttribute('color', new THREE.BufferAttribute(new Float32Array(n * 3), 3)); const p = new THREE.Points(geo, new THREE.PointsMaterial(Object.assign({ map: dot, vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }, o))); p.frustumCulled = false; scene.add(p); return p; };
@@ -73,17 +71,18 @@ export function createNewYear({ scene, player, camera, vehicles, area, low }) {
   const show = (html) => { if (ui.innerHTML !== html) ui.innerHTML = html; ui.style.opacity = 1; ui.style.transform = 'translateX(-50%) scale(1)'; }, hide = () => { ui.style.opacity = 0; };
   let left = 0, lastN = 0; /* مدة العرض بزمن اللعبة فتتوقف مع الإيقاف المؤقت */
   const celebrate = () => {
-    left = SHOW; S.ny2027 = 1; save(true);
+    left = SHOW;
     show('<div dir="ltr">HAPPY NEW YEAR 2027</div><div style="font-size:22px;color:#fff">ليلة رأس السنة في عمّان 🇯🇴</div><div dir="ltr" style="font-size:16px">A New Year. A New Journey.</div>'); setTimeout(hide, 6500);
     if (S.nySnd !== false) { sfx('win'); fireworkSound(1); vehicles.filter((v) => v.state === 'ai' && Math.hypot(v.x - player.pos.x, v.z - player.pos.z) < 100).slice(0, 7).forEach((v) => setTimeout(() => carHorn(v.type, 0.3), 300 + Math.random() * 5000)); }
   };
-  let t = 0;
+  let t = 0, prev = null;
   return {
-    get dark() { const d = T0 - now(); return (d <= 10e3 && d > 0 && !S.ny2027) || left > 0; },
-    update(dt) {
-      t -= dt; const d = T0 - now();
-      if (!S.ny2027 && d > 0 && d <= 10e3) { const n = Math.ceil(d / 1000); if (n !== lastN) { lastN = n; show('<div style="font-size:84px">' + n + '</div>'); if (S.nySnd !== false) sfx('click'); } }
-      else if (!S.ny2027 && d <= 0 && d > -DAY) celebrate();
+    update(dt, dayT) {
+      t -= dt;
+      const sec = (1 - dayT) * NIGHT, midnight = prev !== null && prev > 0.9 && dayT < 0.1; prev = dayT;
+      if (midnight && left <= 0) { lastN = 0; celebrate(); }
+      else if (sec <= 10 && left <= 0) { const n = Math.ceil(sec); if (n !== lastN) { lastN = n; show('<div style="font-size:84px">' + n + '</div>'); if (S.nySnd !== false) sfx('click'); } }
+      else if (lastN && left <= 0) { lastN = 0; hide(); } /* تغيّر الوقت أثناء العد */
       if (left > 0) left -= dt;
       stepFx(dt, left > 0);
       if (t <= 0) { t = 0.5; for (const s of sites) s.g.visible = Math.hypot(s.x - player.pos.x, s.z - player.pos.z) < 450; }
