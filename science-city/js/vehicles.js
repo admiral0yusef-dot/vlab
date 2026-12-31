@@ -107,6 +107,12 @@ function bounce2(a, b, cx, cz, nx, nz, e) {
   a.vx += tx * jt / a.mass; a.vz += tz * jt / a.mass; b.vx -= tx * jt / b.mass; b.vz -= tz * jt / b.mass;
   return -vn;
 }
+/* حركة السيارة بخطوات صغيرة (30 سم) مع فحص التصادم بكل خطوة، حتى لا تقفز فوق سور رفيع على السرعة العالية */
+function sweep(v, dt) {
+  const n = Math.max(1, Math.ceil(Math.hypot(v.vx, v.vz) * dt / 0.3)); let best = null;
+  for (let i = 0; i < n; i++) { v.x += v.vx * dt / n; v.z += v.vz * dt / n; const h = hitWorld(v); if (h && (!best || h.imp > best.imp)) best = h; }
+  return best;
+}
 /* المباني (صناديق) ثم الأشجار والأعمدة والسيارات المركونة */
 function hitWorld(v) {
   let best = null;
@@ -563,9 +569,10 @@ function rejoin(v) {
 function coast(v, dt) {
   const [fx, fz] = fwd(v.yaw), [lx, lz] = lft(v.yaw); let vf = v.vx * fx + v.vz * fz, vl = v.vx * lx + v.vz * lz;
   vf -= Math.sign(vf) * Math.min(Math.abs(vf), (v.driver >= 0 || v.out ? 8 : 3.2) * dt); vl *= Math.exp(-4.5 * dt); v.w *= Math.exp(-2 * dt); v.yaw += v.w * dt;
-  const [nx, nz] = fwd(v.yaw), [mx, mz] = lft(v.yaw); v.vx = nx * vf + mx * vl; v.vz = nz * vf + mz * vl; v.x += v.vx * dt; v.z += v.vz * dt; v.y += clamp(lerp(v.y, groundY(v.x, v.z, v.y) + 0.3, Math.min(1, dt * 14)) - v.y, -13 * dt, 13 * dt);
+  const [nx, nz] = fwd(v.yaw), [mx, mz] = lft(v.yaw); v.vx = nx * vf + mx * vl; v.vz = nz * vf + mz * vl; const hit = sweep(v, dt); v.y += clamp(lerp(v.y, groundY(v.x, v.z, v.y) + 0.3, Math.min(1, dt * 14)) - v.y, -13 * dt, 13 * dt);
   if (Math.abs(vl) > 3 && R() < dt * 8) skid(Math.min(1, Math.abs(vl) / 12) * ears(v.x, v.z)[0]);
   spin(v, vf, dt, 0); pose(v, dt, vl * 0.006);
+  return hit;
 }
 
 /* ---------- الدوار والجسر ---------- */
@@ -675,8 +682,8 @@ export function playerDrive(dt, inp, keys) {
   const [nx_, nz_] = fwd(v.yaw), [mx_, mz_] = lft(v.yaw);
   v.vx = nx_ * vf + mx_ * vl; v.vz = nz_ * vf + mz_ * vl;
   v.slip = -info.beta; v.sliding = info.sliding; /* slip: زاوية مقدمة السيارة عن اتجاه حركتها */
-  const ox = v.x, oz = v.z; v.x += v.vx * dt; v.z += v.vz * dt;
-  const hit = hitWorld(v);
+  const ox = v.x, oz = v.z;
+  const hit = sweep(v, dt);
   if (hit) {
     onImpact(v, null, hit);
     if (Math.hypot(v.vx, v.vz) > 6 && hit.imp < 1.5 && R() < dt * 16) { fx_scrape(hit); }
@@ -1260,7 +1267,7 @@ export function updateVehicles(dt) {
     }
     else if (v.state === 'loose') {
       const sp = Math.hypot(v.vx, v.vz);
-      if (sp > 0.05 || Math.abs(v.w) > 0.05) { coast(v, dt); const h = hitWorld(v); if (h) onImpact(v, null, h); }
+      if (sp > 0.05 || Math.abs(v.w) > 0.05) { const h = coast(v, dt); if (h) onImpact(v, null, h); }
       v.stopT = sp < 0.4 && Math.abs(v.w) < 0.25 ? v.stopT + dt : 0;
       if (v.wantOut && v.stopT > 0.3 && !v.out && v.driver >= 0) { v.wantOut = false; stepOut(v, 'angry'); }
       if (v.traffic && !v.out && v.stopT > 4.5 && v.driver >= 0 && v.m.userData.dmg < 0.95 && Math.hypot(P.pos.x - v.x, P.pos.z - v.z) > 6) { if (!rejoin(v)) v.stopT = -20; }

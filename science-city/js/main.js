@@ -1,5 +1,6 @@
 import { noEmoji } from './noemoji.js';
 import { createNewYear } from './newyear.js';
+import { moveCapsule, showCapsule, updateCapsuleView } from './capsule.js';
 import { THREE, $, S, save, resetSave, L, T, level, levelFloor, clamp, lerp, angLerp, rng, std, labelSprite, canvasTex, esc } from './core.js';
 import { AREAS, PLACES, CHARS, CARS, PAINTS, NPCS, MISSIONS, area } from './data.js';
 import { buildWorld, BOUNDS, EDGES, terrainH, groundY, edgesNear, nearestRoad, sidewalk, streetName, roadDist, route, collide, signalGreen, obstacles, POIS, POI_ICON, poiName, roundAt } from './world.js';
@@ -192,7 +193,7 @@ addEventListener('keydown', (e) => {
   if (e.code === 'Escape') { if (UI.open) UI.closeAll(); else menuInGame(); return; }
   if (e.code === 'Tab') { if (UI.open) UI.closeAll(); else menuInGame(); return; }
   if (UI.open || e.repeat) return;
-  if (e.code === 'KeyP') drizzle(); if (e.code === 'KeyE') interact(); if (e.code === 'KeyF') toggleCar(); if (e.code === 'KeyM') openMap(); if (e.code === 'KeyC') nextCam(); if (e.code === 'Space') jumpReq = true; if (e.code === 'KeyG') honk(); if (e.code === 'KeyT' && player.inCar) radioShow(); if (e.code === 'KeyR') tumble(); if (e.code === 'KeyO') nameTags(); if (e.code === 'KeyN' && player.inCar) radioSeek(1);
+  if (e.code === 'Digit5' || e.code === 'Numpad5') showCapsule(scene); if (e.code === 'KeyP') drizzle(); if (e.code === 'KeyE') interact(); if (e.code === 'KeyF') toggleCar(); if (e.code === 'KeyM') openMap(); if (e.code === 'KeyC') nextCam(); if (e.code === 'Space') jumpReq = true; if (e.code === 'KeyG') honk(); if (e.code === 'KeyT' && player.inCar) radioShow(); if (e.code === 'KeyR') tumble(); if (e.code === 'KeyO') nameTags(); if (e.code === 'KeyN' && player.inCar) radioSeek(1);
 });
 addEventListener('keyup', (e) => (keys[e.code] = false));
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -412,14 +413,18 @@ function updateCar(dt, inp) {
 }
 function updateWalk(dt, inp) {
   const run = keys.ShiftLeft || keys.ShiftRight || Math.hypot(joy.x, joy.y) > 0.92, sp = (run ? 7.5 : 3.4) * (cur ? 0.85 : 1), mag = Math.min(1, Math.hypot(inp.x, inp.y));
-  const p = player.pos;
+  const p = player.pos, from = { x: p.x, y: p.y, z: p.z };
   if (mag > 0.1) { const a = look.yaw + Math.atan2(-inp.x, inp.y); player.h = angLerp(player.h, a, Math.min(1, dt * 12)); p.x += Math.sin(a) * sp * mag * dt; p.z += Math.cos(a) * sp * mag * dt; }
   player.speed = mag > 0.1 ? sp * mag : 0;
   let floor = 0;
   if (cur) { p.x = clamp(p.x, -cur.room.w / 2 + 0.6, cur.room.w / 2 - 0.6); p.z = clamp(p.z, -cur.room.d / 2 + 0.6, cur.room.d / 2 - 0.5); for (const [x, z, hw, hd] of cur.solids) { const px = hw + 0.3 - Math.abs(p.x - x), pz = hd + 0.3 - Math.abs(p.z - z); if (px > 0 && pz > 0) { if (px < pz) p.x += Math.sign(p.x - x) * px; else p.z += Math.sign(p.z - z) * pz; } } }
-  else { collide(p, 0.45); pushOut(p, 0.32); p.x = clamp(p.x, BOUNDS.x0 + 4, BOUNDS.x1 - 4); p.z = clamp(p.z, BOUNDS.z0 + 4, BOUNDS.z1 - 4); abClamp(p, 0.35); floor = groundY(p.x, p.z, p.y) + 0.3; }
-  if (jumpReq && p.y <= floor + 0.05) player.vy = 5.4; jumpReq = false;
-  player.vy -= 14 * dt; p.y += player.vy * dt; if (p.y <= floor) { p.y = floor; player.vy = 0; }
+  if (cur) { if (jumpReq && p.y <= floor + 0.05) player.vy = 5.4; player.vy -= 14 * dt; p.y += player.vy * dt; if (p.y <= floor) { p.y = floor; player.vy = 0; } }
+  else {
+    if (jumpReq && player.grounded) player.vy = 5.4;
+    floor = moveCapsule(p, from, { x: p.x, z: p.z }, player, dt, 14, (q) => { pushOut(q, 0.32); q.x = clamp(q.x, BOUNDS.x0 + 4, BOUNDS.x1 - 4); q.z = clamp(q.z, BOUNDS.z0 + 4, BOUNDS.z1 - 4); abClamp(q, 0.35); });
+    player.grounded = p.y <= floor + 0.05;
+  }
+  jumpReq = false;
   if (player.emoteT > 0) { player.emoteT -= dt; if (player.emoteT <= 0) player.emote = null; }
   if (mag > 0.1 && player.emote !== 'experiment') player.emote = null;
   player.model.position.copy(p); player.model.rotation.y = player.emote === 'experiment' ? Math.PI : player.h;
@@ -1132,6 +1137,7 @@ function step(dt) {
   else if (busy()) { jumpReq = false; }
   else if (player.inCar) { jumpReq = false; if (UI.open) slow(Math.pow(0.05, dt)); updateCar(dt, inp); }
   else updateWalk(dt, inp);
+  updateCapsuleView(player.pos, dt);
   updateCamera(dt); cabin(dt);
   if (preview) { const fx = Math.sin(look.yaw), fz = Math.cos(look.yaw), y = player.pos.y; const wide = innerWidth > 760, side = wide ? (S.lang === 'ar' ? -1.2 : 1.2) : 0; preview.g.position.set(player.pos.x, y, player.pos.z); camera.position.set(player.pos.x + fx * 3.7 - fz * side, y + 1.55, player.pos.z + fz * 3.7 + fx * side); camera.lookAt(player.pos.x - fz * side, y + (wide ? 1 : 0.1), player.pos.z + fx * side); preview.m.rotation.y = look.yaw + Math.sin(gameT * 0.5) * 0.4; animHuman(preview.m, preview.a, gameT, dt, preview.a === 'walk' ? 2 : preview.a === 'run' ? 5 : 0); }
   if (cur) { for (const f of cur.anim) f(gameT, dt); }
