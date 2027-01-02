@@ -1,0 +1,16 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>VLab Learning Agent - Animated Pitch Deck</title>
+<style>html,body{margin:0;height:100%;background:#0b1220;color:#fff;font-family:Arial,sans-serif}
+#w{position:fixed;inset:0 0 48px 0;overflow:hidden}
+#f{border:0;width:1920px;height:1080px;position:absolute;left:50%;top:50%;margin:-540px 0 0 -960px;transform-origin:center;background:#000}
+#b{position:fixed;left:0;right:0;bottom:0;height:48px;display:flex;gap:12px;align-items:center;justify-content:center}
+button{background:#1f2f4d;color:#fff;border:0;border-radius:6px;padding:8px 18px;font-size:16px;cursor:pointer}</style></head><body>
+<div id="w"><iframe id="f" title="slide"></iframe></div>
+<div id="b"><button id="p">&larr; Previous</button><span id="n"></span><button id="x">Next &rarr;</button></div>
+<script>
+var S=["cover","problem","solution","demo","games","traction","how","trust","agentcard","market","competitors","business","canvas","limits","close"],i=0,f=document.getElementById("f");
+function fit(){var s=Math.min(innerWidth/1920,(innerHeight-48)/1080);f.style.transform="scale("+s+")"}
+function go(k){i=Math.max(0,Math.min(S.length-1,k));f.src="slides/"+S[i]+".html";document.getElementById("n").textContent=(i+1)+" / "+S.length;try{history.replaceState(0,"","#"+(i+1))}catch(e){}}
+document.getElementById("p").onclick=function(){go(i-1)};document.getElementById("x").onclick=function(){go(i+1)};
+addEventListener("keydown",function(e){if(e.key=="ArrowRight"||e.key==" ")go(i+1);if(e.key=="ArrowLeft")go(i-1)});
+addEventListener("resize",fit);fit();go((parseInt(location.hash.slice(1))||1)-1);
+</script></body></html>
