@@ -23,6 +23,7 @@ import { soundscape } from './soundscape.js';
 import { createLaw } from './law.js';
 import { createRadar } from './radar.js';
 import { setupControls } from './controls.js';
+import { wheel, setupWheel, applyControls } from './wheel.js';
 import { createNightLights } from './nightlights.js';
 import { createCityLights } from './citylights.js';
 import { installSurfaces } from './surface.js';
@@ -205,7 +206,6 @@ canvas.addEventListener('wheel', (e) => (zoom = clamp(zoom + e.deltaY * 0.001, 0
 { const j = $('#joy'), k = j.querySelector('i'); const move = (e) => { const r = j.getBoundingClientRect(); let x = (e.clientX - r.left - r.width / 2) / (r.width / 2), y = (e.clientY - r.top - r.height / 2) / (r.height / 2); const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } joy.x = x; joy.y = y; k.style.transform = 'translate(' + x * 34 + 'px,' + y * 34 + 'px)'; };
   j.addEventListener('pointerdown', (e) => { e.preventDefault(); initAudio(); joy.id = e.pointerId; j.setPointerCapture(e.pointerId); move(e); }); j.addEventListener('pointermove', (e) => { if (e.pointerId === joy.id) move(e); }); const end = (e) => { if (e.pointerId !== joy.id) return; joy.id = null; joy.x = joy.y = 0; k.style.transform = ''; }; j.addEventListener('pointerup', end); j.addEventListener('pointercancel', end); }
 const hold = (id, code) => { const b = $(id); const on = (v) => (e) => { e.preventDefault(); keys[code] = v; }; b.addEventListener('pointerdown', on(true)); b.addEventListener('pointerup', on(false)); b.addEventListener('pointercancel', on(false)); b.addEventListener('pointerleave', on(false)); };
-hold('#bL', 'TouchLeft'); hold('#bR', 'TouchRight');
 hold('#bGas', 'TouchGas'); hold('#bBrake', 'TouchBrake'); hold('#bDrift', 'TouchDrift');
 $('#bJump').onclick = () => (jumpReq = true); $('#bUse').onclick = () => interact(); $('#bCar').onclick = () => toggleCar(); $('#bMap').onclick = () => openMap(); $('#bMenu').onclick = () => menuInGame(); $('#bCam').onclick = () => nextCam(); $('#bHorn').onclick = () => honk();
 const nextCam = () => { camMode = (camMode + 1) % 5; look.t = 0; if (player.inCar) UI.toast([L('منظور قريب', 'Close view'), L('منظور بعيد', 'Far view'), L('من جوّا السيارة', 'Inside the car'), L('من فوق غطاء المحرك', 'Hood view'), L('منظور سينمائي', 'Cinematic view')][camMode], 1400); };
@@ -404,7 +404,7 @@ let kmAcc = 0, kmSafe = 0;
 function moveInput() {
   let x = 0, y = 0;
   if (keys.KeyW || keys.ArrowUp) y += 1; if (keys.KeyS || keys.ArrowDown) y -= 1; if (keys.KeyD || keys.ArrowRight) x += 1; if (keys.KeyA || keys.ArrowLeft) x -= 1;
-  x += joy.x; y -= joy.y; if (keys.TouchLeft) x = -0.62; if (keys.TouchRight) x = 0.62; if (keys.TouchGas || (keys.TouchDrift && player.inCar) || (player.inCar && (keys.ShiftLeft || keys.ShiftRight) && y >= 0)) y = 1; if (keys.TouchBrake) y = -1;
+  x += joy.x; y -= joy.y; if (keys.TouchLeft) x = -0.62; if (keys.TouchRight) x = 0.62; if (player.inCar && wheel.id !== null) x = wheel.x; if (keys.TouchGas || (keys.TouchDrift && player.inCar) || (player.inCar && (keys.ShiftLeft || keys.ShiftRight) && y >= 0)) y = 1; if (keys.TouchBrake) y = -1;
   return { x: clamp(x, -1, 1), y: clamp(y, -1, 1) };
 }
 function updateCar(dt, inp) {
@@ -767,6 +767,7 @@ function openSettings(stack) {
     const range = (k, name) => '<label>' + name + '<input type="range" min="0" max="100" value="' + Math.round(S.vol[k] * 100) + '" data-v="' + k + '"></label>';
     const extra = () => '<h3>' + L('مستوى الصوت', 'Volume') + '</h3>' + range('master', L('العام', 'Master')) + range('music', L('الموسيقى', 'Music')) + range('sfx', L('المؤثرات', 'Effects')) + range('voice', L('الأصوات المسجلة', 'Voice')) +
       '<h3>' + L('التحكم', 'Controls') + '</h3><label>' + L('حساسية الكاميرا', 'Camera sensitivity') + '<input type="range" min="50" max="200" value="' + Math.round(S.sens * 100) + '" data-sens></label>' +
+      seg(L('التحكم بالسيارة باللمس', 'Touch steering'), [['wheel', L('مقود', 'Wheel')], ['keys', L('أسهم', 'Arrows')]], S.steer || 'wheel', 'steer') + seg(L('أزرار القيادة', 'Driving buttons'), [['solid', L('عادية', 'Solid')], ['clear', L('شفافة', 'Clear')], ['more', L('شفافة أكثر', 'More clear')]], S.bop || 'clear', 'bop') +
       (ny ? '<h3>' + L('رأس السنة', 'New Year') + '</h3><div class="row">' + [['nyFx', L('الألعاب النارية', 'Fireworks'), S.nyFx !== false], ['nySnd', L('أصوات الاحتفال', 'Celebration sounds'), S.nySnd !== false], ['nyLow', L('مؤثرات مخففة', 'Reduced effects'), !!S.nyLow]].map(([k, n, on]) => '<button class="btn ' + (on ? 'on' : '') + '" data-ny="' + k + '">' + n + '</button>').join('') + '</div>' : '') +
       trafficUI(seg) + '<div class="row"><button class="btn ' + (S.dscore !== false ? 'on' : '') + '" data-dscore>' + L('نقاط التفحيط', 'Drift score') + '</button></div>' +
       (navigator.vibrate ? '<div class="row"><button class="btn ' + (S.vibe ? 'on' : '') + '" data-vibe>' + L('الاهتزاز عند الصدمات', 'Vibration on crashes') + '</button></div>' : '') +
@@ -777,6 +778,7 @@ function openSettings(stack) {
       el.querySelectorAll('[data-s],[data-m]').forEach((b) => (b.onclick = () => { if (b.dataset.s) S.sound = b.dataset.s === 'true'; else S.music = b.dataset.m === 'true'; save(); setSound(S.sound, S.music); syncSound(); draw(); }));
       el.querySelectorAll('[data-v]').forEach((r) => (r.oninput = () => { S.vol[r.dataset.v] = r.value / 100; save(); setSound(S.sound, S.music); syncSound(); }));
       el.querySelectorAll('[data-ny]').forEach((b) => (b.onclick = () => { const k = b.dataset.ny; S[k] = k === 'nyLow' ? !S[k] : S[k] === false; save(); draw(); }));
+      el.querySelectorAll('[data-steer],[data-bop]').forEach((b) => (b.onclick = () => { if (b.dataset.steer) S.steer = b.dataset.steer; else S.bop = b.dataset.bop; save(); applyControls(); draw(); }));
       el.querySelector('[data-sens]').oninput = (e) => { S.sens = e.target.value / 100; save(); };
       const q = (s) => el.querySelector(s);
       el.querySelectorAll('[data-td],[data-ts],[data-tp],[data-tq]').forEach((b) => (b.onclick = () => { const pr = trafficPrefs(), ds = b.dataset; if (ds.td) pr.d = +ds.td; if (ds.ts) pr.sp = +ds.ts; if (ds.tp) pr.ped = +ds.tp; if (ds.tq) pr.q = ds.tq; S.trf = pr; save(); draw(); }));
@@ -784,7 +786,7 @@ function openSettings(stack) {
       q('[data-dscore]').onclick = () => { S.dscore = S.dscore === false; save(); draw(); };
       if (q('[data-vibe]')) q('[data-vibe]').onclick = () => { S.vibe = !S.vibe; save(); draw(); };
       if (q('[data-full]')) q('[data-full]').onclick = () => { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen().catch(() => {}); };
-      q('[data-def]').onclick = () => { Object.assign(S, { vol: { master: 1, music: 1, sfx: 1, voice: 1 }, sens: 1, vibe: true, sound: true, music: true, trf: null }); save(); setSound(true, true); syncSound(); draw(); };
+      q('[data-def]').onclick = () => { Object.assign(S, { vol: { master: 1, music: 1, sfx: 1, voice: 1 }, sens: 1, vibe: true, sound: true, music: true, trf: null, steer: 'wheel', bop: 'clear' }); applyControls(); save(); setSound(true, true); syncSound(); draw(); };
       if (q('[data-bk]')) q('[data-bk]').onclick = () => menu.restore();
       el.querySelectorAll('[data-w]').forEach((b) => (b.onclick = () => { forced = b.dataset.w === 'auto' ? null : b.dataset.w; draw(); }));
       el.querySelectorAll('[data-t]').forEach((b) => (b.onclick = () => { S.tm = b.dataset.t; save(); if (S.tm !== 'auto') dayT = +S.tm; draw(); }));
@@ -817,7 +819,7 @@ function toMenu() {
 }
 function play() {
   menu.hide(); initAudio(); W.warm(player.pos.x, player.pos.z);
-  document.body.classList.add('playing'); started = true; camPos.set(player.pos.x, player.pos.y + 4, player.pos.z + 8);
+  document.body.classList.add('playing'); applyControls(); started = true; camPos.set(player.pos.x, player.pos.y + 4, player.pos.z + 8);
   if (!S.started) return openCreator();
   if (NET.pending) return openMulti();
   setTimeout(() => UI.coach('happy', L('نوّرت عمّان من جديد، اشتقنالك!', 'Welcome back! Amman missed you.'), 'ar-8'), 700);
@@ -837,7 +839,7 @@ function menuInGame() {
 }
 const openSettingsStack = () => openSettings(true);
 function openHelp() {
-  UI.panel('❓ ' + L('طريقة اللعب', 'How to play'), (el) => { el.innerHTML = '<div class="li">' + (TOUCH ? L('وأنت ماشي: العصا للحركة، وأزرار «اركض» و«نط» و«اركب». وأنت بالسيارة: «يسار» و«يمين» و«بنزين» و«فرامل» و«درفت» و«انزل». للتفحيط: اضغط «درفت» مع «يسار» أو «يمين»، وللرجوع لف عكس اللفة أو اترك الزر. اسحب الشاشة لتدوير الكاميرا.', 'On foot: joystick, Run, Jump, Get in. Driving: Left, Right, Gas, Brake, Drift, Get out. To drift hold Drift with Left or Right; countersteer or release to recover. Drag the screen to look.') : L('WASD للحركة، الفأرة (سحب) للكاميرا، Shift للركض، Space للقفز أو الفرامل، Shift مع A أو D بالسيارة للتفحيط، G للزامور، T للراديو.', 'WASD to move, drag to look, Shift to run, Space to jump or brake, G for horn, T for radio.')) + '</div><div class="li">' + L('🚗 زر السيارة (F): اركب أو انزل أو استدعِها.', '🚗 Car button (F): get in, out, or call it.') + '</div><div class="li">' + L('✋ زر التفاعل (E): ادخل المباني وتحدّث وجرّب.', '✋ Use (E): enter, talk, experiment.') + '</div><div class="li">' + L('🟦 اتبع الأسهم الزرقاء إلى هدفك. M للخريطة.', '🟦 Follow the blue arrows. M for the map.') + '</div><div class="li">' + L('❓ ناس في الشوارع بدهم مساعدتك بسؤال علمي: النقط البرتقالية على الخريطة.', '❓ People around town need help with a science question: the orange dots on the map.') + '</div><div class="li">' + L('🔍 كبّر الخريطة: أزرار + و − تحت الخريطة الصغيرة، وداخل الخريطة الكبيرة بإصبعين أو بعجلة الفأرة.', '🔍 Zoom the map: + and − under the small map; in the big map pinch or use the mouse wheel.') + '</div><div class="li">' + L('⭐ النجوم تفتح مركبات جديدة. بلا أخطاء = 3 نجوم.', '⭐ Stars unlock vehicles. No mistakes = 3 stars.') + '</div><div class="li">' + L('🚦 احترم الإشارة الحمراء.', '🚦 Stop at red lights.') + '</div><div class="li">' + L('📻 راديو السيارة: زر الراديو أو R، و N للمحطة التالية. الإذاعات بثّ مباشر من الإنترنت (قائمة radio-browser.info).', '📻 Car radio: radio button or R, N for next. Live internet streams (radio-browser.info list).') + '</div><div class="li">' + L('🚙 بتقدر تاخد أي سيارة، بس إذا صدمت فيها أو قطعت الإشارة بتلحقك الشرطة.', '🚙 You can take any car, but crash it or run a red light and the police will follow.') + '</div><p class="hint">' + L('الشخصيات من مكتبة Microsoft Rocketbox (رخصة MIT).', 'Characters: Microsoft Rocketbox library (MIT licence).') + '<br>' + L('مجسمات السيارات: ', 'Car models: ') + '<bdi dir="ltr">Flagship Luxury Saloon, V12 Grand Tourer, Mid-Engine Supercar, Electric Luxury Fastback, Luxury Seven-Seat SUV, Luxury Crew-Cab Pickup, Desert Performance Pickup, VIP Luxury Van by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0</bdi>' + L(' (معدّلة: مبسّطة للعبة).', ' (modified: simplified for the game).') + '</p>'; });
+  UI.panel('❓ ' + L('طريقة اللعب', 'How to play'), (el) => { el.innerHTML = '<div class="li">' + (TOUCH ? L('وأنت ماشي: العصا للحركة، وأزرار «اركض» و«نط» و«اركب». وأنت بالسيارة: المقود (يمين ويسار) و«بنزين» و«فرامل» و«درفت» و«انزل». للتفحيط: اضغط «درفت» ولف المقود، وللرجوع لف عكس اللفة أو اترك المقود. بتقدر ترجع للأسهم من الإعدادات. اسحب الشاشة لتدوير الكاميرا.', 'On foot: joystick, Run, Jump, Get in. Driving: steering wheel, Gas, Brake, Drift, Get out. To drift hold Drift and turn the wheel; countersteer or let go to recover. Arrows are available in Settings. Drag the screen to look.') : L('WASD للحركة، الفأرة (سحب) للكاميرا، Shift للركض، Space للقفز أو الفرامل، Shift مع A أو D بالسيارة للتفحيط، G للزامور، T للراديو.', 'WASD to move, drag to look, Shift to run, Space to jump or brake, G for horn, T for radio.')) + '</div><div class="li">' + L('🚗 زر السيارة (F): اركب أو انزل أو استدعِها.', '🚗 Car button (F): get in, out, or call it.') + '</div><div class="li">' + L('✋ زر التفاعل (E): ادخل المباني وتحدّث وجرّب.', '✋ Use (E): enter, talk, experiment.') + '</div><div class="li">' + L('🟦 اتبع الأسهم الزرقاء إلى هدفك. M للخريطة.', '🟦 Follow the blue arrows. M for the map.') + '</div><div class="li">' + L('❓ ناس في الشوارع بدهم مساعدتك بسؤال علمي: النقط البرتقالية على الخريطة.', '❓ People around town need help with a science question: the orange dots on the map.') + '</div><div class="li">' + L('🔍 كبّر الخريطة: أزرار + و − تحت الخريطة الصغيرة، وداخل الخريطة الكبيرة بإصبعين أو بعجلة الفأرة.', '🔍 Zoom the map: + and − under the small map; in the big map pinch or use the mouse wheel.') + '</div><div class="li">' + L('⭐ النجوم تفتح مركبات جديدة. بلا أخطاء = 3 نجوم.', '⭐ Stars unlock vehicles. No mistakes = 3 stars.') + '</div><div class="li">' + L('🚦 احترم الإشارة الحمراء.', '🚦 Stop at red lights.') + '</div><div class="li">' + L('📻 راديو السيارة: زر الراديو أو R، و N للمحطة التالية. الإذاعات بثّ مباشر من الإنترنت (قائمة radio-browser.info).', '📻 Car radio: radio button or R, N for next. Live internet streams (radio-browser.info list).') + '</div><div class="li">' + L('🚙 بتقدر تاخد أي سيارة، بس إذا صدمت فيها أو قطعت الإشارة بتلحقك الشرطة.', '🚙 You can take any car, but crash it or run a red light and the police will follow.') + '</div><p class="hint">' + L('الشخصيات من مكتبة Microsoft Rocketbox (رخصة MIT).', 'Characters: Microsoft Rocketbox library (MIT licence).') + '<br>' + L('مجسمات السيارات: ', 'Car models: ') + '<bdi dir="ltr">Flagship Luxury Saloon, V12 Grand Tourer, Mid-Engine Supercar, Electric Luxury Fastback, Luxury Seven-Seat SUV, Luxury Crew-Cab Pickup, Desert Performance Pickup, VIP Luxury Van by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0</bdi>' + L(' (معدّلة: مبسّطة للعبة).', ' (modified: simplified for the game).') + '</p>'; });
 }
 
 /* ---------- اختيار الشخصية مع معاينة حيّة ---------- */
@@ -1202,7 +1204,7 @@ function boot() {
   if (menu.autoStart()) play();
 }
 /* خطّاف للاختبار الآلي */
-controls = setupControls({ keys, L, player }); controls(null);
+controls = setupControls({ keys, L, player }); controls(null); setupWheel(keys);
 window.SC = { traffic, get engineInfo() { return engineInfo(); }, get radar() { return radar; }, get perf() { return { level: perfL, fps, post: !!post }; }, ease, jobs, startJob, delivery, dest, setTime: (v) => { S.tm = String(v); dayT = v; }, setWeather: (v) => { forced = v; rainK = v === 'rain' ? 1 : 0; snowK = v === 'snow' ? 1 : 0; }, get law() { return law; }, get lights() { return lights; }, get night() { return night; }, ride, get remotes() { return net.remotes; }, hopIn, look, S, terrainH, groundY, route, nearestRoad, area, player, NET, net, npcs, atoms, W, camera, renderer, test, step, render, enter, exitLab, startMission, experiment, mentor, interact, teleport, toggleCar, openMap, openMulti, openGarage, menuInGame, get cur() { return cur; }, get active() { return active; }, get near() { return near; }, get secrets() { return spotsList; }, secretUse, get flying() { return flying(); }, get auto() { return auto; }, get fps() { return fps; }, vehicles, peds, helpers, loiterers, carAction, busy, summon, hopIn, ownCar, collide, roadDist, obstacles, propList, set dayT(v) { dayT = v; }, set weather(v) { forced = v; }, scene };
 window.ldSet(90, 99, 'جارٍ رسم الحي حولك…');
 await new Promise((r) => setTimeout(r, 60)); /* نرسم العداد قبل تجهيز الحي */
